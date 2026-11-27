@@ -663,3 +663,84 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     margin-left: 24px;
   }
 }
+.ticket-inline-title,
+.ticket-inline-title-input {
+  display: block;
+  width: 100%;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+.ticket-inline-title {
+  cursor: text;
+}
+.ticket-inline-title:hover {
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+.ticket-inline-title-input {
+  field-sizing: content;
+  min-height: 0;
+  resize: none;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.ticket-inline-title-input:focus,
+.ticket-inline-title:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 0;
+}
+.ticket-inline-description {
+  position: relative;
+  margin: -8px;
+  padding: 8px 40px 8px 8px;
+  border-radius: 6px;
+  cursor: text;
+}
+.ticket-inline-description:hover {
+  background: color-mix(in srgb, var(--surface-2) 40%, transparent);
+}
+.ticket-detail .ticket-inline-edit,
+.ticket-detail .ticket-edit-properties {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-height: 28px;
+  padding: 6px;
+  opacity: 0;
+}
+.ticket-inline-description:is(:hover, :focus-within) .ticket-inline-edit,
+.ticket-properties-panel:is(:hover, :focus-within) .ticket-edit-properties {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ticket-detail .ticket-inline-edit,
+  .ticket-detail .ticket-edit-properties {
+    opacity: 1;
+  }
+}
+.ticket-properties-panel {
+  position: relative;
+}
+.ticket-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ticket-inline-description-editor > textarea {
+  min-height: 200px;
+}
+.ticket-edit-heading {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.3;
+}
