@@ -135,8 +135,8 @@ item.
 
 ### Sidebar
 
-- Status, Priority, Agent: shown; Edit properties (pencil, on hover) opens
-  edit mode.
+- Status (the board column), Priority, Agent: shown; Edit properties (pencil,
+  on hover) opens edit mode.
 - Related tickets: open one; Add (link an existing ticket, or create and link a
   new one); Unlink (collapsed per row).
 - Start workflow: when the ticket has no workflow run.
@@ -150,7 +150,8 @@ item.
 ### Edit mode
 
 - Add and remove files.
-- Properties: Status, Assigned agent, Label, Priority.
+- Properties: Status (the board column; changing it moves the card), Assigned
+  agent, Label, Priority.
 - Custom fields (collapsed): edit, add, remove.
 - Execution environment (collapsed): execution profile and placement, each with
   its own save.
