@@ -288,28 +288,15 @@
 .wiki-article-meta > span {
   flex: 1;
 }
-.wiki-page-menu {
-  position: relative;
-}
-.wiki-page-menu summary {
-  list-style: none;
-  padding: 7px;
-}
-.wiki-page-menu > div {
-  position: absolute;
-  top: 35px;
-  right: 0;
+.wiki-page-menu .ui-menu-list {
   width: 210px;
-  background: var(--color-surface);
-  border: 1px solid var(--line);
-  padding: 12px;
-  border-radius: 9px;
-  z-index: 5;
-  box-shadow: 0 8px 30px #00000059;
 }
-.wiki-page-menu button {
-  width: 100%;
-  margin: 3px 0;
+.wiki-page-menu .ui-menu-list > label {
+  display: grid;
+  gap: var(--space-1);
+  padding: 6px var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 .wiki-notice {
   background: var(--color-warning-bg);

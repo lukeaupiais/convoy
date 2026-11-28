@@ -43,6 +43,7 @@ import {
 } from './workflow-authoring';
 import { ProfilePicker, profileRef } from '../library';
 import { newId } from '../../shared/lib/browser';
+import { Menu } from '../../shared/ui/Menu';
 import {
   actionInputDefaults,
   blankWorkflow,
@@ -953,17 +954,57 @@ export function WorkflowEditor({
           </span>
         )}
         <div className="workflow-toolbar">
-          <button
-            className="icon-button"
-            aria-label="Workflow options"
-            aria-expanded={moreMenuOpen}
-            onClick={() => {
-              setMoreMenuOpen((value) => !value);
-              setNewMenuOpen(false);
+          <Menu
+            label="Workflow options"
+            className="workflow-more-menu"
+            trigger={<MoreHorizontal size={18} aria-hidden="true" />}
+            open={moreMenuOpen}
+            onOpenChange={(open) => {
+              setMoreMenuOpen(open);
+              if (open) setNewMenuOpen(false);
             }}
           >
-            <MoreHorizontal size={18} />
-          </button>
+              {activeProject &&
+                !draft.projectId &&
+                (draft.organizationId ?? 'personal') === activeProject.organizationId &&
+                (!draft.teamId || draft.teamId === activeProject.teamId) && (
+                  <button onClick={copyToCurrentProject}>Copy to this project</button>
+                )}
+              <button
+                onClick={() => {
+                  setSettingsOpen((value) => !value);
+                }}
+              >
+                <Settings2 size={14} /> Settings
+              </button>
+              {view === 'stages' && (
+                <button
+                  onClick={() => {
+                    setReordering((value) => !value);
+                    }}
+                >
+                  {reordering ? 'Done reordering' : 'Reorder'}
+                </button>
+              )}
+              {view === 'graph' && (
+                <>
+                  <button
+                    onClick={() => {
+                      autoLayout();
+                        }}
+                  >
+                    Layout
+                  </button>
+                  <button
+                    onClick={() => {
+                      fitGraph();
+                        }}
+                  >
+                    Fit graph
+                  </button>
+                </>
+              )}
+          </Menu>
           <button
             className="primary"
             disabled={
@@ -986,54 +1027,6 @@ export function WorkflowEditor({
           <button onClick={() => newWorkflow('small-change')}>Small change</button>
           <button onClick={() => newWorkflow('bug-fix')}>Bug fix</button>
           <button onClick={() => newWorkflow('blank')}>Blank</button>
-        </div>
-      )}
-      {moreMenuOpen && (
-        <div className="workflow-more-menu" role="menu" aria-label="Workflow options">
-          {activeProject &&
-            !draft.projectId &&
-            (draft.organizationId ?? 'personal') === activeProject.organizationId &&
-            (!draft.teamId || draft.teamId === activeProject.teamId) && (
-              <button onClick={copyToCurrentProject}>Copy to this project</button>
-            )}
-          <button
-            onClick={() => {
-              setSettingsOpen((value) => !value);
-              setMoreMenuOpen(false);
-            }}
-          >
-            <Settings2 size={14} /> Settings
-          </button>
-          {view === 'stages' && (
-            <button
-              onClick={() => {
-                setReordering((value) => !value);
-                setMoreMenuOpen(false);
-              }}
-            >
-              {reordering ? 'Done reordering' : 'Reorder'}
-            </button>
-          )}
-          {view === 'graph' && (
-            <>
-              <button
-                onClick={() => {
-                  autoLayout();
-                  setMoreMenuOpen(false);
-                }}
-              >
-                Layout
-              </button>
-              <button
-                onClick={() => {
-                  fitGraph();
-                  setMoreMenuOpen(false);
-                }}
-              >
-                Fit graph
-              </button>
-            </>
-          )}
         </div>
       )}
       {settingsOpen && (

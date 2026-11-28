@@ -18,8 +18,7 @@
 .workflow-save-state.error {
   color: #9a5145;
 }
-.workflow-new-menu,
-.workflow-more-menu {
+.workflow-new-menu {
   position: absolute;
   top: 58px;
   z-index: 20;
@@ -34,11 +33,7 @@
 .workflow-new-menu {
   left: 20px;
 }
-.workflow-more-menu {
-  right: 20px;
-}
-.workflow-new-menu button,
-.workflow-more-menu button {
+.workflow-new-menu button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -48,8 +43,7 @@
   color: var(--wf-ink);
   text-align: left;
 }
-.workflow-new-menu button:hover,
-.workflow-more-menu button:hover {
+.workflow-new-menu button:hover {
   background: #123d62;
   color: #fff;
 }
@@ -309,10 +303,6 @@
     top: 58px;
     left: 12px;
   }
-  .workflow-more-menu {
-    top: 58px;
-    right: 12px;
-  }
   .workflow-stage-shell,
   .workflow-stage-shell.has-inspector {
     grid-template-columns: minmax(0, 1fr);
@@ -406,6 +396,10 @@
 }
 .workflow-studio .icon-button:hover {
   background: #e9eeea;
+}
+.workflow-more-menu .ui-menu-trigger {
+  width: 36px;
+  height: 36px;
 }
 .workflow-mode {
   display: flex;
@@ -1061,6 +1055,10 @@
   }
   .workflow-studio .icon-button {
     width: 40px;
+  }
+  .workflow-more-menu .ui-menu-trigger {
+    width: 40px;
+    min-height: 44px;
   }
   .workflow-definition-settings {
     top: 116px;

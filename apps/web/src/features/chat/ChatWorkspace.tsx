@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Search, Link2, MoreHorizontal, Settings } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
-import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
+import { Menu } from '../../shared/ui/Menu';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
 import './chat-experience.css';
@@ -27,8 +27,6 @@ export function ChatWorkspace({
 }) {
   const [query, setQuery] = useState('');
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
-  const ticketPopover = useDetailsPopover();
-  const conversationMenu = useDetailsPopover();
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
   const conversations = state.conversations ?? [];
   const current =
@@ -144,53 +142,43 @@ export function ChatWorkspace({
                 </Select>
               </div>
               <div className="conversation-run-controls" ref={setHeaderTarget} />
-              <details className="conversation-menu" ref={conversationMenu}>
-                <summary aria-label="Conversation menu" title="Conversation menu">
-                  <MoreHorizontal size={18} />
-                </summary>
-                <div className="conversation-menu-content">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      conversationMenu.current?.removeAttribute('open');
-                      conversationMenu.current?.querySelector<HTMLElement>('summary')?.focus();
-                      setSettingsRequest((previous) => ({
-                        sessionId: current.sessionId,
-                        sequence: previous.sequence + 1,
-                      }));
-                    }}
-                  >
-                    <Settings size={15} /> Settings
-                  </button>
-                  {tickets.length > 0 && (
-                    <details ref={ticketPopover} className="linked-work">
-                      <summary title="Related tickets">
-                        <Link2 size={15} /> Related tickets
-                      </summary>
-                      <div className="linked-work-content">
-                        {tickets.map((ticket) => (
-                          <button
-                            type="button"
-                            className="related-ticket-link"
-                            key={ticket.id}
-                            title={`CVY-${ticket.id} · ${ticket.title}`}
-                            onClick={() => {
-                              if (ticketPopover.current) ticketPopover.current.open = false;
-                              if (conversationMenu.current) conversationMenu.current.open = false;
-                              conversationMenu.current
-                                ?.querySelector<HTMLElement>('summary')
-                                ?.focus();
-                              openTicket(ticket.id);
-                            }}
-                          >
-                            CVY-{ticket.id} · {ticket.title}
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                </div>
-              </details>
+              <Menu
+                key={current.id}
+                label="Conversation menu"
+                className="conversation-menu"
+                trigger={<MoreHorizontal size={18} aria-hidden="true" />}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() =>
+                    setSettingsRequest((previous) => ({
+                      sessionId: current.sessionId,
+                      sequence: previous.sequence + 1,
+                    }))
+                  }
+                >
+                  <Settings size={15} aria-hidden="true" /> Settings
+                </button>
+                {tickets.length > 0 && (
+                  <div role="group" aria-label="Related tickets">
+                    <span className="ui-menu-heading">
+                      <Link2 size={15} aria-hidden="true" /> Related tickets
+                    </span>
+                    {tickets.map((ticket) => (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        key={ticket.id}
+                        title={`CVY-${ticket.id} · ${ticket.title}`}
+                        onClick={() => openTicket(ticket.id)}
+                      >
+                        CVY-{ticket.id} · {ticket.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Menu>
             </header>
             <SessionChat
               key={current.sessionId}
