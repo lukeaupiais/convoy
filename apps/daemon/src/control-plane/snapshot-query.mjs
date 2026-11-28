@@ -49,6 +49,15 @@ export function createSnapshotQuery({
   allowLegacyProvider = () => true,
   workflowEffectSummaries = () => [],
 }) {
+  // A ticket's detail is readable before it has run; only chat IDs need a session.
+  const detailSessions = (id) => {
+    try {
+      return [getSession(id)];
+    } catch (error) {
+      if (/^\d+$/.test(String(id)) && state.tickets?.some((ticket) => String(ticket.id) === String(id))) return [];
+      throw error;
+    }
+  };
   return async function snapshot(id, client, principal, { view } = {}) {
     const scope = await accessScope({ id, client, principal });
     const legacyProviderVisible = await allowLegacyProvider({ principal, scope });
@@ -64,7 +73,7 @@ export function createSnapshotQuery({
     if(moduleState.workflowDrafts)moduleState.workflowDrafts=Object.fromEntries(Object.entries(moduleState.workflowDrafts).map(([id,draft])=>[id,{...draft,workflow:publicWorkflow(draft.workflow)}]));
     const attentionOnly = id === undefined && view === 'attention';
     const includeSessionDetails = id !== undefined || !['overview', 'attention'].includes(view);
-    const sessions = (includeSessionDetails || attentionOnly ? (id ? [getSession(id)] : Object.values(state.sessions)) : []).filter(
+    const sessions = (includeSessionDetails || attentionOnly ? (id ? detailSessions(id) : Object.values(state.sessions)) : []).filter(
       (session) => !scope || scope.projectIds.includes(session.projectId),
     );
     // Attention needs decision/status metadata, never transcripts, tool output,

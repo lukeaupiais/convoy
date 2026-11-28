@@ -750,3 +750,72 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   padding: 4px 6px;
   font-size: 12px;
 }
+.ticket-timeline ol {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.ticket-timeline-event {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.ticket-timeline time {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+.ticket-timeline-comment {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+}
+.ticket-timeline-comment > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+}
+.ticket-timeline-comment > header > span {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+.ticket-timeline-actions {
+  margin-left: auto;
+  opacity: 0;
+}
+.ticket-timeline-comment:is(:hover, :focus-within) .ticket-timeline-actions {
+  opacity: 1;
+}
+.ticket-timeline-actions button {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.ticket-timeline-deleted {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-style: italic;
+}
+.ticket-comment-box textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+}
+.ticket-comment-box > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+@media (hover: none) {
+  .ticket-timeline-actions {
+    opacity: 1;
+  }
+}

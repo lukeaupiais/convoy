@@ -98,10 +98,9 @@ function App() {
     page === 'Project board' ? detailTicketId === undefined : 'attention',
   );
   const inbox = useInbox(liveRuntime, runtimeStale, page === 'Project board');
-  const selectedExecutionId = liveRuntime?.tickets.find((ticket) => ticket.id === selected)?.executionSessionId;
   useEffect(() => {
-    setDetailTicketId(selected !== null && selectedExecutionId ? selected : undefined);
-  }, [selected, selectedExecutionId]);
+    setDetailTicketId(selected ?? undefined);
+  }, [selected]);
   const [browserDrafts] = useState<Task[]>(() => read('convoy.tasks.v1', []));
   const [projectId, setProjectId] = useState('');
   const project =

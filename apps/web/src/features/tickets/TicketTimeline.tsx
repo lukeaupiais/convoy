@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import {
+  command,
+  type RuntimeState,
+  type Ticket,
+  type TicketActivityEntry,
+} from '../../shared/api/runtime';
+import { newId } from '../../shared/lib/browser';
+import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
+import { activityActorName, activitySentence, relativeTime } from './ticket-activity';
+
+/** The ticket's activity, oldest first, ending in a comment box. */
+export function TicketTimeline({
+  state,
+  ticket,
+  runtimeAvailable,
+  onError,
+}: {
+  state: RuntimeState;
+  ticket: Ticket;
+  runtimeAvailable: boolean;
+  onError: (message: string) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const [requestId, setRequestId] = useState(newId);
+  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const entries = (state.ticketActivity ?? []).filter((entry) => entry.ticketId === ticket.id);
+  const names = {
+    currentUserId: state.currentUser?.id,
+    userName: (id: string) =>
+      id === state.currentUser?.id ? state.currentUser.displayName : undefined,
+  };
+  const now = Date.now();
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await action();
+      return true;
+    } catch (reason) {
+      onError((reason as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function send() {
+    if (!draft.trim()) return;
+    const sent = await run(() =>
+      command('addTicketComment', { ticketId: ticket.id, body: draft, requestId }),
+    );
+    if (sent) {
+      setDraft('');
+      setRequestId(newId());
+    }
+  }
+  const mine = (entry: TicketActivityEntry) =>
+    entry.actor.kind === 'user' && entry.actor.id === state.currentUser?.id;
+  return (
+    <section className="ticket-timeline" aria-label="Activity">
+      <h3 className="sr-only">Activity</h3>
+      <ol>
+        {entries.map((entry) =>
+          entry.kind === 'comment' ? (
+            <li key={entry.id} className="ticket-timeline-comment">
+              <header>
+                <strong>{activityActorName(entry.actor, names)}</strong>
+                <time dateTime={entry.at} title={new Date(entry.at).toLocaleString()}>
+                  {relativeTime(entry.at, now)}
+                </time>
+                {'editedAt' in entry.data && <span>edited</span>}
+                {mine(entry) && !('deleted' in entry.data) && editing?.id !== entry.id && (
+                  <span className="ticket-timeline-actions">
+                    <button
+                      type="button"
+                      disabled={busy || !runtimeAvailable}
+                      onClick={() =>
+                        'body' in entry.data && setEditing({ id: entry.id, body: entry.data.body })
+                      }
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || !runtimeAvailable}
+                      onClick={() =>
+                        void run(() => command('deleteTicketComment', { entryId: entry.id }))
+                      }
+                    >
+                      Delete
+                    </button>
+                  </span>
+                )}
+              </header>
+              {'deleted' in entry.data ? (
+                <p className="ticket-timeline-deleted">Comment deleted.</p>
+              ) : editing?.id === entry.id ? (
+                <div className="ticket-comment-box">
+                  <textarea
+                    aria-label="Edit comment"
+                    autoFocus
+                    value={editing.body}
+                    onChange={(event) => setEditing({ id: entry.id, body: event.target.value })}
+                  />
+                  <div>
+                    <button type="button" className="secondary" onClick={() => setEditing(null)}>
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={busy || !editing.body.trim()}
+                      onClick={async () => {
+                        const saved = await run(() =>
+                          command('editTicketComment', { entryId: entry.id, body: editing.body }),
+                        );
+                        if (saved) setEditing(null);
+                      }}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <MarkdownDocument text={entry.data.body} />
+              )}
+            </li>
+          ) : (
+            <li key={entry.id} className="ticket-timeline-event">
+              <span>{activitySentence(entry, names)}</span>
+              <time dateTime={entry.at} title={new Date(entry.at).toLocaleString()}>
+                {relativeTime(entry.at, now)}
+              </time>
+            </li>
+          ),
+        )}
+      </ol>
+      <div className="ticket-comment-box">
+        <textarea
+          aria-label="Leave a comment"
+          placeholder="Leave a comment…"
+          value={draft}
+          disabled={!runtimeAvailable}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+        />
+        {draft.trim() && (
+          <div>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || !runtimeAvailable}
+              onClick={() => void send()}
+            >
+              Comment
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

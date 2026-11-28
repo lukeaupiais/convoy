@@ -1,8 +1,9 @@
 # Ticket activity and comments spec
 
-Status: Partially implemented. Work records comments and every entry kind,
-including run entries the control plane observes as state is saved, and the
-ticket detail snapshot returns them. The ticket view timeline is not built yet.
+Status: Implemented, apart from the cursor for entries older than the latest
+200. Work records comments and every entry kind, including run entries the
+control plane observes as state is saved. The ticket view shows the timeline
+and comment box.
 
 ## Purpose
 

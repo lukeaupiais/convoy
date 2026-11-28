@@ -126,6 +126,8 @@ item.
 - Edit the description: click it or its pencil (on hover); Write or Preview;
   Save (or Ctrl/⌘+Enter), Cancel (or Escape).
 - Add description: when the description is empty.
+- Activity: the ticket's history, oldest first; Leave a comment (Comment, or
+  Ctrl/⌘+Enter); Edit or Delete your own comment (on hover).
 - Title and description are read only when the external source owns them or
   sync failed.
 - Show more or Show less: when the description is long.
