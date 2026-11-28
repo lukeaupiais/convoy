@@ -68,16 +68,6 @@
 .ticket-property-grid .select-trigger {
   min-height: 40px;
 }
-.board-studio .custom-card .card-move {
-  padding: 0;
-  border: 0;
-  margin-bottom: 10px;
-}
-.card-move .select-trigger {
-  min-height: 28px;
-  font-size: 10px;
-  padding: 4px 6px;
-}
 .select-popover {
   position: fixed;
   z-index: 200;

@@ -176,20 +176,6 @@ body {
 .runtime-page :is(h1, h2, h3, h4, .monitor-session-heading strong) {
   color: var(--color-text);
 }
-.monitor-session {
-  background: var(--surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  box-shadow: none;
-}
-.monitor-filters button {
-  color: var(--color-text-muted);
-  border-radius: 0;
-}
-.monitor-filters button[aria-pressed='true'] {
-  color: var(--color-text);
-  background: var(--color-surface-hover);
-}
 .run-status {
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
@@ -213,11 +199,6 @@ body {
 /* Stable agent signatures now live in a fleet-friendly spectrum. */
 .agent-mark {
   filter: saturate(0.72) contrast(1.1);
-}
-
-@media (max-width: 800px) {
-}
-@media (max-width: 600px) {
 }
 .nav-collapsed > main {
   margin-left: 58px;
