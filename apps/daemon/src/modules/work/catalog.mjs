@@ -353,7 +353,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     let eventNames = [];
     if (command.action === 'createTicket' || command.action === 'createRelatedTicket') eventNames = ['ticket_created'];
     else if (command.action === 'updateTicket') eventNames = ['ticket_updated'];
-    else if (command.action === 'setBoardPlacement' || command.action === 'clearBoardPlacement')
+    else if (command.action === 'setBoardPlacement')
       eventNames = ['board_placement_changed', ...(result?.fromColumnId !== result?.toColumnId ? ['ticket_moved'] : [])];
     if (!eventNames.length) return;
     const id = result?.id ?? result?.ticketId ?? command.ticketId ?? command.taskId;
@@ -470,7 +470,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     for (const change of planned) {
       if (change.old) recordColumnFacts(change.old, change.next);
       if (change.old) Object.assign(change.old, change.next);
-      else { state.tickets.push(change.next); boards.ensureTicket(change.next); }
+      else state.tickets.push(change.next);
     }
     if (binding) {
       for (const change of planned) {
@@ -705,7 +705,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         const value = { id, projectId: c.projectId, ...values, revision: 1, origin: 'convoy', workType: board?.creationWorkType ?? 'task', placement: { mode: 'inherit' }, executionProfile: 'inherit', createdAt: new Date().toISOString() };
         if (board) boards.assertTicketVisible(board.id, value);
         boards.validateNewTicket(value);
-        state.tickets.push(value); state.ticketRequests[request] = id; boards.ensureTicket(value); await save();
+        state.tickets.push(value); state.ticketRequests[request] = id; await save();
         const result = source ? await publish(value, source, request) : value;
         await recordWorkflowMutation(c, result);
         await save();
@@ -733,7 +733,6 @@ export function createCatalog({ state, save, execution, externalTickets, context
         boards.validateNewTicket(value);
         state.tickets.push(value);
         state.ticketRequests[request] = id;
-        boards.ensureTicket(value);
         linkTickets(source, value, kind);
         await save();
         await recordWorkflowMutation(c, value);
@@ -993,7 +992,6 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (externalStatus) await writeTicketStatus(t, value.status, c);
         recordColumnFacts(t, { ...t, ...value, revision: t.revision + 1 }, c);
         Object.assign(t, value, { revision: t.revision + (externalStatus ? 0 : 1) });
-        boards.ensureTicket(t);
         execution.syncTicket(t); await save();
         const outgoing = contentChanged ? t.externalLinks?.find(item => item.fieldOwnership?.title === 'convoy' && item.fieldOwnership?.description === 'convoy') : null;
         const result = outgoing ? await pushContent(t, outgoing) : t;
@@ -1041,14 +1039,14 @@ export function createCatalog({ state, save, execution, externalTickets, context
         // or linked session metadata. A rejected batch leaves state untouched.
         boards.validateTicketBatch(planned);
         for (const change of planned) {
-          if (change.old) { Object.assign(change.old, change.next, { revision: change.old.revision + 1, source: 'browser-import' }); boards.ensureTicket(change.old); execution.syncTicket(change.old); }
-          else { state.tickets.push(change.next); boards.ensureTicket(change.next); }
+          if (change.old) { Object.assign(change.old, change.next, { revision: change.old.revision + 1, source: 'browser-import' }); execution.syncTicket(change.old); }
+          else state.tickets.push(change.next);
           imported++;
         }
         await save(); return { imported, conflicts };
       }
       if (['saveBoard', 'deleteBoard', 'saveBoardTemplate', 'deleteBoardTemplate', 'createBoardFromTemplate'].includes(c.action)) return boards.command(c);
-      if (['setBoardPlacement', 'clearBoardPlacement'].includes(c.action)) {
+      if (c.action === 'setBoardPlacement') {
         const cached = existingWorkflowMutation(c); if (cached) return cached;
         const result = await boards.command(c);
         await recordWorkflowMutation(c, result);

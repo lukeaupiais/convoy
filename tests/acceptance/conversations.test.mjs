@@ -183,7 +183,7 @@ test('agent discovers a board and moves a ticket, setting its status, only after
   assert.deepEqual(moveResult, {
     ticketId: ticket.id,
     boardId: board.id,
-    placement: { columnId: 'done', swimlaneKey: null, revision: 1 },
+    placement: { columnId: 'done' },
     fromColumnId: 'todo',
     toColumnId: 'done',
     ticketFieldsChanged: [{ field: 'status', from: 'Backlog', to: 'Done' }],

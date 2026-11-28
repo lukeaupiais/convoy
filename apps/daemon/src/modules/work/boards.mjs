@@ -177,7 +177,7 @@ function groupEveryBoardByStatus(state, visible) {
       return b.columns.find(c => c.value === value) ?? b.columns.find(c => c.id === value) ?? b.columns[0];
     }
     // A ticket a board never placed showed in the column named for its status, else the first.
-    const columnId = state.boardPlacements[String(t.id)]?.[b.id]?.columnId;
+    const columnId = state.boardPlacements?.[String(t.id)]?.[b.id]?.columnId;
     return b.columns.find(c => c.id === columnId) ?? b.columns.find(c => c.name === t.status) ?? b.columns[0];
   };
   for (const t of state.tickets) {
@@ -204,7 +204,6 @@ function groupEveryBoardByStatus(state, visible) {
 export function createBoards({ state, save, projects, ticket, referencedColumn = () => false, referencedBoard = () => false, writeStatus }) {
   state.boards ??= [];
   state.boardTemplates ??= [];
-  state.boardPlacements ??= {};
   // This migration is additive and idempotent. Existing ticket IDs/statuses remain authoritative.
   if (state.boardMigrationVersion === undefined) {
     // The first migration is additive. Thereafter users may rename or delete any board,
@@ -220,20 +219,18 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
     groupEveryBoardByStatus(state, isVisible);
     state.boardMigrationVersion = 2;
   }
+  // Boards no longer store where a ticket sits: its status decides the column.
+  delete state.boardPlacements;
   const workflowReferencesColumn = (boardId, columnId) => referencedColumn(boardId, columnId);
   const workflowReferencesBoard = boardId => referencedBoard(boardId);
-  // Kept for callers that register new tickets; a ticket's column now follows its status.
-  function ensureTicket(value) {
-    return state.boardPlacements[String(value.id)] ??= {};
-  }
   const board = id => { const value = state.boards.find(b => b.id === id); if (!value) throw new Error('Board not found.'); return value; };
   const template = id => { const value = state.boardTemplates.find(b => b.id === id); if (!value) throw new Error('Board template not found.'); return value; };
-  const normalizePlacement = (boardValue, placement) => {
+  const targetColumn = (boardValue, placement) => {
     if (!placement || typeof placement !== 'object') throw new Error('Board placement is invalid.');
     safeId(placement.columnId, 'Column ID');
-    if (!boardValue.columns.some(column => column.id === placement.columnId)) throw new Error('Column does not belong to this board.');
-    const result = { columnId: placement.columnId, swimlaneKey: placement.swimlaneKey == null ? null : requiredText(placement.swimlaneKey, 'Swimlane key', 200), revision: (placement.revision ?? 0) + 1 };
-    return result;
+    const column = boardValue.columns.find(value => value.id === placement.columnId);
+    if (!column) throw new Error('Column does not belong to this board.');
+    return column;
   };
   const hasTickets = (b, column) => state.tickets.some(t => (!b.projectIds?.length || b.projectIds.includes(t.projectId)) && t.status === column.value);
   function assertColumnReferences(old, next) {
@@ -265,10 +262,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
   }
   // A ticket sits in the column for its status. A status no column has falls back to the first column.
   const statusColumn = (b, t) => b.columns.find(c => c.value === String(t.status ?? '')) ?? b.columns[0];
-  function computedPlacement(b, t) {
-    const stored = state.boardPlacements[String(t.id)]?.[b.id];
-    return { ...(stored ?? {}), columnId: statusColumn(b, t).id };
-  }
+  const computedPlacement = (b, t) => ({ columnId: statusColumn(b, t).id });
   const wipColumn = (b, t) => computedPlacement(b, t).columnId;
   function wipCounts(boardValue, tickets) {
     const counts = new Map();
@@ -326,7 +320,6 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
       if (hasTickets(b, c)) throw new Error(`Column ${c.name} has tickets. Move them to another column before deleting it.`);
       return true;
     },
-    ensureTicket,
     async command(c) {
       if (c.action === 'saveBoard') {
         const old = c.id ? state.boards.find(value => value.id === c.id) : null;
@@ -347,7 +340,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
         const old = board(c.id);
         if (c.revision !== old.revision) throw new Error('Board changed in another client. Reload before deleting.');
         if (workflowReferencesBoard(old.id)) throw new Error(`Board ${old.name} is referenced by a workflow and cannot be deleted.`);
-        state.boards = state.boards.filter(value => value.id !== old.id); for (const placements of Object.values(state.boardPlacements)) delete placements[old.id]; await save(); return { id: old.id, deleted: true };
+        state.boards = state.boards.filter(value => value.id !== old.id); await save(); return { id: old.id, deleted: true };
       }
       if (c.action === 'saveBoardTemplate') {
         const old = c.id ? state.boardTemplates.find(value => value.id === c.id) : null; if (old && c.revision !== old.revision) throw new Error('Board template changed in another client. Reload before saving.');
@@ -368,8 +361,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
         if (b.projectIds?.length && !b.projectIds.includes(t.projectId)) throw new Error('Ticket project is not available on this board.');
         if (!isVisible(b, t)) throw new Error('Ticket is excluded by this board’s membership filters.');
         const fromColumnId = computedPlacement(b, t).columnId;
-        const normalized = normalizePlacement(b, c.placement);
-        const column = b.columns.find(value => value.id === normalized.columnId);
+        const column = targetColumn(b, c.placement);
         const externalStatus = t.externalLinks?.some(value => value.fieldOwnership?.status === 'external');
         if (externalStatus && !writeStatus) throw new Error(`This ticket's status is owned by the external source. Change it there and sync again.`);
         const fieldValue = column.value;
@@ -381,31 +373,21 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
           const visible = visibleTickets(affected).filter(value => value.id !== t.id);
           if (visible.filter(value => wipColumn(affected, value) === affectedColumn.id).length >= affectedColumn.wipLimit) throw new Error(`Column ${affectedColumn.name} is at its WIP limit.`);
         }
-        // All checks above happen before either the board placement or shared field is changed.
+        // All checks above happen before the status is changed.
         if (externalStatus && previousFieldValue !== fieldValue) await writeStatus(t, fieldValue, c);
-        state.boardPlacements[String(t.id)] ??= {};
-        state.boardPlacements[String(t.id)][b.id] = normalized;
         t.status = fieldValue;
         if (!externalStatus || previousFieldValue === fieldValue) t.revision++;
         await save(); return {
           ticketId: t.id,
           boardId: b.id,
-          placement: clone(normalized),
+          placement: { columnId: column.id },
           fromColumnId,
-          toColumnId: normalized.columnId,
+          toColumnId: column.id,
           ticketFieldsChanged: previousFieldValue !== fieldValue
             ? [{ field: 'status', from: previousFieldValue ?? null, to: fieldValue }]
             : [],
           revision: t.revision,
         };
-      }
-      if (c.action === 'clearBoardPlacement') {
-        const b = board(c.boardId); const t = ticket(c.ticketId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client. Reload before placing it.');
-        const fromColumnId = computedPlacement(b, t).columnId;
-        if (state.boardPlacements[String(t.id)]) delete state.boardPlacements[String(t.id)][b.id];
-        const toColumnId = computedPlacement(b, t).columnId;
-        t.revision++; await save(); return { ticketId: t.id, boardId: b.id, fromColumnId, toColumnId, revision: t.revision };
       }
       throw new Error('Unknown board command.');
     },

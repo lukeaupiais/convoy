@@ -32,7 +32,6 @@ const commands = [
   'deleteBoardTemplate',
   'createBoardFromTemplate',
   'setBoardPlacement',
-  'clearBoardPlacement',
   'addTicketComment',
   'editTicketComment',
   'deleteTicketComment',
@@ -45,7 +44,6 @@ const boardCommands = new Set([
   'deleteBoardTemplate',
   'createBoardFromTemplate',
   'setBoardPlacement',
-  'clearBoardPlacement',
 ]);
 
 /** Work owns projects, tickets, boards, and their optimistic revisions. */
