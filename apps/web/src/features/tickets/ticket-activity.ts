@@ -1,0 +1,54 @@
+import type { TicketActivityEntry } from '../../shared/api/runtime';
+
+type Names = { currentUserId?: string; userName?: (id: string) => string | undefined };
+
+/** Who did it, as the timeline shows them: "You" for the viewer. */
+export function activityActorName(actor: TicketActivityEntry['actor'], names: Names) {
+  if (actor.kind === 'system') return 'Convoy';
+  if (actor.kind === 'user' && actor.id === names.currentUserId) return 'You';
+  return (actor.kind === 'user' && names.userName?.(actor.id)) || actor.id;
+}
+
+const runStates: Record<string, string> = {
+  started: 'started',
+  running: 'is running',
+  waiting: 'is waiting for your review',
+  finished: 'finished',
+  failed: 'failed',
+  cancelled: 'was cancelled',
+};
+
+/** One plain sentence for an entry other than a comment. */
+export function activitySentence(entry: TicketActivityEntry, names: Names) {
+  const who = activityActorName(entry.actor, names);
+  switch (entry.kind) {
+    case 'created':
+      return `${who} created this ticket`;
+    case 'fieldChanged': {
+      const field = entry.data.field === 'agent' ? 'agent' : entry.data.field;
+      return entry.data.from === undefined && entry.data.to === undefined
+        ? `${who} changed the ${field}`
+        : `${who} changed the ${field} from ${entry.data.from || 'none'} to ${entry.data.to || 'none'}`;
+    }
+    case 'moved':
+      return entry.data.from
+        ? `${who} moved this from ${entry.data.from} to ${entry.data.to}`
+        : `${who} moved this to ${entry.data.to}`;
+    case 'relationChanged':
+      return `${who} ${entry.data.change} CVY-${entry.data.ticketId}`;
+    case 'run':
+      return `${entry.data.workflow} ${runStates[entry.data.state] ?? entry.data.state}`;
+    case 'comment':
+      return `${who} commented`;
+  }
+}
+
+/** A short relative time such as "now", "5m", "3h" or "2d". */
+export function relativeTime(at: string, now: number) {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(at)) / 60000));
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}

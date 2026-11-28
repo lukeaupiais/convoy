@@ -54,6 +54,7 @@ import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { ticketRunRow } from './ticket-run-row';
+import { TicketTimeline } from './TicketTimeline';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
@@ -659,6 +660,12 @@ export function TicketDetails({
                   {descriptionContent}
                 </InlineTicketDescription>
               </section>
+              <TicketTimeline
+                state={state}
+                ticket={ticket}
+                runtimeAvailable={runtimeAvailable}
+                onError={setMessage}
+              />
               {hasActivity && (
                 <section
                   id={`ticket-messages-${ticket.id}`}
