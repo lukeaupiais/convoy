@@ -5,6 +5,7 @@ import { BoardAutomationInspector } from '../workflows/index';
 import type { Board, RuntimeState, Ticket, WorkflowReference } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
+import { cardSignal } from './card-signal';
 
 export type BoardViewProps = {
   board: Board;
@@ -88,6 +89,10 @@ export const BoardView = memo(function BoardView({
           .includes(query.toLowerCase()),
     );
   }, [tickets, board, query, projectName, state.ticketImportMemberships]);
+  const signal = (ticket: Ticket) => {
+    const value = cardSignal(ticket);
+    return value && <span className={`card-signal card-signal-${value.tone}`}>{value.text}</span>;
+  };
   const lanes = useMemo(() => {
     const mode = board.swimlanes?.mode ?? 'none';
     if (mode === 'none') return [{ name: '', tickets: boardTickets }];
@@ -106,7 +111,7 @@ export const BoardView = memo(function BoardView({
           <button onClick={() => onSelectTicket(t.id)}>
             <span>CVY-{t.id}</span>
             <strong title={t.title}>{t.title}</strong>
-            {t.externalPublish && <span aria-label="External creation needs review">⚠</span>}
+            {signal(t)}
           </button>
           {t.externalLinks?.[0] && (
             <a
@@ -216,11 +221,6 @@ export const BoardView = memo(function BoardView({
                         <button className="custom-card-open" onClick={() => onSelectTicket(t.id)}>
                           <span className="ticket-card-heading">
                             <span className="task-id">CVY-{t.id}</span>
-                            {t.externalPublish && (
-                              <span className="task-id" aria-label="External creation needs review">
-                                ⚠
-                              </span>
-                            )}
                             {board.cardFields.includes('priority') && (
                               <span
                                 className={`ticket-priority priority-${t.priority.toLowerCase()}`}
@@ -232,6 +232,7 @@ export const BoardView = memo(function BoardView({
                             )}
                           </span>
                           <strong title={t.title}>{t.title}</strong>
+                          {signal(t)}
                           <span className="ticket-card-tags">
                             {board.cardFields
                               .filter(

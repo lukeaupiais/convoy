@@ -783,3 +783,14 @@
     gap: 5px;
   }
 }
+.card-signal {
+  justify-self: start;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.card-signal-attention {
+  color: var(--color-accent);
+}
+.card-signal-danger {
+  color: var(--color-danger);
+}
