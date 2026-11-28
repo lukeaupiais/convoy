@@ -155,6 +155,9 @@ export const runtimeCommandContracts = {
     ['kind'],
   ),
   unlinkTickets: contract(['relationId', 'sourceRevision']),
+  addTicketComment: contract(['ticketId', 'body', 'requestId']),
+  editTicketComment: contract(['entryId', 'body']),
+  deleteTicketComment: contract(['entryId']),
   saveTicketConnection: contract(
     ['organizationId', 'name', 'provider'],
     ['id', 'revision', 'enabled', 'teamId', 'credentialEnv', 'manifest', 'capabilities'],

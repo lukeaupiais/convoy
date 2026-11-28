@@ -368,6 +368,9 @@ export type RuntimeCommandInputMap = {
     kind?: string;
   };
   unlinkTickets: { relationId: string; sourceRevision: number };
+  addTicketComment: { ticketId: number; body: string; requestId: string };
+  editTicketComment: { entryId: string; body: string };
+  deleteTicketComment: { entryId: string };
   saveTicketConnection: Partial<Pick<TicketConnection, 'id' | 'revision' | 'enabled'>> &
     Pick<TicketConnection, 'organizationId' | 'name'> &
     (
@@ -854,6 +857,9 @@ type RuntimeCommandKnownResults = {
   createRelatedTicket: Ticket;
   linkTickets: import('./model/work').TicketRelation;
   unlinkTickets: { relationId: string };
+  addTicketComment: import('./model/work').TicketActivityEntry;
+  editTicketComment: import('./model/work').TicketActivityEntry;
+  deleteTicketComment: import('./model/work').TicketActivityEntry;
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
   probeTicketConnection: {

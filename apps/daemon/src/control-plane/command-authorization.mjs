@@ -152,6 +152,16 @@ export function createCommandAuthorization({
       }
       return;
     }
+    if (command.action === 'addTicketComment') {
+      await ticketId(command.ticketId, 'project.write', command, actor);
+      return;
+    }
+    if (command.action === 'editTicketComment' || command.action === 'deleteTicketComment') {
+      const entry = state.ticketActivity?.find((value) => value.id === command.entryId);
+      if (!entry) denied();
+      await ticketId(entry.ticketId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'unlinkTickets') {
       const relation = state.ticketRelations?.find((value) => value.id === command.relationId);
       if (!relation) denied();

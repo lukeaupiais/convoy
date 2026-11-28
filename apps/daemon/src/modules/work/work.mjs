@@ -1,4 +1,5 @@
 import { createCatalog } from './catalog.mjs';
+import { createTicketActivity } from './activity.mjs';
 
 const commands = [
   'saveProject',
@@ -31,6 +32,9 @@ const commands = [
   'createBoardFromTemplate',
   'setBoardPlacement',
   'clearBoardPlacement',
+  'addTicketComment',
+  'editTicketComment',
+  'deleteTicketComment',
 ];
 const boardCommands = new Set([
   'saveBoard',
@@ -45,11 +49,13 @@ const boardCommands = new Set([
 /** Work owns projects, tickets, boards, and their optimistic revisions. */
 export function createWork({ afterCommand = async (_command, result) => result, ...dependencies }) {
   const catalog = createCatalog(dependencies);
+  const activity = createTicketActivity(dependencies);
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   return {
     id: 'work',
     commands,
     catalog,
+    activity,
     workflowEvents: catalog.workflowEvents,
     validateWorkflowWait({ descriptor, wait }) {
       const isWorkEvent = descriptor.source?.owner === 'work';
@@ -65,9 +71,15 @@ export function createWork({ afterCommand = async (_command, result) => result, 
         ticketSource: wait.ticketSource ?? 'active_ticket', relationKind: wait.relationKind, status: wait.status,
         acceptedStatus: accepted.payload?.status });
     },
-    snapshot({ scope } = {}) {
+    snapshot({ id, scope } = {}) {
       const value = catalog.snapshot();
-      if (!scope) return value;
+      // Activity travels only with one ticket's detail, never with board polling.
+      const detail = /^\d+$/.test(String(id ?? '')) ? Number(id) : null;
+      const detailTicket = detail !== null && value.tickets.find((ticket) => ticket.id === detail);
+      const ticketActivity = detailTicket && (!scope || scope.projectIds.includes(detailTicket.projectId))
+        ? activity.entries(detail)
+        : undefined;
+      if (!scope) return ticketActivity ? { ...value, ticketActivity } : value;
       const projectIds = new Set(scope.projectIds);
       return {
         projects: value.projects.filter((project) => projectIds.has(project.id)),
@@ -101,12 +113,16 @@ export function createWork({ afterCommand = async (_command, result) => result, 
             ),
           })),
         boardTemplates: value.boardTemplates,
+        ...(ticketActivity ? { ticketActivity } : {}),
       };
     },
     async command(command, context) {
+      if (activity.commands.includes(command.action)) return activity.command(command, context);
+      const before = activity.before(command);
       const result = await (boardCommands.has(command.action)
         ? catalog.boards.command(command)
         : catalog.command(command));
+      await activity.observe(command, result, before, context?.principal);
       await catalog.workflowEvents.recordCommand(command, result);
       return afterCommand(command, result, context);
     },

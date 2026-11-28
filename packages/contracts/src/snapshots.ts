@@ -79,6 +79,8 @@ export type RuntimeSnapshot = {
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];
+  /** Present only in one ticket's detail snapshot. */
+  ticketActivity?: import('./model/work').TicketActivityEntry[];
   ticketStatusChanges?: TicketStatusChange[];
   environments: Environment[];
   environmentAccessBindings?: EnvironmentAccessBinding[];
