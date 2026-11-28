@@ -52,6 +52,7 @@ import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
+import { ticketRunRow } from './ticket-run-row';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
@@ -398,6 +399,9 @@ export function TicketDetails({
   const session = state.sessions.find(
     (value) => value.id === ticket.executionSessionId && value.activeTicketId === ticket.id,
   );
+  const runRow = session?.flow
+    ? ticketRunRow(workflowAttentionLabel(session), session.flow.status)
+    : null;
   const approvalTargetNodeId = session
     ? requiredGateActivityTarget(session, state.workflowActivities)
     : undefined;
@@ -618,12 +622,21 @@ export function TicketDetails({
               aria-labelledby={session?.flow ? `ticket-overview-tab-${ticket.id}` : undefined}
               hidden={!!session?.flow && activePanel !== 'overview'}
             >
-              {session?.flow && workflowAttentionLabel(session) && (
-                <div className="ticket-attention" role="status">
-                  <CircleAlert size={16} aria-hidden="true" />
-                  <span>{workflowAttentionLabel(session)}</span>
+              {runRow && (
+                <div
+                  className={runRow.action ? 'ticket-run-row ticket-run-waiting' : 'ticket-run-row'}
+                  role="status"
+                >
+                  {runRow.action ? (
+                    <CircleAlert size={16} aria-hidden="true" />
+                  ) : (
+                    <Workflow size={16} aria-hidden="true" />
+                  )}
+                  <strong>{ticket.workflow?.name ?? 'Workflow'}</strong>
+                  <span>{runRow.state}</span>
                   <button
                     type="button"
+                    className={runRow.action ? 'primary' : 'ticket-text-action'}
                     onClick={() => {
                       setActivePanel('workflow');
                       requestAnimationFrame(() =>
@@ -631,7 +644,8 @@ export function TicketDetails({
                       );
                     }}
                   >
-                    Review workflow <ArrowRight size={14} aria-hidden="true" />
+                    {runRow.action ?? 'Open'}
+                    {!runRow.action && <ArrowRight size={14} aria-hidden="true" />}
                   </button>
                 </div>
               )}
