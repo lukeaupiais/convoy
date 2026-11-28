@@ -1,6 +1,9 @@
 # Ticket activity and comments spec
 
-Status: Proposed. Nothing in this document is implemented yet.
+Status: Partially implemented. Work records comments and `created`,
+`fieldChanged`, `moved` and `relationChanged` entries, and the ticket detail
+snapshot returns them. Run entries and the ticket view timeline are not built
+yet.
 
 ## Purpose
 
@@ -46,8 +49,8 @@ delete leaves a tombstone ("Comment deleted"), so the sequence never has gaps.
 | `run` | control plane, through a Work command | workflow name, state (started, waiting for review, finished, failed, cancelled), run ID |
 
 `run` entries follow the plain-language states of the ticket view's run row.
-Work stays unaware of workflows: the control plane calls a narrow
-`recordTicketActivity` command with the run facts, the same way it observes
+Work stays unaware of workflows: the control plane hands it the run facts
+through the Work module's activity interface, the same way it observes
 completed Work mutations today.
 
 ## Commands
@@ -55,10 +58,10 @@ completed Work mutations today.
 - `addTicketComment({ ticketId, body, requestId })`. It is idempotent by
   `requestId` and returns the entry. The body is 1 to 20,000 characters of
   Markdown.
-- `editTicketComment({ entryId, body, expectedSequence })` and
+- `editTicketComment({ entryId, body })` and
   `deleteTicketComment({ entryId })`. Only the author can use them.
-- `recordTicketActivity({ ticketId, kind: 'run', data })`. Only the control
-  plane can use it.
+- Run entries are not a public command. The control plane records them through
+  the Work module's activity interface.
 
 Reading or commenting needs the same project access as reading or editing the
 ticket.

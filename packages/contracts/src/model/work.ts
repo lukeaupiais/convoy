@@ -175,6 +175,20 @@ export type TicketThread = {
   revision: number;
   syncedAt: string;
 };
+/** One immutable entry in a ticket's activity; a deleted comment keeps its place. */
+export type TicketActivityEntry = {
+  id: string;
+  ticketId: number;
+  sequence: number;
+  at: string;
+  actor: { kind: 'user' | 'service' | 'agent'; id: string } | { kind: 'system' };
+} & (
+  | { kind: 'created'; data: { origin: string } }
+  | { kind: 'comment'; data: { body: string; editedAt?: string } | { deleted: true; deletedAt: string } }
+  | { kind: 'fieldChanged'; data: { field: string; from?: string; to?: string } }
+  | { kind: 'moved'; data: { boardId: string; from: string | null; to: string | null } }
+  | { kind: 'relationChanged'; data: { ticketId: number; kind: string; change: 'linked' | 'unlinked' } }
+);
 export type TicketReply = {
   id: string;
   ticketId: number;
