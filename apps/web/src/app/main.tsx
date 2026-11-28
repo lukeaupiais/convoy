@@ -1,8 +1,9 @@
 import { Select } from '../shared/ui/Select';
+import { Menu } from '../shared/ui/Menu';
 import { TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, Check, Copy, Menu, MoreHorizontal, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Menu as MenuIcon, Plus, X } from 'lucide-react';
 import '../shared/styles/tokens.css';
 import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
@@ -476,7 +477,7 @@ function App() {
               aria-controls="main-sidebar"
               onClick={() => setMobile(true)}
             >
-              <Menu size={20} />
+              <MenuIcon size={20} />
             </button>
             {page === 'Project board' && liveRuntime && project ? (
               <>
@@ -748,13 +749,68 @@ function App() {
                 CVY-{current.id} · {projectName(current.projectId)}
               </span>
               <span className="ticket-window-controls">
-                <button
-                  aria-label="Ticket options"
-                  aria-expanded={ticketMenuOpen}
-                  onClick={() => setTicketMenuOpen((value) => !value)}
+                <Menu
+                  label="Ticket options"
+                  open={ticketMenuOpen}
+                  onOpenChange={setTicketMenuOpen}
+                  closeOnSelect={false}
+                  locked={ticketMenuCommandActive}
                 >
-                  <MoreHorizontal size={16} />
-                </button>
+                  <button
+                    disabled={ticketMenuCommandActive}
+                    onClick={() => {
+                      togglePin(current.id);
+                      setTicketMenuOpen(false);
+                    }}
+                  >
+                    {pins.includes(current.id) ? 'Unpin' : 'Pin to sidebar'}
+                  </button>
+                  {linkedConversations.length === 0 ? (
+                    <button disabled={ticketMenuCommandActive} onClick={() => openChat(current.id)}>Open chat</button>
+                  ) : (
+                    linkedConversations.map((conversation) => (
+                      <button
+                        key={conversation.id}
+                        disabled={ticketMenuCommandActive}
+                        onClick={() => inspectConversation(conversation.id)}
+                      >
+                        {linkedConversations.length === 1 ? 'Open chat' : conversation.title}
+                      </button>
+                    ))
+                  )}
+                  {liveRuntime && currentTicket && (
+                    <TicketMenuActions
+                      key={current.id}
+                      state={liveRuntime}
+                      ticket={currentTicket}
+                      session={currentExecution}
+                      runtimeAvailable={!runtimeStale}
+                      onExecutionDetails={() => {
+                        setTicketRecoveryRequested(false);
+                        dispatchTicketNavigation({ type: 'show', view: 'execution' });
+                        setTicketMenuOpen(false);
+                      }}
+                      onRecovery={() => {
+                        setTicketRecoveryRequested(true);
+                        dispatchTicketNavigation({ type: 'show', view: 'execution' });
+                        setTicketMenuOpen(false);
+                      }}
+                      onActionComplete={() => setTicketMenuOpen(false)}
+                      onWorkingChange={setTicketMenuCommandActive}
+                    />
+                  )}
+                  {currentExecution && (
+                    <button
+                      disabled={ticketMenuCommandActive}
+                      onClick={() => {
+                        dispatchTicketNavigation({ type: 'show', view: 'terminal' });
+                        setTicketMenuOpen(false);
+                      }}
+                    >
+                      Terminal
+                    </button>
+                  )}
+                </Menu>
                 <button
                   autoFocus
                   aria-label="Close ticket"
@@ -764,67 +820,6 @@ function App() {
                   <X size={16} />
                 </button>
               </span>
-            </div>
-            <div
-              className="ticket-options-menu"
-              role="menu"
-              aria-label="Ticket options"
-              hidden={!ticketMenuOpen}
-            >
-                <button
-                  disabled={ticketMenuCommandActive}
-                  onClick={() => {
-                    togglePin(current.id);
-                    setTicketMenuOpen(false);
-                  }}
-                >
-                  {pins.includes(current.id) ? 'Unpin' : 'Pin to sidebar'}
-                </button>
-                {linkedConversations.length === 0 ? (
-                  <button disabled={ticketMenuCommandActive} onClick={() => openChat(current.id)}>Open chat</button>
-                ) : (
-                  linkedConversations.map((conversation) => (
-                    <button
-                      key={conversation.id}
-                      disabled={ticketMenuCommandActive}
-                      onClick={() => inspectConversation(conversation.id)}
-                    >
-                      {linkedConversations.length === 1 ? 'Open chat' : conversation.title}
-                    </button>
-                  ))
-                )}
-                {liveRuntime && currentTicket && (
-                  <TicketMenuActions
-                    key={current.id}
-                    state={liveRuntime}
-                    ticket={currentTicket}
-                    session={currentExecution}
-                    runtimeAvailable={!runtimeStale}
-                    onExecutionDetails={() => {
-                      setTicketRecoveryRequested(false);
-                      dispatchTicketNavigation({ type: 'show', view: 'execution' });
-                      setTicketMenuOpen(false);
-                    }}
-                    onRecovery={() => {
-                      setTicketRecoveryRequested(true);
-                      dispatchTicketNavigation({ type: 'show', view: 'execution' });
-                      setTicketMenuOpen(false);
-                    }}
-                    onActionComplete={() => setTicketMenuOpen(false)}
-                    onWorkingChange={setTicketMenuCommandActive}
-                  />
-                )}
-                {currentExecution && (
-                  <button
-                    disabled={ticketMenuCommandActive}
-                    onClick={() => {
-                      dispatchTicketNavigation({ type: 'show', view: 'terminal' });
-                      setTicketMenuOpen(false);
-                    }}
-                  >
-                    Terminal
-                  </button>
-                )}
             </div>
             <div className="inspector-pane">
               {ticketView === 'details' && liveRuntime && currentTicket && (

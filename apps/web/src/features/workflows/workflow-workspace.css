@@ -310,36 +310,11 @@
   color: #c7ac76;
 }
 .workflow-actions-menu {
-  position: relative;
   margin-left: 8px;
 }
-.workflow-actions-menu > summary {
-  list-style: none;
-  display: grid;
-  place-items: center;
+.workflow-actions-menu .ui-menu-trigger {
   width: 40px;
   height: 40px;
-  color: #a6b6bb;
-  cursor: pointer;
-}
-.workflow-actions-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.workflow-actions-menu > div {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 30;
-  display: grid;
-  width: 180px;
-  padding: 6px;
-  background: #20313b;
-  border: 1px solid #526b72;
-}
-.workflow-actions-menu > div button {
-  text-align: left;
-  color: #e8e7df;
-  background: #20313b;
 }
 .workflow-run-count {
   color: #a6b6bb;
@@ -377,7 +352,7 @@
 }
 .workflow-overview-entry:focus-visible,
 .workflow-workspace button:focus-visible,
-.workflow-actions-menu > summary:focus-visible {
+.workflow-actions-menu .ui-menu-trigger:focus-visible {
   outline: 2px solid #c7ac76;
   outline-offset: -2px;
 }

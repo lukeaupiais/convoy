@@ -52,6 +52,7 @@ import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
+import { Menu } from '../../shared/ui/Menu';
 import { ticketRunRow } from './ticket-run-row';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
@@ -1077,34 +1078,35 @@ export function TicketDetails({
                   </div>
                 ))}
               </dl>
-              <details className="ticket-add-field">
-                <summary>
-                  <Plus size={14} aria-hidden="true" /> Add field
-                </summary>
-                <div role="menu" aria-label="Add field">
-                  {!related.length && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={!runtimeAvailable}
-                      onClick={(event) => {
-                        event.currentTarget.closest('details')?.removeAttribute('open');
-                        setShowRelatedEditor(true);
-                      }}
-                    >
-                      Related ticket
-                    </button>
-                  )}
+              <Menu
+                label="Add field"
+                className="ticket-add-field"
+                align="start"
+                trigger={
+                  <>
+                    <Plus size={14} aria-hidden="true" /> Add field
+                  </>
+                }
+              >
+                {!related.length && (
                   <button
                     type="button"
                     role="menuitem"
                     disabled={!runtimeAvailable}
-                    onClick={() => setEditing(true)}
+                    onClick={() => setShowRelatedEditor(true)}
                   >
-                    {ticket.label ? 'Custom field' : 'Label or custom field'}
+                    Related ticket
                   </button>
-                </div>
-              </details>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!runtimeAvailable}
+                  onClick={() => setEditing(true)}
+                >
+                  {ticket.label ? 'Custom field' : 'Label or custom field'}
+                </button>
+              </Menu>
             </section>
             {(related.length > 0 || showRelatedEditor) && (
               <section className="ticket-context-related" aria-label="Related tickets">

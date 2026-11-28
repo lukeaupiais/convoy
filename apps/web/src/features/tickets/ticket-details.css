@@ -55,9 +55,6 @@
   border-radius: 6px;
   background: var(--surface);
 }
-.ticket-options-menu[hidden] {
-  display: none;
-}
 .ticket-activity-actions {
   display: flex;
   align-items: center;
