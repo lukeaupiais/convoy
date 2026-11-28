@@ -8,6 +8,7 @@ import type {
   Project,
   WorkflowReference,
 } from '../../shared/api/runtime';
+import { Menu } from '../../shared/ui/Menu';
 import { relationshipEvent, relationshipSections } from './board-automation-view';
 import './board-workflows.css';
 
@@ -146,6 +147,9 @@ export function BoardAutomationInspector({
   onOpen,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Once the popover opens it holds the menu open; closing it closes both.
+  if (open && menuOpen) setMenuOpen(false);
   const [position, setPosition] = useState({ left: 12, top: 12, maxHeight: 400 });
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -247,12 +251,17 @@ export function BoardAutomationInspector({
   return (
     <>
       {columnId && !hasRows ? (
-        <details className="board-workflow-menu">
-          <summary aria-label={`Column options for ${column?.name ?? 'column'}`}>
-            <MoreHorizontal size={15} />
-          </summary>
+        // The menu stays open while its automations popover is, because the popover anchors to its button.
+        <Menu
+          label={`Column options for ${column?.name ?? 'column'}`}
+          className="board-workflow-menu"
+          trigger={<MoreHorizontal size={15} aria-hidden="true" />}
+          open={menuOpen || open}
+          onOpenChange={setMenuOpen}
+          closeOnSelect={false}
+        >
           {button}
-        </details>
+        </Menu>
       ) : (
         button
       )}
