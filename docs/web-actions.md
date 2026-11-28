@@ -23,7 +23,9 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 ### Sidebar
 
 - Convoy home (logo): visible.
-- Chat and Wiki: visible.
+- Inbox (with a count), Chat and Wiki: visible. The Inbox lists what needs a
+  person, filtered by Reviews, Decisions or Failures; each row opens its
+  conversation, ticket or workflow run.
 - Projects: every project, expandable; the current one starts open. Each open
   project shows Board and Workflows, which switch to that project.
 - Open a pinned ticket; Unpin: when tickets are pinned.
@@ -34,8 +36,6 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 
 ### Top bar
 
-- Needs attention (bell with a count): visible. Opens a list of items, each
-  opening its conversation, ticket or workflow run.
 - New ticket: on the board.
 - New chat: on Chat.
 - Choose project (search, pick, New project, Project settings): menu, on the
@@ -106,7 +106,7 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 
 ## Ticket
 
-The ticket opens as a dialog over the board, from a card, a pin or an attention
+The ticket opens as a dialog over the board, from a card, a pin or an Inbox
 item.
 
 ### Header and menu

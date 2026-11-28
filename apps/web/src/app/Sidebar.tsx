@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
+  Inbox,
   Pin,
   Settings,
   PanelLeftClose,
@@ -27,6 +28,7 @@ type Props = {
   projects: { id: string; name: string }[];
   projectId?: string;
   openProject: (id: string, page: 'Project board' | 'Workflows') => void;
+  inboxCount: number;
 };
 export function Sidebar({
   page,
@@ -41,6 +43,7 @@ export function Sidebar({
   projects,
   projectId,
   openProject,
+  inboxCount,
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const isExpanded = (id: string) => (id === projectId) !== expanded.includes(id);
@@ -122,6 +125,16 @@ export function Sidebar({
         </button>
       </div>
       <nav aria-label="Main navigation">
+        <button
+          title="Inbox"
+          aria-label={inboxCount ? `Inbox, ${inboxCount} items` : 'Inbox'}
+          aria-current={page === 'Inbox' ? 'page' : undefined}
+          onClick={() => navigate('Inbox')}
+        >
+          <Inbox size={17} />
+          <span className="nav-label-text">Inbox</span>
+          {!!inboxCount && <span className="sidebar-attention-count">{inboxCount}</span>}
+        </button>
         {navButton('Chat', 'Chat', MessageSquare)}
         <div className="nav-section-label">
           <span className="nav-label-text">Projects</span>

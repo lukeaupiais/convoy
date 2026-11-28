@@ -1,0 +1,106 @@
+.inbox-page {
+  max-width: 920px;
+  padding: var(--space-5) 26px;
+}
+.inbox-page > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.inbox-page h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-xl);
+}
+.inbox-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.inbox-filters button {
+  min-height: 28px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.inbox-filters button[aria-pressed='true'] {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+.inbox-filters button span {
+  color: var(--color-text-subtle);
+}
+.inbox-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox-page li > button {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+.inbox-page li > button:hover,
+.inbox-page li > button:focus-visible {
+  background: var(--color-surface-raised);
+}
+.inbox-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.inbox-decision .inbox-dot {
+  background: var(--color-warning);
+}
+.inbox-failure .inbox-dot {
+  background: var(--color-danger);
+}
+.inbox-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.inbox-text strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-text small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.inbox-action {
+  padding: 3px var(--space-2);
+  border: 1px solid var(--color-accent);
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  opacity: 0;
+}
+.inbox-page li > button:is(:hover, :focus-visible) .inbox-action {
+  opacity: 1;
+}
+@media (hover: none) {
+  .inbox-action {
+    opacity: 1;
+  }
+}
+.inbox-page > p {
+  color: var(--color-text-muted);
+}
