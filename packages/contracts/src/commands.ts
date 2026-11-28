@@ -659,7 +659,7 @@ export type RuntimeCommandInputMap = {
     boardId: string;
     ticketId: number;
     revision: number;
-    placement: Pick<BoardPlacement, 'columnId' | 'swimlaneKey'>;
+    placement: Pick<BoardPlacement, 'columnId'>;
   };
   setCapabilityProfile: SessionTarget & { profile: ProfileReference | null };
   setPlacement: ({ taskId: number } | { projectId: string }) & Revision & { placement: Placement };
@@ -923,7 +923,7 @@ type RuntimeCommandKnownResults = {
   setBoardPlacement: {
     ticketId: number;
     boardId: string;
-    placement: Pick<BoardPlacement, 'columnId' | 'swimlaneKey'>;
+    placement: Pick<BoardPlacement, 'columnId'>;
     fromColumnId: string;
     toColumnId: string;
     ticketFieldsChanged: { field: string; from: unknown; to: unknown }[];

@@ -113,7 +113,7 @@ export function createConversations({ state, catalog, save, event, makeSession, 
       }
       if (name === 'create_ticket') { const t = await ticketCommand(s, { action: 'createTicket', ...args, requestId: `${s.id}-${text(args.requestKey, 'Request key', 40)}`, agent: 'Unassigned', status: 'Backlog' }); link(s, t.id); await save(); return t; }
       if (name === 'update_ticket') { const t = await ticketCommand(s, { action: 'updateTicket', taskId: args.ticketId, revision: args.revision, patch: { title: args.title, description: args.description } }); link(s, t.id); await save(); return t; }
-      if (name === 'move_ticket') return ticketCommand(s, { action: 'setBoardPlacement', boardId: args.boardId, ticketId: args.ticketId, revision: args.revision, placement: { columnId: args.columnId, swimlaneKey: null } });
+      if (name === 'move_ticket') return ticketCommand(s, { action: 'setBoardPlacement', boardId: args.boardId, ticketId: args.ticketId, revision: args.revision, placement: { columnId: args.columnId } });
       return this.action(s, { ...args, requestId: callId, action: { link_ticket: 'linkTicket', request_execution: 'requestExecution', remember_context: 'rememberContext', release_assignment: 'releaseTicket' }[name] }, true);
     },
     async notify(s) {

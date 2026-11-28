@@ -41,7 +41,7 @@ export function migrateAutomationState(original, { relatedDestinations = {}, sup
       node.input ??= node.args ?? node.payload ?? (node.boardAction ? { boardId: node.boardAction.boardId, columnId: node.boardAction.columnId } : {});
       delete node.args; delete node.payload; delete node.boardAction; delete node.action;
       if (node.operation === 'move_ticket' && !node.input.placement && node.input.columnId)
-        node.input.placement = { columnId: node.input.columnId, ...(node.input.swimlaneKey ? { swimlaneKey: node.input.swimlaneKey } : {}) };
+        node.input.placement = { columnId: node.input.columnId };
       if (node.operation === 'move_ticket') { delete node.input.columnId; delete node.input.swimlaneKey; }
       if (node.operation === 'create_development_ticket') {
         const destination = relatedDestinations[workflow.id];
