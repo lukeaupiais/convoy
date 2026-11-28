@@ -25,7 +25,8 @@
   gap: 6px;
   margin-left: auto;
 }
-.ticket-window-controls > button {
+.ticket-window-controls > button,
+.ticket-window-controls .ui-menu-trigger {
   display: grid;
   width: 32px;
   height: 32px;
@@ -37,31 +38,6 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow: none;
-}
-.ticket-options-menu {
-  position: absolute;
-  top: 58px;
-  right: 28px;
-  z-index: 20;
-  display: grid;
-  width: 190px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: none;
-}
-.ticket-options-menu button {
-  min-height: 28px;
-  padding: 6px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-}
-.ticket-options-menu button:hover,
-.ticket-options-menu button:focus-visible {
-  background: var(--surface);
-  color: var(--ink);
 }
 .ticket-quick-actions {
   display: flex;
@@ -401,32 +377,16 @@ body .ticket-detail .detail-top .task-id {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-body .ticket-detail .ticket-window-controls button {
+body .ticket-detail .ticket-window-controls > button,
+body .ticket-detail .ticket-window-controls .ui-menu-trigger {
   background: transparent;
   border: 1px solid transparent;
   color: var(--muted);
 }
-body .ticket-detail .ticket-window-controls button:enabled:hover {
+body .ticket-detail .ticket-window-controls > button:enabled:hover,
+body .ticket-detail .ticket-window-controls .ui-menu-trigger:enabled:hover {
   background: var(--surface-2);
   border-color: var(--line-strong);
-}
-body .ticket-detail .ticket-options-menu {
-  top: 48px;
-  right: 16px;
-  padding: 5px;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  box-shadow: 0 8px 24px #080f1866;
-}
-body .ticket-detail .ticket-options-menu button {
-  min-height: 34px;
-  color: var(--ink);
-}
-body .ticket-detail .ticket-options-menu button:is(:hover, :focus-visible) {
-  background: var(--surface-2);
-  color: var(--accent);
 }
 body .ticket-detail .inspector-pane {
   padding: 24px;
@@ -513,15 +473,12 @@ body:has(.ticket-detail) .select-options > button:is(:hover, [aria-selected='tru
   body .ticket-detail .detail-top {
     padding: 8px 12px;
   }
-  body .ticket-detail .ticket-window-controls button {
+  body .ticket-detail .ticket-window-controls > button,
+  body .ticket-detail .ticket-window-controls .ui-menu-trigger {
     width: 40px;
     height: 40px;
   }
   body .ticket-workspace-dialog .ticket-edit-form {
     padding: 20px 16px;
   }
-  body .ticket-detail .ticket-options-menu {
-    top: 50px;
-    right: 12px;
   }
-}

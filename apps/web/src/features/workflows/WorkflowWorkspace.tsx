@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react';
 import type { RuntimeState } from '../../shared/api/runtime';
-import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
+import { Menu } from '../../shared/ui/Menu';
 import { WorkflowEditor } from './WorkflowEditor';
 import { WorkflowRuns } from './WorkflowRuns';
 import { Automations } from './Automations';
@@ -36,7 +36,6 @@ export function WorkflowWorkspace({
   }
   const [startOpen, setStartOpen] = useState(false);
   const [editor, setEditor] = useState<{ id?: string; key: number }>();
-  const menu = useDetailsPopover();
   const rows = projectId ? workflowOverview(state, projectId) : [];
   const canStart =
     projectId && selectedId
@@ -58,9 +57,6 @@ export function WorkflowWorkspace({
   useEffect(() => {
     if (workflowRunId) openRun(workflowRunId);
   }, [workflowRunId]);
-  useEffect(() => {
-    if (menu.current) menu.current.open = false;
-  }, [pane, selectedId, menu]);
   function edit(id?: string) {
     if (!id || !editor || editor.id !== id)
       setEditor((previous) => ({ id, key: (previous?.key ?? 0) + 1 }));
@@ -127,21 +123,21 @@ export function WorkflowWorkspace({
           </button>
         )}
         {(pane === 'list' || pane === 'workflow') && (
-          <details className="workflow-actions-menu" ref={menu}>
-            <summary aria-label="Workflow actions" title="Workflow actions">
-              <MoreHorizontal size={18} />
-            </summary>
-            <div>
-              {selectedId && (
-                <button type="button" onClick={() => edit(selectedId)}>
-                  Edit workflow
-                </button>
-              )}
-              <button type="button" onClick={() => setPane('automations')}>
-                Automations
+          <Menu
+            key={`${pane}:${selectedId ?? ''}`}
+            label="Workflow actions"
+            className="workflow-actions-menu"
+            trigger={<MoreHorizontal size={18} aria-hidden="true" />}
+          >
+            {selectedId && (
+              <button type="button" role="menuitem" onClick={() => edit(selectedId)}>
+                Edit workflow
               </button>
-            </div>
-          </details>
+            )}
+            <button type="button" role="menuitem" onClick={() => setPane('automations')}>
+              Automations
+            </button>
+          </Menu>
         )}
       </div>
       <div className="workflow-workspace-panel">
