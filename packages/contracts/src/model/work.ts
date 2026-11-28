@@ -276,6 +276,7 @@ export type BoardColumn = {
   id: string;
   name: string;
   color: string;
+  /** The ticket status this column holds; every board groups by status. A new column without one uses its name. */
   value?: string;
   wipLimit?: number | null;
 };
@@ -285,7 +286,6 @@ export type BoardPlacement = {
   columnId: string;
   swimlaneKey?: string | null;
   revision?: number;
-  source?: 'local' | 'field';
 };
 
 export type BoardFilters = {
@@ -306,11 +306,6 @@ export type BoardSwimlanes = {
   values?: string[];
 };
 
-export type BoardGrouping = {
-  mode: 'local' | 'field';
-  field?: string;
-};
-
 export type Board = {
   id: string;
   name: string;
@@ -320,7 +315,6 @@ export type Board = {
   swimlanes: BoardSwimlanes;
   filters: BoardFilters;
   cardFields: string[];
-  grouping: BoardGrouping;
   creationPolicy?: { mode: 'convoy' | 'ask' | 'connection'; connectionId?: string };
   creationWorkType?: string;
   destinationConnectionIds?: string[];

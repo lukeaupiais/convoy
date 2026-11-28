@@ -5,8 +5,8 @@ type Move = {
   ticketId: number;
   columnId: string;
   expectedRevision: number;
-  field?: string;
-  value?: string;
+  /** The status the ticket takes in its new column. */
+  status: string;
   revision?: number;
   rollback?: Move;
 };
@@ -44,14 +44,12 @@ export class BoardMoves {
         ? previous.columnId
         : board.tickets.find((value) => value.ticketId === ticket.id)?.columnId;
     if (!column || current === columnId) return;
-    const field = board.grouping.mode === 'field' ? board.grouping.field : undefined;
     const move: Move = {
       boardId: board.id,
       ticketId: ticket.id,
       columnId,
       expectedRevision: previous?.revision ?? previous?.rollback?.revision ?? ticket.revision,
-      field,
-      value: field ? String(column.value ?? column.name) : undefined,
+      status: column.value ?? column.name,
       rollback: previous?.revision !== undefined ? previous : previous?.rollback,
     };
     this.moves.set(ticket.id, move);
@@ -127,13 +125,7 @@ export class BoardMoves {
         const revision = move.revision ?? move.rollback?.revision;
         const projected =
           revision !== undefined && revision > ticket.revision ? { ...ticket, revision } : ticket;
-        if (!move.field || move.value === undefined) return projected;
-        return move.field.startsWith('custom.')
-          ? {
-              ...projected,
-              customFields: { ...ticket.customFields, [move.field.slice(7)]: move.value },
-            }
-          : { ...projected, [move.field]: move.value };
+        return { ...projected, status: move.status };
       }),
     };
   }

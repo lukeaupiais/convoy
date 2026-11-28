@@ -74,7 +74,7 @@ function find(tree, predicate) {
   if (predicate(tree)) return tree;
   return find(tree.props?.children, predicate);
 }
-const board = (id, name) => ({ id, name, projectIds: ['publication'], revision: 1, grouping: { mode: 'local' }, swimlanes: { mode: 'none' }, filters: {}, cardFields: [], columns: [{ id: 'inbox', name: 'Intake', color: '#648d7d' }], tickets: [] });
+const board = (id, name) => ({ id, name, projectIds: ['publication'], revision: 1, swimlanes: { mode: 'none' }, filters: {}, cardFields: [], columns: [{ id: 'inbox', name: 'Intake', color: '#648d7d' }], tickets: [] });
 const props = () => ({
   state: { boards: [board('editorial', 'Editorial'), board('suppliers', 'Suppliers')], boardTemplates: [], projects: [{ id: 'publication' }] },
   projectId: 'publication', tickets: [], projectName: () => 'Publication',

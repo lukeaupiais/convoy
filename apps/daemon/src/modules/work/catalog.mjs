@@ -727,7 +727,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (board && !board.projectIds.includes(source.projectId)) throw new Error('Project is not available on this board.');
         const id = Math.max(0, ...state.tickets.map(t => Number(t.id)), ...execution.reservedTicketIds()) + 1;
         if (id > 9999999999) throw new Error('Ticket ID range exhausted.');
-        const initialStatus = c.status || (board?.grouping.mode === 'field' && board.grouping.field === 'status' ? board.columns[0]?.value ?? board.columns[0]?.name : undefined);
+        const initialStatus = c.status || board?.columns[0]?.value;
         const value = { id, projectId: source.projectId, ...fields({ title: c.title, description: c.description, status: initialStatus }), revision: 1, origin: 'convoy', workType: board?.creationWorkType ?? 'task', placement: { mode: 'inherit' }, executionProfile: 'inherit', createdAt: new Date().toISOString() };
         if (board) boards.assertTicketVisible(board.id, value);
         boards.validateNewTicket(value);

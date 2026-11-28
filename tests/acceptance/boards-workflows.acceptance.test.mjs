@@ -90,12 +90,12 @@ test('acceptance: project-defined boards and ticket relations survive restart', 
     const project = await f.act('saveProject', { name: 'Editorial' });
     const incoming = await f.act('saveBoard', {
         name: 'Incoming', projectIds: [project.id], filters: { workTypes: ['request'] },
-        creationWorkType: 'request', grouping: { mode: 'field', field: 'status' },
+        creationWorkType: 'request',
         columns: [{ id: 'requested', name: 'Requested', value: 'Requested' }],
     });
     const production = await f.act('saveBoard', {
         name: 'Production', projectIds: [project.id], filters: { workTypes: ['article'] },
-        creationWorkType: 'article', grouping: { mode: 'field', field: 'status' },
+        creationWorkType: 'article',
         columns: [{ id: 'drafting', name: 'Drafting', value: 'Drafting' }, { id: 'published', name: 'Published', value: 'Published' }],
     });
     const request = await f.act('createTicket', { requestId: 'editorial-request', projectId: project.id, boardId: incoming.id, title: 'Profile a researcher', status: 'Requested' });
@@ -119,7 +119,7 @@ test('acceptance: a workflow creates project-defined related work', async (t) =>
     const project = await f.act('saveProject', { name: 'Editorial workflow' });
     const board = await f.act('saveBoard', {
         name: 'Production', projectIds: [project.id], filters: { workTypes: ['article'] },
-        creationWorkType: 'article', grouping: { mode: 'field', field: 'status' },
+        creationWorkType: 'article',
         columns: [{ id: 'drafting', name: 'Drafting', value: 'Drafting' }, { id: 'published', name: 'Published', value: 'Published' }],
     });
     const request = await f.act('createTicket', { requestId: 'editorial-flow-request', projectId: project.id, title: 'Write a profile' });
@@ -363,7 +363,7 @@ test('acceptance: approved delivered clarification advances a source-owned board
         threadMapping: { id: '$.id', body: '$.body', authorRole: '$.role', createdAt: '$.createdAt', deliveryStatus: '$.delivery', directionByAuthorRole: { 'desk-publisher': 'outbound', requester: 'inbound' } } };
     const source = await f.act('saveTicketConnection', { organizationId: 'personal', provider: 'custom-http', name: 'Desk', manifest });
     const binding = await f.act('saveTicketImportBinding', { connectionId: source.id, projectId: project.id, name: 'Requests', workType: 'request' });
-    const board = await f.act('saveBoard', { name: 'Requests', projectIds: [project.id], grouping: { mode: 'field', field: 'status' },
+    const board = await f.act('saveBoard', { name: 'Requests', projectIds: [project.id],
         columns: [{ id: 'open', name: 'Open', value: 'Open' }, { id: 'waiting', name: 'Waiting', value: 'Waiting' }] });
     await f.act('syncTicketImportBinding', { id: binding.id });
     const ticket = (await f.snapshot()).tickets.find(value => value.projectId === project.id);
@@ -481,8 +481,8 @@ test('acceptance: AFIO support status projects to its board while linked develop
         values: { status: { open: 'Open', in_progress: 'In progress', waiting_user: 'Waiting on user', resolved: 'Resolved', closed: 'Closed' }, priority: { low: 'Low', normal: 'Medium', high: 'High', urgent: 'High' } },
     };
     const source = await f.act('saveTicketConnection', { organizationId: 'personal', provider: 'custom-http', name: 'AFIO Support', manifest });
-    const board = await f.act('saveBoard', { name: 'AFIO Support', projectIds: [supportProject.id], filters: { origins: ['external'] }, grouping: { mode: 'field', field: 'status' }, columns: statuses.map((status, index) => ({ id: `column-${status.replaceAll('_', '-')}`, name: manifest.values.status[status], value: manifest.values.status[status] })) });
-    const developmentBoard = await f.act('saveBoard', { name: 'AFIO Development', projectIds: [supportProject.id], filters: { origins: ['convoy'] }, grouping: { mode: 'field', field: 'status' }, columns: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((status, index) => ({ id: `development-${index}`, name: status, value: status })) });
+    const board = await f.act('saveBoard', { name: 'AFIO Support', projectIds: [supportProject.id], filters: { origins: ['external'] }, columns: statuses.map((status, index) => ({ id: `column-${status.replaceAll('_', '-')}`, name: manifest.values.status[status], value: manifest.values.status[status] })) });
+    const developmentBoard = await f.act('saveBoard', { name: 'AFIO Development', projectIds: [supportProject.id], filters: { origins: ['convoy'] }, columns: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((status, index) => ({ id: `development-${index}`, name: status, value: status })) });
     assert.deepEqual(await f.act('importExternalTickets', { connectionId: source.id, projectId: supportProject.id }), { imported: 5, updated: 0 });
     let state = await f.snapshot();
     const reports = state.tickets.filter(ticket => ticket.projectId === supportProject.id);
@@ -773,10 +773,10 @@ test('acceptance: a cancelled standalone run keeps an uncertain Work effect unti
     assert.equal(run.nodeId, 'update');
     assert.equal((await f.snapshot()).sessions.some(session => session.workflowRunId === second.workflowRunId), false);
 });
-test('acceptance: board-local placement, renamed columns and active approvals remain independent across restart', async (t) => {
+test('acceptance: a board move sets the shared status, and renamed columns and active approvals survive restart', async (t) => {
     const f = await fixture(t);
     const ticket = await f.act('createTicket', { requestId: 'shared-ticket', title: 'One ticket, two boards', projectId: 'agent-platform' });
-    const make = name => f.act('saveBoard', { name, projectIds: ['agent-platform'], columns: [{ id: 'todo', name: 'To do' }, { id: 'review', name: 'Review' }], grouping: { mode: 'local' } });
+    const make = name => f.act('saveBoard', { name, projectIds: ['agent-platform'], columns: [{ id: 'todo', name: 'To do', value: 'Backlog' }, { id: 'review', name: 'Review' }] });
     const one = await make('One');
     const two = await make('Two');
     await f.act('ensure', { taskId: String(ticket.id), title: ticket.title });
@@ -791,9 +791,10 @@ test('acceptance: board-local placement, renamed columns and active approvals re
     await f.restart();
     state = await f.snapshot();
     assert.equal(state.tickets.length, 1);
-    assert.equal(state.tickets[0].status, 'Backlog');
+    assert.equal(state.tickets[0].status, 'Review');
+    assert.deepEqual(state.boards.find(b => b.id === one.id).columns.map(c => [c.name, c.value]), [['Ideas', 'Backlog'], ['Quality review', 'Review']]);
     assert.equal(state.boards.find(b => b.id === one.id).tickets.find(p => p.ticketId === ticket.id).columnId, 'review');
-    assert.equal(state.boards.find(b => b.id === two.id).tickets.find(p => p.ticketId === ticket.id).columnId, 'todo');
+    assert.equal(state.boards.find(b => b.id === two.id).tickets.find(p => p.ticketId === ticket.id).columnId, 'review');
     const after = state.sessions.find(s => s.id === String(ticket.id));
     assert.equal(after.flow.status, 'waiting_gate');
     assert.equal(after.flow.instance, before.flow.instance);
@@ -894,17 +895,17 @@ test('acceptance: approval rejects changed submission evidence even across an in
     await engine.decide(session, { action: 'approveGate', instance });
     assert.equal(session.flow.status, 'completed');
 });
-test('acceptance: shared-field WIP limits cannot be bypassed through ticket editing', async (t) => {
+test('acceptance: status WIP limits cannot be bypassed through ticket editing', async (t) => {
     const f = await fixture(t);
-    const first = await f.act('createTicket', { requestId: 'wip-one', title: 'First', projectId: 'agent-platform', priority: 'Low' });
-    const second = await f.act('createTicket', { requestId: 'wip-two', title: 'Second', projectId: 'agent-platform', priority: 'Low' });
-    const board = await f.act('saveBoard', { name: 'Priority board', projectIds: ['agent-platform'], grouping: { mode: 'field', field: 'priority' }, columns: [
-            { id: 'low', name: 'Low', value: 'Low' }, { id: 'high', name: 'Urgent', value: 'High', wipLimit: 1 },
+    const first = await f.act('createTicket', { requestId: 'wip-one', title: 'First', projectId: 'agent-platform' });
+    const second = await f.act('createTicket', { requestId: 'wip-two', title: 'Second', projectId: 'agent-platform' });
+    const board = await f.act('saveBoard', { name: 'Urgent board', projectIds: ['agent-platform'], columns: [
+            { id: 'low', name: 'Backlog' }, { id: 'high', name: 'Urgent', wipLimit: 1 },
         ] });
     await f.act('setBoardPlacement', { boardId: board.id, ticketId: first.id, revision: first.revision, placement: { columnId: 'high' } });
-    await assert.rejects(f.act('updateTicket', { taskId: second.id, revision: second.revision, patch: { priority: 'High' } }), /WIP|limit/i);
+    await assert.rejects(f.act('updateTicket', { taskId: second.id, revision: second.revision, patch: { status: 'Urgent' } }), /WIP|limit/i);
     const saved = (await f.snapshot()).tickets.find(t => t.id === second.id);
-    assert.equal(saved.priority, 'Low');
+    assert.equal(saved.status, 'Backlog');
     assert.equal(saved.revision, second.revision);
 });
 test('acceptance: a board move starts only the workflow version pinned by its project rule', async (t) => {
@@ -1130,7 +1131,7 @@ for (const sendOutcome of ['pending', 'uncertain', 'spoofed-pre-dispatch-metadat
         threadMapping: { id: '$.id', body: '$.body', authorRole: '$.role', createdAt: '$.createdAt', deliveryStatus: '$.delivery', directionByAuthorRole: { 'case-publisher': 'outbound' } } };
     const source = await f.act('saveTicketConnection', { organizationId: 'personal', provider: 'custom-http', name: 'Desk', manifest });
     const binding = await f.act('saveTicketImportBinding', { connectionId: source.id, projectId: project.id, name: 'Requests', workType: 'request' });
-    const board = await f.act('saveBoard', { name: 'Requests', projectIds: [project.id], grouping: { mode: 'field', field: 'status' },
+    const board = await f.act('saveBoard', { name: 'Requests', projectIds: [project.id],
         columns: [{ id: 'open', name: 'Open', value: 'Open' }, { id: 'waiting', name: 'Waiting', value: 'Waiting' }] });
     await f.act('syncTicketImportBinding', { id: binding.id });
     const ticket = (await f.snapshot()).tickets.find(value => value.projectId === project.id);
@@ -1297,7 +1298,7 @@ test('acceptance: synchronized status moves write through the adapter and start 
         operations: { list: { method: 'GET', path: 'studies', response: { items: '$.items' } }, status: { method: 'PATCH', path: 'studies/${remoteId}/status', request: { status: 'state', remoteVersion: 'version', remoteVersionType: 'integer' }, response: { item: '$.study' } } },
         mapping: { remoteId: '$.id', remoteKey: '$.key', title: '$.title', status: '$.state', remoteVersion: '$.version' }, values: { status: { submitted: 'Submitted', studying: 'Studying' } } };
     const source = await f.act('saveTicketConnection', { organizationId: 'personal', provider: 'custom-http', name: 'Research registry', manifest });
-    const board = await f.act('saveBoard', { name: 'Studies', projectIds: ['agent-platform'], grouping: { mode: 'field', field: 'status' }, columns: [{ id: 'inbox', name: 'Inbox', value: 'Submitted' }, { id: 'study', name: 'Study', value: 'Studying' }] });
+    const board = await f.act('saveBoard', { name: 'Studies', projectIds: ['agent-platform'], columns: [{ id: 'inbox', name: 'Inbox', value: 'Submitted' }, { id: 'study', name: 'Study', value: 'Studying' }] });
     await f.act('saveWorkflow', { workflow: { id: 'study-review', name: 'Study review', nodes: [{ id: 'gate', kind: 'human', name: 'Review study', prompt: 'Approve' }], edges: [] }, baseVersion: 0 });
     await f.act('saveAutomation', { organizationId: 'personal', revision: 0, rule: { name: 'Study arrival', projectId: 'agent-platform', enabled: true, when: { event: 'ticket_moved', boardId: board.id, columnId: 'study' }, if: [], then: { action: 'start_workflow', workflowId: 'study-review', workflowVersion: 1 } } });
     await f.act('importExternalTickets', { connectionId: source.id, projectId: 'agent-platform' });

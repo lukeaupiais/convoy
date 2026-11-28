@@ -8,7 +8,7 @@ const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind
 const { BoardMoves } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 const ticket = { id: 7, revision: 2, status: 'Received', priority: 'Low', customFields: { phase: 'Draft' } };
 const board = {
-  id: 'editorial', grouping: { mode: 'local' },
+  id: 'editorial',
   columns: [{ id: 'received', name: 'Received' }, { id: 'review', name: 'Review' }],
   tickets: [{ ticketId: 7, columnId: 'received' }],
 };
@@ -50,19 +50,15 @@ test('a newer authoritative revision wins even when an automation moved the tick
   assert.equal(moves.project(latest, [ticket]).board.tickets[0].columnId, 'published');
 });
 
-test('local moves preserve fields; status, priority and custom-field boards project their configured field', () => {
-  for (const [field, value] of [['status', 'In review'], ['priority', 'High'], ['custom.phase', 'Approved']]) {
+test('a move projects the new column\'s status, falling back to its name', () => {
+  for (const [column, status] of [[{ id: 'review', name: 'Ready', value: 'In review' }, 'In review'], [{ id: 'review', name: 'Ready' }, 'Ready']]) {
     const moves = new BoardMoves();
-    const configured = { ...board, id: `unrelated-${field}`, grouping: { mode: 'field', field }, columns: [{ id: 'received', name: 'Intake' }, { id: 'review', name: 'Ready', value }] };
+    const configured = { ...board, id: 'unrelated', columns: [{ id: 'received', name: 'Intake' }, column] };
     moves.start(configured, ticket, 'review');
-    const projected = moves.project(configured, [ticket]).tickets[0];
-    assert.equal(field.startsWith('custom.') ? projected.customFields.phase : projected[field], value);
+    assert.equal(moves.project(configured, [ticket]).tickets[0].status, status);
     assert.equal(ticket.customFields.phase, 'Draft');
     assert.equal(moves.project(board, [ticket]).board, board, 'another board never inherits this placement');
   }
-  const moves = new BoardMoves();
-  moves.start(board, ticket, 'review');
-  assert.equal(moves.project(board, [ticket]).tickets[0], ticket);
 });
 
 test('no-op and invalid drops send nothing, and removed tickets release pending state', () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { boardAutomationRelationships, normalizeWorkflow } from '../../apps/daemon/src/modules/workflows/index.mjs';
 import { resolveBoardEffect, workAutomationCapabilities } from '../../apps/daemon/src/modules/work/index.mjs';
 const project = { id:'procurement', organizationId:'personal' };
-const board = id => ({ id, revision:1, projectIds:[project.id], columns:[{id:'ready',name:'Ready',value:'Ready'}], grouping:{mode:'field',field:'status'} });
+const board = id => ({ id, revision:1, projectIds:[project.id], columns:[{id:'ready',name:'Ready',value:'Ready'}] });
 const workflow = (version,nodes=[]) => ({id:'assessment',organizationId:'personal',name:'Assessment',version,nodes});
 const rule = {id:'r',name:'Assess supplier',organizationId:'personal',projectId:project.id,when:{event:'ticket_moved',boardId:'intake',columnId:'ready'},if:[],then:{action:'start_workflow',workflowId:'assessment',workflowVersion:1},revision:2,enabled:false};
 const resolveEffect = input => resolveBoardEffect(input);

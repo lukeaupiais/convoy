@@ -48,7 +48,7 @@ test('field-backed column entry uses Work before/after facts and does not retrig
  const runtime = await createRuntime({directory,models:[{id:'fixture'}],auth:{token:async()=> 'fixture',status:async()=>({connected:false})},generate:async function*(){}});
  t.after(async()=>{await runtime.close();await rm(directory,{recursive:true,force:true});});
  const act=(action,input)=>runtime.command({action,client:'field-test',...input});
- const board=await act('saveBoard',{name:'Facilities',projectIds:['agent-platform'],grouping:{mode:'field',field:'status'},columns:[{id:'new',name:'New',value:'New'},{id:'ready',name:'Scheduled',value:'Scheduled'}]});
+ const board=await act('saveBoard',{name:'Facilities',projectIds:['agent-platform'],columns:[{id:'new',name:'New',value:'New'},{id:'ready',name:'Scheduled',value:'Scheduled'}]});
  await act('saveWorkflow',{workflow:{id:'inspection',name:'Inspection',nodes:[{id:'review',name:'Review request',kind:'human'}]}});
  await act('saveAutomation',{organizationId:'personal',revision:0,rule:{name:'Schedule review',projectId:'agent-platform',when:{event:'ticket_moved',boardId:board.id,columnId:'ready'},if:[],then:{action:'start_workflow',workflowId:'inspection',workflowVersion:1},enabled:true}});
  const ticket=await act('createTicket',{requestId:'facility',projectId:'agent-platform',title:'Inspect ventilation',status:'New'});

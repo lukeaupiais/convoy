@@ -21,16 +21,9 @@ export function columnFor(board: Board, ticket: Ticket) {
   );
 }
 export const sourceOwnsBoardField = (board: Board, ticket: Ticket, state: RuntimeState) => {
-  if (board.grouping.mode !== 'field') return false;
-  if (board.grouping.field === 'status') {
-    const writable = writableTicketStatuses(ticket, state.ticketConnections ?? []);
-    return (
-      writable !== null &&
-      !board.columns.some((column) => writable.includes(String(column.value ?? column.name)))
-    );
-  }
+  const writable = writableTicketStatuses(ticket, state.ticketConnections ?? []);
   return (
-    board.grouping.field === 'priority' &&
-    ticket.externalLinks?.some((link) => link.fieldOwnership?.priority === 'external')
+    writable !== null &&
+    !board.columns.some((column) => writable.includes(String(column.value ?? column.name)))
   );
 };
