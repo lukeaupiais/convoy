@@ -465,7 +465,7 @@ async function statusBoardFixture(write) {
     values: { status: { submitted: 'Submitted', investigating: 'Investigating', accepted: 'Accepted' } } };
   const source = await f.catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'custom-http', name: 'Research registry', manifest });
   await f.catalog.command({ action: 'importExternalTickets', connectionId: source.id, projectId: 'alpha' });
-  const board = await f.catalog.command({ action: 'saveBoard', name: 'Studies', projectIds: ['alpha'], grouping: { mode: 'field', field: 'status' }, columns: [{ id: 'inbox', name: 'Inbox', value: 'Submitted' }, { id: 'study', name: 'Study', value: 'Investigating' }, { id: 'accepted', name: 'Accepted', value: 'Accepted' }] });
+  const board = await f.catalog.command({ action: 'saveBoard', name: 'Studies', projectIds: ['alpha'], columns: [{ id: 'inbox', name: 'Inbox', value: 'Submitted' }, { id: 'study', name: 'Study', value: 'Investigating' }, { id: 'accepted', name: 'Accepted', value: 'Accepted' }] });
   return { ...f, board, source, ticket: f.state.tickets[0] };
 }
 

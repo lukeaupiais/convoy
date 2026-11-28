@@ -144,7 +144,7 @@ test('denied ticket creation has no board side effects',async t=>{
   assert.equal((await f.runtime.snapshot()).tickets.length,0);
 });
 
-test('agent discovers a board and moves a ticket only after approval without changing ticket status', async t => {
+test('agent discovers a board and moves a ticket, setting its status, only after approval', async t => {
   let ticketId;
   let boardId;
   const f = await fixture(t, (_input, n) => n === 1
@@ -157,8 +157,7 @@ test('agent discovers a board and moves a ticket only after approval without cha
   const board = await f.act('saveBoard', {
     name: 'Delivery board',
     projectIds: ['agent-platform'],
-    columns: [{ id: 'todo', name: 'To do' }, { id: 'done', name: 'Done' }],
-    grouping: { mode: 'local' },
+    columns: [{ id: 'todo', name: 'To do', value: 'Backlog' }, { id: 'done', name: 'Done' }],
   });
   boardId = board.id;
 
@@ -179,7 +178,7 @@ test('agent discovers a board and moves a ticket only after approval without cha
   await f.done();
   state = await f.runtime.snapshot();
   assert.equal(state.boards.find(value => value.id === board.id).tickets.find(value => value.ticketId === ticket.id).columnId, 'done');
-  assert.equal(state.tickets.find(value => value.id === ticket.id).status, 'Backlog');
+  assert.equal(state.tickets.find(value => value.id === ticket.id).status, 'Done');
   const moveResult = JSON.parse(f.prompts[2].messages.filter(message => message.role === 'toolResult').at(-1).content[0].text);
   assert.deepEqual(moveResult, {
     ticketId: ticket.id,
@@ -187,7 +186,7 @@ test('agent discovers a board and moves a ticket only after approval without cha
     placement: { columnId: 'done', swimlaneKey: null, revision: 1 },
     fromColumnId: 'todo',
     toColumnId: 'done',
-    ticketFieldsChanged: [],
+    ticketFieldsChanged: [{ field: 'status', from: 'Backlog', to: 'Done' }],
     revision: 2,
   });
 });

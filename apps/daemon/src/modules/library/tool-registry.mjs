@@ -322,7 +322,7 @@ export const conversationTools = [
   {
     name: 'move_ticket',
     description:
-      'Move a ticket to a board column as an explicit, approval-gated action. Uses the current ticket revision from list_work. Local boards change presentation only; field-backed boards may change the field named in their grouping metadata.',
+      'Move a ticket to a board column as an explicit, approval-gated action. Uses the current ticket revision from list_work. Every board groups by status, so moving a ticket sets its status to the column’s status.',
     parameters: schema({
       ticketId: { type: 'integer' },
       revision: { type: 'integer' },

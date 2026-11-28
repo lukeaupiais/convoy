@@ -47,7 +47,6 @@ const starter: Board = {
   swimlanes: { mode: 'none' },
   filters: {},
   cardFields: ['priority', 'agent'],
-  grouping: { mode: 'local' },
   density: 'comfortable',
   tickets: [],
 };
@@ -382,7 +381,7 @@ export function BoardStudio({
           <div className="board-settings-heading">
             <div>
               <strong>Configure board</strong>
-              <span className="muted">Columns, membership, filters, grouping and cards</span>
+              <span className="muted">Columns, membership, filters and cards</span>
             </div>
             <button
               className="icon-button"
@@ -488,35 +487,6 @@ export function BoardStudio({
                   placeholder="label or custom.team"
                   onChange={(e) =>
                     patch({ swimlanes: { ...draft.swimlanes, field: e.target.value } })
-                  }
-                />
-              </label>
-            )}
-            <label>
-              Grouping
-              <Select
-                value={draft.grouping.mode}
-                onChange={(e) =>
-                  patch({
-                    grouping: {
-                      mode: e.target.value as Board['grouping']['mode'],
-                      field: e.target.value === 'field' ? 'status' : undefined,
-                    },
-                  })
-                }
-              >
-                <option value="local">Board-local placement</option>
-                <option value="field">Shared ticket field</option>
-              </Select>
-            </label>
-            {draft.grouping.mode === 'field' && (
-              <label>
-                Grouping field
-                <input
-                  value={draft.grouping.field ?? ''}
-                  placeholder="status or custom.team"
-                  onChange={(e) =>
-                    patch({ grouping: { ...draft.grouping, field: e.target.value } })
                   }
                 />
               </label>
@@ -639,8 +609,8 @@ export function BoardStudio({
                     onChange={(e) => patchColumn(c.id, { color: e.target.value })}
                   />
                   <input
-                    aria-label={`Column ${i + 1} field value`}
-                    placeholder="value (optional)"
+                    aria-label={`Column ${i + 1} status`}
+                    placeholder="status (defaults to name)"
                     value={c.value ?? ''}
                     onChange={(e) => patchColumn(c.id, { value: e.target.value || undefined })}
                   />

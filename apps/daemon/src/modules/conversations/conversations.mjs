@@ -104,8 +104,8 @@ export function createConversations({ state, catalog, save, event, makeSession, 
         return {
           projects: state.projects.map(({ id, name }) => ({ id, name })),
           tickets: work.tickets.map(({ id, projectId, title, description, status, revision, executionSessionId }) => ({ id, projectId, title, description, status, revision, executionSessionId })),
-          boards: work.boards.map(({ id, name, grouping, columns, tickets }) => ({
-            id, name, grouping,
+          boards: work.boards.map(({ id, name, columns, tickets }) => ({
+            id, name,
             columns: columns.map(({ id: columnId, name: columnName, value }) => ({ id: columnId, name: columnName, ...(value === undefined ? {} : { value }) })),
             placements: tickets.map(({ ticketId, columnId }) => ({ ticketId, columnId })),
           })),

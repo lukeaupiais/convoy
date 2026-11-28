@@ -123,12 +123,11 @@ async function fixture(t) {
     },
   };
 }
-test('ticket run: execute, revise, approve, then explicitly complete ticket without moving local board', async (t) => {
+test('ticket run: execute, revise, approve, then explicitly complete ticket, moving it on the board', async (t) => {
   const f = await fixture(t);
   const board = await f.act('saveBoard', {
     name: 'Independent',
     projectIds: [],
-    grouping: { mode: 'local' },
     columns: [
       { id: 'todo', name: 'To do' },
       { id: 'done', name: 'Done' },
@@ -163,7 +162,7 @@ test('ticket run: execute, revise, approve, then explicitly complete ticket with
   });
   state = await f.snapshot();
   assert.equal(state.tickets[0].status, 'Done');
-  assert.equal(state.boards.find((b) => b.id === board.id).tickets[0].columnId, 'todo');
+  assert.equal(state.boards.find((b) => b.id === board.id).tickets[0].columnId, 'done');
 });
 test('ticket run: continue preserves prior conversation context and pinned workflow; retry survives restart', async (t) => {
   const f = await fixture(t);

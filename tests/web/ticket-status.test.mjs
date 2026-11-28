@@ -15,10 +15,9 @@ const { ticketStatusPlacement } = await import(
 );
 
 const ticket = { id: 7, projectId: 'p', status: 'Backlog' };
-const board = (id, grouping, columnId, projectIds = ['p']) => ({
+const board = (id, columnId, projectIds = ['p']) => ({
   id,
   projectIds,
-  grouping,
   columns: [
     { id: 'todo', name: 'To do' },
     { id: 'doing', name: 'In progress' },
@@ -26,24 +25,21 @@ const board = (id, grouping, columnId, projectIds = ['p']) => ({
   tickets: columnId ? [{ ticketId: 7, columnId }] : [],
 });
 
-test('the status is the column the board shows, not the ticket field', () => {
-  const placement = ticketStatusPlacement(ticket, [board('a', { mode: 'local' }, 'doing')]);
+test('the status is the column the board shows', () => {
+  const placement = ticketStatusPlacement(ticket, [board('a', 'doing')]);
   assert.equal(placement.column.name, 'In progress');
 });
 
-test('a board grouped by status wins over a local board', () => {
-  const placement = ticketStatusPlacement(ticket, [
-    board('a', { mode: 'local' }, 'doing'),
-    board('b', { mode: 'field', field: 'status' }, 'todo'),
-  ]);
+test('the first board showing the ticket is used', () => {
+  const placement = ticketStatusPlacement(ticket, [board('a'), board('b', 'todo'), board('c', 'doing')]);
   assert.equal(placement.board.id, 'b');
 });
 
 test('boards of other projects or without the ticket are ignored', () => {
   assert.equal(
     ticketStatusPlacement(ticket, [
-      board('a', { mode: 'local' }, 'doing', ['q']),
-      board('b', { mode: 'local' }),
+      board('a', 'doing', ['q']),
+      board('b'),
     ]),
     null,
   );

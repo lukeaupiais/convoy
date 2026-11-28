@@ -371,11 +371,8 @@ export function TicketDetails({
   const replyBusy = replyBusyScopes.has(draftKey);
   const descriptionIsLong =
     ticket.description.length > 480 || ticket.description.split(/\r?\n/).length > 8;
-  const statusBoards = state.boards.filter(
-    (board) =>
-      board.tickets.some((placement) => placement.ticketId === ticket.id) &&
-      board.grouping.mode === 'field' &&
-      board.grouping.field === 'status',
+  const statusBoards = state.boards.filter((board) =>
+    board.tickets.some((placement) => placement.ticketId === ticket.id),
   );
   const writableStatuses = writableTicketStatuses(ticket, state.ticketConnections ?? []);
   const statusChoices = [
