@@ -274,7 +274,7 @@ export function createCommandAuthorization({
       await projectIds(command.projectIds, 'project.write', command, actor);
       return;
     }
-    if (command.action === 'setBoardPlacement' || command.action === 'clearBoardPlacement') {
+    if (command.action === 'setBoardPlacement') {
       const targetBoard = await boardId(command.boardId, 'project.write', command, actor);
       const targetTicket = await ticketId(command.ticketId, 'project.write', command, actor);
       if (!targetBoard.projectIds.includes(targetTicket.projectId)) denied();

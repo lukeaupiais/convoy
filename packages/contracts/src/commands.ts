@@ -158,7 +158,6 @@ export type RuntimeCommandInputMap = {
   };
   cancelWorkflow: SessionTarget;
   claim: SessionTarget & { label?: string };
-  clearBoardPlacement: { boardId: string; ticketId: number; revision: number };
   selectActiveContext: { context: ContextRef };
   createOrganization: {
     slug: string;

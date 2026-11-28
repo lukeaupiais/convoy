@@ -284,8 +284,8 @@ export type BoardColumn = {
 export type BoardPlacement = {
   ticketId: number;
   columnId: string;
+  /** Accepted on a move for older workflow nodes; boards do not store it. */
   swimlaneKey?: string | null;
-  revision?: number;
 };
 
 export type BoardFilters = {

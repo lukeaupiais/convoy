@@ -54,7 +54,6 @@ export const runtimeCommandContracts = {
   attachTicketFile: contract(['taskId', 'revision', 'name', 'mime', 'data']),
   cancelWorkflow: session(),
   claim: session([], ['label']),
-  clearBoardPlacement: contract(['boardId', 'ticketId', 'revision']),
   selectActiveContext: contract(['context']),
   createOrganization: contract(['slug', 'displayName', 'kind']),
   createTeam: contract(['organizationId', 'slug', 'displayName']),

@@ -79,6 +79,7 @@ test('migration groups every existing board by status, taking each ticket from t
   const board = catalog.snapshot().boards.find(b => b.id === 'default-board');
   assert.equal(board.tickets.find(t => t.ticketId === 16).columnId, 'column-in-progress');
   assert.equal(state.boardMigrationVersion, 2);
+  assert.equal('boardPlacements' in state, false);
 });
 
 test('workflow mutation receipts bind update and placement identity and deduplicate exact Work commands', async () => {
@@ -221,14 +222,12 @@ test('a status no column has sits in the first column and counts toward its WIP'
 test('WIP rejects an update that newly enters a filtered board, but permits unrelated over-limit edits', async () => {
   const { catalog, state } = fixture();
   const hidden = await catalog.command({ action: 'createTicket', requestId: 'hidden', title: 'Hidden', projectId: 'alpha', label: 'Other' });
-  const board = await catalog.command({ action: 'saveBoard', name: 'Filtered local', projectIds: ['alpha'], filters: { labels: ['Core'] }, columns: [{ id: 'todo', name: 'Todo', wipLimit: 1 }, { id: 'done', name: 'Done' }] });
+  await catalog.command({ action: 'saveBoard', name: 'Filtered', projectIds: ['alpha'], filters: { labels: ['Core'] }, columns: [{ id: 'todo', name: 'Todo', wipLimit: 1 }, { id: 'done', name: 'Done' }] });
   await assert.rejects(catalog.command({ action: 'updateTicket', taskId: hidden.id, revision: hidden.revision, patch: { label: 'Core' } }), /WIP limit/);
   assert.equal(state.tickets.find(ticket => ticket.id === hidden.id).label, 'Other');
   // Simulate legacy over-limit data; a title-only edit does not increase the
   // projected column count and therefore remains allowed.
   const hiddenValue = state.tickets.find(ticket => ticket.id === hidden.id); hiddenValue.label = 'Core';
-  state.boardPlacements[String(hidden.id)] ??= {};
-  state.boardPlacements[String(hidden.id)][board.id] = { columnId: 'todo', revision: 1 };
   await catalog.command({ action: 'updateTicket', taskId: hidden.id, revision: hidden.revision, patch: { title: 'Hidden renamed' } });
   assert.equal(state.tickets.find(ticket => ticket.id === hidden.id).title, 'Hidden renamed');
 });
