@@ -1,0 +1,120 @@
+.command-scrim {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 96px var(--space-4) var(--space-4);
+  background: var(--color-scrim);
+}
+.command-menu {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: min(520px, calc(var(--viewport-height, 100vh) - 120px));
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 55%);
+}
+.command-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+/* The whole menu is the focus context, so the field itself has no ring or frame. */
+.app .command-input input,
+.app .command-input input:focus,
+.app .command-input input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  outline: none;
+  border-radius: 0;
+}
+.command-results {
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+.command-results h3 {
+  margin: 0;
+  padding: 10px 16px 4px;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.command-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.command-item[aria-selected='true'] {
+  background: var(--color-surface-hover);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.command-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-label mark {
+  background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.command-tag {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.command-meta,
+.command-empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.command-empty {
+  margin: 0;
+  padding: 14px 16px;
+}
+.command-menu footer {
+  display: flex;
+  gap: 18px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+.command-menu kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+@media (max-width: 640px) {
+  .command-scrim {
+    padding-top: var(--space-4);
+  }
+  .command-menu footer,
+  .command-meta {
+    display: none;
+  }
+  .command-item {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+}

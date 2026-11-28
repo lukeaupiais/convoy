@@ -30,6 +30,8 @@ type Props = {
   onManageIntegrations: () => void;
   onOpenWorkflow: (reference: WorkflowReference) => void;
   onOpenRun: (target: ProjectRunTarget) => void;
+  /** A new object switches to that view, for example from the ⌘K menu. */
+  viewRequest?: { view: 'board' | 'list' | 'runs' };
   runtimeError?: string;
   runtimeAvailable?: boolean;
 };
@@ -63,6 +65,7 @@ export function BoardStudio({
   onManageIntegrations,
   onOpenWorkflow,
   onOpenRun,
+  viewRequest,
   runtimeError,
   runtimeAvailable = true,
 }: Props) {
@@ -132,7 +135,10 @@ export function BoardStudio({
   }, [boardMenuOpen]);
   const [draft, setDraft] = useState<Board>(board);
   const [editing, setEditing] = useState(false);
-  const [view, setView] = useState<'board' | 'list' | 'runs'>('board');
+  const [view, setView] = useState<'board' | 'list' | 'runs'>(viewRequest?.view ?? 'board');
+  useEffect(() => {
+    if (viewRequest) setView(viewRequest.view);
+  }, [viewRequest]);
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   const [message, setMessage] = useState('');

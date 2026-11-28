@@ -20,6 +20,13 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 
 ## Shell
 
+### Command menu
+
+- ⌘K (Ctrl+K elsewhere) opens it from any screen, and pressing it again closes
+  it. It searches loaded tickets by CVY id or title, goes to a project's
+  Board, List or Runs, the Inbox, My work, Chat, Workflows or Sessions, and
+  offers New ticket in the current project. Arrow keys move and Enter opens.
+
 ### Sidebar
 
 - Convoy home (logo): visible.

@@ -35,6 +35,9 @@ import { ProjectSwitcher } from '../features/access/ProjectSwitcher';
 import { projectContexts } from '../features/access/project-contexts';
 import { ticketNavigationReducer } from './ticket-navigation';
 import { appRouteHash, isAppPage, parseAppRoute } from './routes';
+import { CommandMenu } from './CommandMenu';
+import type { CommandSource, CommandTarget } from './command-menu';
+import { projectRuns } from '../features/workflows';
 
 type Status = 'Backlog' | 'Ready' | 'In progress' | 'In review' | 'Done';
 type Task = {
@@ -287,6 +290,18 @@ function App() {
     return () => window.removeEventListener('hashchange', followAppRoute);
   });
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [boardViewRequest, setBoardViewRequest] = useState<{ view: 'board' | 'list' | 'runs' }>();
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      setCommandOpen((open) => !open);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
   useEffect(() => {
     dispatchTicketNavigation({ type: 'ticket-selected' });
     setTicketMenuOpen(false);
@@ -428,6 +443,35 @@ function App() {
     } catch (e) {
       setToast((e as Error).message);
     }
+  }
+  async function runCommand(target: CommandTarget) {
+    if (target.kind === 'ticket') {
+      setSelected(target.id);
+    } else if (target.kind === 'new-ticket') {
+      if (runtimeStale) return;
+      if (page !== 'Project board') navigate('Project board');
+      createRequest.current = newId();
+      setNewTask('Backlog');
+    } else if (target.projectId) {
+      await openProject(target.projectId, target.page);
+      setBoardViewRequest({ view: target.view ?? 'board' });
+    } else {
+      navigate(target.page);
+    }
+  }
+  function commandSource(): CommandSource {
+    const projects = liveRuntime ? projectContexts(liveRuntime).map(({ project }) => project) : [];
+    return {
+      tickets: tasks,
+      projects,
+      currentProjectId: project?.id,
+      inboxCount: inbox.items.length,
+      runsNeedingYou: liveRuntime
+        ? Object.fromEntries(
+            projects.map((p) => [p.id, projectRuns(liveRuntime, p.id).filter((r) => r.needsYou).length]),
+          )
+        : {},
+    };
   }
   function newChat() {
     if (runtimeStale) return;
@@ -698,6 +742,7 @@ function App() {
               setWorkflowReference(reference);
               navigate('Workflows');
             }}
+            viewRequest={boardViewRequest}
             onOpenRun={(target) =>
               target.kind === 'ticket' ? setSelected(target.id) : openWorkflowRun(target.id)
             }
@@ -1119,6 +1164,9 @@ function App() {
             </div>
           </form>
         </div>
+      )}
+      {commandOpen && (
+        <CommandMenu source={commandSource()} onRun={(target) => void runCommand(target)} onClose={() => setCommandOpen(false)} />
       )}
       {toast && (
         <div role="status" className="toast">
