@@ -393,11 +393,7 @@ export function TicketDetails({
       ),
   );
   const hasDetails = Boolean(
-    ticket.externalLinks?.length ||
-    ticket.externalPublish ||
-    availableConnections.length ||
-    ticket.label ||
-    Object.keys(ticket.customFields ?? {}).length,
+    ticket.externalLinks?.length || ticket.externalPublish || availableConnections.length,
   );
   const session = state.sessions.find(
     (value) => value.id === ticket.executionSessionId && value.activeTicketId === ticket.id,
@@ -1054,179 +1050,95 @@ export function TicketDetails({
                     <dd>{ticket.agent}</dd>
                   </div>
                 )}
-              </dl>
-            </section>
-            <section className="ticket-context-related" aria-label="Related tickets">
-              <div className="ticket-sidebar-heading">
-                <h3>Related tickets{related.length > 0 && <span>{related.length}</span>}</h3>
-                <button
-                  type="button"
-                  className="ticket-add-relation"
-                  aria-label={
-                    showRelatedEditor ? 'Cancel adding related ticket' : 'Add related ticket'
-                  }
-                  aria-expanded={showRelatedEditor}
-                  aria-controls={`related-ticket-editor-${ticket.id}`}
-                  disabled={linkBusy || !runtimeAvailable}
-                  onClick={() => setShowRelatedEditor((value) => !value)}
-                >
-                  {showRelatedEditor ? <X size={14} /> : <Plus size={14} />}
-                  {showRelatedEditor ? 'Cancel' : 'Add'}
-                </button>
-              </div>
-              <div className="ticket-related-content">
-                {related.map(({ relation, other }) => (
-                  <div className="ticket-related-row" key={relation.id}>
-                    <button className="ticket-record-link" onClick={() => onSelectTicket(other.id)}>
-                      <strong>CVY-{other.id}</strong>
-                      <span>{other.title}</span>
-                      <small>{other.status}</small>
-                    </button>
-                    <details className="ticket-link-management">
-                      <summary>Manage link</summary>
-                      <button
-                        className="secondary"
-                        disabled={linkBusy || !runtimeAvailable}
-                        onClick={async () => {
-                          setLinkBusy(true);
-                          try {
-                            const source = state.tickets.find(
-                              (value) => value.id === relation.sourceTicketId,
-                            );
-                            if (!source) throw new Error('Source ticket no longer exists.');
-                            await command('unlinkTickets', {
-                              relationId: relation.id,
-                              sourceRevision: source.revision,
-                            });
-                            setMessage('Ticket unlinked.');
-                          } catch (error) {
-                            setMessage((error as Error).message);
-                          } finally {
-                            setLinkBusy(false);
-                          }
-                        }}
-                      >
-                        Unlink
-                      </button>
-                    </details>
+                {ticket.label && (
+                  <div>
+                    <dt>Label</dt>
+                    <dd>{ticket.label}</dd>
+                  </div>
+                )}
+                {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>{String(value)}</dd>
                   </div>
                 ))}
-                {showRelatedEditor && (
-                  <div className="ticket-relation-editor" id={`related-ticket-editor-${ticket.id}`}>
-                    <div
-                      className="ticket-relation-modes"
-                      role="group"
-                      aria-label="Add related ticket"
+              </dl>
+              <details className="ticket-add-field">
+                <summary>
+                  <Plus size={14} aria-hidden="true" /> Add field
+                </summary>
+                <div role="menu" aria-label="Add field">
+                  {!related.length && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={!runtimeAvailable}
+                      onClick={(event) => {
+                        event.currentTarget.closest('details')?.removeAttribute('open');
+                        setShowRelatedEditor(true);
+                      }}
                     >
-                      {availableRelatedTickets.length > 0 && (
-                        <button
-                          type="button"
-                          aria-pressed={relatedMode === 'existing'}
-                          disabled={linkBusy}
-                          onClick={() => setRelatedMode('existing')}
-                        >
-                          Link existing
-                        </button>
-                      )}
+                      Related ticket
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={!runtimeAvailable}
+                    onClick={() => setEditing(true)}
+                  >
+                    {ticket.label ? 'Custom field' : 'Label or custom field'}
+                  </button>
+                </div>
+              </details>
+            </section>
+            {(related.length > 0 || showRelatedEditor) && (
+              <section className="ticket-context-related" aria-label="Related tickets">
+                <div className="ticket-sidebar-heading">
+                  <h3>Related tickets{related.length > 0 && <span>{related.length}</span>}</h3>
+                  <button
+                    type="button"
+                    className="ticket-add-relation"
+                    aria-label={
+                      showRelatedEditor ? 'Cancel adding related ticket' : 'Add related ticket'
+                    }
+                    aria-expanded={showRelatedEditor}
+                    aria-controls={`related-ticket-editor-${ticket.id}`}
+                    disabled={linkBusy || !runtimeAvailable}
+                    onClick={() => setShowRelatedEditor((value) => !value)}
+                  >
+                    {showRelatedEditor ? <X size={14} /> : <Plus size={14} />}
+                    {showRelatedEditor ? 'Cancel' : 'Add'}
+                  </button>
+                </div>
+                <div className="ticket-related-content">
+                  {related.map(({ relation, other }) => (
+                    <div className="ticket-related-row" key={relation.id}>
                       <button
-                        type="button"
-                        aria-pressed={relatedMode === 'new' || !availableRelatedTickets.length}
-                        disabled={linkBusy}
-                        onClick={() => setRelatedMode('new')}
+                        className="ticket-record-link"
+                        onClick={() => onSelectTicket(other.id)}
                       >
-                        Create new
+                        <strong>CVY-{other.id}</strong>
+                        <span>{other.title}</span>
+                        <small>{other.status}</small>
                       </button>
-                    </div>
-                    {relatedMode === 'existing' && availableRelatedTickets.length > 0 ? (
-                      <div className="ticket-relation-form">
-                        <label>
-                          Existing ticket
-                          <Select
-                            disabled={!runtimeAvailable}
-                            value={relatedTicketId}
-                            onChange={(event) => setRelatedTicketId(event.target.value)}
-                          >
-                            <option value="">Choose ticket…</option>
-                            {availableRelatedTickets.map((value) => (
-                              <option key={value.id} value={value.id}>
-                                #{value.id} {value.title}
-                              </option>
-                            ))}
-                          </Select>
-                        </label>
-                        <button
-                          className="secondary"
-                          disabled={linkBusy || !runtimeAvailable || !relatedTicketId}
-                          onClick={async () => {
-                            setLinkBusy(true);
-                            try {
-                              const target = state.tickets.find(
-                                (value) => value.id === Number(relatedTicketId),
-                              );
-                              if (!target) throw new Error('Ticket no longer exists.');
-                              await command('linkTickets', {
-                                sourceTicketId: ticket.id,
-                                sourceRevision: revision,
-                                targetTicketId: target.id,
-                                targetRevision: target.revision,
-                              });
-                              setRelatedTicketId('');
-                              setShowRelatedEditor(false);
-                              setMessage('Ticket linked.');
-                            } catch (error) {
-                              setMessage((error as Error).message);
-                            } finally {
-                              setLinkBusy(false);
-                            }
-                          }}
-                        >
-                          Link ticket
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="ticket-relation-form">
-                        <label>
-                          Title
-                          <input
-                            value={relatedTitle}
-                            disabled={!runtimeAvailable}
-                            onChange={(event) => setRelatedTitle(event.target.value)}
-                            placeholder={ticket.title}
-                          />
-                        </label>
-                        {projectBoards.length > 0 && (
-                          <label>
-                            Board
-                            <Select
-                              value={relatedBoardId}
-                              disabled={!runtimeAvailable}
-                              onChange={(event) => setRelatedBoardId(event.target.value)}
-                            >
-                              <option value="">Project default</option>
-                              {projectBoards.map((board) => (
-                                <option key={board.id} value={board.id}>
-                                  {board.name}
-                                </option>
-                              ))}
-                            </Select>
-                          </label>
-                        )}
+                      <details className="ticket-link-management">
+                        <summary>Manage link</summary>
                         <button
                           className="secondary"
                           disabled={linkBusy || !runtimeAvailable}
                           onClick={async () => {
                             setLinkBusy(true);
                             try {
-                              const result = await command('createRelatedTicket', {
-                                requestId: crypto.randomUUID(),
-                                sourceTicketId: ticket.id,
-                                sourceRevision: revision,
-                                title: relatedTitle.trim() || ticket.title,
-                                ...(relatedBoardId ? { boardId: relatedBoardId } : {}),
+                              const source = state.tickets.find(
+                                (value) => value.id === relation.sourceTicketId,
+                              );
+                              if (!source) throw new Error('Source ticket no longer exists.');
+                              await command('unlinkTickets', {
+                                relationId: relation.id,
+                                sourceRevision: source.revision,
                               });
-                              setRelatedTitle('');
-                              setShowRelatedEditor(false);
-                              setMessage(`Ticket #${result.result.id} created and linked.`);
+                              setMessage('Ticket unlinked.');
                             } catch (error) {
                               setMessage((error as Error).message);
                             } finally {
@@ -1234,14 +1146,146 @@ export function TicketDetails({
                             }
                           }}
                         >
-                          Create and link
+                          Unlink
+                        </button>
+                      </details>
+                    </div>
+                  ))}
+                  {showRelatedEditor && (
+                    <div
+                      className="ticket-relation-editor"
+                      id={`related-ticket-editor-${ticket.id}`}
+                    >
+                      <div
+                        className="ticket-relation-modes"
+                        role="group"
+                        aria-label="Add related ticket"
+                      >
+                        {availableRelatedTickets.length > 0 && (
+                          <button
+                            type="button"
+                            aria-pressed={relatedMode === 'existing'}
+                            disabled={linkBusy}
+                            onClick={() => setRelatedMode('existing')}
+                          >
+                            Link existing
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-pressed={relatedMode === 'new' || !availableRelatedTickets.length}
+                          disabled={linkBusy}
+                          onClick={() => setRelatedMode('new')}
+                        >
+                          Create new
                         </button>
                       </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
+                      {relatedMode === 'existing' && availableRelatedTickets.length > 0 ? (
+                        <div className="ticket-relation-form">
+                          <label>
+                            Existing ticket
+                            <Select
+                              disabled={!runtimeAvailable}
+                              value={relatedTicketId}
+                              onChange={(event) => setRelatedTicketId(event.target.value)}
+                            >
+                              <option value="">Choose ticket…</option>
+                              {availableRelatedTickets.map((value) => (
+                                <option key={value.id} value={value.id}>
+                                  #{value.id} {value.title}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                          <button
+                            className="secondary"
+                            disabled={linkBusy || !runtimeAvailable || !relatedTicketId}
+                            onClick={async () => {
+                              setLinkBusy(true);
+                              try {
+                                const target = state.tickets.find(
+                                  (value) => value.id === Number(relatedTicketId),
+                                );
+                                if (!target) throw new Error('Ticket no longer exists.');
+                                await command('linkTickets', {
+                                  sourceTicketId: ticket.id,
+                                  sourceRevision: revision,
+                                  targetTicketId: target.id,
+                                  targetRevision: target.revision,
+                                });
+                                setRelatedTicketId('');
+                                setShowRelatedEditor(false);
+                                setMessage('Ticket linked.');
+                              } catch (error) {
+                                setMessage((error as Error).message);
+                              } finally {
+                                setLinkBusy(false);
+                              }
+                            }}
+                          >
+                            Link ticket
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="ticket-relation-form">
+                          <label>
+                            Title
+                            <input
+                              value={relatedTitle}
+                              disabled={!runtimeAvailable}
+                              onChange={(event) => setRelatedTitle(event.target.value)}
+                              placeholder={ticket.title}
+                            />
+                          </label>
+                          {projectBoards.length > 0 && (
+                            <label>
+                              Board
+                              <Select
+                                value={relatedBoardId}
+                                disabled={!runtimeAvailable}
+                                onChange={(event) => setRelatedBoardId(event.target.value)}
+                              >
+                                <option value="">Project default</option>
+                                {projectBoards.map((board) => (
+                                  <option key={board.id} value={board.id}>
+                                    {board.name}
+                                  </option>
+                                ))}
+                              </Select>
+                            </label>
+                          )}
+                          <button
+                            className="secondary"
+                            disabled={linkBusy || !runtimeAvailable}
+                            onClick={async () => {
+                              setLinkBusy(true);
+                              try {
+                                const result = await command('createRelatedTicket', {
+                                  requestId: crypto.randomUUID(),
+                                  sourceTicketId: ticket.id,
+                                  sourceRevision: revision,
+                                  title: relatedTitle.trim() || ticket.title,
+                                  ...(relatedBoardId ? { boardId: relatedBoardId } : {}),
+                                });
+                                setRelatedTitle('');
+                                setShowRelatedEditor(false);
+                                setMessage(`Ticket #${result.result.id} created and linked.`);
+                              } catch (error) {
+                                setMessage((error as Error).message);
+                              } finally {
+                                setLinkBusy(false);
+                              }
+                            }}
+                          >
+                            Create and link
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
             {!session?.flow && (
               <section className="ticket-context-group">
                 <h3>Workflow</h3>
@@ -1283,18 +1327,6 @@ export function TicketDetails({
                                 )?.name ?? link.provider)}
                           </dt>
                           <dd>{link.remoteKey}</dd>
-                        </div>
-                      ))}
-                      {ticket.label && (
-                        <div>
-                          <dt>Category</dt>
-                          <dd>{ticket.label}</dd>
-                        </div>
-                      )}
-                      {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
-                        <div key={key}>
-                          <dt>{key}</dt>
-                          <dd>{String(value)}</dd>
                         </div>
                       ))}
                     </dl>
