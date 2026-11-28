@@ -59,7 +59,8 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 - Configure board: visible.
 - Automations: visible. Opens a popover listing the board's workflow triggers,
   each opening its workflow.
-- Board view or List view: visible.
+- Board, List and Runs tabs: visible. List groups tickets by column, with Done
+  collapsed, and moves a ticket with its status picker; Runs opens Workflows.
 - Filter tickets: visible.
 - Sync from an import source: when the board is filtered to one enabled import.
 

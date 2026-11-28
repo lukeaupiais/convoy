@@ -4,8 +4,6 @@ import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { createPortal } from 'react-dom';
 import {
   GripVertical,
-  LayoutGrid,
-  List,
   Plus,
   Settings2,
   Trash2,
@@ -30,6 +28,7 @@ type Props = {
   onNewTicket: (boardId: string, columnId: string) => void;
   onManageIntegrations: () => void;
   onOpenWorkflow: (reference: WorkflowReference) => void;
+  onOpenRuns: () => void;
   runtimeError?: string;
   runtimeAvailable?: boolean;
 };
@@ -63,6 +62,7 @@ export function BoardStudio({
   onNewTicket,
   onManageIntegrations,
   onOpenWorkflow,
+  onOpenRuns,
   runtimeError,
   runtimeAvailable = true,
 }: Props) {
@@ -326,6 +326,15 @@ export function BoardStudio({
           headerTarget,
         )}
       <div className="board-studio-header">
+        <nav className="project-tabs" aria-label="Project views">
+          <button aria-current={view === 'board' ? 'page' : undefined} onClick={() => setView('board')}>
+            Board
+          </button>
+          <button aria-current={view === 'list' ? 'page' : undefined} onClick={() => setView('list')}>
+            List
+          </button>
+          <button onClick={onOpenRuns}>Runs</button>
+        </nav>
         <div className="board-studio-actions">
           <BoardAutomationInspector
             key={board.id}
@@ -335,22 +344,6 @@ export function BoardStudio({
             error={runtimeError}
             onOpen={onOpenWorkflow}
           />
-          <div className="view-toggle">
-            <button
-              aria-label="Board view"
-              className={view === 'board' ? 'chosen' : ''}
-              onClick={() => setView('board')}
-            >
-              <LayoutGrid size={15} />
-            </button>
-            <button
-              aria-label="List view"
-              className={view === 'list' ? 'chosen' : ''}
-              onClick={() => setView('list')}
-            >
-              <List size={15} />
-            </button>
-          </div>
           <input
             className="board-search"
             aria-label="Filter board tickets"

@@ -703,6 +703,7 @@ function App() {
               setWorkflowReference(reference);
               navigate('Workflows');
             }}
+            onOpenRuns={() => navigate('Workflows')}
           />
         )}
         {page === 'Sessions' && (
