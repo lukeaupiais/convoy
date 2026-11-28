@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
+  CircleUser,
   Inbox,
   Pin,
   Settings,
@@ -135,6 +136,7 @@ export function Sidebar({
           <span className="nav-label-text">Inbox</span>
           {!!inboxCount && <span className="sidebar-attention-count">{inboxCount}</span>}
         </button>
+        {navButton('My work', 'My work', CircleUser)}
         {navButton('Chat', 'Chat', MessageSquare)}
         <div className="nav-section-label">
           <span className="nav-label-text">Projects</span>
