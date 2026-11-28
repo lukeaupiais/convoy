@@ -23,9 +23,11 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 ### Sidebar
 
 - Convoy home (logo): visible.
-- Inbox (with a count), Chat and Wiki: visible. The Inbox lists what needs a
-  person, filtered by Reviews, Decisions or Failures; each row opens its
-  conversation, ticket or workflow run.
+- Inbox (with a count), My work, Chat and Wiki: visible. My work lists open
+  tickets assigned to you or waiting for your review, by project; each opens
+  its ticket.
+- The Inbox lists what needs a person, filtered by Reviews, Decisions or
+  Failures; each row opens its conversation, ticket or workflow run.
 - Projects: every project, expandable; the current one starts open. Each open
   project shows Board and Workflows, which switch to that project.
 - Open a pinned ticket; Unpin: when tickets are pinned.

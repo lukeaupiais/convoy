@@ -1,7 +1,7 @@
 import { Select } from '../shared/ui/Select';
 import { Menu } from '../shared/ui/Menu';
 import { isSettingsPage, settingsPages } from './settings-pages';
-import { TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
+import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Check, Copy, Menu as MenuIcon, Plus, X } from 'lucide-react';
@@ -701,6 +701,7 @@ function App() {
             onOpenRuns={() => navigate('Workflows')}
           />
         )}
+        {page === 'My work' && <MyWorkPage state={liveRuntime} openTicket={setSelected} />}
         {page === 'Inbox' && (
           <InboxPage
             inbox={inbox}

@@ -1,6 +1,6 @@
 # Person-or-agent assignee spec
 
-Status: Partially implemented. Everything except My work is built.
+Status: Implemented.
 
 ## Purpose
 

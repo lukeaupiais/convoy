@@ -1,0 +1,43 @@
+import type { RuntimeState } from '../../shared/api/runtime';
+import { myWork } from './my-work';
+import './my-work.css';
+
+export function MyWorkPage({
+  state,
+  openTicket,
+}: {
+  state: RuntimeState | null;
+  openTicket: (id: number) => void;
+}) {
+  const groups = state ? myWork(state.tickets, state.projects, state.currentUser?.id) : [];
+  return (
+    <section className="my-work-page" aria-label="My work">
+      <h1>My work</h1>
+      {!state ? (
+        <p role="status">Loading…</p>
+      ) : !groups.length ? (
+        <p>Nothing is assigned to you or waiting for your review.</p>
+      ) : (
+        groups.map(({ project, rows }) => (
+          <section key={project.id} aria-label={project.name}>
+            <h2>
+              {project.name} <span>{rows.length}</span>
+            </h2>
+            <ul>
+              {rows.map(({ ticket, role }) => (
+                <li key={ticket.id}>
+                  <button type="button" onClick={() => openTicket(ticket.id)}>
+                    <span className="my-work-id">CVY-{ticket.id}</span>
+                    <strong>{ticket.title}</strong>
+                    <span className="my-work-status">{ticket.status}</span>
+                    <span className="my-work-role">{role}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+    </section>
+  );
+}

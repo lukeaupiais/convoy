@@ -14,6 +14,7 @@ const { parseAppRoute, appRouteHash } = await import(
 test('every page round-trips through its shareable hash', () => {
   for (const route of [
     { page: 'Inbox' },
+    { page: 'My work' },
     { page: 'Project board' },
     { page: 'Chat' },
     { page: 'Chat', conversationId: 'conv/ä 1' },
