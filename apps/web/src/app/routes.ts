@@ -12,6 +12,8 @@ export type AppPage =
 
 export type AppRoute = {
   page: AppPage;
+  /** Board and Workflows belong to a project: `#/projects/<id>/board`. */
+  projectId?: string;
   conversationId?: string;
   runId?: string;
   ticket?: number;
@@ -43,6 +45,11 @@ export function parseAppRoute(hash: string): AppRoute | null {
     return null;
   }
   let route: AppRoute | null = null;
+  let projectId: string | undefined;
+  if (segments[0] === 'projects' && segments[1] && ['board', 'workflows'].includes(segments[2])) {
+    projectId = segments[1];
+    segments = segments.slice(2);
+  }
   if (segments[0] === 'chat' && segments.length <= 2)
     route = segments[1] ? { page: 'Chat', conversationId: segments[1] } : { page: 'Chat' };
   else if (segments[0] === 'workflows' && segments.length === 3 && segments[1] === 'runs')
@@ -52,6 +59,7 @@ export function parseAppRoute(hash: string): AppRoute | null {
     if (match) route = { page: match[0] };
   }
   if (!route) return null;
+  if (projectId) route.projectId = projectId;
   const ticket = Number(new URLSearchParams(query).get('ticket'));
   if (Number.isSafeInteger(ticket) && ticket > 0) route.ticket = ticket;
   return route;
@@ -62,5 +70,7 @@ export function appRouteHash(route: AppRoute) {
   if (route.page === 'Chat' && route.conversationId)
     path += '/' + encodeURIComponent(route.conversationId);
   if (route.page === 'Workflows' && route.runId) path += '/runs/' + encodeURIComponent(route.runId);
+  if (route.projectId && (route.page === 'Project board' || route.page === 'Workflows'))
+    path = `projects/${encodeURIComponent(route.projectId)}/${path}`;
   return '#/' + path + (route.ticket ? `?ticket=${route.ticket}` : '');
 }

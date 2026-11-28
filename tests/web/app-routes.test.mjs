@@ -30,6 +30,23 @@ test('every page round-trips through its shareable hash', () => {
     assert.deepEqual(parseAppRoute(appRouteHash(route)), route);
 });
 
+test('board and workflows live under their project', () => {
+  for (const route of [
+    { page: 'Project board', projectId: 'agent-platform' },
+    { page: 'Project board', projectId: 'p/ä 1', ticket: 16 },
+    { page: 'Workflows', projectId: 'agent-platform' },
+    { page: 'Workflows', projectId: 'agent-platform', runId: 'run-42' },
+  ])
+    assert.deepEqual(parseAppRoute(appRouteHash(route)), route);
+  assert.equal(
+    appRouteHash({ page: 'Project board', projectId: 'agent-platform', ticket: 16 }),
+    '#/projects/agent-platform/board?ticket=16',
+  );
+  assert.equal(appRouteHash({ page: 'Chat', projectId: 'agent-platform' }), '#/chat');
+  assert.equal(parseAppRoute('#/projects/agent-platform/chat'), null);
+  assert.equal(parseAppRoute('#/projects/agent-platform/board/extra'), null);
+});
+
 test('settings pages use readable slugs', () => {
   assert.equal(appRouteHash({ page: 'Runners' }), '#/settings/environments');
   assert.equal(appRouteHash({ page: 'Project settings' }), '#/settings/project');

@@ -137,6 +137,22 @@ function App() {
     setPageState(value);
     return true;
   }
+  // Follow a project named by the address, making it the active context as the switcher does.
+  function showProject(id?: string) {
+    const target = liveRuntime?.projects.find((p) => p.id === id);
+    if (!target) return;
+    setProjectId(target.id);
+    if (liveRuntime?.activeContext?.projectId !== target.id && !runtimeStale)
+      void command('selectActiveContext', {
+        context: { organizationId: target.organizationId, projectId: target.id },
+      }).catch((e) => setToast(e.message));
+  }
+  const initialProjectShown = useRef(false);
+  useEffect(() => {
+    if (initialProjectShown.current || !liveRuntime) return;
+    initialProjectShown.current = true;
+    showProject(initialRoute?.projectId);
+  }, [liveRuntime]);
   const routeProjects = (liveRuntime?.projects ?? [])
     .map((p) => `${p.id}:${p.organizationId}`)
     .join('|');
@@ -159,14 +175,7 @@ function App() {
         return;
       }
       setPageState('Wiki');
-      const target = liveRuntime?.projects.find((p) => p.id === route.projectId);
-      if (target) {
-        setProjectId(target.id);
-        if (liveRuntime?.activeContext?.projectId !== target.id && !runtimeStale)
-          void command('selectActiveContext', {
-            context: { organizationId: target.organizationId, projectId: target.id },
-          }).catch((e) => setToast(e.message));
-      }
+      showProject(route.projectId);
     };
     followWikiLink();
     window.addEventListener('hashchange', followWikiLink);
@@ -236,6 +245,7 @@ function App() {
   const routeHash = isAppPage(page)
     ? appRouteHash({
         page,
+        projectId: project?.id,
         conversationId: page === 'Chat' ? chatConversationId || undefined : undefined,
         runId: page === 'Workflows' ? workflowRunId : undefined,
         ticket: selected ?? undefined,
@@ -246,7 +256,12 @@ function App() {
     let next = routeHash;
     if (page === 'Wiki' && !parseWikiLocation(hash)) next = wikiHref({ projectId: project?.id });
     if (!next || hash === next) return;
-    const replace = hash === '' || hash === '#';
+    // A blank address, or an older link without its project, is rewritten in place so Back skips it.
+    const current = parseAppRoute(hash);
+    const replace =
+      hash === '' ||
+      hash === '#' ||
+      (!!current && !current.projectId && appRouteHash({ ...current, projectId: project?.id }) === next);
     window.history[replace ? 'replaceState' : 'pushState'](null, '', pathname + search + next);
   });
   useEffect(() => {
@@ -259,6 +274,7 @@ function App() {
         return;
       }
       if (route.page !== page) setMobile(false);
+      showProject(route.projectId);
       setSelected(route.ticket ?? null);
       if (route.page === 'Chat') setChatConversationId(route.conversationId ?? '');
       if (route.page === 'Workflows') {
