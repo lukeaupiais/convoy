@@ -3805,7 +3805,6 @@ function ActionFields({
               ))}
             </select>
           </label>
-          {field('swimlaneKey', 'Swimlane (optional)')}
         </>
       )}
     </details>
