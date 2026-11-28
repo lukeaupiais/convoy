@@ -50,16 +50,29 @@
   letter-spacing: -0.15px;
   overflow-wrap: anywhere;
 }
-.ticket-card-heading,
-.ticket-card-footer {
+/* ID, priority, fields and assignee keep their space but show only on hover or focus. */
+.ticket-card-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   width: 100%;
-  gap: 8px;
   min-width: 0;
+  height: 16px;
+  gap: 8px;
+  overflow: hidden;
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
 }
-.ticket-card-heading .task-id {
+.custom-card:is(:hover, :focus-within) :is(.ticket-card-meta, .board-external-link) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ticket-card-meta,
+  .board-external-link {
+    opacity: 1;
+  }
+}
+.ticket-card-meta .task-id {
   font:
     11px ui-monospace,
     monospace;
@@ -75,14 +88,6 @@
 .ticket-priority.priority-high {
   color: #a76539;
 }
-.ticket-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.ticket-card-tags:empty {
-  display: none;
-}
 .ticket-label {
   border: 1px solid #e5e8e1;
   background: #f5f6f2;
@@ -91,11 +96,6 @@
   padding: 2px 6px;
   font-size: 10px;
   overflow-wrap: anywhere;
-}
-.ticket-card-footer {
-  padding-top: 2px;
-  color: #79847b;
-  font-size: 10px;
 }
 .ticket-project {
   overflow: hidden;

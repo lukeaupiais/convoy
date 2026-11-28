@@ -219,7 +219,9 @@ export const BoardView = memo(function BoardView({
                         onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
                       >
                         <button className="custom-card-open" onClick={() => onSelectTicket(t.id)}>
-                          <span className="ticket-card-heading">
+                          <strong title={t.title}>{t.title}</strong>
+                          {signal(t)}
+                          <span className="ticket-card-meta">
                             <span className="task-id">CVY-{t.id}</span>
                             {board.cardFields.includes('priority') && (
                               <span
@@ -230,10 +232,6 @@ export const BoardView = memo(function BoardView({
                                 {t.priority}
                               </span>
                             )}
-                          </span>
-                          <strong title={t.title}>{t.title}</strong>
-                          {signal(t)}
-                          <span className="ticket-card-tags">
                             {board.cardFields
                               .filter(
                                 (f) =>
@@ -252,8 +250,6 @@ export const BoardView = memo(function BoardView({
                                   </span>
                                 ) : null;
                               })}
-                          </span>
-                          <span className="ticket-card-footer">
                             {board.cardFields.includes('agent') && (
                               <span className="ticket-assignee" title={t.agent || 'Unassigned'}>
                                 <UserRound size={12} />
