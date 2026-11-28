@@ -247,8 +247,6 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 .board-studio .custom-board .custom-card {
   --card-accent: #8db9ac;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 16px;
-  height: 132px;
   box-sizing: border-box;
   align-items: stretch;
   gap: 0;
@@ -272,15 +270,11 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 .board-studio .custom-board .custom-card-open {
   display: grid;
   grid-row: 1;
-  grid-template-rows: 17px 41px auto 15px;
   align-content: start;
   min-height: 0;
   padding: 10px 14px 6px;
   border-radius: 0;
   gap: 6px;
-}
-.board-studio .custom-board.compact .custom-card {
-  height: 132px;
 }
 .board-studio .custom-board.compact .custom-card-open {
   padding: 10px 12px 6px;
@@ -291,7 +285,6 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  grid-row: 2;
   color: #e8e7df;
   font-family: var(--font-system);
   font-size: 13px;
@@ -299,15 +292,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   line-height: 1.55;
   letter-spacing: 0;
 }
-.board-studio .custom-board .ticket-card-heading {
-  grid-row: 1;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-}
-.board-studio .custom-board .ticket-card-heading .task-id {
+.board-studio .custom-board .ticket-card-meta .task-id {
   font:
     400 11px/1.5 'Liberation Mono',
     'Courier New',
@@ -320,12 +305,6 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 }
 .board-studio .custom-board .ticket-priority.priority-high {
   color: #f0af87;
-}
-.board-studio .custom-board .ticket-card-tags {
-  grid-row: 3;
-  flex-wrap: nowrap;
-  overflow: hidden;
-  min-width: 0;
 }
 .board-studio .custom-board .ticket-label {
   min-width: 0;
@@ -341,13 +320,8 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   padding: 2px 5px;
   font-size: 10px;
 }
-.board-studio .custom-board .ticket-card-footer {
-  grid-row: 4;
-  overflow: hidden;
+.board-studio .custom-board .ticket-card-meta {
   color: #a6b6bb;
-  border: 0;
-  padding-top: 0;
-  font-size: 10px;
 }
 .board-studio .custom-board .ticket-assignee svg {
   padding: 0;
@@ -357,7 +331,6 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   box-shadow: none;
 }
 .board-studio .custom-board .custom-card .board-external-link {
-  grid-row: 2;
   margin-inline: 14px;
   min-width: 0;
   overflow: hidden;

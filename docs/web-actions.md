@@ -66,6 +66,8 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 ### Columns and cards
 
 - Open a ticket (click the card): visible.
+- Card: the title and at most one signal (such as Needs your review); the ID,
+  configured fields and assignee show on hover.
 - Drag a card to another column: visible, unless the ticket's source owns the
   field.
 - Open the ticket in its external source: when the ticket is linked.
