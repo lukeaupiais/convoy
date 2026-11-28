@@ -135,10 +135,12 @@ item.
 
 ### Sidebar
 
-- Status (the board column), Priority, Agent: shown; Edit properties (pencil,
-  on hover) opens edit mode.
-- Related tickets: open one; Add (link an existing ticket, or create and link a
-  new one); Unlink (collapsed per row).
+- Status (the board column), Priority, Agent, and Label and custom fields when
+  set: shown; Edit properties (pencil, on hover) opens edit mode.
+- Add field: Related ticket (when there are none), or Label or custom field
+  (opens edit mode).
+- Related tickets: shown when there are any; open one; Add (link an existing
+  ticket, or create and link a new one); Unlink (collapsed per row).
 - Start workflow: when the ticket has no workflow run.
 - Open in the external source: when linked (collapsed).
 - Link the created issue, or confirm none was created: when publishing needs
