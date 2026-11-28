@@ -60,6 +60,8 @@ export function Menu({
       root.current?.querySelector<HTMLElement>('.ui-menu-trigger')?.focus();
       return;
     }
+    // Arrow keys keep their meaning inside fields, such as a number input in the menu.
+    if ((event.target as Element).closest('input, textarea, select')) return;
     const items = Array.from(
       root.current?.querySelectorAll<HTMLElement>('.ui-menu-list button:not(:disabled)') ?? [],
     );

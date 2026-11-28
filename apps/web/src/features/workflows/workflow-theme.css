@@ -84,18 +84,18 @@
 }
 .runtime-page
   .workflow-studio
-  :is(.workflow-new-menu, .workflow-more-menu, .workflow-definition-settings) {
+  :is(.workflow-new-menu, .workflow-definition-settings) {
   border: 1px solid #526b72;
   border-radius: 0;
   background: #20313b;
   color: var(--wf-ink);
   box-shadow: none;
 }
-.runtime-page .workflow-studio :is(.workflow-new-menu, .workflow-more-menu) button {
+.runtime-page .workflow-studio .workflow-new-menu button {
   min-height: 40px;
   color: var(--wf-ink);
 }
-.runtime-page .workflow-studio :is(.workflow-new-menu, .workflow-more-menu) button:hover {
+.runtime-page .workflow-studio .workflow-new-menu button:hover {
   background: #263b46;
 }
 .runtime-page .workflow-studio :is(.workflow-stage-shell, .workflow-canvas-shell) {

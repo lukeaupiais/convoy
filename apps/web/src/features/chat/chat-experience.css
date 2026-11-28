@@ -1330,67 +1330,19 @@ body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='tr
 .app .chat-workspace .conversation-header {
   min-height: 48px;
 }
-
 .app .chat-workspace .conversation-menu {
-  position: relative;
   flex: none;
 }
-.app .chat-workspace .conversation-menu > summary {
-  display: grid;
-  place-items: center;
+.app .chat-workspace .conversation-menu .ui-menu-trigger {
   width: 32px;
   height: 32px;
-  list-style: none;
-  cursor: pointer;
-  color: #a6b6bb;
 }
-.app .chat-workspace .conversation-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.app .chat-workspace .conversation-menu > summary:hover {
-  background: #304a51;
-  color: #e8e7df;
-}
-.app .chat-workspace .conversation-menu-content {
-  position: absolute;
-  z-index: 10;
-  right: 0;
-  top: calc(100% + 8px);
+.app .chat-workspace .conversation-menu .ui-menu-list {
   width: min(360px, calc(100vw - 24px));
   max-height: 70dvh;
   overflow: auto;
-  padding: 6px;
-  background: #20313b;
-  color: #e8e7df;
-  border: 1px solid #526872;
-  box-shadow: 3px 3px #080f18;
 }
-.app .chat-workspace .conversation-menu-content > button,
-.app .chat-workspace .conversation-menu-content .linked-work > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px;
-  text-align: left;
-  background: #20313b;
-  border: 0;
-  color: #d3dcd8;
-  font-size: 12px;
-}
-.app .chat-workspace .conversation-menu-content > button:hover,
-.app .chat-workspace .conversation-menu-content .linked-work > summary:hover {
-  background: #304a51;
-}
-.app .chat-workspace .conversation-menu .linked-work-content {
-  position: static;
-  width: 100%;
-  padding: 4px 10px 10px;
-  max-height: none;
-  border: 0;
-  border-top: 1px solid #384e58;
-  box-shadow: none;
-}
+
 @media (max-width: 700px) {
   .app .chat-workspace .conversation-header {
     display: grid;
@@ -1414,7 +1366,7 @@ body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='tr
     grid-column: 3;
     grid-row: 1;
   }
-  .app .chat-workspace .conversation-menu > summary {
+  .app .chat-workspace .conversation-menu .ui-menu-trigger {
     width: 44px;
     height: 44px;
   }
@@ -1443,30 +1395,10 @@ body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='tr
   .app .chat-workspace .compact-run .run-actions button > span {
     display: none;
   }
-  .app .chat-workspace .conversation-menu-content > button,
-  .app .chat-workspace .conversation-menu-content .linked-work > summary {
-    min-height: 44px;
-  }
 }
 
-.app .chat-workspace .conversation-menu .related-ticket-link {
-  display: block;
-  width: 100%;
-  padding: 9px 8px;
-  color: #d3dcd8;
-  background: #20313b;
-  border: 0;
-  text-align: left;
-  font-size: 12px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.app .chat-workspace .conversation-menu .related-ticket-link:hover {
-  background: #304a51;
-  color: #e8e7df;
-}
 @media (max-width: 700px) {
-  .app .chat-workspace .conversation-menu .related-ticket-link {
+  .app .chat-workspace .conversation-menu .ui-menu-list button {
     min-height: 44px;
   }
 }

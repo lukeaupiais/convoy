@@ -3,7 +3,7 @@ import {
   BookOpen,
   Search,
   Plus,
-  Menu,
+  Menu as MenuIcon,
   X,
   FileText,
   ArrowUpRight,
@@ -22,6 +22,7 @@ import { WikiEditor } from './WikiEditor';
 import { CollectionSettings } from './CollectionSettings';
 import { parseWikiLocation, wikiHref, type WikiLocation } from './wiki-navigation';
 import { copyText } from '../../shared/lib/browser';
+import { Menu } from '../../shared/ui/Menu';
 import './wiki.css';
 
 async function listPages(projectId: string, collectionId?: string, draft = false) {
@@ -238,7 +239,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
           aria-expanded={drawer}
           onClick={() => setDrawer(!drawer)}
         >
-          {drawer ? <X size={18} /> : <Menu size={18} />}
+          {drawer ? <X size={18} /> : <MenuIcon size={18} />}
         </button>
         <a className="wiki-brand" href={wikiHref({ projectId })}>
           <BookOpen size={20} />
@@ -493,80 +494,79 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                     <button disabled={busy} onClick={() => void edit(reading.pageId)}>
                       Edit
                     </button>
-                    <details className="wiki-page-menu">
-                      <summary aria-label="Page actions">
-                        <MoreHorizontal size={19} />
-                      </summary>
-                      <div>
-                        <button
-                          onClick={() =>
-                            void perform(async () => {
-                              await copyText(
-                                new URL(
-                                  href({
-                                    pageId: reading.pageId,
-                                    version: route.version,
-                                    section: route.section,
-                                  }),
-                                  window.location.href,
-                                ).href,
-                              );
-                            })
-                          }
-                        >
-                          Copy link
-                        </button>
-                        <label>
-                          Revision
-                          <input
-                            type="number"
-                            min={1}
-                            max={latest ?? reading.version}
-                            value={revision}
-                            onChange={(e) => setRevision(Number(e.target.value))}
-                          />
-                        </label>
-                        <button
-                          disabled={
-                            !Number.isInteger(revision) ||
-                            revision < 1 ||
-                            revision > (latest ?? reading.version)
-                          }
-                          onClick={() => navigate({ pageId: reading.pageId, version: revision })}
-                        >
-                          Read revision
-                        </button>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void perform(async () => {
-                              if (
-                                !window.confirm(
-                                  'Archive this page? It will no longer be available to readers or agents.',
-                                )
-                              )
-                                return;
-                              const r = (
-                                await command('readKnowledgePage', {
+                    <Menu
+                      label="Page actions"
+                      className="wiki-page-menu"
+                      trigger={<MoreHorizontal size={19} aria-hidden="true" />}
+                    >
+                      <button
+                        onClick={() =>
+                          void perform(async () => {
+                            await copyText(
+                              new URL(
+                                href({
                                   pageId: reading.pageId,
-                                  draft: true,
-                                })
-                              ).result;
-                              if ('draft' in r)
-                                await command('setKnowledgePageState', {
-                                  pageId: r.id,
-                                  expectedRevision: r.revision,
-                                  state: 'archived',
-                                });
-                              setRefresh((n) => n + 1);
-                              navigate();
-                            })
-                          }
-                        >
-                          Archive page
-                        </button>
-                      </div>
-                    </details>
+                                  version: route.version,
+                                  section: route.section,
+                                }),
+                                window.location.href,
+                              ).href,
+                            );
+                          })
+                        }
+                      >
+                        Copy link
+                      </button>
+                      <label>
+                        Revision
+                        <input
+                          type="number"
+                          min={1}
+                          max={latest ?? reading.version}
+                          value={revision}
+                          onChange={(e) => setRevision(Number(e.target.value))}
+                        />
+                      </label>
+                      <button
+                        disabled={
+                          !Number.isInteger(revision) ||
+                          revision < 1 ||
+                          revision > (latest ?? reading.version)
+                        }
+                        onClick={() => navigate({ pageId: reading.pageId, version: revision })}
+                      >
+                        Read revision
+                      </button>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void perform(async () => {
+                            if (
+                              !window.confirm(
+                                'Archive this page? It will no longer be available to readers or agents.',
+                              )
+                            )
+                              return;
+                            const r = (
+                              await command('readKnowledgePage', {
+                                pageId: reading.pageId,
+                                draft: true,
+                              })
+                            ).result;
+                            if ('draft' in r)
+                              await command('setKnowledgePageState', {
+                                pageId: r.id,
+                                expectedRevision: r.revision,
+                                state: 'archived',
+                              });
+                            setRefresh((n) => n + 1);
+                            navigate();
+                          })
+                        }
+                      >
+                        Archive page
+                      </button>
+                    </Menu>
                   </div>
                 </header>
                 {!!latest && reading.version < latest && (
