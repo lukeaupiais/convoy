@@ -36,6 +36,7 @@ const commands = [
   'addTicketComment',
   'editTicketComment',
   'deleteTicketComment',
+  'readTicketActivity',
 ];
 const boardCommands = new Set([
   'saveBoard',

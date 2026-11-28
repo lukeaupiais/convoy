@@ -25,7 +25,14 @@ export function TicketTimeline({
   const [requestId, setRequestId] = useState(newId);
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const entries = (state.ticketActivity ?? []).filter((entry) => entry.ticketId === ticket.id);
+  const [older, setOlder] = useState<TicketActivityEntry[]>([]);
+  const latest = (state.ticketActivity ?? []).filter((entry) => entry.ticketId === ticket.id);
+  // Older pages are loaded on request; the snapshot's copy of an entry always wins.
+  const entries = [
+    ...older.filter((entry) => !latest.some((value) => value.id === entry.id)),
+    ...latest,
+  ];
+  const firstSequence = entries[0]?.sequence ?? 1;
   const names = {
     currentUserId: state.currentUser?.id,
     userName: (id: string) =>
@@ -60,6 +67,24 @@ export function TicketTimeline({
   return (
     <section className="ticket-timeline" aria-label="Activity">
       <h3 className="sr-only">Activity</h3>
+      {firstSequence > 1 && (
+        <button
+          type="button"
+          className="ticket-text-action"
+          disabled={busy || !runtimeAvailable}
+          onClick={() =>
+            void run(async () => {
+              const page = await command('readTicketActivity', {
+                ticketId: ticket.id,
+                beforeSequence: firstSequence,
+              });
+              setOlder((current) => [...page.result.entries, ...current]);
+            })
+          }
+        >
+          Show older activity
+        </button>
+      )}
       <ol>
         {entries.map((entry) =>
           entry.kind === 'comment' ? (

@@ -158,6 +158,7 @@ export const runtimeCommandContracts = {
   addTicketComment: contract(['ticketId', 'body', 'requestId']),
   editTicketComment: contract(['entryId', 'body']),
   deleteTicketComment: contract(['entryId']),
+  readTicketActivity: contract(['ticketId', 'beforeSequence']),
   saveTicketConnection: contract(
     ['organizationId', 'name', 'provider'],
     ['id', 'revision', 'enabled', 'teamId', 'credentialEnv', 'manifest', 'capabilities'],

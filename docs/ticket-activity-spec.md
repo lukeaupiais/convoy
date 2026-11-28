@@ -1,7 +1,6 @@
 # Ticket activity and comments spec
 
-Status: Implemented, apart from the cursor for entries older than the latest
-200. Work records comments and every entry kind, including run entries the
+Status: Implemented. Work records comments and every entry kind, including run entries the
 control plane observes as state is saved. The ticket view shows the timeline
 and comment box.
 
@@ -69,7 +68,9 @@ ticket.
 ## Reads
 
 The ticket detail snapshot (`/api/runtime/<ticket>`) returns the ticket's
-activity, newest last, up to 200 entries, with a cursor for older ones. The
+latest 200 entries, oldest first. `readTicketActivity({ ticketId,
+beforeSequence })` returns up to 200 entries before a sequence, and the ticket
+view offers it as "Show older activity". The
 board overview never includes activity, so polling cost is unchanged.
 
 ## Storage

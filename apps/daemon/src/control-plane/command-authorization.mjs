@@ -152,7 +152,7 @@ export function createCommandAuthorization({
       }
       return;
     }
-    if (command.action === 'addTicketComment') {
+    if (command.action === 'addTicketComment' || command.action === 'readTicketActivity') {
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;
     }

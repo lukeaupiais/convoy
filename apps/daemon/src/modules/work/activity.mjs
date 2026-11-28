@@ -47,8 +47,14 @@ export function createTicketActivity({ state, save, now = () => new Date().toISO
     return entry;
   }
   return {
-    commands: ['addTicketComment', 'editTicketComment', 'deleteTicketComment'],
+    commands: ['addTicketComment', 'editTicketComment', 'deleteTicketComment', 'readTicketActivity'],
     async command(c, { principal } = {}) {
+      if (c.action === 'readTicketActivity') {
+        if (!ticket(c.ticketId)) throw new Error('Ticket not found.');
+        if (!Number.isSafeInteger(c.beforeSequence) || c.beforeSequence < 1)
+          throw new Error('Choose where older activity starts.');
+        return { entries: this.entries(c.ticketId, c.beforeSequence) };
+      }
       const actor = activityActor(principal);
       if (c.action === 'addTicketComment') {
         if (!ticket(c.ticketId)) throw new Error('Ticket not found.');
@@ -129,10 +135,10 @@ export function createTicketActivity({ state, save, now = () => new Date().toISO
     recordRun(ticketId, data) {
       if (ticket(ticketId)) append(ticketId, { kind: 'system' }, 'run', data);
     },
-    /** The latest entries of one ticket, oldest first, without idempotency keys. */
-    entries(ticketId) {
+    /** The latest entries of one ticket, or those before a sequence, oldest first, without idempotency keys. */
+    entries(ticketId, beforeSequence = Infinity) {
       return state.ticketActivity
-        .filter((entry) => entry.ticketId === ticketId)
+        .filter((entry) => entry.ticketId === ticketId && entry.sequence < beforeSequence)
         .slice(-readLimit)
         .map(({ requestId: _requestId, ...entry }) => entry);
     },
