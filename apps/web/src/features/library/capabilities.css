@@ -213,8 +213,7 @@ details.capability-editor:not([open]) {
   cursor: pointer;
   margin-bottom: 16px;
 }
-.capability-editor label:not(.capability-check),
-.capability-default {
+.capability-editor label:not(.capability-check) {
   display: grid;
   gap: 8px;
   font-size: 13px;
@@ -224,7 +223,6 @@ details.capability-editor:not([open]) {
   font-family: monospace;
   resize: vertical;
 }
-.capability-fields,
 .capability-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -270,7 +268,6 @@ details.capability-editor:not([open]) {
   margin: 14px 0;
 }
 @media (max-width: 600px) {
-  .capability-fields,
   .capability-options {
     grid-template-columns: 1fr;
   }
@@ -444,10 +441,6 @@ details.capability-editor:not([open]) {
 }
 .runtime-page .capability-library .capability-check input[type='checkbox'] {
   width: 17px;
-}
-.runtime-page .capability-library .capability-default {
-  max-width: 420px;
-  color: #a6b6bb;
 }
 .runtime-page .capability-library :focus-visible {
   outline: 2px solid #c7ac76;

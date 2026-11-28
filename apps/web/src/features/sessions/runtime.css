@@ -137,8 +137,7 @@
   color: #7a838f;
 }
 .runtime-details pre,
-.approval-card pre,
-.runtime-editor textarea {
+.approval-card pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 260px;
@@ -148,17 +147,6 @@
   padding: 12px;
   border-radius: 5px;
   font: 11px/1.65 monospace;
-}
-.runtime-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.runtime-editor textarea {
-  max-height: none;
-  height: 440px;
-  resize: vertical;
-  color: inherit;
 }
 .session-controls {
   font-size: 11px;
