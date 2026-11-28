@@ -1,5 +1,6 @@
 import { Select } from '../shared/ui/Select';
 import { Menu } from '../shared/ui/Menu';
+import { isSettingsPage, settingsPages } from './settings-pages';
 import { TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -573,6 +574,15 @@ function App() {
           </section>
         )}
 
+        {isSettingsPage(page) && (
+          <nav className="settings-tabs" aria-label="Settings">
+            {settingsPages.map(([id, label]) => (
+              <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
         {['Project settings', 'Wiki'].includes(page) && (
           <label className="page-project-scope">
             Project

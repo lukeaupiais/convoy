@@ -129,9 +129,6 @@
     monospace;
   letter-spacing: 0;
 }
-.app .brand-copy small {
-  color: #a6b6bb;
-}
 .app .brand-mark {
   color: #8db9ac;
   background: transparent;
@@ -226,12 +223,6 @@
 }
 .brand-copy strong {
   text-transform: uppercase;
-}
-.brand-copy small {
-  font:
-    9px/1.1 ui-monospace,
-    monospace;
-  white-space: nowrap;
 }
 .app .app-navigation nav button {
   padding: 10px 11px;
@@ -364,6 +355,32 @@
   margin-bottom: 7px;
   overflow-wrap: anywhere;
 }
+.settings-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 26px;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.settings-tabs button {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.settings-tabs button:hover {
+  color: var(--color-text);
+}
+.settings-tabs button[aria-current='page'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
 .page-project-scope {
   display: flex;
   align-items: center;
@@ -426,6 +443,12 @@
     display: none;
   }
   .scope-options label {
+    min-height: 44px;
+  }
+  .settings-tabs {
+    padding: 0 18px;
+  }
+  .settings-tabs button {
     min-height: 44px;
   }
   .page-project-scope {
