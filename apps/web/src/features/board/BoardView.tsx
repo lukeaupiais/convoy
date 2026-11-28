@@ -1,11 +1,12 @@
-import { memo, useMemo, type CSSProperties } from 'react';
-import { Flag, UserRound, Plus } from 'lucide-react';
+import { memo, useMemo, useState, type CSSProperties } from 'react';
+import { ChevronsLeft, ChevronsRight, Flag, UserRound, Plus } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { BoardAutomationInspector } from '../workflows/index';
 import type { Board, RuntimeState, Ticket, WorkflowReference } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
 import { cardSignal } from './card-signal';
+import { doneColumnId } from './done-column';
 
 export type BoardViewProps = {
   board: Board;
@@ -89,6 +90,9 @@ export const BoardView = memo(function BoardView({
           .includes(query.toLowerCase()),
     );
   }, [tickets, board, query, projectName, state.ticketImportMemberships]);
+  const doneId = doneColumnId(board.columns);
+  const [doneOpen, setDoneOpen] = useState(false);
+  const collapsed = (columnId: string) => columnId === doneId && !doneOpen;
   const signal = (ticket: Ticket) => {
     const value = cardSignal(ticket);
     return value && <span className={`card-signal card-signal-${value.tone}`}>{value.text}</span>;
@@ -159,12 +163,23 @@ export const BoardView = memo(function BoardView({
               <span>{lane.tickets.length}</span>
             </div>
           )}
-          <div className="board-columns">
+          <div
+            className="board-columns"
+            style={
+              doneId && !doneOpen
+                ? {
+                    gridTemplateColumns: board.columns
+                      .map((column) => (collapsed(column.id) ? '44px' : 'var(--column-width)'))
+                      .join(' '),
+                  }
+                : undefined
+            }
+          >
             {board.columns.map((column) => {
               const cards = lane.tickets.filter((t) => columnFor(board, t) === column.id);
               return (
                 <section
-                  className="custom-column"
+                  className={collapsed(column.id) ? 'custom-column collapsed' : 'custom-column'}
                   style={
                     {
                       '--column-color':
@@ -184,6 +199,16 @@ export const BoardView = memo(function BoardView({
                   <header>
                     <span className="column-swatch" style={{ background: 'var(--column-color)' }} />
                     <h2>{column.name}</h2>
+                    {column.id === doneId && (
+                      <button
+                        className="column-collapse"
+                        aria-expanded={doneOpen}
+                        aria-label={doneOpen ? `Collapse ${column.name}` : `Expand ${column.name}`}
+                        onClick={() => setDoneOpen((open) => !open)}
+                      >
+                        {doneOpen ? <ChevronsLeft size={15} /> : <ChevronsRight size={15} />}
+                      </button>
+                    )}
                     <BoardAutomationInspector
                       key={`${board.id}:${column.id}`}
                       board={board}
@@ -202,6 +227,7 @@ export const BoardView = memo(function BoardView({
                         board.filters.origins.includes('convoy')) &&
                       !board.filters.importBindingIds?.length && (
                         <button
+                          className="column-add"
                           aria-label={`Add ticket to ${column.name}`}
                           onClick={() => onNewTicket(board.id, column.id)}
                         >
@@ -209,7 +235,7 @@ export const BoardView = memo(function BoardView({
                         </button>
                       )}
                   </header>
-                  <div className="custom-column-cards">
+                  <div className="custom-column-cards" hidden={collapsed(column.id)}>
                     {cards.map((t) => (
                       <article
                         className="custom-card"
