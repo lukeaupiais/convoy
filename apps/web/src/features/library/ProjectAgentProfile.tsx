@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { command, type RuntimeState } from '../../shared/api/runtime';
-import { profileRef } from './CapabilityLibrary';
+import { Select } from '../../shared/ui/Select';
+import { ProfileOptions, profileRef } from './CapabilityLibrary';
 import './capabilities.css';
 export function ProjectAgentProfile({
   state,
@@ -26,7 +27,7 @@ export function ProjectAgentProfile({
       </header>
       <label>
         Default for new sessions
-        <select
+        <Select
           aria-label="Project capability profile"
           value={current ? `${current.id}@${current.version}` : ''}
           disabled={busy}
@@ -48,16 +49,8 @@ export function ProjectAgentProfile({
             }
           }}
         >
-          <option value="">Legacy defaults</option>
-          {state.capabilities?.profiles.map((profile) => (
-            <option
-              key={`${profile.id}@${profile.version}`}
-              value={`${profile.id}@${profile.version}`}
-            >
-              {profile.name} · v{profile.version}
-            </option>
-          ))}
-        </select>
+          <ProfileOptions state={state} />
+        </Select>
       </label>
       {message && <p role="status">{message}</p>}
     </section>

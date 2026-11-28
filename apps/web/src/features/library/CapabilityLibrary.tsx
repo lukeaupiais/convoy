@@ -17,6 +17,7 @@ import type {
   SkillSelection,
 } from '../../../../../packages/contracts/src';
 import { Select } from '../../shared/ui/Select';
+import { latestVersionsFirst } from '../../shared/ui/select-options';
 import './capabilities.css';
 import { KnowledgePicker } from '../knowledge';
 import type { KnowledgeSelection } from '../../../../../packages/contracts/src';
@@ -67,13 +68,35 @@ export function ProfilePicker({
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value="">{emptyLabel}</option>
-      {state.capabilities?.profiles.map((p) => (
-        <option key={key(p)} value={key(p)}>
+      <ProfileOptions state={state} emptyLabel={emptyLabel} />
+    </Select>
+  );
+}
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+/** Profile choices with the default first, each profile's latest version next, and older versions behind "Show older versions". */
+export function ProfileOptions({
+  state,
+  emptyLabel = 'Legacy defaults',
+}: {
+  state: RuntimeState;
+  emptyLabel?: string;
+}) {
+  return (
+    <>
+      <option value="" data-description="Use the agent's own tools and skills">
+        {emptyLabel}
+      </option>
+      {latestVersionsFirst(state.capabilities?.profiles ?? []).map((p) => (
+        <option
+          key={key(p)}
+          value={key(p)}
+          data-description={`${count(p.skills.length, 'skill')} · ${count(p.tools.length, 'tool')}`}
+          data-older={p.older ? '' : undefined}
+        >
           {p.name} · v{p.version}
         </option>
       ))}
-    </Select>
+    </>
   );
 }
 export function profileRef(state: RuntimeState, value: string) {
