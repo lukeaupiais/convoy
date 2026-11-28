@@ -62,7 +62,9 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 - Automations: visible. Opens a popover listing the board's workflow triggers,
   each opening its workflow.
 - Board, List and Runs tabs: visible. List groups tickets by column, with Done
-  collapsed, and moves a ticket with its status picker; Runs opens Workflows.
+  collapsed, and moves a ticket with its status picker. Runs lists the project's
+  workflow runs with the ones that need you at the top; a ticket's run opens the
+  ticket and any other run opens in Workflows.
 - Filter by assignee (Everyone, Assigned to me, People, Agents, Unassigned):
   visible.
 - Filter tickets: visible.

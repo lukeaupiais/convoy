@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+async function compile(file) {
+  return ts.transpileModule(
+    await readFile(
+      new URL(`../../apps/web/src/features/workflows/${file}`, import.meta.url),
+      'utf8',
+    ),
+    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+}
+const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+const compiled = (await compile('project-runs.ts')).replace(
+  "from './workflow-runs'",
+  `from '${url(await compile('workflow-runs.ts'))}'`,
+);
+const { projectRuns } = await import(url(compiled));
+
+const run = (id, status, extra = {}) => ({
+  id,
+  projectId: 'p',
+  workflowId: 'review',
+  workflowVersion: 1,
+  independent: true,
+  status,
+  startedAt: '2026-11-28T10:00:00Z',
+  history: [],
+  lease: null,
+  ...extra,
+});
+const state = (runs, extra = {}) => ({
+  workflows: [{ id: 'review', version: 1, name: 'Code review' }],
+  tickets: [{ id: 16, title: 'Fix the login', projectId: 'p' }],
+  workflowRuns: runs,
+  ...extra,
+});
+
+test('runs that need you come first, then the most recently changed', () => {
+  const rows = projectRuns(
+    state([
+      run('done', 'completed', { updatedAt: '2026-11-28T12:00:00Z' }),
+      run('running', 'running', { updatedAt: '2026-11-28T11:00:00Z' }),
+      run('gate', 'waiting_gate', { updatedAt: '2026-11-28T09:00:00Z' }),
+      run('failed', 'failed', { updatedAt: '2026-11-28T08:00:00Z' }),
+      run('elsewhere', 'other-project', { projectId: 'q' }),
+    ]),
+    'p',
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.run.id, row.needsYou, row.status]),
+    [
+      ['gate', true, 'Decision needed'],
+      ['failed', true, 'Failed'],
+      ['done', false, 'Completed'],
+      ['running', false, 'Running'],
+    ],
+  );
+  assert.equal(rows[0].name, 'Code review');
+});
+
+test('a decision someone else makes does not need you; an uncertain effect does', () => {
+  const rows = projectRuns(
+    state(
+      [
+        run('theirs', 'waiting_gate', { humanTaskReviewerEligible: false }),
+        run('effect', 'running'),
+      ],
+      { workflowEffects: [{ effectKey: 'effect:n:1', status: 'blocked', operation: 'post' }] },
+    ),
+    'p',
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.run.id, row.needsYou, row.status]),
+    [
+      ['effect', true, 'Recovery needed'],
+      ['theirs', false, 'Waiting for review'],
+    ],
+  );
+});
+
+test('a ticket run opens its ticket; a standalone run opens the run', () => {
+  const rows = projectRuns(
+    state([
+      run('ticket', 'running', { independent: false, activeTicketId: 16 }),
+      run('standalone', 'running', { activeTicketId: 16 }),
+    ]),
+    'p',
+  );
+  assert.deepEqual(rows.find((row) => row.run.id === 'ticket').target, { kind: 'ticket', id: 16 });
+  assert.deepEqual(rows.find((row) => row.run.id === 'standalone').target, {
+    kind: 'run',
+    id: 'standalone',
+  });
+  assert.deepEqual(rows[0].ticket, { id: 16, title: 'Fix the login' });
+});

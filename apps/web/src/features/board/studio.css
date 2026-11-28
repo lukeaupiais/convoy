@@ -846,3 +846,6 @@
   border-bottom-color: var(--color-accent);
   color: var(--color-text);
 }
+.board-studio-actions[hidden] {
+  display: none;
+}

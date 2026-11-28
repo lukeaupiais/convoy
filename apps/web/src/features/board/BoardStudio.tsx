@@ -1,5 +1,5 @@
 import { Select } from '../../shared/ui/Select';
-import { BoardAutomationInspector } from '../workflows/index';
+import { BoardAutomationInspector, ProjectRuns, type ProjectRunTarget } from '../workflows/index';
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -29,7 +29,7 @@ type Props = {
   onNewTicket: (boardId: string, columnId: string) => void;
   onManageIntegrations: () => void;
   onOpenWorkflow: (reference: WorkflowReference) => void;
-  onOpenRuns: () => void;
+  onOpenRun: (target: ProjectRunTarget) => void;
   runtimeError?: string;
   runtimeAvailable?: boolean;
 };
@@ -62,7 +62,7 @@ export function BoardStudio({
   onNewTicket,
   onManageIntegrations,
   onOpenWorkflow,
-  onOpenRuns,
+  onOpenRun,
   runtimeError,
   runtimeAvailable = true,
 }: Props) {
@@ -132,7 +132,7 @@ export function BoardStudio({
   }, [boardMenuOpen]);
   const [draft, setDraft] = useState<Board>(board);
   const [editing, setEditing] = useState(false);
-  const [view, setView] = useState<'board' | 'list'>('board');
+  const [view, setView] = useState<'board' | 'list' | 'runs'>('board');
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   const [message, setMessage] = useState('');
@@ -334,9 +334,11 @@ export function BoardStudio({
           <button aria-current={view === 'list' ? 'page' : undefined} onClick={() => setView('list')}>
             List
           </button>
-          <button onClick={onOpenRuns}>Runs</button>
+          <button aria-current={view === 'runs' ? 'page' : undefined} onClick={() => setView('runs')}>
+            Runs
+          </button>
         </nav>
-        <div className="board-studio-actions">
+        <div className="board-studio-actions" hidden={view === 'runs'}>
           <BoardAutomationInspector
             key={board.id}
             board={board}
@@ -796,7 +798,8 @@ export function BoardStudio({
           </div>
         </div>
       )}
-      {[...new Set([board.id, ...recentBoards])].map(id => {
+      {view === 'runs' && <ProjectRuns state={state} projectId={projectId} onOpen={onOpenRun} />}
+      {view !== 'runs' && [...new Set([board.id, ...recentBoards])].map(id => {
         const source = available.find(value => value.id === id);
         if (!source) return null;
         const projected = id === board.id ? { board, tickets } : moves.project(source, authoritativeTickets);
