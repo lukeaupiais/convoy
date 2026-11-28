@@ -122,7 +122,9 @@ item.
   sync failed.
 - Show more or Show less: when the description is long.
 - Overview and Workflow tabs: when the ticket has a workflow run.
-- Review workflow: when the run needs attention.
+- Run row: the workflow's name and state; when the run waits on a person, its
+  one primary action (Review changes, Answer question, Review request or
+  Recover run), otherwise Open.
 - Open an attachment, then Download: when files are attached.
 
 ### Conversation with the external source

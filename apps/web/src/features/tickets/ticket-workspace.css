@@ -131,34 +131,37 @@ body .ticket-titlebar h1 {
 .ticket-panel[hidden] {
   display: none;
 }
-.ticket-attention {
+.ticket-run-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 11px 14px;
-  border: 1px solid color-mix(in srgb, var(--signal) 25%, var(--line));
+  padding: 10px 12px;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--signal) 4%, var(--surface));
-  color: var(--signal);
+  color: var(--muted);
   font-size: 12px;
 }
-.ticket-attention > span {
+.ticket-run-row > strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ticket-run-row > span {
   flex: 1;
 }
-.ticket-detail .ticket-attention > button {
+.ticket-run-waiting {
+  border-color: color-mix(in srgb, var(--signal) 30%, var(--line));
+  background: color-mix(in srgb, var(--signal) 4%, var(--surface));
+}
+.ticket-run-waiting > svg,
+.ticket-run-waiting > span {
+  color: var(--signal);
+}
+.ticket-detail .ticket-run-row > button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
 }
 .ticket-overview-panel .ticket-record-content .artifact-markdown {
   font-size: 15px;
@@ -655,12 +658,8 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   .ticket-panel :is(.workflow-output-fields, .workflow-primary-detail) {
     padding: 20px;
   }
-  .ticket-attention {
+  .ticket-run-row {
     gap: 8px;
-    padding: 10px 12px;
-  }
-  .ticket-attention > button {
-    margin-left: 24px;
   }
 }
 .ticket-inline-title,
