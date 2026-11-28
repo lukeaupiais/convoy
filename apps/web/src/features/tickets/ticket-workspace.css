@@ -67,9 +67,6 @@ body .ticket-titlebar h1 {
   font-size: 12px;
   cursor: pointer;
 }
-.ticket-edit-button {
-  flex-shrink: 0;
-}
 .ticket-detail :is(.ticket-edit-button, .ticket-icon-action, .ticket-text-action):enabled:hover {
   background: var(--surface-2);
   color: var(--ink);

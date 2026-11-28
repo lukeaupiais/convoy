@@ -119,30 +119,6 @@
 .ticket-description-toggle:hover {
   text-decoration: underline;
 }
-.ticket-review-card {
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-}
-.ticket-review-card strong {
-  font-size: 14px;
-}
-.ticket-review-card p {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-}
-.ticket-review-card button {
-  justify-self: start;
-}
 .ticket-context-more summary {
   cursor: pointer;
   color: var(--ink);
@@ -169,16 +145,6 @@
   font-weight: 600;
   text-align: left;
 }
-.ticket-workflow-state {
-  margin: 0 0 8px;
-  color: var(--ink);
-  font-size: 12px;
-}
-.ticket-workflow-name {
-  margin: 0 0 10px;
-  color: var(--ink);
-  font-size: 11px;
-}
 .ticket-feedback {
   margin: 0 0 14px;
   color: var(--ink);
@@ -192,8 +158,7 @@
   display: grid;
   gap: 4px;
 }
-.ticket-related-row > button:first-child,
-.ticket-related-work > button {
+.ticket-related-row > button:first-child {
   width: 100%;
   text-align: left;
   white-space: normal;
@@ -238,21 +203,6 @@
 .ticket-record-link small {
   color: var(--muted);
   font-size: 10px;
-}
-.ticket-related-add[open] {
-  display: grid;
-  gap: 8px;
-}
-.ticket-related-add label {
-  display: grid;
-  gap: 4px;
-  color: var(--ink);
-  font-size: 11px;
-}
-.ticket-related-add input,
-.ticket-related-add select {
-  min-width: 0;
-  width: 100%;
 }
 .ticket-source-details {
   display: grid;
@@ -333,19 +283,6 @@
 }
 .ticket-reply-composer button {
   justify-self: end;
-}
-.ticket-related-work {
-  display: grid;
-  gap: 8px;
-}
-.ticket-related-add {
-  padding-top: 3px;
-}
-.ticket-related-add > summary {
-  width: max-content;
-  cursor: pointer;
-  color: var(--ink);
-  font-size: 12px;
 }
 .ticket-files {
   display: grid;
@@ -508,10 +445,6 @@
   margin-bottom: 4px;
 }
 @media (max-width: 600px) {
-  .ticket-header-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
   .ticket-file-list {
     display: grid;
   }
