@@ -3,18 +3,15 @@ import {
   LayoutGrid,
   MessageSquare,
   Workflow,
-  Bot,
   BookOpen,
-  Folder,
-  Server,
-  Cable,
-  Plug,
   Pin,
+  Settings,
   PanelLeftClose,
   PanelLeftOpen,
   X,
 } from 'lucide-react';
 import { ConvoyMark } from '../shared/ui/ConvoyMark';
+import { isSettingsPage } from './settings-pages';
 type Props = {
   page: string;
   navigate: (page: string) => void;
@@ -75,13 +72,6 @@ export function Sidebar({
     ['Workflows', 'Workflows', Workflow],
     ['Wiki', 'Wiki', BookOpen],
   ] as const;
-  const settings = [
-    ['Agents', 'Agents', Bot],
-    ['Project settings', 'Project settings', Folder],
-    ['Integrations', 'Integrations', Plug],
-    ['Providers', 'Providers', Cable],
-    ['Runners', 'Environments', Server],
-  ] as const;
   return (
     <aside
       id="main-sidebar"
@@ -105,7 +95,6 @@ export function Sidebar({
           </span>
           <span className="brand-copy nav-label-text">
             <strong>Convoy</strong>
-            <small>Ship. Ship a lot.</small>
           </span>
         </a>
         <button className="drawer-close" aria-label="Close navigation" onClick={close}>
@@ -155,18 +144,15 @@ export function Sidebar({
       )}
       <div className="navigation-bottom">
         <nav aria-label="Configuration">
-          {settings.map(([id, label, Icon]) => (
-            <button
-              key={id}
-              title={label}
-              aria-label={label}
-              aria-current={page === id ? 'page' : undefined}
-              onClick={() => navigate(id)}
-            >
-              <Icon size={17} />
-              <span className="nav-label-text">{label}</span>
-            </button>
-          ))}
+          <button
+            title="Settings"
+            aria-label="Settings"
+            aria-current={isSettingsPage(page) ? 'page' : undefined}
+            onClick={() => navigate('Project settings')}
+          >
+            <Settings size={17} />
+            <span className="nav-label-text">Settings</span>
+          </button>
         </nav>
         <button
           className="collapse-sidebar"

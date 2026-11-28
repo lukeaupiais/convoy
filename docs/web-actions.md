@@ -25,7 +25,8 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 - Convoy home (logo): visible.
 - Projects, Chat, Workflows, Wiki: visible.
 - Open a pinned ticket; Unpin: when tickets are pinned.
-- Agents, Project settings, Integrations, Providers, Environments: visible.
+- Settings: visible; opens Project settings. Every settings page shows tabs for
+  Project, Agents, Integrations, Providers and Environments.
 - Collapse or expand the sidebar: visible on desktop.
 - Open and close navigation, or tap the backdrop to close: on narrow screens.
 
