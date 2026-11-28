@@ -1,4 +1,4 @@
-import type { RuntimeAction, RuntimeState, Session, Ticket } from '../../shared/api/runtime';
+import type { RuntimeAction, Session } from '../../shared/api/runtime';
 import type { WorkflowInteractionActions } from '../workflows';
 
 type Act = (action: RuntimeAction, input?: object) => void | Promise<void>;
@@ -30,14 +30,5 @@ export function ticketWorkflowActions(
     refreshDiff: () => act('diff'),
     startRun: options.startRun,
     rework: () => act('reviseSubmission', { instance, feedback: 'Request a fresh submission.' }),
-  };
-}
-
-export function ticketReplyDestination(state: RuntimeState, ticket: Ticket, connectionId: string) {
-  const connection = state.ticketConnections?.find((source) => source.id === connectionId);
-  const link = ticket.externalLinks?.find((source) => source.connectionId === connectionId);
-  return {
-    name: connection?.name,
-    remoteId: link?.remoteKey ?? link?.remoteId,
   };
 }
