@@ -698,7 +698,9 @@ function App() {
               setWorkflowReference(reference);
               navigate('Workflows');
             }}
-            onOpenRuns={() => navigate('Workflows')}
+            onOpenRun={(target) =>
+              target.kind === 'ticket' ? setSelected(target.id) : openWorkflowRun(target.id)
+            }
           />
         )}
         {page === 'My work' && <MyWorkPage state={liveRuntime} openTicket={setSelected} />}
