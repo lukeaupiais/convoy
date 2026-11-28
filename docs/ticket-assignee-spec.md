@@ -1,8 +1,8 @@
 # Person-or-agent assignee spec
 
-Status: Partially implemented. The model, migration and Work commands are
-built; project members in snapshots, the picker, board filters, handoff
-sentences and My work are not.
+Status: Partially implemented. The model, migration, Work commands, project
+members in a ticket's detail snapshot and the ticket view picker are built;
+board filters, handoff sentences and My work are not.
 
 ## Purpose
 
@@ -61,9 +61,9 @@ Nothing else changes, and the migration is idempotent.
 
 ## Reads
 
-Snapshots that include a project's tickets also include `projectMembers`: each
-active member's user ID and display name for those projects. The picker and the
-timeline use it for names.
+A ticket's detail snapshot includes `projectMembers`: each active person who
+can write to the ticket's project, with their user ID and display name. The
+picker and the timeline use it for names. Board polling never includes it.
 
 ## Interface
 

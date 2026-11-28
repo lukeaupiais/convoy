@@ -55,6 +55,13 @@ import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { ticketRunRow } from './ticket-run-row';
 import { TicketTimeline } from './TicketTimeline';
+import {
+  assigneeChoices,
+  assigneeName,
+  assigneeValue,
+  parseAssignee,
+  ticketAssignee,
+} from './ticket-assignee';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
@@ -382,6 +389,10 @@ export function TicketDetails({
   ];
   const sourceOwnsStatus = writableStatuses !== null && writableStatuses.length === 0;
   const statusPlacement = ticketStatusPlacement(ticket, state.boards);
+  const members = (state.projectMembers ?? []).filter(
+    (member) => member.projectId === ticket.projectId,
+  );
+  const assignee = ticketAssignee(ticket);
   const statusColumnLocked =
     !!statusPlacement && !!sourceOwnsBoardField(statusPlacement.board, ticket, state);
   const availableConnections = (state.ticketConnections ?? []).filter(
@@ -1063,13 +1074,19 @@ export function TicketDetails({
                   </dt>
                   <dd>{ticket.priority}</dd>
                 </div>
-                {ticket.agent && ticket.agent !== 'Unassigned' && (
+                {assignee && (
                   <div>
-                    <dt title="Agent">
+                    <dt title="Assignee">
                       <Bot size={14} aria-hidden="true" />
-                      <span>Agent</span>
+                      <span>Assignee</span>
                     </dt>
-                    <dd>{ticket.agent}</dd>
+                    <dd>{assigneeName(assignee, members)}</dd>
+                  </div>
+                )}
+                {ticket.reviewerId && (
+                  <div>
+                    <dt>Reviewer</dt>
+                    <dd>{assigneeName({ kind: 'user', id: ticket.reviewerId }, members)}</dd>
                   </div>
                 )}
                 {ticket.label && (
@@ -1574,7 +1591,8 @@ export function TicketDetails({
               label: String(form.get('label') ?? ''),
               priority: String(form.get('priority') ?? '') as Ticket['priority'],
               status: statusPlacement ? ticket.status : String(form.get('status') ?? ''),
-              agent: String(form.get('agent') ?? ''),
+              assignee: parseAssignee(String(form.get('assignee') ?? '')),
+              reviewerId: String(form.get('reviewerId') ?? '') || null,
               customFields,
             },
           });
@@ -1650,19 +1668,24 @@ export function TicketDetails({
               )}
             </label>
             <label>
-              Assigned agent
-              <Select name="agent" defaultValue={ticket.agent}>
-                {[
-                  ...new Set([
-                    'Unassigned',
-                    'Claude Code',
-                    'Codex',
-                    'OpenCode',
-                    'Pi',
-                    ticket.agent,
-                  ]),
-                ].map((value) => (
-                  <option key={value}>{value}</option>
+              Assignee
+              <Select name="assignee" defaultValue={assigneeValue(assignee)}>
+                <option value="">Unassigned</option>
+                {assigneeChoices(assignee, members).map((choice) => (
+                  <option key={choice.value} value={choice.value} data-description={choice.group}>
+                    {choice.label}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label>
+              Reviewer
+              <Select name="reviewerId" defaultValue={ticket.reviewerId ?? ''}>
+                <option value="">No reviewer</option>
+                {members.map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {member.displayName}
+                  </option>
                 ))}
               </Select>
             </label>

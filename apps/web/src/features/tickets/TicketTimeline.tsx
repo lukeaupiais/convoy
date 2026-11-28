@@ -29,7 +29,8 @@ export function TicketTimeline({
   const names = {
     currentUserId: state.currentUser?.id,
     userName: (id: string) =>
-      id === state.currentUser?.id ? state.currentUser.displayName : undefined,
+      state.projectMembers?.find((member) => member.userId === id)?.displayName ??
+      (id === state.currentUser?.id ? state.currentUser.displayName : undefined),
   };
   const now = Date.now();
   async function run(action: () => Promise<unknown>) {

@@ -2147,6 +2147,23 @@ export async function createRuntime({
           };
         },
       },
+      {
+        // The assignee picker needs the people of one open ticket's project, not every project's.
+        snapshot: async ({ id, scope } = {}) => {
+          const ticket = /^\d+$/.test(String(id ?? '')) ? catalog.ticket(Number(id)) : null;
+          if (!ticket || (scope && !scope.projectIds.includes(ticket.projectId))) return {};
+          const projectMembers = [];
+          for (const user of identity.activeUsers()) {
+            try {
+              await requireProjectPermission(ticket.projectId, 'project.write', { kind: 'user', userId: user.id });
+              projectMembers.push({ projectId: ticket.projectId, userId: user.id, displayName: user.displayName });
+            } catch {
+              /* Not a member of this project. */
+            }
+          }
+          return { projectMembers };
+        },
+      },
       library,
       knowledge,
       work,
