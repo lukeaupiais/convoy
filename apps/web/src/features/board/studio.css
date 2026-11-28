@@ -584,13 +584,13 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #68766b;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 .board-settings-grid input,
 .board-settings-grid select {
-  border: 1px solid #d8e0d5;
-  border-radius: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   font: 12px inherit;
@@ -599,13 +599,13 @@
 }
 .board-settings-grid fieldset {
   min-width: 0;
-  border: 1px solid #d8e0d5;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   padding: 9px;
   margin: 0;
 }
 .board-settings-grid legend {
-  color: #68766b;
+  color: var(--color-text-muted);
   font-size: 11px;
   padding: 0 4px;
 }
@@ -651,7 +651,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #6c796e;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 .text-button {
@@ -661,12 +661,34 @@
 .board-columns {
   grid-column: 1/-1;
 }
+.board-column-head {
+  margin-bottom: 2px;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+.board-column-head span {
+  flex: 1;
+}
+.board-column-head .is-fixed {
+  flex: 0 0 auto;
+}
+.card-field-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.card-field-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 .board-column-editor {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-bottom: 7px;
-  color: #91a08f;
+  color: var(--color-text-muted);
 }
 .board-column-editor input[type='text'],
 .board-column-editor input:not([type]) {
@@ -691,12 +713,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #68766b;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 .board-template-row select {
-  border: 1px solid #d8e0d5;
-  border-radius: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   font: 12px inherit;

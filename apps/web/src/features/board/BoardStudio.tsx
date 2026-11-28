@@ -596,6 +596,14 @@ export function BoardStudio({
             </label>
             <fieldset className="board-columns">
               <legend>Columns</legend>
+              <div className="board-column-editor board-column-head" aria-hidden="true">
+                <span className="is-fixed" style={{ width: 14 }} />
+                <span>Name</span>
+                <span className="is-fixed" style={{ width: 28 }} />
+                <span>Status</span>
+                <span className="is-fixed" style={{ width: 62 }}>WIP limit</span>
+                <span className="is-fixed" style={{ width: 92 }} />
+              </div>
               {draft.columns.map((c, i) => (
                 <div className="board-column-editor" key={c.id}>
                   <GripVertical size={14} />
