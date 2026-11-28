@@ -479,6 +479,12 @@ export function createIdentity({
     deprovisionExternalIdentity,
     assertPrincipalActive,
     getVerifiedEmail,
+    /** Active people by ID and name, for pickers that then check project access. */
+    activeUsers() {
+      return records.users
+        .filter((user) => user.state === 'active')
+        .map((user) => ({ id: user.id, displayName: user.displayName }));
+    },
     snapshot(principal, { organizationId, includeAdministration = false } = {}) {
       const user =
         principal?.kind === 'user'

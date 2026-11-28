@@ -147,8 +147,8 @@ item.
 
 ### Sidebar
 
-- Status (the board column), Priority, Agent, and Label and custom fields when
-  set: shown; Edit properties (pencil, on hover) opens edit mode.
+- Status (the board column), Priority, Assignee, Reviewer, and Label and custom
+  fields when set: shown; Edit properties (pencil, on hover) opens edit mode.
 - Add field: Related ticket (when there are none), or Label or custom field
   (opens edit mode).
 - Related tickets: shown when there are any; open one; Add (link an existing
@@ -164,8 +164,8 @@ item.
 ### Edit mode
 
 - Add and remove files.
-- Properties: Status (the board column; changing it moves the card), Assigned
-  agent, Label, Priority.
+- Properties: Status (the board column; changing it moves the card), Assignee
+  (a project member or an agent), Reviewer (a project member), Label, Priority.
 - Custom fields (collapsed): edit, add, remove.
 - Execution environment (collapsed): execution profile and placement, each with
   its own save.

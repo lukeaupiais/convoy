@@ -79,6 +79,8 @@ export type RuntimeSnapshot = {
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];
+  /** People who can be assigned in the open ticket's project; only in its detail snapshot. */
+  projectMembers?: { projectId: string; userId: string; displayName: string }[];
   /** Present only in one ticket's detail snapshot. */
   ticketActivity?: import('./model/work').TicketActivityEntry[];
   ticketStatusChanges?: TicketStatusChange[];
