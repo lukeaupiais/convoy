@@ -4,7 +4,6 @@
   border-top: 1px solid var(--border, #343a46);
 }
 
-.workflow-runs-header,
 .workflow-run-detail > header,
 .workflow-run-controls {
   display: flex;
@@ -13,7 +12,6 @@
   gap: 0.75rem;
 }
 
-.workflow-runs-header h2,
 .workflow-run-detail h3 {
   margin: 0;
 }
