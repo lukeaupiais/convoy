@@ -1,10 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState, type SelectHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Circle, Flag, Search, UserRound, X } from 'lucide-react';
+import { visibleOptions, type SelectOption } from './select-options';
 import './select.css';
 
 // Keep the native form contract (including FormData and change handlers), while
 // presenting a keyboard-operable picker outside scroll/overflow containers.
+// An option's `data-description` shows under its label, and `data-older`
+// options stay behind "Show older versions".
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   const native = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -12,7 +15,8 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [options, setOptions] = useState<{ value: string; label: string; disabled: boolean }[]>([]);
+  const [options, setOptions] = useState<SelectOption[]>([]);
+  const [showOlder, setShowOlder] = useState(false);
   const [selected, setSelected] = useState('');
   const [label, setLabel] = useState('Select');
   const [position, setPosition] = useState({ left: 0, top: 0, width: 240, maxHeight: 360 });
@@ -22,6 +26,8 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       Array.from(el.options).map((o) => ({
         value: o.value,
         label: o.text,
+        description: o.dataset.description,
+        older: o.dataset.older !== undefined,
         disabled:
           o.disabled ||
           (o.parentElement instanceof HTMLOptGroupElement && o.parentElement.disabled),
@@ -33,7 +39,8 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     setLabel(props['aria-label'] ?? labelCopy?.textContent?.trim() ?? props.name ?? 'Select');
   }, [props.children, props.value, props.defaultValue, props['aria-label'], props.name]);
   const current = options.find((o) => o.value === selected);
-  const shown = options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()));
+  const shown = visibleOptions(options, query, showOlder, selected);
+  const hiddenOlder = options.filter((o) => o.older).length - shown.filter((o) => o.older).length;
   const kind = /priority/i.test(label)
     ? 'priority'
     : /agent/i.test(label)
@@ -171,6 +178,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
         aria-controls={open ? id : undefined}
         onClick={() => {
           setQuery('');
+          setShowOlder(false);
           setOpen(!open);
         }}
         onKeyDown={(e) => {
@@ -226,11 +234,19 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
                     onClick={() => choose(o.value)}
                   >
                     {mark(o.label)}
-                    <span>{o.label}</span>
+                    <span>
+                      {o.label}
+                      {o.description && <small>{o.description}</small>}
+                    </span>
                     {o.value === selected && <Check size={14} />}
                   </button>
                 ))}
                 {!shown.length && <p>No matches</p>}
+                {hiddenOlder > 0 && (
+                  <button type="button" className="select-older" onClick={() => setShowOlder(true)}>
+                    Show older versions ({hiddenOlder})
+                  </button>
+                )}
               </div>
             </div>
           </>,
