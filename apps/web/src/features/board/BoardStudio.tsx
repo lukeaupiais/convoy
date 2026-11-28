@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { assigneeFilters, matchesAssignee, type AssigneeFilter } from './assignee-filter';
 import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
@@ -134,6 +135,7 @@ export function BoardStudio({
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<'board' | 'list'>('board');
   const [query, setQuery] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const [templateId, setTemplateId] = useState('');
@@ -344,6 +346,17 @@ export function BoardStudio({
             error={runtimeError}
             onOpen={onOpenWorkflow}
           />
+          <Select
+            aria-label="Assignee filter"
+            value={assigneeFilter}
+            onChange={(e) => setAssigneeFilter(e.target.value as AssigneeFilter)}
+          >
+            {assigneeFilters.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
           <input
             className="board-search"
             aria-label="Filter board tickets"
@@ -817,10 +830,11 @@ export function BoardStudio({
         const source = available.find(value => value.id === id);
         if (!source) return null;
         const projected = id === board.id ? { board, tickets } : moves.project(source, authoritativeTickets);
+        const shown = projected.tickets.filter((t) => matchesAssignee(t, assigneeFilter, state.currentUser?.id));
         return (
           <Activity key={id} mode={id === board.id ? 'visible' : 'hidden'}>
             <BoardView
-              {...projected} state={state} query={query} view={view}
+              {...projected} tickets={shown} state={state} query={query} view={view}
               runtimeAvailable={runtimeAvailable} runtimeError={runtimeError}
               moves={moves} moveRevision={moveRevision} {...stableActions}
               onMove={move}

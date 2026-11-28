@@ -1,8 +1,6 @@
 # Person-or-agent assignee spec
 
-Status: Partially implemented. The model, migration, Work commands, project
-members in a ticket's detail snapshot and the ticket view picker are built;
-board filters, handoff sentences and My work are not.
+Status: Partially implemented. Everything except My work is built.
 
 ## Purpose
 

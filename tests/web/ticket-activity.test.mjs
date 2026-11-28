@@ -52,3 +52,13 @@ test('times read as now, minutes, hours or days', () => {
   assert.equal(relativeTime('2026-11-28T09:00:00Z', now), '3h');
   assert.equal(relativeTime('2026-11-26T12:00:00Z', now), '2d');
 });
+
+test('assignee and reviewer changes read as handoffs', () => {
+  const handoff = (field, from, to) =>
+    activitySentence({ kind: 'fieldChanged', data: { field, from, to }, actor: by('luke') }, names);
+  assert.equal(handoff('assignee', 'user:luke', 'agent:Agility'), 'You assigned this to Agility');
+  assert.equal(handoff('assignee', 'agent:Agility', 'user:sam'), 'You assigned this to Sam');
+  assert.equal(handoff('assignee', 'user:sam', ''), 'You unassigned Sam');
+  assert.equal(handoff('reviewerId', '', 'sam'), 'You asked Sam to review');
+  assert.equal(handoff('reviewerId', 'sam', ''), 'You removed the reviewer');
+});
