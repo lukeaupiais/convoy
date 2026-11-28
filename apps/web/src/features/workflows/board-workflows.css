@@ -14,29 +14,6 @@
     inset 1px 1px #fff,
     inset -1px -1px var(--line);
 }
-.board-workflow-menu {
-  position: relative;
-}
-.board-workflow-menu > summary {
-  display: flex;
-  cursor: pointer;
-  padding: 4px;
-}
-.board-workflow-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.board-workflow-menu > button {
-  position: absolute;
-  z-index: 20;
-  right: 0;
-  top: 100%;
-  padding: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  box-shadow:
-    1px 1px #fff inset,
-    2px 2px #102f3233;
-}
 .board-workflow-popover {
   position: fixed;
   z-index: 1200;
