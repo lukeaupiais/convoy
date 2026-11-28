@@ -4,6 +4,8 @@ import {
   MessageSquare,
   Workflow,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   Pin,
   Settings,
   PanelLeftClose,
@@ -22,6 +24,9 @@ type Props = {
   pins: { id: number; title: string }[];
   inspect: (id: number) => void;
   unpin: (id: number) => void;
+  projects: { id: string; name: string }[];
+  projectId?: string;
+  openProject: (id: string, page: 'Project board' | 'Workflows') => void;
 };
 export function Sidebar({
   page,
@@ -33,7 +38,12 @@ export function Sidebar({
   pins,
   inspect,
   unpin,
+  projects,
+  projectId,
+  openProject,
 }: Props) {
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const isExpanded = (id: string) => (id === projectId) !== expanded.includes(id);
   const ref = useRef<HTMLElement>(null);
   const [small, setSmall] = useState(() => matchMedia('(max-width:800px)').matches);
   useEffect(() => {
@@ -66,12 +76,22 @@ export function Sidebar({
       previous?.focus();
     };
   }, [small, open]);
-  const primary = [
-    ['Project board', 'Projects', LayoutGrid],
-    ['Chat', 'Chat', MessageSquare],
+  const projectViews = [
+    ['Project board', 'Board', LayoutGrid],
     ['Workflows', 'Workflows', Workflow],
-    ['Wiki', 'Wiki', BookOpen],
   ] as const;
+  const navButton = (id: string, label: string, Icon: typeof BookOpen) => (
+    <button
+      key={id}
+      title={label}
+      aria-label={label}
+      aria-current={page === id ? 'page' : undefined}
+      onClick={() => navigate(id)}
+    >
+      <Icon size={17} />
+      <span className="nav-label-text">{label}</span>
+    </button>
+  );
   return (
     <aside
       id="main-sidebar"
@@ -102,18 +122,47 @@ export function Sidebar({
         </button>
       </div>
       <nav aria-label="Main navigation">
-        {primary.map(([id, label, Icon]) => (
-          <button
-            key={id}
-            title={label}
-            aria-label={label}
-            aria-current={page === id ? 'page' : undefined}
-            onClick={() => navigate(id)}
-          >
-            <Icon size={17} />
-            <span className="nav-label-text">{label}</span>
-          </button>
+        {navButton('Chat', 'Chat', MessageSquare)}
+        <div className="nav-section-label">
+          <span className="nav-label-text">Projects</span>
+        </div>
+        {projects.map((project) => (
+          <div className="nav-project" key={project.id}>
+            <button
+              className="nav-project-toggle"
+              title={project.name}
+              aria-expanded={isExpanded(project.id)}
+              onClick={() =>
+                setExpanded((ids) =>
+                  ids.includes(project.id)
+                    ? ids.filter((id) => id !== project.id)
+                    : [...ids, project.id],
+                )
+              }
+            >
+              {isExpanded(project.id) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              <span className="nav-label-text">{project.name}</span>
+            </button>
+            {isExpanded(project.id) &&
+              projectViews.map(([view, label, Icon]) => (
+                <button
+                  key={view}
+                  className="nav-project-view"
+                  title={`${project.name} · ${label}`}
+                  aria-label={`${project.name} ${label}`}
+                  aria-current={page === view && project.id === projectId ? 'page' : undefined}
+                  onClick={() => openProject(project.id, view)}
+                >
+                  <Icon size={16} />
+                  <span className="nav-label-text">{label}</span>
+                </button>
+              ))}
+          </div>
         ))}
+        <div className="nav-section-label">
+          <span className="nav-label-text">Workspace</span>
+        </div>
+        {navButton('Wiki', 'Wiki', BookOpen)}
       </nav>
       {pins.length > 0 && (
         <section className="sidebar-pins" aria-label="Pinned tickets">

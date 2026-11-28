@@ -23,7 +23,9 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 ### Sidebar
 
 - Convoy home (logo): visible.
-- Projects, Chat, Workflows, Wiki: visible.
+- Chat and Wiki: visible.
+- Projects: every project, expandable; the current one starts open. Each open
+  project shows Board and Workflows, which switch to that project.
 - Open a pinned ticket; Unpin: when tickets are pinned.
 - Settings: visible; opens Project settings. Every settings page shows tabs for
   Project, Agents, Integrations, Providers and Environments.

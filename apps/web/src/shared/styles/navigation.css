@@ -44,6 +44,20 @@
 .sidebar-pins {
   margin-top: 32px;
 }
+.app-navigation nav .nav-section-label {
+  margin-top: 16px;
+  padding-bottom: 4px;
+}
+.app-navigation nav .nav-project-toggle {
+  gap: 6px;
+  color: var(--color-text);
+}
+.app-navigation nav .nav-project-view {
+  padding-left: 31px;
+}
+.nav-collapsed .app-navigation nav .nav-project-view {
+  padding-left: 10px;
+}
 .nav-section-label {
   display: flex;
   gap: 10px;

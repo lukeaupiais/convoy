@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import type { ContextRef, RuntimeState } from '../../shared/api/runtime';
+import { projectContexts } from './project-contexts';
 import './project-switcher.css';
 
 export function ProjectSwitcher({
@@ -37,27 +38,9 @@ export function ProjectSwitcher({
     };
   }, [open]);
   const project = state.projects.find((value) => value.id === projectId);
-  const contexts = state.availableContexts?.length
-    ? state.availableContexts
-    : state.projects.map((value) => ({
-        organizationId: value.organizationId,
-        teamId: value.teamId,
-        projectId: value.id,
-      }));
-  const choices = contexts
-    .map((context) => ({
-      context,
-      project: state.projects.find((value) => value.id === context.projectId),
-    }))
-    .filter(
-      (
-        choice,
-      ): choice is {
-        context: (typeof contexts)[number];
-        project: NonNullable<typeof choice.project>;
-      } => Boolean(choice.project),
-    )
-    .filter((choice) => choice.project.name.toLowerCase().includes(query.toLowerCase()));
+  const choices = projectContexts(state).filter((choice) =>
+    choice.project.name.toLowerCase().includes(query.toLowerCase()),
+  );
 
   return (
     <details
@@ -85,11 +68,7 @@ export function ProjectSwitcher({
                 type="button"
                 disabled={!runtimeAvailable}
                 onClick={() => {
-                  selectContext({
-                    organizationId: context.organizationId,
-                    ...(context.teamId ? { teamId: context.teamId } : {}),
-                    projectId: choice.id,
-                  });
+                  selectContext(context);
                   setOpen(false);
                   setQuery('');
                 }}

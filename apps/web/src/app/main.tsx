@@ -32,6 +32,7 @@ import '../shared/styles/identity.css';
 import './connection.css';
 import { ActiveContext } from '../features/access';
 import { ProjectSwitcher } from '../features/access/ProjectSwitcher';
+import { projectContexts } from '../features/access/project-contexts';
 import { ticketNavigationReducer } from './ticket-navigation';
 import { appRouteHash, isAppPage, parseAppRoute } from './routes';
 
@@ -413,6 +414,11 @@ function App() {
     setSelected(null);
     setMobile(false);
   }
+  async function openProject(id: string, next: string) {
+    const choice = liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
+    if (choice && id !== project?.id) await selectContext(choice.context);
+    navigate(next);
+  }
   async function openChat(id: number) {
     if (runtimeStale) return;
     try {
@@ -483,6 +489,9 @@ function App() {
           setSelected(id);
         }}
         unpin={togglePin}
+        projects={liveRuntime ? projectContexts(liveRuntime).map(({ project }) => project) : []}
+        projectId={project?.id}
+        openProject={(id, next) => void openProject(id, next)}
       />
       <main>
         <header className="topbar">
