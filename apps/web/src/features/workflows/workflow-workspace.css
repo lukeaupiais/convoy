@@ -200,18 +200,6 @@
 .runtime-page .workflow-workspace :is(h2, h3) {
   color: #e8e7df;
 }
-
-.workflow-workspace .workflow-runs-header {
-  margin-bottom: 16px;
-}
-.workflow-workspace .workflow-runs-header button {
-  padding: 8px 12px;
-  min-height: 40px;
-  border: 1px solid #344b57;
-  border-radius: 0;
-  background: #20313b;
-  color: #e8e7df;
-}
 .workflow-workspace .workflow-current-step {
   margin: 4px 0 0;
   color: #e8e7df;

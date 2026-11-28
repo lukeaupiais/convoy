@@ -9,8 +9,7 @@
   justify-content: space-between;
   gap: 8px;
 }
-.workflow-run-heading small,
-.workflow-current-activity small {
+.workflow-run-heading small {
   color: var(--muted);
   font-size: 11px;
 }
@@ -23,35 +22,14 @@
   color: var(--sea);
   font-size: 12px;
 }
-.workflow-current-activity,
 .workflow-submission,
 .workflow-required-interaction,
-.workflow-live-changes,
-.workflow-material {
+.workflow-live-changes {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 13px;
 }
-.workflow-current-activity {
-  background: var(--surface-2);
-}
-.workflow-current-activity strong {
-  display: block;
-  margin-top: 4px;
-}
-.workflow-activity-instructions {
-  margin-top: 8px;
-}
-.workflow-activity-instructions > summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 11px;
-}
-.workflow-activity-instructions p {
-  margin-top: 6px;
-}
-.workflow-current-activity p,
 .workflow-submission-summary {
   margin: 8px 0 0;
   white-space: pre-wrap;
@@ -115,75 +93,6 @@
   overflow-wrap: anywhere;
   font-size: 13px;
 }
-.workflow-material {
-  padding: 0;
-  overflow: hidden;
-}
-.workflow-material-disclosure {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-.workflow-material-disclosure > summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-.workflow-uncaptured-paths {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 12px;
-}
-.workflow-uncaptured-paths > summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.workflow-uncaptured-paths p {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.workflow-uncaptured-paths code {
-  overflow-wrap: anywhere;
-}
-.workflow-material-disclosure[open] {
-  padding: 0;
-  border: 0;
-}
-.workflow-material-disclosure[open] > summary {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
-.workflow-material-title {
-  padding: 10px 12px 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-.workflow-material-supporting {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
-}
-.workflow-material-supporting summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-.workflow-material-supporting > div {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 7px;
-}
-.workflow-material-supporting button {
-  background: var(--surface-2);
-  color: var(--ink);
-  border: 0;
-  padding: 6px 8px;
-  border-radius: 5px;
-}
 .workflow-material-meta {
   display: flex;
   justify-content: space-between;
@@ -208,7 +117,6 @@
   font-size: 12px;
   line-height: 1.6;
 }
-.workflow-material details,
 .workflow-run-history {
   font-size: 12px;
 }
@@ -237,20 +145,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.workflow-run-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.workflow-run-management {
-  border: 1px solid var(--line);
-  padding: 7px 9px;
-}
-.workflow-run-management > summary {
-  cursor: pointer;
-  font-size: 11px;
-  color: var(--muted);
-}
 .workflow-run-history {
   border: 1px solid var(--line);
   border-radius: 7px;
@@ -268,23 +162,6 @@
 .workflow-delivery-state {
   color: var(--muted);
   font-size: 12px;
-}
-.workflow-approved-reply {
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 13px;
-  background: var(--surface-2);
-}
-.workflow-approved-reply p {
-  margin: 8px 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.workflow-approved-reply small {
-  color: var(--muted);
-  font-size: 11px;
 }
 .workflow-partial-output {
   border: 1px solid var(--line);
@@ -406,10 +283,7 @@
 }
 .workflow-submission,
 .workflow-required-interaction,
-.workflow-live-changes,
-.workflow-material,
-.workflow-material-disclosure,
-.workflow-activity-details {
+.workflow-live-changes {
   border: 0;
   border-radius: 0;
   padding: 0;
@@ -443,17 +317,10 @@
   font-size: 13px;
   line-height: 1.55;
 }
-.workflow-output-details {
-  margin-top: 8px;
-}
-.workflow-output-details > summary,
 .workflow-activity-history > summary {
   cursor: pointer;
   color: var(--muted);
   font-size: 12px;
-}
-.workflow-output-details dl {
-  margin: 7px 0;
 }
 .workflow-files-row {
   display: flex;
@@ -462,13 +329,6 @@
   gap: 8px 12px;
   min-width: 0;
   font-size: 12px;
-}
-.workflow-files-label {
-  flex: 1 1 220px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
 }
 .workflow-inspector-open {
   flex: 0 0 auto;
@@ -629,18 +489,6 @@
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--line);
-}
-.workflow-activity-instructions {
-  margin-top: 0;
-}
-.workflow-activity-details {
-  border: 1px solid var(--line);
-  padding: 8px 10px;
-}
-.workflow-activity-details > summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
 }
 .workflow-interaction-slot {
   display: grid;
