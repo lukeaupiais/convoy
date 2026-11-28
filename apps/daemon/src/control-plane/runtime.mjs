@@ -293,6 +293,14 @@ export async function createRuntime({
   }
   const work = createWork({
     state,
+    isProjectMember: async (projectId, userId) => {
+      try {
+        await requireProjectPermission(projectId, 'project.write', { kind: 'user', userId });
+        return true;
+      } catch {
+        return false;
+      }
+    },
     save: () => store.save(),
     contextFiles,
     execution: workExecution,

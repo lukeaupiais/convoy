@@ -220,6 +220,8 @@ export type TicketStatusChange = {
   message?: string;
   createdAt: string;
 };
+/** A person or an agent, or nobody. */
+export type TicketAssignee = { kind: 'user'; id: string } | { kind: 'agent'; name: string } | null;
 export type Ticket = {
   id: number;
   executionSessionId?: string;
@@ -229,7 +231,11 @@ export type Ticket = {
   description: string;
   status: string;
   label: string;
+  /** Compatibility: the assigned agent's name, otherwise 'Unassigned'. */
   agent: string;
+  assignee?: TicketAssignee;
+  reviewerId?: string;
+  reporterId?: string;
   priority: string;
   customFields?: Record<string, TicketScalar>;
   origin?: 'convoy' | 'external' | 'browser-import' | 'session-migration';

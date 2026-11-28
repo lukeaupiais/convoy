@@ -804,7 +804,7 @@ export type RuntimeCommandInputMap = {
         Ticket,
         'title' | 'description' | 'status' | 'label' | 'agent' | 'priority' | 'customFields'
       >
-    >;
+    > & { assignee?: import('./model/work').TicketAssignee; reviewerId?: string | null };
   };
   validateSkill: { files: Record<string, string> };
 };
