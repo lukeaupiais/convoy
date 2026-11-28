@@ -1,4 +1,5 @@
 .board-studio .custom-board .board-columns {
+  --column-width: minmax(250px, 1fr);
   grid-template-columns: repeat(var(--column-count), minmax(250px, 1fr));
   gap: 18px;
   padding-bottom: 18px;
@@ -147,6 +148,7 @@
 
 @media (max-width: 600px) {
   .board-studio .custom-board .board-columns {
+    --column-width: minmax(260px, 82vw);
     grid-template-columns: repeat(var(--column-count), minmax(260px, 82vw));
     gap: 12px;
     scroll-snap-type: x proximity;
@@ -158,4 +160,31 @@
     min-height: 36px;
     font-size: 12px;
   }
+}
+/* Column actions appear on hover or focus; the name and count always show. */
+.custom-column > header :is(.board-workflow-menu, .board-workflow-trigger, .column-add) {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.custom-column:is(:hover, :focus-within)
+  > header
+  :is(.board-workflow-menu, .board-workflow-trigger, .column-add) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .custom-column > header :is(.board-workflow-menu, .board-workflow-trigger, .column-add) {
+    opacity: 1;
+  }
+}
+.custom-column.collapsed > header {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.custom-column.collapsed > header h2 {
+  flex: none;
+  writing-mode: vertical-rl;
+}
+.custom-column.collapsed > header :is(.board-workflow-menu, .board-workflow-trigger, .column-add) {
+  display: none;
 }

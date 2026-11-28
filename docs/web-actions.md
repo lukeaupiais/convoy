@@ -71,8 +71,10 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 - Drag a card to another column: visible, unless the ticket's source owns the
   field.
 - Open the ticket in its external source: when the ticket is linked.
-- Add a ticket to a column (+): visible, for boards that create Convoy tickets.
-- Automations for a column: visible when the column has automations, otherwise
+- Add a ticket to a column (+): on hover, for boards that create Convoy tickets.
+- Expand or collapse Done: the last column named Done, Complete, Completed,
+  Closed or Shipped starts collapsed; cards can still be dropped on it.
+- Automations for a column: on hover; when the column has automations, otherwise
   in the column menu.
 
 ### List view

@@ -203,6 +203,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   box-shadow: none;
 }
 .board-studio .custom-board .board-columns {
+  --column-width: 260px;
   grid-template-columns: repeat(var(--column-count), 260px);
   gap: 18px;
 }
