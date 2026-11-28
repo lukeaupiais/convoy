@@ -119,6 +119,10 @@ export function createTicketActivity({ state, save, now = () => new Date().toISO
         values.set(`relation:${c.relationId}`, state.ticketRelations?.find((value) => value.id === c.relationId));
       return values;
     },
+    /** Record a run's new state; the control plane decides when the state changed. */
+    recordRun(ticketId, data) {
+      if (ticket(ticketId)) append(ticketId, { kind: 'system' }, 'run', data);
+    },
     /** The latest entries of one ticket, oldest first, without idempotency keys. */
     entries(ticketId) {
       return state.ticketActivity

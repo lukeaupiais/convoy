@@ -1,9 +1,8 @@
 # Ticket activity and comments spec
 
-Status: Partially implemented. Work records comments and `created`,
-`fieldChanged`, `moved` and `relationChanged` entries, and the ticket detail
-snapshot returns them. Run entries and the ticket view timeline are not built
-yet.
+Status: Partially implemented. Work records comments and every entry kind,
+including run entries the control plane observes as state is saved, and the
+ticket detail snapshot returns them. The ticket view timeline is not built yet.
 
 ## Purpose
 

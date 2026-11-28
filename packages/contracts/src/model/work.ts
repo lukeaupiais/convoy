@@ -188,6 +188,14 @@ export type TicketActivityEntry = {
   | { kind: 'fieldChanged'; data: { field: string; from?: string; to?: string } }
   | { kind: 'moved'; data: { boardId: string; from: string | null; to: string | null } }
   | { kind: 'relationChanged'; data: { ticketId: number; kind: string; change: 'linked' | 'unlinked' } }
+  | {
+      kind: 'run';
+      data: {
+        runId: string;
+        workflow: string;
+        state: 'started' | 'running' | 'waiting' | 'finished' | 'failed' | 'cancelled';
+      };
+    }
 );
 export type TicketReply = {
   id: string;
