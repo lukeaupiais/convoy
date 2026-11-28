@@ -11,7 +11,7 @@ import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
 import { RuntimeSessions } from '../features/sessions/RuntimeViews';
-import { AttentionMenu } from '../features/sessions';
+import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
 import { SettingsPage } from './SettingsPage';
@@ -97,6 +97,7 @@ function App() {
     page === 'Project board' ? detailTicketId : undefined,
     page === 'Project board' ? detailTicketId === undefined : 'attention',
   );
+  const inbox = useInbox(liveRuntime, runtimeStale, page === 'Project board');
   const selectedExecutionId = liveRuntime?.tickets.find((ticket) => ticket.id === selected)?.executionSessionId;
   useEffect(() => {
     setDetailTicketId(selected !== null && selectedExecutionId ? selected : undefined);
@@ -492,6 +493,7 @@ function App() {
         projects={liveRuntime ? projectContexts(liveRuntime).map(({ project }) => project) : []}
         projectId={project?.id}
         openProject={(id, next) => void openProject(id, next)}
+        inboxCount={inbox.items.length}
       />
       <main>
         <header className="topbar">
@@ -552,12 +554,6 @@ function App() {
             )}
           </div>
           <div className="top-actions">
-            <AttentionMenu state={liveRuntime} unavailable={runtimeStale} loadGlobal={page === 'Project board'} open={(target) => {
-              if (target.kind === 'conversation') inspectConversation(target.id);
-              else if (target.kind === 'ticket') setSelected(target.id);
-              else if (target.id) openWorkflowRun(target.id);
-              else navigate('Workflows');
-            }} />
             {page === 'Chat' ? (
               <button className="primary" disabled={saving || runtimeStale} onClick={() => void newChat()}>
                 <Plus size={15} />
@@ -704,6 +700,17 @@ function App() {
               navigate('Workflows');
             }}
             onOpenRuns={() => navigate('Workflows')}
+          />
+        )}
+        {page === 'Inbox' && (
+          <InboxPage
+            inbox={inbox}
+            open={(target) => {
+              if (target.kind === 'conversation') inspectConversation(target.id);
+              else if (target.kind === 'ticket') setSelected(target.id);
+              else if (target.id) openWorkflowRun(target.id);
+              else navigate('Workflows');
+            }}
           />
         )}
         {page === 'Sessions' && (

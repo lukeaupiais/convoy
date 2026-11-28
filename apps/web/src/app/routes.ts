@@ -1,5 +1,6 @@
 /** Shareable hash routes for the app's pages. The Wiki keeps its own `#wiki?` links. */
 export type AppPage =
+  | 'Inbox'
   | 'Project board'
   | 'Chat'
   | 'Workflows'
@@ -20,6 +21,7 @@ export type AppRoute = {
 };
 
 const pagePaths: [AppPage, string][] = [
+  ['Inbox', 'inbox'],
   ['Project board', 'board'],
   ['Chat', 'chat'],
   ['Workflows', 'workflows'],

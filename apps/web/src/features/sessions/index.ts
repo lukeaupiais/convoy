@@ -1,2 +1,2 @@
 export { SessionControls } from './RuntimeViews';
-export { AttentionMenu } from './AttentionMenu';
+export { InboxPage, useInbox } from './Inbox';
