@@ -1,6 +1,8 @@
 # Person-or-agent assignee spec
 
-Status: Proposed. Nothing in this document is implemented yet.
+Status: Partially implemented. The model, migration and Work commands are
+built; project members in snapshots, the picker, board filters, handoff
+sentences and My work are not.
 
 ## Purpose
 
@@ -51,9 +53,11 @@ Nothing else changes, and the migration is idempotent.
 
 - `updateTicket` accepts `assignee` and `reviewerId` in its patch. A user
   assignee or reviewer must be an active member of the ticket's project. An
-  agent assignee must be a configured agent name.
+  agent assignee is an agent name of up to 80 characters.
 - `createTicket` and `createRelatedTicket` set `reporterId` to the acting
-  person, and accept an optional `assignee`.
+  person. The assignee starts from the `agent` label.
+- Resending an unchanged `agent` label, as the edit form does, never clears a
+  person assignee.
 
 ## Reads
 

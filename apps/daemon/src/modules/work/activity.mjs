@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { assigneeRef } from './assignee.mjs';
 
 const maxCommentLength = 20_000;
 const readLimit = 200;
-const trackedFields = ['title', 'description', 'status', 'priority', 'label', 'agent'];
+const trackedFields = ['title', 'description', 'status', 'priority', 'label', 'assignee', 'reviewerId'];
+/** How a field's value is written in activity; assignees become `user:<id>` or `agent:<name>`. */
+const fieldValue = (field, value) => (field === 'assignee' ? assigneeRef(value) : (value ?? ''));
 
 /** The actor a principal or agent appears as in a ticket's activity. */
 export function activityActor(principal) {
@@ -84,10 +87,13 @@ export function createTicketActivity({ state, save, now = () => new Date().toISO
         const previous = before.get(id);
         const current = ticket(id);
         for (const field of trackedFields) {
-          if (!previous || !current || previous[field] === current[field]) continue;
+          if (!previous || !current) continue;
+          const from = fieldValue(field, previous[field]);
+          const to = fieldValue(field, current[field]);
+          if (from === to) continue;
           recorded.push(append(id, actor, 'fieldChanged', field === 'title' || field === 'description'
             ? { field }
-            : { field, from: previous[field], to: current[field] }));
+            : { field, from, to }));
         }
       }
       if (c.action === 'setBoardPlacement' && result?.toColumnId && result.fromColumnId !== result.toColumnId) {

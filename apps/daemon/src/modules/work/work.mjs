@@ -1,5 +1,6 @@
 import { createCatalog } from './catalog.mjs';
 import { createTicketActivity } from './activity.mjs';
+import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
 const commands = [
   'saveProject',
@@ -47,9 +48,54 @@ const boardCommands = new Set([
 ]);
 
 /** Work owns projects, tickets, boards, and their optimistic revisions. */
-export function createWork({ afterCommand = async (_command, result) => result, ...dependencies }) {
+export function createWork({
+  afterCommand = async (_command, result) => result,
+  isProjectMember = async () => false,
+  ...dependencies
+}) {
   const catalog = createCatalog(dependencies);
   const activity = createTicketActivity(dependencies);
+  const { state, save } = dependencies;
+  migrateAssignees(state);
+  const ticket = (id) => state.tickets.find((value) => value.id === id);
+  /** Split assignee fields from an update so the catalog sees only the fields it owns. */
+  async function assigneeChange(command) {
+    if (command.action !== 'updateTicket' || !command.patch || typeof command.patch !== 'object') return null;
+    const { assignee, reviewerId, ...patch } = command.patch;
+    if (assignee === undefined && reviewerId === undefined) return null;
+    const current = ticket(command.taskId);
+    if (!current) return null;
+    const change = {
+      ...(assignee !== undefined
+        ? { assignee: await validAssignee(assignee, current.projectId, isProjectMember) }
+        : {}),
+      ...(reviewerId !== undefined
+        ? { reviewerId: await validReviewer(reviewerId, current.projectId, isProjectMember) }
+        : {}),
+    };
+    if (change.assignee !== undefined) patch.agent = agentLabel(change.assignee);
+    return { command: { ...command, patch }, change };
+  }
+  /** Apply what a command changed about who owns a ticket, after the catalog accepted it. */
+  function applyAssignees(command, result, before, assigned, principal) {
+    if (command.action === 'updateTicket') {
+      const value = ticket(command.taskId);
+      const previous = before.get(command.taskId);
+      if (!value || !previous) return;
+      if (assigned?.change.assignee !== undefined) value.assignee = assigned.change.assignee;
+      else if (value.agent !== previous.agent) value.assignee = agentAssignee(value.agent);
+      if (assigned?.change.reviewerId !== undefined) {
+        if (assigned.change.reviewerId) value.reviewerId = assigned.change.reviewerId;
+        else delete value.reviewerId;
+      }
+    }
+    if ((command.action === 'createTicket' || command.action === 'createRelatedTicket') && result?.id && !before.has(result.id)) {
+      const value = ticket(result.id);
+      if (!value) return;
+      value.assignee = agentAssignee(value.agent);
+      if (principal?.kind === 'user') value.reporterId = principal.userId;
+    }
+  }
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   return {
     id: 'work',
@@ -72,7 +118,14 @@ export function createWork({ afterCommand = async (_command, result) => result, 
         acceptedStatus: accepted.payload?.status });
     },
     snapshot({ id, scope } = {}) {
-      const value = catalog.snapshot();
+      const catalogValue = catalog.snapshot();
+      // Tickets created by imports or older paths read their assignee from the agent label.
+      const value = {
+        ...catalogValue,
+        tickets: catalogValue.tickets.map((value) =>
+          Object.hasOwn(value, 'assignee') ? value : { ...value, assignee: agentAssignee(value.agent) },
+        ),
+      };
       // Activity travels only with one ticket's detail, never with board polling.
       const detail = /^\d+$/.test(String(id ?? '')) ? Number(id) : null;
       const detailTicket = detail !== null && value.tickets.find((ticket) => ticket.id === detail);
@@ -118,13 +171,17 @@ export function createWork({ afterCommand = async (_command, result) => result, 
     },
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
-      const before = activity.before(command);
-      const result = await (boardCommands.has(command.action)
-        ? catalog.boards.command(command)
-        : catalog.command(command));
-      await activity.observe(command, result, before, context?.principal);
-      await catalog.workflowEvents.recordCommand(command, result);
-      return afterCommand(command, result, context);
+      const assigned = await assigneeChange(command);
+      const accepted = assigned?.command ?? command;
+      const before = activity.before(accepted);
+      const result = await (boardCommands.has(accepted.action)
+        ? catalog.boards.command(accepted)
+        : catalog.command(accepted));
+      applyAssignees(accepted, result, before, assigned, context?.principal);
+      await save();
+      await activity.observe(accepted, result, before, context?.principal);
+      await catalog.workflowEvents.recordCommand(accepted, result);
+      return afterCommand(accepted, result, context);
     },
   };
 }
