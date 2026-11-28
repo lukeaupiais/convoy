@@ -114,8 +114,12 @@ item.
 
 ### Details
 
-- Edit (title, description, attachments, properties): visible.
+- Edit the title: click it; Enter saves, Escape cancels, leaving it saves.
+- Edit the description: click it or its pencil (on hover); Write or Preview;
+  Save (or Ctrl/⌘+Enter), Cancel (or Escape).
 - Add description: when the description is empty.
+- Title and description are read only when the external source owns them or
+  sync failed.
 - Show more or Show less: when the description is long.
 - Overview and Workflow tabs: when the ticket has a workflow run.
 - Review workflow: when the run needs attention.
@@ -131,7 +135,8 @@ item.
 
 ### Sidebar
 
-- Status, Priority, Agent: shown, changed in edit mode.
+- Status, Priority, Agent: shown; Edit properties (pencil, on hover) opens
+  edit mode.
 - Related tickets: open one; Add (link an existing ticket, or create and link a
   new one); Unlink (collapsed per row).
 - Start workflow: when the ticket has no workflow run.
@@ -144,8 +149,8 @@ item.
 
 ### Edit mode
 
-- Title; Write or Preview the description; add and remove files.
-- Properties (collapsed): Status, Assigned agent, Label, Priority.
+- Add and remove files.
+- Properties: Status, Assigned agent, Label, Priority.
 - Custom fields (collapsed): edit, add, remove.
 - Execution environment (collapsed): execution profile and placement, each with
   its own save.

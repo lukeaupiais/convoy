@@ -49,6 +49,8 @@ import {
   useTicketReplyDraft,
 } from './ticket-thread-state';
 import { TicketExecution } from './TicketExecution';
+import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
+import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import './ticket-details.css';
 import './ticket-workspace.css';
 
@@ -231,8 +233,6 @@ export function TicketDetails({
   const [editing, setEditing] = useState(false);
   const [activePanel, setActivePanel] = useState<'overview' | 'workflow'>('overview');
   const [recovering, setRecovering] = useState(false);
-  const [preview, setPreview] = useState(false);
-  const [description, setDescription] = useState(ticket.description);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -415,11 +415,8 @@ export function TicketDetails({
     ticket.externalPublish || ticket.externalLinks?.some((link) => link.syncState === 'error'),
   );
   useEffect(() => {
-    if (!editing) {
-      setRevision(ticket.revision);
-      setDescription(ticket.description);
-    }
-  }, [ticket.revision, ticket.description, editing]);
+    if (!editing) setRevision(ticket.revision);
+  }, [ticket.revision, editing]);
   useEffect(() => setDescriptionExpanded(false), [ticket.id, ticket.description]);
   useEffect(() => {
     if (!getTicketThreadConnectionSelection(ticketScopeKey) && threadSources.length)
@@ -481,6 +478,18 @@ export function TicketDetails({
       }
     }
   }
+  async function saveContent(patch: InlineTextPatch) {
+    if (!runtimeAvailable) return false;
+    setMessage('');
+    try {
+      const response = await command('updateTicket', { taskId: ticket.id, revision, patch });
+      setRevision(response.result.revision);
+      return true;
+    } catch (reason) {
+      setMessage((reason as Error).message);
+      return false;
+    }
+  }
   const patchField = (key: string, value: TicketScalar) =>
     setCustomFields((fields) => ({ ...fields, [key]: value }));
   function removeField(key: string) {
@@ -507,30 +516,24 @@ export function TicketDetails({
   }
   const descriptionContent = (
     <>
-      {ticket.description ? (
-        <>
-          <div
-            id={`ticket-description-${ticket.id}`}
-            className={
-              descriptionIsLong && !descriptionExpanded ? 'ticket-description-collapsed' : undefined
-            }
-          >
-            <MarkdownDocument text={ticket.description} />
-          </div>
-          {descriptionIsLong && (
-            <button
-              type="button"
-              className="ticket-description-toggle"
-              aria-controls={`ticket-description-${ticket.id}`}
-              aria-expanded={descriptionExpanded}
-              onClick={() => setDescriptionExpanded((value) => !value)}
-            >
-              {descriptionExpanded ? 'Show less' : 'Show more'}
-            </button>
-          )}
-        </>
-      ) : (
-        <p className="ticket-empty">No description.</p>
+      <div
+        id={`ticket-description-${ticket.id}`}
+        className={
+          descriptionIsLong && !descriptionExpanded ? 'ticket-description-collapsed' : undefined
+        }
+      >
+        <MarkdownDocument text={ticket.description} />
+      </div>
+      {descriptionIsLong && (
+        <button
+          type="button"
+          className="ticket-description-toggle"
+          aria-controls={`ticket-description-${ticket.id}`}
+          aria-expanded={descriptionExpanded}
+          onClick={() => setDescriptionExpanded((value) => !value)}
+        >
+          {descriptionExpanded ? 'Show less' : 'Show more'}
+        </button>
       )}
     </>
   );
@@ -538,16 +541,11 @@ export function TicketDetails({
     return (
       <section className="ticket-summary ticket-workspace">
         <header className="ticket-titlebar">
-          <h1 id={`ticket-title-${ticket.id}`}>{ticket.title}</h1>
-          <button
-            className="ticket-edit-button"
-            disabled={!runtimeAvailable}
-            title="Edit ticket"
-            aria-label="Edit ticket"
-            onClick={() => setEditing(true)}
-          >
-            <Pencil size={14} aria-hidden="true" /> Edit
-          </button>
+          <InlineTicketTitle
+            ticket={ticket}
+            editable={runtimeAvailable && inlineTextEditable(ticket, 'title')}
+            save={saveContent}
+          />
         </header>
 
         {message && (
@@ -637,17 +635,13 @@ export function TicketDetails({
                 </div>
               )}
               <section className="ticket-record-content" aria-label="Ticket description">
-                {ticket.description ? (
-                  descriptionContent
-                ) : (
-                  <button
-                    className="ticket-text-action"
-                    disabled={!runtimeAvailable}
-                    onClick={() => setEditing(true)}
-                  >
-                    Add description
-                  </button>
-                )}
+                <InlineTicketDescription
+                  ticket={ticket}
+                  editable={runtimeAvailable && inlineTextEditable(ticket, 'description')}
+                  save={saveContent}
+                >
+                  {descriptionContent}
+                </InlineTicketDescription>
               </section>
               {hasActivity && (
                 <section
@@ -1024,6 +1018,16 @@ export function TicketDetails({
           <aside className="ticket-sidebar" aria-label="Ticket context">
             <section className="ticket-properties-panel">
               <h3 className="sr-only">Properties</h3>
+              <button
+                type="button"
+                className="ticket-icon-action ticket-edit-properties"
+                disabled={!runtimeAvailable}
+                title="Edit properties"
+                aria-label="Edit properties"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil size={14} aria-hidden="true" />
+              </button>
               <dl className="ticket-property-list" aria-label="Ticket properties">
                 <div>
                   <dt>Status</dt>
@@ -1507,8 +1511,6 @@ export function TicketDetails({
             taskId: ticket.id,
             revision,
             patch: {
-              title: String(form.get('title') ?? ''),
-              description,
               label: String(form.get('label') ?? ''),
               priority: String(form.get('priority') ?? '') as Ticket['priority'],
               status: String(form.get('status') ?? ''),
@@ -1525,46 +1527,18 @@ export function TicketDetails({
         }
       }}
     >
+      <h1 id={`ticket-title-${ticket.id}`} className="ticket-edit-heading">
+        {ticket.title}
+      </h1>
       <fieldset className="ticket-edit-disabled" disabled={!runtimeAvailable || saving}>
         <legend className="sr-only">Ticket fields</legend>
-        <label className="ticket-title-field">
-          <span>Title</span>
-          <textarea name="title" aria-label="Title" defaultValue={ticket.title} required rows={2} />
-        </label>
-        <div className="ticket-description-editor">
-          <div>
-            <button
-              type="button"
-              className={!preview ? 'selected' : ''}
-              onClick={() => setPreview(false)}
-            >
-              Write
-            </button>
-            <button
-              type="button"
-              className={preview ? 'selected' : ''}
-              onClick={() => setPreview(true)}
-            >
-              Preview
-            </button>
-          </div>
-          {preview ? (
-            <MarkdownDocument text={description} />
-          ) : (
-            <textarea
-              aria-label="Description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          )}
-        </div>
         <TicketFiles
           ticket={ticket}
           editing
           runtimeAvailable={runtimeAvailable}
           revisionChanged={setRevision}
         />
-        <details className="ticket-properties">
+        <details className="ticket-properties" open>
           <summary>Properties</summary>
           <div className="ticket-property-grid">
             <label>
