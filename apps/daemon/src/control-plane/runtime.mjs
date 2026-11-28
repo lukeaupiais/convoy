@@ -57,6 +57,7 @@ import { createTicketRun } from './ticket-run.mjs';
 import { createWorkflowEffects, migrateWorkflowEffectState } from './workflow-effects.mjs';
 import { createAgentTurns } from './agent-turns.mjs';
 import { runtimeCommandContracts, validateRuntimeCommand } from './runtime-command-validation.mjs';
+import { createTicketRunActivity } from './ticket-run-activity.mjs';
 import { createWorkExecution } from './work-execution.mjs';
 import { createWorkflowReferences } from './workflow-references.mjs';
 import { createAgentExecution } from './agent-execution.mjs';
@@ -227,7 +228,9 @@ export async function createRuntime({
       }
   };
   const save = store.save.bind(store);
+  let observeRuns = () => {};
   store.save = () => {
+    observeRuns();
     const saved = save();
     saved.then(
       () => publish({ type: 'change' }),
@@ -309,6 +312,12 @@ export async function createRuntime({
       workflowEffects.observeBoardCommand(command, result, context),
   });
   const catalog = work.catalog;
+  const runActivity = createTicketRunActivity({
+    state,
+    activity: work.activity,
+    sessionFor: workExecution.sessionFor,
+  });
+  observeRuns = () => runActivity.observe();
   initializeAutomations(state);
   const automationEventCapabilityMap = new Map();
   for (const descriptor of workflowEventDescriptors) {
