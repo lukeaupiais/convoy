@@ -61,6 +61,8 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
   each opening its workflow.
 - Board, List and Runs tabs: visible. List groups tickets by column, with Done
   collapsed, and moves a ticket with its status picker; Runs opens Workflows.
+- Filter by assignee (Everyone, Assigned to me, People, Agents, Unassigned):
+  visible.
 - Filter tickets: visible.
 - Sync from an import source: when the board is filtered to one enabled import.
 

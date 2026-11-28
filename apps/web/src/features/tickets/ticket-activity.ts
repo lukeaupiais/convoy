@@ -9,6 +9,14 @@ export function activityActorName(actor: TicketActivityEntry['actor'], names: Na
   return (actor.kind === 'user' && names.userName?.(actor.id)) || actor.id;
 }
 
+/** A person or agent written as `user:<id>` or `agent:<name>` in activity, by name. */
+function refName(ref: string | undefined, names: Names) {
+  if (!ref) return '';
+  if (ref.startsWith('agent:')) return ref.slice(6);
+  const id = ref.startsWith('user:') ? ref.slice(5) : ref;
+  return activityActorName({ kind: 'user', id }, names);
+}
+
 const runStates: Record<string, string> = {
   started: 'started',
   running: 'is running',
@@ -25,6 +33,16 @@ export function activitySentence(entry: TicketActivityEntry, names: Names) {
     case 'created':
       return `${who} created this ticket`;
     case 'fieldChanged': {
+      if (entry.data.field === 'assignee') {
+        const to = refName(entry.data.to, names);
+        return to
+          ? `${who} assigned this to ${to}`
+          : `${who} unassigned ${refName(entry.data.from, names)}`;
+      }
+      if (entry.data.field === 'reviewerId') {
+        const to = refName(entry.data.to, names);
+        return to ? `${who} asked ${to} to review` : `${who} removed the reviewer`;
+      }
       const field = entry.data.field === 'agent' ? 'agent' : entry.data.field;
       return entry.data.from === undefined && entry.data.to === undefined
         ? `${who} changed the ${field}`
