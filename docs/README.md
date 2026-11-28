@@ -47,6 +47,7 @@ sections are design requirements, not evidence of a shipped capability.
 - [Board integrations](board-integrations-spec.md)
 - [Custom ticket sources](custom-ticket-source-spec.md)
 - [Ticket sync bindings, project routing, and board projection](ticket-sync-bindings-spec.md)
+- [Ticket activity and comments](ticket-activity-spec.md) (proposed)
 
 Reusable configuration and browser resources live in `docs/examples/` and the
 example files alongside these guides. Tests verify behavior at the corresponding
