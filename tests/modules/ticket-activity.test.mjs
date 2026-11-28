@@ -81,3 +81,16 @@ test('a new ticket starts its log, and activity is only in that ticket\'s detail
   assert.equal(work.snapshot({ id: String(created.id), scope: { projectIds: ['beta'] } }).ticketActivity, undefined);
   assert.equal(work.snapshot({ id: String(created.id) }).ticketActivity[0].requestId, undefined);
 });
+
+test('older activity reads in pages before a sequence', async () => {
+  const { work } = fixture();
+  for (let index = 0; index < 205; index++)
+    await work.command({ action: 'addTicketComment', ticketId: 1, body: `Note ${index}`, requestId: `n${index}` }, { principal: luke });
+  const latest = work.snapshot({ id: '1' }).ticketActivity;
+  assert.equal(latest.length, 200);
+  assert.equal(latest[0].sequence, 6);
+  const older = await work.command({ action: 'readTicketActivity', ticketId: 1, beforeSequence: 6 }, { principal: luke });
+  assert.deepEqual(older.entries.map((entry) => entry.sequence), [1, 2, 3, 4, 5]);
+  assert.equal(older.entries[0].requestId, undefined);
+  await assert.rejects(work.command({ action: 'readTicketActivity', ticketId: 1, beforeSequence: 0 }, { principal: luke }), /older activity/);
+});
