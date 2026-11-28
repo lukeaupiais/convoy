@@ -332,43 +332,6 @@
   border-radius: 5px;
   color: #626d7a;
 }
-.scope-options {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  margin-top: 5px;
-  z-index: 30;
-  width: 260px;
-  max-width: calc(100vw - 40px);
-  max-height: 320px;
-  overflow: auto;
-  background: white;
-  border: 1px solid #dfe3e8;
-  box-shadow: 0 8px 28px #27334818;
-  border-radius: 8px;
-  padding: 10px;
-}
-.scope-options label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 5px;
-  overflow-wrap: anywhere;
-}
-.scope-options input {
-  flex-shrink: 0;
-}
-.scope-options button {
-  padding: 8px 5px;
-  color: #536171;
-}
-.card-project {
-  display: block;
-  font-size: 10px;
-  color: #758396;
-  margin-bottom: 7px;
-  overflow-wrap: anywhere;
-}
 .settings-tabs {
   display: flex;
   gap: var(--space-1);
@@ -413,22 +376,6 @@
 .board-toolbar {
   flex-wrap: wrap;
 }
-.task-table .list-task-title {
-  display: grid;
-  gap: 5px;
-}
-.task-table .card-project {
-  margin: 0;
-}
-.pin-ticket {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-.task-table > button {
-  min-width: 0;
-}
 @media (max-width: 800px) {
   .app > main,
   .nav-collapsed > main {
@@ -455,9 +402,6 @@
   }
   .collapse-sidebar {
     display: none;
-  }
-  .scope-options label {
-    min-height: 44px;
   }
   .settings-tabs {
     padding: 0 18px;

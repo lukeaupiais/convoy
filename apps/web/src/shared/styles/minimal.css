@@ -27,9 +27,6 @@
   width: 16px;
   height: 16px;
 }
-.brand .alpha {
-  display: none;
-}
 .workspace {
   box-shadow: none;
   background: transparent;
@@ -39,27 +36,8 @@
   font-size: 11px;
   gap: 7px;
 }
-.workspace-avatar {
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
-  background: #e9ebee;
-  border: 0;
-  color: #656b74;
-}
 .workspace small {
   font-size: 9px;
-}
-.workspace-note {
-  color: #636971;
-  background: #eceef0;
-}
-.nav-label {
-  font-size: 10px;
-  letter-spacing: 0.5px;
-  font-weight: 500;
-  padding: 0 8px;
-  margin-bottom: 9px;
 }
 .project {
   font-size: 11px;
@@ -68,49 +46,15 @@
   border-radius: 5px;
   background: #eceedf00;
 }
-.active-project {
-  background: #eceedf00;
-  background: #eaecef;
-}
-.project-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-  background: #7b818b;
-}
 .project > span:last-child {
   font-size: 10px;
   color: #7b818a;
-}
-.sidebar-bottom {
-  padding-top: 25px;
-}
-.environment-summary {
-  display: flex;
-  gap: 8px;
-  color: #777d84;
-  font-size: 10px;
-  padding: 10px 7px;
-}
-.environment-summary small {
-  display: block;
-  color: #8d9298;
-  margin-top: 5px;
-  font-size: 9px;
 }
 .user {
   margin-top: 12px;
   padding: 15px 7px;
   font-size: 11px;
   gap: 8px;
-}
-.avatar {
-  width: 26px;
-  height: 26px;
-  background: #e6e8eb;
-  color: #626870;
-  border: 0;
-  font-size: 9px;
 }
 .user small {
   font-size: 9px;
@@ -137,14 +81,6 @@ main {
 }
 .top-actions {
   gap: 17px;
-}
-.demo-badge {
-  color: #868b92;
-  background: none;
-  padding: 0;
-  font-size: 10px;
-  letter-spacing: 0;
-  font-weight: 400;
 }
 .primary {
   background: #30353c;
@@ -201,19 +137,6 @@ main {
   margin: 23px 26px 25px;
   gap: 14px;
 }
-.view-toggle {
-  border-color: #e6e8eb;
-  padding: 2px;
-  border-radius: 5px;
-}
-.view-toggle button {
-  padding: 4px 5px;
-  color: #969ba2;
-}
-.view-toggle button.chosen {
-  background: #eef0f2;
-  color: #424a55;
-}
 .search {
   color: #9399a1;
 }
@@ -232,10 +155,6 @@ kbd {
   border-color: #e6e8eb;
   color: #777f88;
   font-size: 11px;
-}
-.toolbar-end {
-  font-size: 10px;
-  color: #959aa2;
 }
 .board {
   margin: 0 26px;
@@ -286,103 +205,18 @@ kbd {
   border-color: #829a8b;
   background: #829a8b;
 }
-.task-card {
-  border: 1px solid #e4e7eb;
-  border-radius: 6px;
-  padding: 12px 12px 0;
-  margin-bottom: 9px;
-  box-shadow: none;
-  transition: border-color 0.15s;
-}
-.task-card:hover {
-  transform: none;
-  box-shadow: none;
-  border-color: #aeb5bf;
-}
-.column-2 .task-card {
-  border-top: 1px solid #e4e7eb;
-}
-.column-4 .task-card {
-  opacity: 1;
-}
 .task-id {
   font-size: 10px;
   color: #939ba5;
   letter-spacing: 0;
 }
-.task-card h3 {
-  font-family: inherit;
-  font-weight: 450;
-  color: #3d454f;
-  font-size: 12px;
-  line-height: 1.65;
-  margin: 9px 0 12px;
-  min-height: 0;
-}
 .priority {
   opacity: 0.65;
-}
-.tag,
-.tag-core,
-.tag-integration,
-.tag-design,
-.tag-skills,
-.tag-architecture,
-.tag-workflow,
-.tag-documentation,
-.tag-infrastructure {
-  background: #f3f4f6;
-  color: #7b8490;
-  font-size: 9px;
-  padding: 2px 5px;
-  border-radius: 3px;
-}
-.card-footer {
-  border-top: 0;
-  margin-top: 4px;
-  padding: 12px 0;
-  color: #a0a8b2;
-}
-.mini-agent,
-.mini-agent.unassigned {
-  color: #8a939f;
-  font-size: 10px;
-}
-.mini-agent > svg {
-  width: 12px;
-}
-.add-card {
-  font-size: 10px;
-  color: #969fab;
-  padding: 6px 2px;
-}
-.review-dot {
-  background: #a19ab2;
-}
-.green {
-  color: #869b8d;
-}
-.task-table {
-  margin: 0 26px 25px;
-  border-color: #e7e9ed;
-  border-radius: 5px;
-}
-.task-table > button {
-  font-size: 12px;
-  border-color: #eef0f3;
-  color: #8b94a0;
-}
-.task-table strong {
-  color: #48515e;
-  font-weight: 450;
 }
 .empty {
   color: #9098a4;
   font-size: 12px;
   padding: 25px;
-}
-.sessions-page {
-  padding: 26px;
 }
 .section-caption {
   display: flex;
@@ -403,74 +237,9 @@ kbd {
   font-size: 11px;
   color: #8b949f;
 }
-.session-table {
-  border-top: 1px solid #e7eaee;
-}
-.session-row {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  border-bottom: 1px solid #e7eaee;
-  padding: 20px 4px;
-  color: #8e98a5;
-}
-.session-row > div {
-  flex: 1;
-  min-width: 0;
-}
-.session-row strong {
-  display: block;
-  color: #485362;
-  font-size: 12px;
-  font-weight: 450;
-  line-height: 1.6;
-}
-.session-row > div > span {
-  display: block;
-  font-size: 10px;
-  margin-top: 5px;
-  color: #929caa;
-}
-.session-environment {
-  font-size: 11px;
-  color: #909baa;
-  min-width: 60px;
-}
-.session-details {
-  display: grid;
-  place-items: center;
-  padding: 4px;
-  color: #99a3b1;
-}
-.workflow-layout {
-  display: block;
-  margin: 28px 26px;
-  max-width: 850px;
-}
-.workflow-main {
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-}
-.workflow-main h2 {
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 550;
-  color: #48515f;
-  margin: 0 0 6px;
-}
-.workflow-main .section-top {
-  align-items: flex-start;
-}
 .muted {
   font-size: 11px;
   color: #939daa;
-}
-.workflow-step {
-  padding: 21px 0;
-  border-color: #e9edf1;
-  gap: 14px;
-  color: #a6aeba;
 }
 .step-number {
   width: 25px;
@@ -478,53 +247,8 @@ kbd {
   font-size: 10px;
   border-color: #dfe5eb;
 }
-.workflow-step h3 {
-  color: #536072;
-  font-size: 12px;
-  font-weight: 450;
-}
-.workflow-step p {
-  color: #929eaf;
-  font-size: 10px;
-}
-.workflow-step.current .step-number {
-  background: #525f70;
-  border-color: #525f70;
-}
-.workflow-step.current h3 {
-  color: #39495f;
-}
-.workflow-step.complete .step-number {
-  background: #f0f4f1;
-  color: #8a9d8f;
-  border-color: #e6ede8;
-}
 .workflow-actions {
   margin-top: 21px;
-}
-.workflow-note {
-  margin-top: 24px;
-  font-size: 10px;
-}
-.skills-layout {
-  margin: 26px;
-  gap: 24px;
-  grid-template-columns: 190px 1fr;
-  flex: 1;
-  min-height: 0;
-}
-.skills-list button {
-  padding: 12px 9px;
-  color: #8b97a8;
-  border-radius: 4px;
-  gap: 8px;
-}
-.skills-list button.selected {
-  background: #eef1f5;
-  color: #617189;
-}
-.skills-list small {
-  color: #a1acbb;
 }
 .editor {
   padding: 0;
@@ -589,39 +313,9 @@ kbd {
   margin: 15px 0;
   line-height: 1.5;
 }
-.open-chat-action {
-  margin-bottom: 15px;
-}
-.inspector-tabs {
-  gap: 22px;
-  border-color: #e4eaf2;
-}
-.inspector-tabs button {
-  font-size: 11px;
-  color: #899bb3;
-}
-.inspector-tabs button.selected {
-  color: #4e688c;
-  border-color: #4e688c;
-}
 .description {
   font-size: 12px;
   color: #7c90ab;
-}
-.detail-properties {
-  border-color: #e6ecf4;
-}
-.detail-properties label,
-.detail-properties > div,
-.detail-properties strong {
-  color: #8498b5;
-}
-.detail-properties select {
-  border-color: #dfe7f2;
-  color: #718bab;
-}
-.detail-section h3 {
-  color: #7390b6;
 }
 .timeline strong {
   color: #7b96b9;
@@ -670,13 +364,10 @@ kbd {
   border-radius: 6px;
 }
 /* A neutral text hierarchy, shared by every workspace view. */
-.workflow-step h3,
 .conversation-title h1,
 .conversation-items strong,
 .conversation-items > button.selected strong,
-.detail h2,
-.session-row strong,
-.task-card h3 {
+.detail h2 {
   color: #424952;
 }
 .conversation-items button > span,
@@ -685,17 +376,11 @@ kbd {
 .conversation-search,
 .conversation-search input,
 .description,
-.detail-properties label,
-.detail-properties > div,
-.detail-properties strong,
 .editor textarea,
-.editor-heading,
-.skills-list button,
-.workflow-step p {
+.editor-heading {
   color: #7a838f;
 }
-.conversation-items > button.selected,
-.skills-list button.selected {
+.conversation-items > button.selected {
   background: #eff1f4;
 }
 .conversation-title,
@@ -715,9 +400,6 @@ kbd {
   }
   .conversation-list {
     width: 230px;
-  }
-  .skills-layout {
-    grid-template-columns: 170px 1fr;
   }
 }
 @media (max-width: 800px) {
@@ -749,18 +431,6 @@ kbd {
   .conversation-title {
     padding: 18px 20px 13px;
   }
-  .skills-layout {
-    grid-template-columns: 1fr;
-    display: flex;
-    flex-direction: column;
-    min-height: auto;
-  }
-  .skills-list {
-    flex-shrink: 0;
-  }
-  .skills-list button {
-    min-width: 170px;
-  }
   .editor {
     width: 100%;
     flex-shrink: 0;
@@ -771,12 +441,6 @@ kbd {
   .board {
     flex-shrink: 0;
     min-height: calc(100dvh - 195px);
-  }
-  .session-row {
-    gap: 12px;
-  }
-  .session-row > svg {
-    display: none;
   }
 }
 @media (max-width: 600px) {
@@ -812,9 +476,6 @@ kbd {
   .conversation-title .secondary {
     font-size: 10px;
   }
-  .task-detail .inspector-tabs button {
-    font-size: 11px;
-  }
   .modal-backdrop {
     padding: 12px;
   }
@@ -822,15 +483,6 @@ kbd {
     width: 100%;
     padding: 20px;
     max-height: 93dvh;
-  }
-  .session-environment {
-    display: none;
-  }
-  .session-row strong {
-    font-size: 11px;
-  }
-  .session-row .secondary {
-    font-size: 10px;
   }
   .section-caption {
     align-items: flex-start;
@@ -844,10 +496,6 @@ kbd {
   }
   .top-actions {
     gap: 10px;
-  }
-  .top-actions .demo-badge {
-    display: inline;
-    font-size: 9px;
   }
   .topbar .primary {
     font-size: 10px;
@@ -875,21 +523,6 @@ kbd {
     margin: 0 18px;
     grid-template-columns: repeat(5, 220px);
     gap: 13px;
-  }
-  .task-card {
-    padding: 12px 12px 0;
-  }
-  .task-card h3 {
-    font-size: 12px;
-  }
-  .sessions-page {
-    padding: 23px 18px;
-  }
-  .workflow-layout {
-    margin: 24px 18px;
-  }
-  .skills-layout {
-    margin: 20px 18px;
   }
   .conversation-title .secondary {
     padding: 6px 8px;
