@@ -136,7 +136,7 @@
   border-bottom: 1px solid #e7ebe3;
   padding: 12px 4px;
 }
-.board-list-row > button {
+.board-list-ticket > button {
   gap: 18px;
   min-width: 0;
 }

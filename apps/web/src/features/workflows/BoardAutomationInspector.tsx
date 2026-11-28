@@ -160,7 +160,7 @@ export function BoardAutomationInspector({
     else
       (
         button?.closest('details')?.querySelector<HTMLElement>('summary') ??
-        document.querySelector<HTMLElement>('[aria-label="Board view"]')
+        document.querySelector<HTMLElement>('.project-tabs [aria-current="page"]')
       )?.focus();
   }
   function close() {
@@ -224,7 +224,7 @@ export function BoardAutomationInspector({
       const ownedFocus = currentPanel?.contains(document.activeElement);
       queueMicrotask(() => {
         if (ownedFocus && !invoker?.isConnected && document.activeElement === document.body) {
-          document.querySelector<HTMLElement>('[aria-label="Board view"]')?.focus();
+          document.querySelector<HTMLElement>('.project-tabs [aria-current="page"]')?.focus();
         }
       });
     };

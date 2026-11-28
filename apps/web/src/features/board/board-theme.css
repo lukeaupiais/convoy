@@ -185,23 +185,6 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 .board-studio .board-workflow-trigger {
   color: #b2c0c3;
 }
-.board-studio .view-toggle {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  gap: 4px;
-  border-radius: 0;
-}
-.board-studio .view-toggle button {
-  padding: 8px;
-  color: #a6b6bb;
-  border-radius: 0;
-}
-.board-studio .view-toggle button.chosen {
-  background: #304a51;
-  color: #8db9ac;
-  box-shadow: none;
-}
 .board-studio .custom-board .board-columns {
   --column-width: 260px;
   grid-template-columns: repeat(var(--column-count), 260px);
@@ -348,7 +331,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   color: #a6b6bb;
   border-color: #384e58;
 }
-.board-studio .board-list-row > button > span {
+.board-studio .board-list-ticket > button > span:first-child {
   color: #c7ac76;
 }
 .board-studio .board-list-row strong {

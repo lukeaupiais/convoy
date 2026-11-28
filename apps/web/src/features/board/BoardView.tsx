@@ -110,44 +110,58 @@ export const BoardView = memo(function BoardView({
   }, [board, boardTickets, state.projects]);
   return view === 'list' ? (
     <div className="board-ticket-list" data-board-id={board.id}>
-      {boardTickets.map((t) => (
-        <div className="board-list-row" key={t.id}>
-          <button onClick={() => onSelectTicket(t.id)}>
-            <span>CVY-{t.id}</span>
-            <strong title={t.title}>{t.title}</strong>
-            {signal(t)}
-          </button>
-          {t.externalLinks?.[0] && (
-            <a
-              className="board-external-link"
-              href={t.externalLinks[0].url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.externalLinks[0].provider} ↗
-            </a>
-          )}
-          <Select
-            aria-label={`Move CVY-${t.id}`}
-            disabled={!runtimeAvailable || Boolean(sourceOwnsBoardField(board, t, state))}
-            title={
-              !runtimeAvailable
-                ? 'Reconnect to refresh before moving tickets.'
-                : sourceOwnsBoardField(board, t, state)
-                  ? 'This external field does not support writes from Convoy.'
-                  : undefined
-            }
-            value={columnFor(board, t)}
-            onChange={(e) => void onMove(board, t, e.target.value)}
-          >
-            {board.columns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+      {board.columns.map((column) => {
+        const rows = boardTickets.filter((t) => columnFor(board, t) === column.id);
+        return (
+          <details className="board-list-group" key={column.id} open={column.id !== doneId}>
+            <summary>
+              {column.name} <span>{rows.length}</span>
+            </summary>
+            {rows.map((t) => (
+              <div className="board-list-row" key={t.id}>
+                <div className="board-list-ticket">
+                  <button onClick={() => onSelectTicket(t.id)}>
+                    <span>CVY-{t.id}</span>
+                    <strong title={t.title}>{t.title}</strong>
+                    {signal(t)}
+                  </button>
+                  {t.externalLinks?.[0] && (
+                    <a
+                      className="board-external-link"
+                      href={t.externalLinks[0].url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.externalLinks[0].provider} ↗
+                    </a>
+                  )}
+                </div>
+                <Select
+                  aria-label={`Move CVY-${t.id}`}
+                  disabled={!runtimeAvailable || Boolean(sourceOwnsBoardField(board, t, state))}
+                  title={
+                    !runtimeAvailable
+                      ? 'Reconnect to refresh before moving tickets.'
+                      : sourceOwnsBoardField(board, t, state)
+                        ? 'This external field does not support writes from Convoy.'
+                        : undefined
+                  }
+                  value={columnFor(board, t)}
+                  onChange={(e) => void onMove(board, t, e.target.value)}
+                >
+                  {board.columns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+                <span className="board-list-assignee">{t.agent || 'Unassigned'}</span>
+                <span className="board-list-priority">{t.priority}</span>
+              </div>
             ))}
-          </Select>
-        </div>
-      ))}
+          </details>
+        );
+      })}
     </div>
   ) : (
     <div
