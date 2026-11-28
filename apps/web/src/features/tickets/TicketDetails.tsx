@@ -51,6 +51,8 @@ import {
 import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
+import { sourceOwnsBoardField } from '../board';
+import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
 
@@ -376,6 +378,9 @@ export function TicketDetails({
     ]),
   ];
   const sourceOwnsStatus = writableStatuses !== null && writableStatuses.length === 0;
+  const statusPlacement = ticketStatusPlacement(ticket, state.boards);
+  const statusColumnLocked =
+    !!statusPlacement && !!sourceOwnsBoardField(statusPlacement.board, ticket, state);
   const availableConnections = (state.ticketConnections ?? []).filter(
     (connection) =>
       connection.enabled &&
@@ -1031,7 +1036,7 @@ export function TicketDetails({
               <dl className="ticket-property-list" aria-label="Ticket properties">
                 <div>
                   <dt>Status</dt>
-                  <dd className="ticket-status">{ticket.status}</dd>
+                  <dd className="ticket-status">{statusPlacement?.column.name ?? ticket.status}</dd>
                 </div>
                 <div>
                   <dt title="Priority">
@@ -1513,12 +1518,23 @@ export function TicketDetails({
             patch: {
               label: String(form.get('label') ?? ''),
               priority: String(form.get('priority') ?? '') as Ticket['priority'],
-              status: String(form.get('status') ?? ''),
+              status: statusPlacement ? ticket.status : String(form.get('status') ?? ''),
               agent: String(form.get('agent') ?? ''),
               customFields,
             },
           });
-          setRevision(response.result.revision);
+          let next = response.result.revision;
+          const columnId = String(form.get('column') ?? '');
+          if (statusPlacement && columnId && columnId !== statusPlacement.column.id) {
+            const moved = await command('setBoardPlacement', {
+              boardId: statusPlacement.board.id,
+              ticketId: ticket.id,
+              revision: next,
+              placement: { columnId },
+            });
+            next = moved.result.revision;
+          }
+          setRevision(next);
           setEditing(false);
         } catch (reason) {
           setMessage((reason as Error).message);
@@ -1543,8 +1559,24 @@ export function TicketDetails({
           <div className="ticket-property-grid">
             <label>
               Status
-              {sourceOwnsStatus && <input type="hidden" name="status" value={ticket.status} />}
-              {statusBoards.length ? (
+              {statusPlacement ? (
+                <Select
+                  name={statusColumnLocked ? undefined : 'column'}
+                  disabled={statusColumnLocked}
+                  defaultValue={statusPlacement.column.id}
+                >
+                  {statusPlacement.board.columns.map((column) => (
+                    <option key={column.id} value={column.id}>
+                      {column.name}
+                    </option>
+                  ))}
+                </Select>
+              ) : sourceOwnsStatus ? (
+                <>
+                  <input type="hidden" name="status" value={ticket.status} />
+                  <input disabled defaultValue={ticket.status} />
+                </>
+              ) : statusBoards.length ? (
                 <Select
                   name={sourceOwnsStatus ? undefined : 'status'}
                   disabled={sourceOwnsStatus}
