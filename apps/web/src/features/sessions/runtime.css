@@ -122,6 +122,7 @@
 }
 .runtime-form button {
   justify-self: start;
+  align-self: end;
 }
 .runtime-details {
   font-size: 11px;

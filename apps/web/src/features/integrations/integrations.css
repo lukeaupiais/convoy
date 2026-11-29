@@ -124,13 +124,6 @@
   font-family: var(--font-mono, monospace);
   line-height: 1.45;
 }
-.app .integration-settings :is(.primary, .secondary) {
-  min-height: 32px;
-  padding: 6px 10px;
-  border-radius: 3px;
-  font-size: 11px;
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 65%);
-}
 .app .integration-settings .secondary {
   color: #46534c;
   background: #eef0ed;
@@ -232,7 +225,6 @@
   background: #20313b;
   border: 1px solid #526b72;
   border-radius: 0;
-  min-height: 40px;
   box-shadow: none;
 }
 .runtime-page .integration-settings .primary {
