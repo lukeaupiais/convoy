@@ -28,7 +28,7 @@ export function ProjectAgentProfile({
       <label>
         Default for new sessions
         <Select
-          aria-label="Project capability profile"
+          aria-label="Default agent profile for new sessions"
           value={current ? `${current.id}@${current.version}` : ''}
           disabled={busy}
           onChange={async (event) => {

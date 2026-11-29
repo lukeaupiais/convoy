@@ -290,7 +290,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         }}
       >
         <label>
-          Maximum parallel executions
+          Most runs at once
           <input
             name="capacity"
             type="number"
