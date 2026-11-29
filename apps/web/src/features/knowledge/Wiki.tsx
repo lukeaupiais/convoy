@@ -702,6 +702,9 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                         </a>
                       ))}
               </div>
+              {collection && !pages.some((p) => p.publishedVersion && p.state === 'active') && (
+                <p className="wiki-muted">No pages yet. Use New page to write the first one.</p>
+              )}
               {!collections.length && (
                 <>
                   <p className="wiki-muted">Create a collection to start your project wiki.</p>
