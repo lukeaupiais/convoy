@@ -41,7 +41,7 @@ export function WorkflowReferenceView({
                   <h3>{rule.name}</h3>
                   {reference.ruleRevision !== undefined &&
                     reference.ruleRevision !== rule.revision && (
-                      <p>Automation changed since inspection.</p>
+                      <p>This automation has changed since then.</p>
                     )}
                   <p>
                     {state.projects.find((p) => p.id === rule.projectId)?.name}
