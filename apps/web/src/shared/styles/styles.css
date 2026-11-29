@@ -628,3 +628,7 @@ h1 {
     bottom: 15px;
   }
 }
+/* The new ticket dialog wraps its form; the wrapper takes no space of its own. */
+.new-task-dialog {
+  display: contents;
+}
