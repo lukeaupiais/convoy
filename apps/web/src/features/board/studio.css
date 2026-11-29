@@ -150,10 +150,6 @@
   border-radius: 8px;
   padding: 8px 11px;
 }
-.board-search:focus-within {
-  border-color: #abc1aa;
-  background: var(--surface);
-}
 .board-search input {
   border: 0;
   outline: 0;
