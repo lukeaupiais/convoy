@@ -773,10 +773,9 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                       </button>
                     </div>
                   }
-                  {!skills.length &&
-                    !skillSelections.length &&
-                    data.skills.length > 0 &&
-                    !browsing.skills && <p className="muted">No skills selected.</p>}
+                  {!skills.length && !skillSelections.length && !browsing.skills && (
+                    <p className="muted">No skills selected.</p>
+                  )}
                   <ProfileSkillSources
                     state={state}
                     selections={skillSelections}
