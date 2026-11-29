@@ -27,6 +27,8 @@
   --color-warning-bg: #3a3120;
   --color-danger-bg: #3d2423;
   --color-scrim: #080f18b8;
+  /* The hard offset shadow under menus and popovers. */
+  --shadow-popover: 3px 3px #080f18;
   --color-selection: #f2cb69;
 
   --font-sans: 'Segoe UI', Tahoma, Arial, sans-serif;
