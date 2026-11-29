@@ -335,9 +335,11 @@ export function Automations({
             void save();
           }}
         >
+          <h2>{editing.id ? 'Edit automation' : 'New automation'}</h2>
           <label>
             Name
             <input
+              autoFocus
               value={editing.name}
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
               required
@@ -1007,9 +1009,11 @@ export function Automations({
             void saveSchedule();
           }}
         >
+          <h2>New schedule</h2>
           <label>
             Name
             <input
+              autoFocus
               value={scheduleDraft.name}
               required
               maxLength={120}
