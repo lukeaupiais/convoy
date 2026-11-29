@@ -24,7 +24,7 @@ export function PlacementEditor({
         : { projectId: String(target.id), revision, placement: value };
       const response = await command('setPlacement', input);
       setRevision(response.result.revision);
-      setMessage('Placement saved. Existing workspaces stay pinned.');
+      setMessage('Saved. Existing workspaces stay where they are.');
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -35,15 +35,15 @@ export function PlacementEditor({
     <div className="placement-editor">
       <div className="runtime-form">
         <label>
-          Execution placement
+          Run on
           <Select
             value={value.mode}
             onChange={(e) => patch({ mode: e.target.value as Placement['mode'] })}
           >
             {ticket && <option value="inherit">Project default</option>}
-            <option value="none">Text-only · no workspace</option>
-            <option value="pinned">Pin to a runner</option>
-            <option value="pool">Automatically select from pool</option>
+            <option value="none">Nowhere (text replies only)</option>
+            <option value="pinned">A specific runner</option>
+            <option value="pool">Any runner in a pool</option>
           </Select>
         </label>
         {value.mode === 'pinned' && (
@@ -79,13 +79,13 @@ export function PlacementEditor({
               </Select>
             </label>
             <label>
-              Selection strategy
+              Choose by
               <Select
                 value={value.strategy ?? 'least-loaded'}
                 onChange={(e) => patch({ strategy: e.target.value })}
               >
-                <option value="least-loaded">Least loaded</option>
-                <option value="priority">Pool member order</option>
+                <option value="least-loaded">Least busy</option>
+                <option value="priority">Pool order</option>
               </Select>
             </label>
           </>
@@ -154,17 +154,17 @@ export function PlacementEditor({
       </div>
       <div className="runtime-toolbar">
         <button className="secondary" disabled={working} onClick={save}>
-          Save placement
+          Save
         </button>
         <button
           className="secondary"
           onClick={() => {
             setValue(structuredClone(target.placement));
             setRevision(target.revision);
-            setMessage('Reloaded saved placement.');
+            setMessage('Changes undone.');
           }}
         >
-          Reload placement
+          Undo changes
         </button>
       </div>
       {message && <p role="status">{message}</p>}

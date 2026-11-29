@@ -1033,7 +1033,7 @@ export function WorkflowEditor({
       {settingsOpen && (
         <div className="workflow-definition-settings">
           <label>
-            Verification runtime
+            Check environment
             <Select
               value={
                 draft.runtime === null

@@ -139,7 +139,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             ))}
           </fieldset>
           <button className="primary" disabled={working}>
-            Probe & register
+            Check and add runner
           </button>
         </form>
       </details>
@@ -147,18 +147,23 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         <details key={r.id} className="runtime-details">
           <summary>
             {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name} · {r.load}/
-            {r.maxConcurrent} occupied · {r.online ? 'last probe OK' : 'offline'}
+            {r.maxConcurrent} occupied · {r.online ? 'online' : 'offline'}
           </summary>
           <p>
-            {r.repository} · {r.accessMode} maximum authority · {r.capabilities.tools.join(', ')}
+            {r.repository} ·{' '}
+            {r.accessMode === 'trusted' ? 'Trusted host execution' : 'Contained workspace'} ·{' '}
+            {r.capabilities.tools.join(', ')}
           </p>
-          <p>Last probe: {new Date(r.checkedAt).toLocaleString()}</p>
+          <p>
+            Last checked{' '}
+            {new Date(r.checkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+          </p>
           <button
             className="secondary"
             disabled={working}
             onClick={() => act('probeRunner', { runnerId: r.id })}
           >
-            Refresh health
+            Check now
           </button>
           <form
             className="runtime-form"

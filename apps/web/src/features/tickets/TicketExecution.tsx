@@ -212,12 +212,12 @@ export function TicketExecution({
               <>
                 {session.verificationRuntime && (
                   <details>
-                    <summary>Verification runtime · {session.verificationRuntime.state}</summary>
+                    <summary>Check environment · {session.verificationRuntime.state}</summary>
                     {session.verificationRuntime.setupError && (
                       <p>{session.verificationRuntime.setupError}</p>
                     )}
                     {session.verificationResetRequested ? (
-                      <p>Reset requested. Continue to prepare a new generation.</p>
+                      <p>Reset requested. Continue the run to start a fresh environment.</p>
                     ) : (
                       ['awaiting_submission', 'paused', 'interrupted', 'failed'].includes(
                         session.status,
@@ -231,7 +231,7 @@ export function TicketExecution({
                             })
                           }
                         >
-                          Reset runtime
+                          Reset environment
                         </button>
                       )
                     )}
