@@ -370,8 +370,10 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
-  font: 12px inherit;
-  padding: 8px;
+  font: inherit;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 0 8px;
   min-width: 0;
 }
 .board-settings-grid fieldset {
@@ -504,8 +506,10 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
-  font: 12px inherit;
-  padding: 8px;
+  font: inherit;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 0 8px;
 }
 .board-message {
   margin: 13px 0 0;
