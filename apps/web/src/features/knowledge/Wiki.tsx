@@ -183,10 +183,9 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
   }, [projectId, collectionId, manage, refresh, collection?.revision]);
   useEffect(() => {
     if (!reading) return;
-    const target = route.section
-      ? document.getElementById(`wiki-section-${route.section}`)
-      : document.getElementById('wiki-top');
-    target?.scrollIntoView({ block: 'start' });
+    if (route.section)
+      document.getElementById(`wiki-section-${route.section}`)?.scrollIntoView({ block: 'start' });
+    else document.getElementById('main-content')?.scrollTo({ top: 0 });
   }, [reading, route.section]);
   async function edit(pageId?: string) {
     await perform(async () => {
@@ -233,7 +232,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     .filter((p): p is KnowledgePageSummary => !!p);
   return (
     <section className="wiki" aria-label="Project wiki">
-      <header id="wiki-top" className="wiki-topbar">
+      <header className="wiki-topbar">
         <button
           className="wiki-mobile-nav"
           aria-label={drawer ? 'Hide wiki pages' : 'Show wiki pages'}
@@ -708,7 +707,11 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
               {!collections.length && (
                 <>
                   <p className="wiki-muted">Create a collection to start your project wiki.</p>
-                  <button type="button" className="primary" onClick={() => setMode('create-collection')}>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => setMode('create-collection')}
+                  >
                     New collection
                   </button>
                 </>
