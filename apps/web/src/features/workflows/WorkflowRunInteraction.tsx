@@ -29,6 +29,7 @@ import {
   workflowFeedbackContextKey,
   submitWorkflowFeedback,
 } from './workflow-interaction';
+import { hasConfiguredHumanTask } from './workflow-runs';
 import './workflow-run-interaction.css';
 
 export type WorkflowInteractionActions = {
@@ -743,7 +744,7 @@ export function WorkflowRunInteraction({
     ['failed', 'interrupted', 'awaiting_submission'].includes(flow?.status ?? '') ||
     session.assignment?.state === 'uncertain';
   const humanTaskKey =
-    flow?.status === 'waiting_gate' && node?.kind === 'human' && !node.legacyHumanTask
+    flow?.status === 'waiting_gate' && node && hasConfiguredHumanTask(node)
       ? `${flow.id}:${node.id}:${flow.instance}`
       : '';
   const workflowRunContextKey = JSON.stringify([
@@ -1519,7 +1520,7 @@ export function WorkflowRunInteraction({
           />
         </>
       )}
-      {flow.status === 'waiting_gate' && node?.kind === 'human' && !node.legacyHumanTask && (
+      {flow.status === 'waiting_gate' && node && hasConfiguredHumanTask(node) && (
         <>
           {currentHumanRun?.humanTaskDueAt &&
             Date.parse(currentHumanRun.humanTaskDueAt) <= Date.now() && (
@@ -1576,7 +1577,7 @@ export function WorkflowRunInteraction({
           <footer className="workflow-interaction-footer">
             {flow.status === 'waiting_gate' && (
               <>
-                {(node?.kind !== 'human' || node.legacyHumanTask) && (
+                {!(node && hasConfiguredHumanTask(node)) && (
                   <>
                     {actions.requiresActivityReservation &&
                       !activeReservation &&
