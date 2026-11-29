@@ -101,7 +101,7 @@ function TicketFiles({
         const data = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result).split(',')[1]);
-          reader.onerror = () => reject(new Error(`Unable to read ${file.name}.`));
+          reader.onerror = () => reject(new Error(`Couldn’t read ${file.name}.`));
           reader.readAsDataURL(file);
         });
         const response = await command('attachTicketFile', {

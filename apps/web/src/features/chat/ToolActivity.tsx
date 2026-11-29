@@ -327,7 +327,7 @@ function ToolCard({
                 }
                 onClick={() => void readLog()}
               >
-                {loading ? 'Loading…' : cursor ? 'Next output page' : 'Read retained output'}
+                {loading ? 'Loading…' : cursor ? 'Show more output' : 'Show output'}
               </button>
               {cursor > 0 && (
                 <button

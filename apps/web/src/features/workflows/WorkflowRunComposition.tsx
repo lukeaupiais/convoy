@@ -169,7 +169,7 @@ export function WorkflowRunResultPanel({
       <header>
         <h4>Result</h4>
         <button type="button" className="secondary" disabled={!canRead || busy} onClick={onRead}>
-          {busy ? 'Loading' : loaded ? 'Refresh result' : 'View result'}
+          {busy ? 'Loading…' : loaded ? 'Refresh result' : 'View result'}
         </button>
       </header>
       {error && <p role="alert">{error}</p>}
