@@ -158,7 +158,7 @@ export function TicketExecution({
     }
   }
   return (
-    <section className="ticket-execution" aria-label="Ticket execution">
+    <section className="ticket-execution" aria-label="Run">
       {error && (
         <p role="alert" className="execution-error">
           {error}
@@ -304,9 +304,8 @@ export function TicketExecution({
               </Select>
             </label>
             <label>
-              Agent session
+              Agent chat
               <Select
-                aria-label="Execution session"
                 value={target}
                 disabled={working || pendingRequest || !runtimeAvailable}
                 onChange={(e) => {
@@ -352,7 +351,6 @@ export function TicketExecution({
             <label>
               Model
               <Select
-                aria-label="Execution model"
                 value={model}
                 disabled={working || pendingRequest || !runtimeAvailable}
                 onChange={(e) => setModel(e.target.value)}

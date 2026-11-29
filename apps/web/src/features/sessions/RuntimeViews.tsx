@@ -162,7 +162,6 @@ export function SessionControls({
       <label>
         Runner
         <Select
-          aria-label="Session runner"
           value={runnerId}
           disabled={!runtimeAvailable || busy || !!s.workspace}
           onChange={(e) => setRunnerId(e.target.value)}
@@ -178,7 +177,6 @@ export function SessionControls({
       <label>
         Workflow
         <Select
-          aria-label="Session workflow"
           disabled={
             !runtimeAvailable ||
             (settingsOnly && !!s.flow && !['completed', 'cancelled'].includes(s.flow.status))
@@ -200,7 +198,6 @@ export function SessionControls({
           <label>
             Directory
             <input
-              aria-label="Session working directory"
               placeholder="Repository root"
               value={workingDirectory}
               disabled={

@@ -384,13 +384,9 @@ export function SessionChat({
                 )}
                 {!!session?.agentSessions?.length && (
                   <label className="runtime-toolbar">
-                    Inspect session
-                    <Select
-                      aria-label="Inspect agent session"
-                      value={viewSession}
-                      onChange={(e) => setViewSession(e.target.value)}
-                    >
-                      <option value="all">All sessions</option>
+                    Agent chat
+                    <Select value={viewSession} onChange={(e) => setViewSession(e.target.value)}>
+                      <option value="all">All agent chats</option>
                       {session.agentSessions.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.name}
