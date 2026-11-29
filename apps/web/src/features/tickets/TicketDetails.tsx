@@ -3,10 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Bot,
   CircleAlert,
   FileText,
-  Flag,
   Paperclip,
   Pencil,
   Plus,
@@ -1065,21 +1063,13 @@ export function TicketDetails({
                   <dd className="ticket-status">{statusPlacement?.column.name ?? ticket.status}</dd>
                 </div>
                 <div>
-                  <dt title="Priority">
-                    <Flag size={14} aria-hidden="true" />
-                    <span>Priority</span>
-                  </dt>
+                  <dt>Priority</dt>
                   <dd>{ticket.priority}</dd>
                 </div>
-                {assignee && (
-                  <div>
-                    <dt title="Assignee">
-                      <Bot size={14} aria-hidden="true" />
-                      <span>Assignee</span>
-                    </dt>
-                    <dd>{assigneeName(assignee, members)}</dd>
-                  </div>
-                )}
+                <div>
+                  <dt>Assignee</dt>
+                  <dd>{assigneeName(assignee, members)}</dd>
+                </div>
                 {ticket.reviewerId && (
                   <div>
                     <dt>Reviewer</dt>
