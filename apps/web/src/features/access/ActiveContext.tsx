@@ -95,7 +95,7 @@ function InvitationAdministration({
       <summary>Invite people</summary>
       <form onSubmit={(event) => void issue(event)}>
         <label>
-          Scope
+          Invite to
           <Select
             name="scope"
             value={scope?.value ?? ''}
@@ -113,13 +113,13 @@ function InvitationAdministration({
           <Select key={scope?.value} name="role" defaultValue={scope?.roles.at(-1)}>
             {scope?.roles.map((role) => (
               <option key={role} value={role}>
-                {role}
+                {role.charAt(0).toUpperCase() + role.slice(1)}
               </option>
             ))}
           </Select>
         </label>
         <fieldset>
-          <legend>Identity binding</legend>
+          <legend>Who can accept</legend>
           <label>
             <input
               type="radio"
@@ -127,7 +127,7 @@ function InvitationAdministration({
               checked={binding === 'email'}
               onChange={() => setBinding('email')}
             />
-            Email
+            One email
           </label>
           <label>
             <input
@@ -137,7 +137,7 @@ function InvitationAdministration({
               disabled={!model.verifiedDomains.length}
               onChange={() => setBinding('domain')}
             />
-            Verified domain
+            A whole domain
           </label>
         </fieldset>
         {binding === 'email' ? (
@@ -309,7 +309,7 @@ export function ActiveContext({
         <div className="active-context-popover">
           <div className="active-context-grid">
             <span>
-              <small>Deployment</small>
+              <small>Server</small>
               <strong>{model.deploymentName}</strong>
             </span>
             <span>
@@ -367,7 +367,7 @@ export function ActiveContext({
           </div>
           {model.roleLabels.length > 0 && (
             <p className="active-context-roles">
-              Authority: <strong>{model.roleLabels.join(' · ')}</strong>
+              Your access: <strong>{model.roleLabels.join(' · ')}</strong>
             </p>
           )}
           <p>
