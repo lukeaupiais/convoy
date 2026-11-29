@@ -103,9 +103,9 @@ export function ProfileSkillSources({
         )}
       {browsing && (
         <details className="profile-tool-details">
-          <summary>Source context</summary>
+          <summary>Repository folder</summary>
           <label>
-            Working directory
+            Folder
             <input
               placeholder="Repository root"
               value={workingDirectory}
@@ -114,7 +114,7 @@ export function ProfileSkillSources({
             />
           </label>
           <p className="muted">
-            Relative to the repository. Nested skills apply within their directory.
+            A path inside the repository. Skills saved in a subfolder only apply inside that folder.
           </p>
         </details>
       )}
