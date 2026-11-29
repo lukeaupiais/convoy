@@ -1,6 +1,8 @@
 .runtime-page {
   padding: 24px 26px;
   overflow: auto;
+  /* Fill the main area, so a menu near the end of a short page has room to open. */
+  flex-grow: 1;
   min-height: 0;
   font-size: 12px;
   line-height: 1.65;
