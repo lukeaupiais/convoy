@@ -159,12 +159,12 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             />
           </label>
           <label>
-            Execution identity
-            <input name="executionIdentity" required disabled={busy} />
+            Runs as
+            <input name="executionIdentity" placeholder="uid:1000" required disabled={busy} />
           </label>
           <p className="muted">
-            The runner must authorize this identity and directory. Personal directories belong to
-            your signed-in Convoy user.
+            The user ID on the runner that skills run as. The runner must allow that user to use
+            this directory. Personal directories belong to your signed-in Convoy user.
           </p>
           <label className="skill-directory-check">
             <input name="writable" type="checkbox" disabled={busy} />
@@ -172,7 +172,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           </label>
           <label className="skill-directory-check">
             <input name="trusted" type="checkbox" required disabled={busy} />I trust skills in this
-            directory for this execution identity.
+            directory to run as this user.
           </label>
           {scope === 'project' && (
             <details>
