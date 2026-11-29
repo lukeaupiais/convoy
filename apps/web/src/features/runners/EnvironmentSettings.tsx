@@ -122,10 +122,10 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             <input name="repository" required placeholder="/srv/projects/my-project" />
           </label>
           <label>
-            Execution access
+            What agents can do here
             <Select name="accessMode" defaultValue="contained">
-              <option value="contained">Contained workspace</option>
-              <option value="trusted">Trusted host execution</option>
+              <option value="contained">Stay in the workspace</option>
+              <option value="trusted">Full computer access</option>
             </Select>
           </label>
           <p className="muted">
@@ -204,10 +204,10 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               <input name="tags" defaultValue={r.tags.join(',')} />
             </label>
             <label>
-              Execution access
+              What agents can do here
               <Select name="accessMode" defaultValue={r.accessMode ?? 'contained'}>
-                <option value="contained">Contained workspace</option>
-                <option value="trusted">Trusted host execution</option>
+                <option value="contained">Stay in the workspace</option>
+                <option value="trusted">Full computer access</option>
               </Select>
             </label>
             {r.accessMode === 'trusted' && (

@@ -223,7 +223,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 </dd>
               </div>
               <div>
-                <dt>Execution identity</dt>
+                <dt>Runs as</dt>
                 <dd>{root.executionIdentity}</dd>
               </div>
               <div>
