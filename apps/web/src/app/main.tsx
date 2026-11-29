@@ -576,12 +576,11 @@ function App() {
         {runtimeError && (
           <section className="connection-notice" role="alert" aria-live="polite">
             <div>
-              <strong>Connection lost</strong>
+              <strong>{liveRuntime ? 'Connection lost' : 'Can’t reach Convoy'}</strong>
               <p>
                 {liveRuntime
-                  ? 'Showing the last available snapshot. Work may still be running.'
-                  : 'Work may still be running.'}{' '}
-                Refresh the latest state before making changes.
+                  ? 'Showing the last state Convoy sent. Work may still be running, so reconnect before making changes.'
+                  : 'Convoy isn’t running or can’t be reached. Start it, then reconnect.'}
               </p>
             </div>
             <button type="button" className="secondary" disabled={runtimeRefreshing} onClick={refreshRuntime}>
