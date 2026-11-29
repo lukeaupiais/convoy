@@ -122,7 +122,11 @@ export function BoardStudio({
       if (!boardMenu.current?.contains(event.target as Node)) setBoardMenuOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setBoardMenuOpen(false);
+      if (event.key !== 'Escape') return;
+      setBoardMenuOpen(false);
+      // Closing hides whatever had focus inside, so hand it back to the toggle.
+      if (boardMenu.current?.contains(document.activeElement))
+        boardMenu.current.querySelector('summary')?.focus();
     };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);

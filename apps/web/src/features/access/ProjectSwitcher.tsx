@@ -28,7 +28,11 @@ export function ProjectSwitcher({
       if (!menu.current?.contains(event.target as Node)) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      // Closing hides whatever had focus inside, so hand it back to the toggle.
+      if (menu.current?.contains(document.activeElement))
+        menu.current.querySelector('summary')?.focus();
     };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
