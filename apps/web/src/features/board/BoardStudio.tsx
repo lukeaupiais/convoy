@@ -520,7 +520,7 @@ export function BoardStudio({
                 <span>Name</span>
                 <span className="is-fixed" style={{ width: 28 }} />
                 <span>Status</span>
-                <span className="is-fixed" style={{ width: 62 }}>WIP limit</span>
+                <span className="is-fixed" style={{ width: 62 }}>Max tickets</span>
                 <span className="is-fixed" style={{ width: 92 }} />
               </div>
               {draft.columns.map((c, i) => (
@@ -544,10 +544,10 @@ export function BoardStudio({
                     onChange={(e) => patchColumn(c.id, { value: e.target.value || undefined })}
                   />
                   <input
-                    aria-label={`Column ${i + 1} WIP limit`}
+                    aria-label={`Column ${i + 1} most tickets`}
                     type="number"
                     min="1"
-                    placeholder="WIP"
+                    placeholder="Any"
                     value={c.wipLimit ?? ''}
                     onChange={(e) =>
                       patchColumn(c.id, {

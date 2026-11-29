@@ -97,7 +97,7 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
   Preview, Manage connections.
 - Filters: ticket source, work type, search, status, labels, agents, priorities.
 - New ticket work type.
-- Columns: name, colour, field value, WIP limit, move left or right, delete, Add
+- Columns: name, colour, field value, Max tickets, move left or right, delete, Add
   column.
 - Card fields: title, priority, agent, custom fields (add, remove).
 - Templates: choose, Save as template, Delete template.

@@ -214,7 +214,7 @@ test('a status no column has sits in the first column and counts toward its WIP'
   const board = await catalog.command({ action: 'saveBoard', name: 'Local', projectIds: ['alpha'], columns: [{ id: 'todo', name: 'Todo', wipLimit: 1 }, { id: 'done', name: 'Done' }] });
   const ticket = state.tickets[0];
   // Backlog has no column here, so this board shows such tickets in its first column.
-  await assert.rejects(catalog.command({ action: 'createTicket', requestId: 'second', title: 'Second', projectId: 'alpha' }), /WIP limit/);
+  await assert.rejects(catalog.command({ action: 'createTicket', requestId: 'second', title: 'Second', projectId: 'alpha' }), /is full/);
   assert.equal(ticket.revision, 1);
   assert.equal(catalog.snapshot().boards.find(b => b.id === 'default-board').tickets.find(t => t.ticketId === 1).columnId, 'column-backlog');
 });
@@ -223,7 +223,7 @@ test('WIP rejects an update that newly enters a filtered board, but permits unre
   const { catalog, state } = fixture();
   const hidden = await catalog.command({ action: 'createTicket', requestId: 'hidden', title: 'Hidden', projectId: 'alpha', label: 'Other' });
   await catalog.command({ action: 'saveBoard', name: 'Filtered', projectIds: ['alpha'], filters: { labels: ['Core'] }, columns: [{ id: 'todo', name: 'Todo', wipLimit: 1 }, { id: 'done', name: 'Done' }] });
-  await assert.rejects(catalog.command({ action: 'updateTicket', taskId: hidden.id, revision: hidden.revision, patch: { label: 'Core' } }), /WIP limit/);
+  await assert.rejects(catalog.command({ action: 'updateTicket', taskId: hidden.id, revision: hidden.revision, patch: { label: 'Core' } }), /is full/);
   assert.equal(state.tickets.find(ticket => ticket.id === hidden.id).label, 'Other');
   // Simulate legacy over-limit data; a title-only edit does not increase the
   // projected column count and therefore remains allowed.
@@ -267,7 +267,7 @@ test('shared-field ticket updates enforce WIP before changing the ticket', async
   const second = await catalog.command({ action: 'createTicket', requestId: 'third', title: 'Third', projectId: 'alpha' });
   const board = await catalog.command({ action: 'saveBoard', name: 'Status WIP', projectIds: ['alpha'], columns: [{ id: 'backlog', name: 'Backlog', value: 'Backlog' }, { id: 'triage', name: 'Triage', value: 'Triage', wipLimit: 1 }, { id: 'done', name: 'Done', value: 'Done' }] });
   await catalog.command({ action: 'setBoardPlacement', boardId: board.id, ticketId: 1, revision: 1, placement: { columnId: 'triage' } });
-  await assert.rejects(catalog.command({ action: 'updateTicket', taskId: second.id, revision: second.revision, patch: { status: 'Triage' } }), /WIP limit/);
+  await assert.rejects(catalog.command({ action: 'updateTicket', taskId: second.id, revision: second.revision, patch: { status: 'Triage' } }), /is full/);
   assert.equal(state.tickets.find(t => t.id === second.id).status, 'Backlog');
 });
 
@@ -276,7 +276,7 @@ test('WIP counts a status no column has in the displayed first column', async ()
   await catalog.command({ action: 'saveBoard', name: 'First-column WIP', projectIds: ['alpha'], columns: [{ id: 'first', name: 'First', wipLimit: 1 }, { id: 'later', name: 'Later' }] });
   // Backlog is not a configured field value, but the board displays it in its
   // first column through computedPlacement's fallback.
-  await assert.rejects(catalog.command({ action: 'createTicket', requestId: 'unknown-status', title: 'Unknown status', projectId: 'alpha', status: 'Backlog' }), /WIP limit/);
+  await assert.rejects(catalog.command({ action: 'createTicket', requestId: 'unknown-status', title: 'Unknown status', projectId: 'alpha', status: 'Backlog' }), /is full/);
 });
 
 test('columns cannot be deleted or given another status while tickets have theirs', async () => {
@@ -293,7 +293,7 @@ test('import WIP validation is atomic', async () => {
   const { catalog, state } = fixture();
   await catalog.command({ action: 'saveBoard', name: 'Import status', projectIds: ['alpha'], columns: [{ id: 'triage', name: 'Triage', value: 'Triage', wipLimit: 1 }, { id: 'done', name: 'Done', value: 'Done' }] });
   const before = structuredClone(state.tickets);
-  await assert.rejects(catalog.command({ action: 'importTickets', projectId: 'alpha', tickets: [{ id: 10, title: 'First', status: 'Triage' }, { id: 11, title: 'Second', status: 'Triage' }] }), /WIP limit/);
+  await assert.rejects(catalog.command({ action: 'importTickets', projectId: 'alpha', tickets: [{ id: 10, title: 'First', status: 'Triage' }, { id: 11, title: 'Second', status: 'Triage' }] }), /is full/);
   assert.deepEqual(state.tickets, before);
 });
 
