@@ -41,12 +41,35 @@ test('provider inventory exposes governed metadata without secret references', (
       endpoint: 'https://api.openai.com · us',
       state: 'ready',
       stateLabel: 'Ready',
-      offeringSummary: '1 model · 1 available',
+      offeringSummary: '1 model',
       governance: '4 concurrent · $250 monthly budget',
       lastProbeAt: '2026-09-20T12:00:00.000Z',
     },
   ]);
   assert.equal(JSON.stringify(rows).includes('very-secret'), false);
+});
+
+test('provider rows leave out defaults and show only unavailable models', () => {
+  const [row] = providerConnectionRows(
+    [
+      {
+        id: 'connection-2',
+        providerId: 'openai',
+        displayName: 'Personal',
+        owner: { kind: 'user', userId: 'u' },
+        credentialRef: { kind: 'none' },
+        state: 'ready',
+        governance: {},
+      },
+    ],
+    [
+      { id: 'a', providerConnectionId: 'connection-2', availability: 'available' },
+      { id: 'b', providerConnectionId: 'connection-2', availability: 'degraded' },
+    ],
+  );
+  assert.equal(row.endpoint, '');
+  assert.equal(row.governance, '');
+  assert.equal(row.offeringSummary, '2 models · 1 available');
 });
 
 test('model route inventory summarizes fallback and candidate health without mutation controls', () => {
