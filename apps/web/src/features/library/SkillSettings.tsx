@@ -759,7 +759,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                 {draft.source?.provisionedFrom && (
                   <>
                     <div>
-                      <dt>Installed from snapshot</dt>
+                      <dt>Installed from saved version</dt>
                       <dd>{draft.source.provisionedFrom.snapshotId}</dd>
                     </div>
                     <div>
@@ -809,7 +809,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               </dl>
               {draft.source?.provisionedFrom && (
                 <details>
-                  <summary>Installed snapshot fingerprint</summary>
+                  <summary>Installed version fingerprint</summary>
                   <code>{draft.source.provisionedFrom.digest}</code>
                 </details>
               )}

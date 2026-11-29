@@ -274,7 +274,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                       if (
                         !root.readable ||
                         confirm(
-                          'Disable reads from this directory? New captures and use of its existing snapshots will be blocked.',
+                          'Stop reading from this directory? Agents won’t be able to save new versions from it or use the ones already saved.',
                         )
                       )
                         void updatePolicy(root, { readable: !root.readable });
@@ -300,9 +300,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 disabled={busy}
                 onClick={async () => {
                   if (
-                    !confirm(
-                      'Unregister this skill directory? Files and captured snapshots are preserved.',
-                    )
+                    !confirm('Remove this skill directory? Its files and saved versions are kept.')
                   )
                     return;
                   setBusy(true);

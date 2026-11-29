@@ -193,7 +193,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
       (candidate, index) => selected.findIndex((item) => item.value === candidate.value) === index,
     );
     if (!unique.length) {
-      setNotice({ kind: 'alert', text: 'Choose at least one verified model offering.' });
+      setNotice({ kind: 'alert', text: 'Choose at least one tested model.' });
       return;
     }
     const costLimit = Number(data.get('costLimit') || 0);
