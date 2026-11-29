@@ -72,6 +72,8 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
         .map((skill) => [`${skill.organizationId ?? organizationId}:${skill.name}`, skill]),
     ).values(),
   ];
+  const filtered = Boolean(scope || runnerId);
+  const hasSkills = filtered || catalogue.sources.length > 0 || stored.length > 0;
   useEffect(() => {
     setDraft(null);
     setChoosing(null);
@@ -310,37 +312,41 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
       {!draft ? (
         <>
           <div className="library-toolbar">
-            <input
-              className="capability-search"
-              aria-label="Find skills"
-              placeholder="Find skills…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <Select
-              aria-label="Skill scope"
-              value={scope}
-              onChange={(event) => setScope(event.target.value as SkillScope | '')}
-            >
-              <option value="">All scopes</option>
-              {(['personal', 'project', 'organization'] as const).map((value) => (
-                <option key={value} value={value}>
-                  {scopeLabel(value)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Skill runner"
-              value={runnerId}
-              onChange={(event) => setRunnerId(event.target.value)}
-            >
-              <option value="">All runners</option>
-              {state.runners.map((runner) => (
-                <option key={runner.id} value={runner.id}>
-                  {runner.name}
-                </option>
-              ))}
-            </Select>
+            {hasSkills && (
+              <>
+                <input
+                  className="capability-search"
+                  aria-label="Find skills"
+                  placeholder="Find skills…"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <Select
+                  aria-label="Skill scope"
+                  value={scope}
+                  onChange={(event) => setScope(event.target.value as SkillScope | '')}
+                >
+                  <option value="">All scopes</option>
+                  {(['personal', 'project', 'organization'] as const).map((value) => (
+                    <option key={value} value={value}>
+                      {scopeLabel(value)}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label="Skill runner"
+                  value={runnerId}
+                  onChange={(event) => setRunnerId(event.target.value)}
+                >
+                  <option value="">All runners</option>
+                  {state.runners.map((runner) => (
+                    <option key={runner.id} value={runner.id}>
+                      {runner.name}
+                    </option>
+                  ))}
+                </Select>
+              </>
+            )}
             <div className="skill-create-actions">
               <button
                 className="primary"
@@ -485,7 +491,10 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                 ))}
           </div>
           {loading && <p role="status">Loading skills…</p>}
-          {!loading && !catalogue.sources.length && !stored.length ? (
+          {!loading && filtered && !catalogue.sources.length && !stored.length && (
+            <p>No skills match these filters.</p>
+          )}
+          {!loading && !hasSkills ? (
             <p>
               No skills yet.
               {!roots.length &&
