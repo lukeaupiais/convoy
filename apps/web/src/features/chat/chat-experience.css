@@ -1438,3 +1438,8 @@
   min-height: 44px;
   padding: 8px 12px;
 }
+@media (max-width: 600px) {
+  .app .chat-workspace .attachment-menu .composer-popover-panel button {
+    min-height: 44px;
+  }
+}

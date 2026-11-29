@@ -337,3 +337,10 @@ body:has(.board-studio)
     font-size: 16px;
   }
 }
+@media (max-width: 600px) {
+  .board-studio :is(.board-workflow-trigger, .custom-column > header button) {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
