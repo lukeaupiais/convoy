@@ -920,17 +920,22 @@ export function WorkflowEditor({
                 </option>
               ))}
           </Select>
-          <button
-            className="icon-button"
-            aria-label="New workflow"
-            aria-expanded={newMenuOpen}
-            onClick={() => {
-              setNewMenuOpen((value) => !value);
-              setMoreMenuOpen(false);
+          <Menu
+            label="New workflow"
+            className="workflow-add-menu"
+            trigger={<Plus size={17} aria-hidden="true" />}
+            align="start"
+            open={newMenuOpen}
+            onOpenChange={(open) => {
+              setNewMenuOpen(open);
+              if (open) setMoreMenuOpen(false);
             }}
           >
-            <Plus size={17} />
-          </button>
+            <button onClick={() => newWorkflow('team-delivery')}>Team delivery</button>
+            <button onClick={() => newWorkflow('small-change')}>Small change</button>
+            <button onClick={() => newWorkflow('bug-fix')}>Bug fix</button>
+            <button onClick={() => newWorkflow('blank')}>Blank</button>
+          </Menu>
         </div>
         <div className="workflow-mode" role="group" aria-label="Editor view">
           {(['stages', 'graph'] as const).map((mode) => (
@@ -1022,14 +1027,6 @@ export function WorkflowEditor({
           </button>
         </div>
       </header>
-      {newMenuOpen && (
-        <div className="workflow-new-menu" role="menu" aria-label="New workflow">
-          <button onClick={() => newWorkflow('team-delivery')}>Team delivery</button>
-          <button onClick={() => newWorkflow('small-change')}>Small change</button>
-          <button onClick={() => newWorkflow('bug-fix')}>Bug fix</button>
-          <button onClick={() => newWorkflow('blank')}>Blank</button>
-        </div>
-      )}
       {settingsOpen && (
         <div className="workflow-definition-settings">
           <label>
