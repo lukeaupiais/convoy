@@ -135,7 +135,7 @@ export function SessionChat({
   const status = stopping
     ? 'Stopping…'
     : session?.assignment?.state === 'uncertain'
-      ? 'Needs inspection'
+      ? 'Needs a check'
       : session?.pending
         ? 'Waiting for approval'
         : session?.pendingQuestion

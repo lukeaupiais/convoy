@@ -200,7 +200,7 @@ export function ChatWorkspaceContext({
   const preparing = session.assignment?.state === 'reserved';
   const uncertain = session.assignment?.state === 'uncertain';
   const status = uncertain
-    ? 'Workspace needs inspection'
+    ? 'Workspace needs a check'
     : preparing
       ? 'Preparing workspace…'
       : session.status === 'queued'
@@ -208,7 +208,7 @@ export function ChatWorkspaceContext({
         : session.workspace
           ? session.workspace.branch
           : session.status === 'failed'
-            ? 'Execution failed · inspect details'
+            ? 'Run failed · see details'
             : policy && policy.mode !== 'none'
               ? 'Workspace on first message'
               : 'Discussion only';

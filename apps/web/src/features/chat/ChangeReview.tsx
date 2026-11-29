@@ -50,7 +50,7 @@ export function ChangeReview({
             <small>
               {files.length
                 ? `${files.length} changed ${files.length === 1 ? 'file' : 'files'}`
-                : 'Workspace evidence'}
+                : 'No changed files'}
             </small>
           </div>
         </div>
@@ -88,8 +88,10 @@ export function ChangeReview({
                     <code>{check.command}</code>
                     <small>
                       {check.concurrent
-                        ? 'Not valid evidence · concurrent activity'
-                        : `Exit ${check.code}`}
+                        ? 'Doesn’t count · ran while other work was changing files'
+                        : check.code === 0
+                          ? 'Passed'
+                          : `Failed (exit ${check.code})`}
                     </small>
                   </span>
                 </div>
@@ -101,13 +103,13 @@ export function ChangeReview({
         </aside>
         <main>
           {refreshing && !session.review ? (
-            <p className="review-empty">Inspecting workspace…</p>
+            <p className="review-empty">Looking for changes…</p>
           ) : session.review?.diff ? (
             <pre aria-label="Workspace diff">{session.review.diff}</pre>
           ) : (
             <p className="review-empty">No changes yet.</p>
           )}
-          {session.review?.truncated && <small>Diff output was truncated by the runner.</small>}
+          {session.review?.truncated && <small>Only part of the changes is shown.</small>}
         </main>
       </div>
     </dialog>
