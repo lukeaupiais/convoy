@@ -1048,7 +1048,7 @@ export function TicketDetails({
           </div>
           <aside className="ticket-sidebar" aria-label="Ticket context">
             <section className="ticket-properties-panel">
-              <h3 className="sr-only">Properties</h3>
+              <h2 className="sr-only">Properties</h2>
               <button
                 type="button"
                 className="ticket-icon-action ticket-edit-properties"

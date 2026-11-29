@@ -359,7 +359,7 @@
   color: var(--chat-muted);
   text-align: center;
 }
-.app .chat-workspace .chat-empty h3 {
+.app .chat-workspace .chat-empty h1 {
   margin: 14px 0;
   color: var(--chat-ink);
   font-size: clamp(25px, 3vw, 38px);
@@ -1167,7 +1167,7 @@
 .app .chat-workspace .conversation-main {
   background-image: none;
 }
-.app .chat-workspace :is(.chat-empty h3) {
+.app .chat-workspace :is(.chat-empty h1) {
   font-size: clamp(22px, 2.5vw, 30px);
   letter-spacing: -0.3px;
 }

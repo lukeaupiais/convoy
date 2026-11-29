@@ -25,7 +25,7 @@
 .chat-empty > svg {
   color: #baa7c9;
 }
-.chat-empty h3 {
+.chat-empty h1 {
   font:
     600 16px/1.5 Manrope,
     sans-serif;
@@ -191,7 +191,7 @@
   .chat-empty {
     padding: 27px 10px;
   }
-  .chat-empty h3 {
+  .chat-empty h1 {
     font-size: 15px;
   }
   .composer-bottom > span {
