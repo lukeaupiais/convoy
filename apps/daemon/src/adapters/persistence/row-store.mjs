@@ -21,9 +21,10 @@ function itemKey(name, item) {
       throw new Error(`Persisted collection ${name} needs valid revision identities.`);
     return JSON.stringify([item.organizationId ?? 'personal', id, revision]);
   }
-  return name === 'workflows' && item?.version !== undefined
-    ? `${item.id}@${item.version}`
-    : item?.id;
+  if (name === 'workflows' && item?.version !== undefined) return `${item.id}@${item.version}`;
+  // Each schedule save appends a revision with the same id.
+  if (name === 'workflowSchedules' && item?.revision !== undefined) return `${item.id}@${item.revision}`;
+  return item?.id;
 }
 
 function flatten(data) {

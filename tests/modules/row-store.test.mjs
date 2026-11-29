@@ -48,3 +48,23 @@ test('versioned library items persist under distinct organization and revision k
   const reopened = await createRowStore(driver, fallback);
   assert.deepEqual(reopened.data, store.data);
 });
+
+test('each workflow schedule revision persists under its own key', async () => {
+  const rows = new Map();
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  };
+  const store = await createRowStore(driver, { workflowSchedules: [] });
+  store.data.workflowSchedules.push(
+    { id: 'hourly', revision: 1, enabled: false },
+    { id: 'hourly', revision: 2, enabled: true },
+  );
+  await store.save();
+  const reopened = await createRowStore(driver, { workflowSchedules: [] });
+  assert.deepEqual(reopened.data, store.data);
+});
