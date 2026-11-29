@@ -327,3 +327,8 @@
     min-height: 44px;
   }
 }
+.runtime-page .workflow-studio .workflow-definition-settings textarea {
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
