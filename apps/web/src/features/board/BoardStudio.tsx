@@ -403,59 +403,6 @@ export function BoardStudio({
             </button>
           </div>
           <div className="board-settings-grid">
-            <fieldset className="board-integrations">
-              <legend>Integrations</legend>
-              <label>
-                Imported ticket set
-                <Select value={draft.filters.importBindingIds?.[0] ?? ''} onChange={(event) => patch({ filters: { ...draft.filters, importBindingIds: event.target.value ? [event.target.value] : undefined } })}>
-                  <option value="">Any source</option>
-                  {(state.ticketImportBindings ?? []).filter((value) => draft.projectIds.includes(value.projectId)).map((value) =>
-                    <option key={value.id} value={value.id}>{value.name}</option>)}
-                </Select>
-              </label>
-              <label>
-                New tickets on this board
-                <Select
-                  value={draft.creationPolicy?.mode === 'connection' ? `connection:${draft.creationPolicy.connectionId}` : draft.creationPolicy?.mode ?? 'convoy'}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    patch({ creationPolicy: value.startsWith('connection:')
-                      ? { mode: 'connection', connectionId: value.slice(11) }
-                      : { mode: value as 'convoy' | 'ask' } });
-                  }}
-                >
-                  <option value="convoy">Convoy only</option>
-                  {draft.creationPolicy?.mode === 'connection' && !connections.some((value) => value.enabled && value.id === draft.creationPolicy?.connectionId) &&
-                    <option value={`connection:${draft.creationPolicy.connectionId}`} disabled>Connection unavailable</option>}
-                  {(draft.destinationConnectionIds?.length ?? 0) > 0 && <option value="ask">Ask each time</option>}
-                  {connections.filter((value) => value.enabled && value.capabilities?.create !== false && draft.destinationConnectionIds?.includes(value.id)).map((value) => <option key={value.id} value={`connection:${value.id}`}>Create in {value.name}</option>)}
-                </Select>
-              </label>
-              {connections.map((value) => (
-                <div key={value.id} className="board-integration-connection">
-                  <label>
-                    <input type="checkbox" checked={draft.destinationConnectionIds?.includes(value.id) ?? false} disabled={!value.enabled && !draft.destinationConnectionIds?.includes(value.id)} onChange={(event) => {
-                      const ids = draft.destinationConnectionIds ?? [];
-                      patch({ destinationConnectionIds: event.target.checked ? [...ids, value.id] : ids.filter((id) => id !== value.id),
-                        creationPolicy: !event.target.checked && draft.creationPolicy?.connectionId === value.id ? { mode: 'convoy' } : draft.creationPolicy });
-                    }} />
-                    {value.name}{!value.enabled && ' · Disabled'}
-                  </label>
-                  <button className="secondary" type="button" disabled={saving || !value.enabled} onClick={async () => {
-                    setSaving(true);
-                    try {
-                      const response = await command('previewExternalTickets', { connectionId: value.id, projectId, limit: 10 });
-                      setMessage(`Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`);
-                    } catch (error) {
-                      setMessage(`Preview failed: ${(error as Error).message}`);
-                    } finally {
-                      setSaving(false);
-                    }
-                  }}>Preview</button>
-                </div>
-              ))}
-              <button className="secondary" type="button" onClick={onManageIntegrations}>Manage connections</button>
-            </fieldset>
             <label>
               Board name
               <input value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
@@ -503,66 +450,69 @@ export function BoardStudio({
               </label>
             )}
             <label>
-              Ticket source
-              <Select value={draft.filters.origins?.length === 1 ? draft.filters.origins[0] : ''}
-                onChange={(event) => patch({ filters: { ...draft.filters, origins: event.target.value
-                  ? [event.target.value as NonNullable<Ticket['origin']>] : undefined } })}>
-                <option value="">All tickets</option>
-                <option value="external">Imported tickets</option>
-                <option value="convoy">Convoy tickets</option>
-                <option value="browser-import">Browser imports</option>
-                <option value="session-migration">Session migrations</option>
-              </Select>
-            </label>
-            <label>
-              Work type
-              <ListInput value={draft.filters.workTypes ?? []} placeholder="Type names, separated by commas" onChange={(workTypes) => patch({ filters: { ...draft.filters, workTypes } })} />
-            </label>
-            <label>
               New ticket work type
               <input value={draft.creationWorkType ?? 'task'} onChange={(event) => patch({ creationWorkType: event.target.value })} />
             </label>
-            <label>
-              Search filter
-              <input
-                value={draft.filters.query ?? ''}
-                onChange={(e) =>
-                  patch({ filters: { ...draft.filters, query: e.target.value || undefined } })
-                }
-              />
-            </label>
-            <label>
-              Status filter
-              <ListInput
-                placeholder="Backlog, Ready"
-                value={draft.filters.statuses ?? []}
-                onChange={(statuses) => patch({ filters: { ...draft.filters, statuses } })}
-              />
-            </label>
-            <label>
-              Labels
-              <ListInput
-                placeholder="comma-separated"
-                value={draft.filters.labels ?? []}
-                onChange={(labels) => patch({ filters: { ...draft.filters, labels } })}
-              />
-            </label>
-            <label>
-              Agents
-              <ListInput
-                placeholder="comma-separated"
-                value={draft.filters.agents ?? []}
-                onChange={(agents) => patch({ filters: { ...draft.filters, agents } })}
-              />
-            </label>
-            <label>
-              Priorities
-              <ListInput
-                placeholder="Low, Medium, High"
-                value={draft.filters.priorities ?? []}
-                onChange={(priorities) => patch({ filters: { ...draft.filters, priorities } })}
-              />
-            </label>
+            <fieldset className="board-filters">
+              <legend>Show only tickets that match</legend>
+              <label>
+                Ticket source
+                <Select value={draft.filters.origins?.length === 1 ? draft.filters.origins[0] : ''}
+                  onChange={(event) => patch({ filters: { ...draft.filters, origins: event.target.value
+                    ? [event.target.value as NonNullable<Ticket['origin']>] : undefined } })}>
+                  <option value="">All tickets</option>
+                  <option value="external">Imported tickets</option>
+                  <option value="convoy">Convoy tickets</option>
+                  <option value="browser-import">Browser imports</option>
+                  <option value="session-migration">Session migrations</option>
+                </Select>
+              </label>
+              <label>
+                Work type
+                <ListInput value={draft.filters.workTypes ?? []} placeholder="task, bug" onChange={(workTypes) => patch({ filters: { ...draft.filters, workTypes } })} />
+              </label>
+              <label>
+                Text in the title or description
+                <input
+                  value={draft.filters.query ?? ''}
+                  onChange={(e) =>
+                    patch({ filters: { ...draft.filters, query: e.target.value || undefined } })
+                  }
+                />
+              </label>
+              <label>
+                Statuses
+                <ListInput
+                  placeholder="Backlog, Ready"
+                  value={draft.filters.statuses ?? []}
+                  onChange={(statuses) => patch({ filters: { ...draft.filters, statuses } })}
+                />
+              </label>
+              <label>
+                Labels
+                <ListInput
+                  placeholder="bug, frontend"
+                  value={draft.filters.labels ?? []}
+                  onChange={(labels) => patch({ filters: { ...draft.filters, labels } })}
+                />
+              </label>
+              <label>
+                Agents
+                <ListInput
+                  placeholder="Agent names"
+                  value={draft.filters.agents ?? []}
+                  onChange={(agents) => patch({ filters: { ...draft.filters, agents } })}
+                />
+              </label>
+              <label>
+                Priorities
+                <ListInput
+                  placeholder="Low, Medium, High"
+                  value={draft.filters.priorities ?? []}
+                  onChange={(priorities) => patch({ filters: { ...draft.filters, priorities } })}
+                />
+              </label>
+            </fieldset>
             <fieldset className="board-columns">
               <legend>Columns</legend>
               <div className="board-column-editor board-column-head" aria-hidden="true">
@@ -713,6 +663,59 @@ export function BoardStudio({
                 />
                 <span className="muted">Enter to add</span>
               </div>
+            </fieldset>
+            <fieldset className="board-integrations">
+              <legend>Integrations</legend>
+              <label>
+                Imported ticket set
+                <Select value={draft.filters.importBindingIds?.[0] ?? ''} onChange={(event) => patch({ filters: { ...draft.filters, importBindingIds: event.target.value ? [event.target.value] : undefined } })}>
+                  <option value="">Any source</option>
+                  {(state.ticketImportBindings ?? []).filter((value) => draft.projectIds.includes(value.projectId)).map((value) =>
+                    <option key={value.id} value={value.id}>{value.name}</option>)}
+                </Select>
+              </label>
+              <label>
+                New tickets on this board
+                <Select
+                  value={draft.creationPolicy?.mode === 'connection' ? `connection:${draft.creationPolicy.connectionId}` : draft.creationPolicy?.mode ?? 'convoy'}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    patch({ creationPolicy: value.startsWith('connection:')
+                      ? { mode: 'connection', connectionId: value.slice(11) }
+                      : { mode: value as 'convoy' | 'ask' } });
+                  }}
+                >
+                  <option value="convoy">Convoy only</option>
+                  {draft.creationPolicy?.mode === 'connection' && !connections.some((value) => value.enabled && value.id === draft.creationPolicy?.connectionId) &&
+                    <option value={`connection:${draft.creationPolicy.connectionId}`} disabled>Connection unavailable</option>}
+                  {(draft.destinationConnectionIds?.length ?? 0) > 0 && <option value="ask">Ask each time</option>}
+                  {connections.filter((value) => value.enabled && value.capabilities?.create !== false && draft.destinationConnectionIds?.includes(value.id)).map((value) => <option key={value.id} value={`connection:${value.id}`}>Create in {value.name}</option>)}
+                </Select>
+              </label>
+              {connections.map((value) => (
+                <div key={value.id} className="board-integration-connection">
+                  <label>
+                    <input type="checkbox" checked={draft.destinationConnectionIds?.includes(value.id) ?? false} disabled={!value.enabled && !draft.destinationConnectionIds?.includes(value.id)} onChange={(event) => {
+                      const ids = draft.destinationConnectionIds ?? [];
+                      patch({ destinationConnectionIds: event.target.checked ? [...ids, value.id] : ids.filter((id) => id !== value.id),
+                        creationPolicy: !event.target.checked && draft.creationPolicy?.connectionId === value.id ? { mode: 'convoy' } : draft.creationPolicy });
+                    }} />
+                    {value.name}{!value.enabled && ' · Disabled'}
+                  </label>
+                  <button className="secondary" type="button" disabled={saving || !value.enabled} onClick={async () => {
+                    setSaving(true);
+                    try {
+                      const response = await command('previewExternalTickets', { connectionId: value.id, projectId, limit: 10 });
+                      setMessage(`Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`);
+                    } catch (error) {
+                      setMessage(`Preview failed: ${(error as Error).message}`);
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}>Preview</button>
+                </div>
+              ))}
+              <button className="secondary" type="button" onClick={onManageIntegrations}>Manage connections</button>
             </fieldset>
           </div>
           <div className="board-template-row">
