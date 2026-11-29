@@ -82,8 +82,6 @@
 }
 .ticket-record-content .artifact-markdown {
   color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 14px;
   line-height: 1.75;
 }
 .ticket-record-content h3 {
@@ -431,9 +429,6 @@
   color: var(--ink);
   line-height: 1.55;
   resize: vertical;
-}
-.ticket-description-editor > .artifact-markdown {
-  font-family: var(--font-sans);
 }
 .ticket-properties > summary {
   cursor: pointer;

@@ -118,23 +118,24 @@
 }
 .execution-error {
   padding: 12px;
-  background: #f7dfd6;
-  color: #79351f;
+  border: 1px solid var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-text);
   border-radius: 7px;
   font-size: 13px;
 }
 .artifact-markdown {
   max-width: 760px;
   margin: 0 auto;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 15px;
+  font-family: var(--font-sans);
+  font-size: 14px;
   line-height: 1.72;
 }
 .artifact-markdown h2,
 .artifact-markdown h3,
 .artifact-markdown h4 {
   margin: 1.4em 0 0.45em;
-  color: #201d18;
+  color: var(--color-text);
   line-height: 1.25;
 }
 .artifact-markdown h2:first-child,
@@ -150,16 +151,17 @@
 .artifact-markdown code {
   padding: 1px 4px;
   border-radius: 3px;
-  background: #e7dfd2;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--color-surface-raised);
+  font-family: var(--font-mono);
   font-size: 0.88em;
 }
 .artifact-markdown pre {
   max-height: none;
   padding: 14px;
   border-radius: 6px;
-  background: #27231f;
-  color: #f3ede4;
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text);
 }
 .artifact-markdown pre code {
   padding: 0;
