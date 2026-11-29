@@ -101,7 +101,6 @@ function App() {
   useEffect(() => {
     setDetailTicketId(selected ?? undefined);
   }, [selected]);
-  const [browserDrafts] = useState<Task[]>(() => read('convoy.tasks.v1', []));
   const [projectId, setProjectId] = useState('');
   const project =
     liveRuntime?.projects?.find((p) => p.id === projectId) ??
@@ -394,23 +393,6 @@ function App() {
     liveRuntime?.conversations?.filter((conversation) =>
       conversation.linkedTicketIds.includes(current?.id ?? -1),
     ) ?? [];
-  async function importDrafts() {
-    if (!project || runtimeStale) return;
-    setSaving(true);
-    try {
-      const value = await command('importTickets', {
-        projectId: project.id,
-        tickets: browserDrafts,
-      });
-      setToast(
-        `Imported ${value.result.imported}; ${value.result.conflicts.length} existing IDs preserved. Browser originals are unchanged.`,
-      );
-    } catch (e) {
-      setToast((e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  }
   function navigate(next: string) {
     if (ticketMenuCommandActiveRef.current) return;
     if (!setPage(next)) return;
@@ -652,19 +634,6 @@ function App() {
                 </label>
                 <button className="primary" disabled={runtimeStale}>Create project</button>
               </form>
-              {browserDrafts.length > 0 && (
-                <>
-                  <h2>Import previous browser board</h2>
-                  <p>
-                    {browserDrafts.length} browser-local tickets remain preserved. Existing shared
-                    IDs will not be overwritten unless they are matching legacy session
-                    placeholders.
-                  </p>
-                  <button className="secondary" disabled={saving || runtimeStale} onClick={importDrafts}>
-                    Import browser tickets
-                  </button>
-                </>
-              )}
             </div>
           </section>
         )}
