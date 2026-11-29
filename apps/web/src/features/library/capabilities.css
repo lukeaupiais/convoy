@@ -380,7 +380,7 @@ details.capability-editor:not([open]) {
 .runtime-page .capability-library > label {
   display: grid;
   gap: 8px;
-  max-width: 480px;
+  max-width: calc((800px - 14px) / 2);
 }
 
 .runtime-page .capability-library .profile-row {
