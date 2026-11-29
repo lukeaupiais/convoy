@@ -51,7 +51,7 @@ export function ProfilePicker({
   value,
   onChange,
   disabled = false,
-  label = 'Capability profile',
+  label = 'Agent profile',
   emptyLabel = 'Agent defaults',
 }: {
   state: RuntimeState;
