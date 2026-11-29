@@ -681,7 +681,7 @@ export function Automations({
                 });
               }}
             >
-              <option value={JSON.stringify(['', 1])}>Start workflow</option>
+              <option value={JSON.stringify(['', 1])}>Choose a workflow to start</option>
               {workflowSelectionOptions(state, editing.projectId, {
                 id: editing.then.workflowId,
                 version: editing.then.workflowVersion,
@@ -843,8 +843,8 @@ export function Automations({
                                 : setBinding(undefined)
                             }
                           >
-                            <option value="false">Unset</option>
-                            <option value="true">null</option>
+                            <option value="false">Not set</option>
+                            <option value="true">Empty (null)</option>
                           </Select>
                         </label>
                       ) : (
@@ -1085,7 +1085,7 @@ export function Automations({
                           )
                         }
                       >
-                        <option value="">Unset</option>
+                        <option value="">Not set</option>
                         {schema.enum.map((value) => (
                           <option key={JSON.stringify(value)} value={JSON.stringify(value)}>
                             {String(value)}
@@ -1102,7 +1102,7 @@ export function Automations({
                           )
                         }
                       >
-                        <option value="">Unset</option>
+                        <option value="">Not set</option>
                         <option value="false">false</option>
                         <option value="true">true</option>
                       </Select>
@@ -1130,7 +1130,7 @@ export function Automations({
                             }));
                           }}
                         >
-                          <option value="">Unset</option>
+                          <option value="">Not set</option>
                           <option value="configured">Configured value</option>
                         </Select>
                         {present && (
@@ -1170,8 +1170,8 @@ export function Automations({
                           setScheduleValue(e.target.value === 'null' ? null : undefined)
                         }
                       >
-                        <option value="">Unset</option>
-                        <option value="null">null</option>
+                        <option value="">Not set</option>
+                        <option value="null">Empty (null)</option>
                       </Select>
                     ) : (
                       <input
