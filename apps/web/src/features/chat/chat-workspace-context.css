@@ -140,7 +140,7 @@
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
   --surface: var(--color-surface-raised);
-  --line: #384e58;
+  --line: var(--color-border);
   font-family: var(--font-sans);
   color: var(--ink);
 }

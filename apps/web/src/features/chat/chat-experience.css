@@ -4,9 +4,9 @@
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
   --surface: var(--color-surface-raised);
-  --surface-2: #293e47;
+  --surface-2: var(--color-surface-hover);
   --paper: var(--color-canvas);
-  --line: #384e58;
+  --line: var(--color-border);
   --accent: #8db9ac;
   --raised: none;
   --inset: none;
@@ -16,8 +16,8 @@
   --chat-ink: var(--color-text);
   --chat-muted: var(--color-text-muted);
   --chat-faint: #8b9fa6;
-  --chat-line: #384e58;
-  --chat-line-strong: #526872;
+  --chat-line: var(--color-border);
+  --chat-line-strong: var(--color-border-strong);
   --chat-dark: var(--color-canvas);
   --chat-accent: #8db9ac;
   --chat-signal: var(--color-accent);
@@ -1095,7 +1095,7 @@
 .new-chat-dialog :is(.select-trigger, input, textarea, .secondary) {
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border-color: #526872;
+  border-color: var(--color-border-strong);
   border-radius: 0;
   box-shadow: none;
 }
@@ -1111,11 +1111,11 @@
 .app .chat-workspace .message-prose :is(code, .message-code) {
   color: #d3dcd8;
   background: var(--color-canvas);
-  border-color: #384e58;
+  border-color: var(--color-border);
   border-radius: 0;
 }
 .app .chat-workspace .message-code header {
-  background: #293e47;
+  background: var(--color-surface-hover);
   color: var(--color-text-muted);
 }
 .app .chat-workspace .message-code pre {
@@ -1124,7 +1124,7 @@
 .app .chat-workspace :is(.attachment-chip, .chat-file, .chat-history-filter, .chat-context) {
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
-  border-color: #384e58;
+  border-color: var(--color-border);
   border-radius: 0;
 }
 .app .chat-workspace :is(.chat-send, .primary) {
@@ -1134,9 +1134,9 @@
   box-shadow: none;
 }
 .app .chat-workspace .chat-send:disabled {
-  background: #293e47;
+  background: var(--color-surface-hover);
   color: #8b9fa6;
-  border-color: #384e58;
+  border-color: var(--color-border);
 }
 .app .chat-workspace :is(.tool-approval, .inline-question) {
   background: #343a34;
@@ -1159,8 +1159,8 @@
   border-color: #8db9ac;
 }
 .app .chat-workspace .conversation-items > button.selected {
-  background: #293e47;
-  border-color: #384e58;
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
   box-shadow: inset 2px 0 #8db9ac;
 }
 .app .chat-workspace .conversation-main {
@@ -1174,10 +1174,10 @@
 body:has(.chat-workspace) .select-popover {
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
-  --line: #384e58;
+  --line: var(--color-border);
   color: var(--color-text);
   background: var(--color-surface-raised);
-  border: 1px solid #526872;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   font-family: var(--font-sans);
   box-shadow: 3px 3px #080f18;

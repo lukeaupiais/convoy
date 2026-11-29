@@ -74,10 +74,10 @@ body:has(.board-studio) .select-popover {
   font-family: var(--font-sans);
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
-  --line: #384e58;
+  --line: var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border: 1px solid #526872;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   box-shadow: 3px 3px #080f18;
 }
@@ -94,7 +94,7 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
 .app:has(.board-studio) .project-switcher-menu {
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border: 1px solid #526872;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   box-shadow: 3px 3px #080f18;
 }
@@ -109,20 +109,20 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
   --surface: var(--color-surface-raised);
-  --surface-2: #293e47;
-  --line: #384e58;
-  --line-strong: #526872;
+  --surface-2: var(--color-surface-hover);
+  --line: var(--color-border);
+  --line-strong: var(--color-border-strong);
 }
 body:has(.board-studio) :is(.board-settings, .board-workflow-popover, .board-workflow-drawer) {
   font-family: var(--font-sans);
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
   --surface: var(--color-surface-raised);
-  --surface-2: #293e47;
-  --line: #384e58;
+  --surface-2: var(--color-surface-hover);
+  --line: var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border-color: #526872;
+  border-color: var(--color-border-strong);
   border-radius: 0;
   box-shadow: 3px 3px #080f18;
 }
@@ -131,7 +131,7 @@ body:has(.board-studio)
   :is(input, textarea, select, .select-trigger) {
   background: var(--color-canvas);
   color: var(--color-text);
-  border-color: #526872;
+  border-color: var(--color-border-strong);
   border-radius: 0;
   box-shadow: none;
 }
@@ -169,7 +169,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   padding: 9px 12px;
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border: 1px solid #384e58;
+  border: 1px solid var(--color-border);
   border-radius: 0;
   box-shadow: none;
 }
@@ -192,7 +192,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   margin-bottom: 12px;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid #384e58;
+  border-bottom: 1px solid var(--color-border);
   box-shadow: none;
   gap: 8px;
 }
@@ -232,7 +232,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   align-items: stretch;
   gap: 0;
   background: var(--color-surface-raised);
-  border: 1px solid #384e58;
+  border: 1px solid var(--color-border);
   border-top: 2px solid #607f7b;
   border-radius: 0;
   margin-bottom: 12px;
@@ -319,11 +319,11 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 }
 .app:has(.board-studio) .board-studio .board-ticket-list {
   background: var(--color-canvas);
-  border-color: #384e58;
+  border-color: var(--color-border);
 }
 .board-studio .board-list-row {
   color: var(--color-text-muted);
-  border-color: #384e58;
+  border-color: var(--color-border);
 }
 .board-studio .board-list-ticket > button > span:first-child {
   color: var(--color-accent);
@@ -337,7 +337,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 .board-studio .board-list-row .select-trigger {
   background: var(--color-surface-raised);
   color: #d3dcd8;
-  border-color: #384e58;
+  border-color: var(--color-border);
   box-shadow: none;
 }
 .board-studio .board-settings {

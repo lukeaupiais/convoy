@@ -228,9 +228,9 @@
   --sea: #8db9ac;
   --paper: var(--color-canvas);
   --surface: var(--color-surface-raised);
-  --surface-2: #293e47;
-  --line: #384e58;
-  --line-strong: #526872;
+  --surface-2: var(--color-surface-hover);
+  --line: var(--color-border);
+  --line-strong: var(--color-border-strong);
   --raised: none;
   --inset: none;
   font-family: var(--font-sans);
@@ -244,7 +244,7 @@
 body .new-task.dialog :is(input, textarea, select, .select-trigger) {
   background: var(--color-canvas);
   color: var(--color-text);
-  border-color: #526872;
+  border-color: var(--color-border-strong);
   border-radius: 0;
   box-shadow: none;
 }
@@ -261,10 +261,10 @@ body .new-task.dialog .primary {
 body:has(.new-task.dialog) .select-popover {
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
-  --line: #384e58;
+  --line: var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border: 1px solid #526872;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   font-family: var(--font-sans);
   box-shadow: 3px 3px #080f18;
@@ -287,9 +287,9 @@ body .detail.task-detail.ticket-detail {
   --sea: #8db9ac;
   --paper: var(--color-canvas);
   --surface: var(--color-surface-raised);
-  --surface-2: #293e47;
-  --line: #384e58;
-  --line-strong: #526872;
+  --surface-2: var(--color-surface-hover);
+  --line: var(--color-border);
+  --line-strong: var(--color-border-strong);
   --danger: #e1b4a6;
   --raised: none;
   --inset: none;
@@ -297,10 +297,10 @@ body .detail.task-detail.ticket-detail {
   color: var(--ink);
   background: var(--surface);
   font-family: var(--font-sans);
-  border: 1px solid #526872;
+  border: 1px solid var(--color-border-strong);
   border-radius: 8px;
   box-shadow: 0 24px 90px #080f1866;
-  scrollbar-color: #526872 var(--surface);
+  scrollbar-color: var(--color-border-strong) var(--surface);
 }
 body .ticket-detail .detail-top {
   position: sticky;
@@ -387,10 +387,10 @@ body .ticket-detail .secondary:disabled {
 body:has(.ticket-detail) .select-popover {
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
-  --line: #384e58;
+  --line: var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  border: 1px solid #526872;
+  border: 1px solid var(--color-border-strong);
   border-radius: 3px;
   font-family: var(--font-sans);
   box-shadow: 0 8px 24px #080f1866;
@@ -400,7 +400,7 @@ body:has(.ticket-detail) .select-options > button {
   border-radius: 2px;
 }
 body:has(.ticket-detail) .select-options > button:is(:hover, [aria-selected='true']) {
-  background: #293e47;
+  background: var(--color-surface-hover);
   color: #8db9ac;
 }
 @media (max-width: 600px) {
