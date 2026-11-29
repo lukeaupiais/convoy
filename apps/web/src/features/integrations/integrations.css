@@ -198,7 +198,7 @@
 }
 .runtime-page .integration-settings .integration-sections button[aria-pressed='true'] {
   color: var(--color-text);
-  border-bottom-color: var(--color-teal);
+  border-bottom-color: var(--color-accent);
 }
 .runtime-page .integration-settings :is(.integration-card, .integration-add) {
   background: var(--color-surface-raised);
