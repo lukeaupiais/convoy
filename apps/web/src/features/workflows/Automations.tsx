@@ -173,7 +173,7 @@ export function Automations({
               workflowId: defaultDefinition?.id ?? '',
               workflowVersion: defaultDefinition?.version ?? 1,
             },
-            enabled: false,
+            enabled: true,
           },
     );
   }
@@ -1099,7 +1099,7 @@ export function Automations({
               checked={editing.enabled}
               onChange={(e) => setEditing({ ...editing, enabled: e.target.checked })}
             />
-            Enabled
+            Turned on
           </label>
           <div className="form-actions">
             <button

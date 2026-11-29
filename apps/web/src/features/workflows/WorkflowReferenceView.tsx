@@ -57,7 +57,7 @@ export function WorkflowReferenceView({
                       If {condition.field} = {String(condition.value)}
                     </p>
                   ))}
-                  <p>{rule.enabled ? 'Enabled' : 'Disabled'}</p>
+                  <p>{rule.enabled ? 'On' : 'Off'}</p>
                   <p>
                     {rule.when.event.replaceAll('_', ' ')} →{' '}
                     {state.workflows.find(
