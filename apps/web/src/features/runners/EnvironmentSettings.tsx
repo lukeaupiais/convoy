@@ -77,7 +77,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             )}
           </label>
           <label>
-            Repository absolute path
+            Repository path
             <input name="repository" required placeholder="/srv/projects/my-project" />
           </label>
           <label>
@@ -86,11 +86,11 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               <option value="contained">Stay in the workspace</option>
               <option value="trusted">Full computer access</option>
             </Select>
+            <span className="field-hint">
+              The most this runner allows. Only runners with full computer access can take work that
+              needs it.
+            </span>
           </label>
-          <p className="muted">
-            The most this runner allows. A trusted runner can still keep work contained; only
-            trusted runners can take “Full computer access” work.
-          </p>
           <fieldset>
             <legend>Allowed projects</legend>
             {state.projects.map((p) => (
@@ -124,11 +124,11 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             <input name="host" placeholder="build-server" required />
           </label>
           <label>
-            Repository
+            Repository path
             <input name="repository" placeholder="/srv/projects/my-project" required />
           </label>
           <fieldset>
-            <legend>Projects</legend>
+            <legend>Allowed projects</legend>
             {state.projects.map((p) => (
               <label key={p.id}>
                 <input name="projectId" type="checkbox" value={p.id} />
@@ -137,9 +137,10 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             ))}
           </fieldset>
           <p className="muted">
-            Copies a self-contained worker to your user directory. No Node, npm or root access
-            needed. Linux x64 / ARM64; contained shell tools require Bubblewrap. You can opt a
-            registered runner into trusted host execution afterward.
+            Installs Convoy’s worker in your home directory on that host. It needs Linux (x64 or
+            ARM64) but not Node, npm or root access. Keeping shell commands in the workspace needs
+            Bubblewrap on the host. The runner starts with “Stay in the workspace”; you can change
+            that afterwards.
           </p>
           <button className="primary" disabled={working}>
             {working ? 'Connecting…' : 'Connect'}
