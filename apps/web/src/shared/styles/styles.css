@@ -369,15 +369,6 @@ h1 {
   font-size: 12px;
   line-height: 1.7;
 }
-.step-number {
-  height: 29px;
-  width: 29px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #e3dbea;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
 .workflow-actions {
   display: flex;
   justify-content: space-between;

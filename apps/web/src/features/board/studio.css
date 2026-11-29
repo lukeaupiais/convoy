@@ -156,7 +156,7 @@
   background: transparent;
 }
 .icon-button:hover {
-  background: #eef1e9;
+  background: var(--color-surface-hover);
   border-color: var(--line);
 }
 .icon-button:disabled {
@@ -247,7 +247,8 @@
   border-radius: 5px;
 }
 .custom-column > header button:hover {
-  background: #e8eee4;
+  background: var(--color-surface-hover);
+  color: var(--color-teal);
 }
 .custom-column-cards {
   min-height: 68px;
