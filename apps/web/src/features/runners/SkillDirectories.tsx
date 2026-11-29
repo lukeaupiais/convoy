@@ -64,32 +64,12 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
     <section className="skill-directories" aria-label="Skill directories">
       <h2>Skill directories</h2>
       {error && <p role="alert">{error}</p>}
-      <div className="skill-directory-actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => setAdding(!adding)}
-        >
-          {adding ? 'Cancel' : 'Register directory'}
-        </button>
-        {catalogue.roots.some((root) => root.writable) &&
-          !!state.capabilities?.skillSnapshots?.length && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => {
-                setProvisioning(!provisioning);
-                setProvisionId(crypto.randomUUID());
-                setRecoveryTarget(null);
-              }}
-            >
-              Copy snapshot to runner
-            </button>
-          )}
-      </div>
-      {adding && (
+      <details
+        className="runtime-details"
+        open={adding}
+        onToggle={(event) => setAdding(event.currentTarget.open)}
+      >
+        <summary>Register directory</summary>
         <form
           className="runtime-form"
           onSubmit={async (event) => {
@@ -207,7 +187,24 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             Register directory
           </button>
         </form>
-      )}
+      </details>
+      {catalogue.roots.some((root) => root.writable) &&
+        !!state.capabilities?.skillSnapshots?.length && (
+          <div className="skill-directory-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                setProvisioning(!provisioning);
+                setProvisionId(crypto.randomUUID());
+                setRecoveryTarget(null);
+              }}
+            >
+              Copy snapshot to runner
+            </button>
+          </div>
+        )}
       <div className="skill-directory-list">
         {catalogue.roots.map((root) => (
           <details key={root.id}>
