@@ -962,14 +962,7 @@
     z-index: 4;
     width: calc(100% - 118px);
     max-width: 220px;
-    height: 42px;
-    border: 1px solid var(--wf-border);
-    border-radius: 7px;
-    padding: 8px;
-    background: white;
-    color: #526f5a;
     font-size: 12px;
-    text-overflow: ellipsis;
   }
   .canvas-controls {
     bottom: 12px;
