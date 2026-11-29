@@ -200,7 +200,7 @@
 .app .drawer-close {
   background: #233a43;
   color: var(--color-text);
-  border-color: #526872;
+  border-color: var(--color-border-strong);
   box-shadow: none;
 }
 .app .app-navigation {
@@ -267,7 +267,7 @@
 .app .topbar .icon-button {
   color: #b2c0c3;
   background: var(--color-surface-raised);
-  border: 1px solid #384e58;
+  border: 1px solid var(--color-border);
   border-radius: 0;
 }
 .app .topbar .icon-button:hover {
