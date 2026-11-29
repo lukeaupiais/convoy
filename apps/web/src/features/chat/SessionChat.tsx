@@ -141,7 +141,7 @@ export function SessionChat({
         : session?.pendingQuestion
           ? 'Waiting for your answer'
           : session?.flow?.status === 'waiting_gate'
-            ? 'Waiting for review'
+            ? 'Decision needed'
             : session?.status === 'queued'
               ? 'Queued for a runner'
               : running

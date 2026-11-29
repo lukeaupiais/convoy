@@ -848,7 +848,7 @@ export function WorkflowRuns({
                   </strong>
                   {run.id !== selectedRunId && (
                     <span className={`workflow-run-state is-${run.status}`}>
-                      {workflowRunLabel(run.status)}
+                      {workflowRunLabel(run)}
                     </span>
                   )}
                   <small className="workflow-run-destination">
@@ -876,7 +876,7 @@ export function WorkflowRuns({
                     ? (currentNode?.name ?? 'Result')
                     : (workflow?.name ?? 'Workflow run')}
                 </h3>
-                <span role="status">{workflowRunLabel(currentDetail.status)}</span>
+                <span role="status">{workflowRunLabel(currentDetail)}</span>
                 {!workflowId && currentNode && (
                   <p className="workflow-current-step">{currentNode.name}</p>
                 )}

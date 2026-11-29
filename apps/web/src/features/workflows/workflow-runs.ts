@@ -83,15 +83,19 @@ export function workflowOverview(state: RuntimeState, projectId: string) {
     });
 }
 
-/** A run status in sentence case, such as "Waiting for review". */
-export function workflowRunLabel(status: string) {
+/**
+ * A run status in sentence case. A decision is "Decision needed" unless
+ * someone else must make it, then "Waiting for review".
+ */
+export function workflowRunLabel(run: { status: string; humanTaskReviewerEligible?: boolean }) {
+  if (run.status === 'waiting_gate')
+    return run.humanTaskReviewerEligible === false ? 'Waiting for review' : 'Decision needed';
   const labels: Record<string, string> = {
-    waiting_gate: 'Waiting for review',
     awaiting_continue: 'Ready to continue',
     awaiting_submission: 'Waiting for submission',
     waiting_event: 'Waiting for event',
   };
-  const label = labels[status] ?? status.replaceAll('_', ' ');
+  const label = labels[run.status] ?? run.status.replaceAll('_', ' ');
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 

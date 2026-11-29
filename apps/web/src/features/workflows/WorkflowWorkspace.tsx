@@ -165,7 +165,7 @@ export function WorkflowWorkspace({
                       <span
                         className={`workflow-overview-status ${latestRun && ['failed', 'interrupted'].includes(latestRun.status) ? 'is-failed' : latestRun?.status === 'waiting_gate' ? 'is-waiting' : ''}`}
                       >
-                        {latestRun ? workflowRunLabel(latestRun.status) : 'No runs'}
+                        {latestRun ? workflowRunLabel(latestRun) : 'No runs'}
                       </span>
                       {latestRun && (
                         <time dateTime={latestRun.startedAt}>

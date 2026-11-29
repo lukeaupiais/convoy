@@ -19,6 +19,7 @@ const {
   acquireWorkflowRunControl,
   workflowForRun,
   hasConfiguredHumanTask,
+  workflowRunLabel,
   currentWorkflowRunDetail,
   workflowRunCommandTarget,
   runControlEligibility,
@@ -402,4 +403,14 @@ test('a human step without its own task form takes the plain approve decision', 
   );
   assert.equal(hasConfiguredHumanTask({ kind: 'human', humanTask: { outcomes: [] } }), true);
   assert.equal(hasConfiguredHumanTask({ kind: 'agent', humanTask: { outcomes: [] } }), false);
+});
+
+test('a decision reads "Decision needed" unless someone else makes it', () => {
+  assert.equal(workflowRunLabel({ status: 'waiting_gate' }), 'Decision needed');
+  assert.equal(
+    workflowRunLabel({ status: 'waiting_gate', humanTaskReviewerEligible: false }),
+    'Waiting for review',
+  );
+  assert.equal(workflowRunLabel({ status: 'awaiting_continue' }), 'Ready to continue');
+  assert.equal(workflowRunLabel({ status: 'completed' }), 'Completed');
 });

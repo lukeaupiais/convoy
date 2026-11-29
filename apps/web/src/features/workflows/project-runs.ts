@@ -46,7 +46,7 @@ export function projectRuns(state: RuntimeState, projectId: string): ProjectRunR
             : 'Outcome uncertain'
           : needsYou
             ? needsYouLabels[run.status]
-            : workflowRunLabel(run.status),
+            : workflowRunLabel(run),
         needsYou,
         at: run.updatedAt ?? run.startedAt,
         target:
