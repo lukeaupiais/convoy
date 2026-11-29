@@ -12,12 +12,18 @@ const split = (v: FormDataEntryValue | null) =>
 export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   const [message, setMessage] = useState('');
   const [working, setWorking] = useState(false);
-  async function act(action: RuntimeAction, input: object) {
+  // An add form closes and clears once its item is saved, so it is ready for the next one.
+  async function act(action: RuntimeAction, input: object, addForm?: HTMLFormElement) {
     setWorking(true);
     setMessage('');
     try {
       await command(action, input);
       setMessage('Configuration saved.');
+      if (addForm) {
+        addForm.reset();
+        const details = addForm.closest('details');
+        if (details) details.open = false;
+      }
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -49,14 +55,19 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           className="runtime-form"
           onSubmit={(e) => {
             e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            void act('registerRunner', {
-              name: f.get('name'),
-              environmentId: f.get('environmentId'),
-              repository: f.get('repository'),
-              projectIds: f.getAll('projectId'),
-              accessMode: f.get('accessMode'),
-            });
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            void act(
+              'registerRunner',
+              {
+                name: f.get('name'),
+                environmentId: f.get('environmentId'),
+                repository: f.get('repository'),
+                projectIds: f.getAll('projectId'),
+                accessMode: f.get('accessMode'),
+              },
+              form,
+            );
           }}
         >
           <label>
@@ -112,12 +123,17 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           className="runtime-form"
           onSubmit={(e) => {
             e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            void act('connectRemote', {
-              host: f.get('host'),
-              repository: f.get('repository'),
-              projectIds: f.getAll('projectId'),
-            });
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            void act(
+              'connectRemote',
+              {
+                host: f.get('host'),
+                repository: f.get('repository'),
+                projectIds: f.getAll('projectId'),
+              },
+              form,
+            );
           }}
         >
           <label>
@@ -254,13 +270,18 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             className="runtime-form"
             onSubmit={(e) => {
               e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void act('saveRunnerPool', {
-                id: p?.id,
-                revision: p?.revision,
-                name: f.get('name'),
-                runnerIds: f.getAll('runnerId'),
-              });
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              void act(
+                'saveRunnerPool',
+                {
+                  id: p?.id,
+                  revision: p?.revision,
+                  name: f.get('name'),
+                  runnerIds: f.getAll('runnerId'),
+                },
+                p ? undefined : form,
+              );
             }}
           >
             <label>
@@ -324,7 +345,7 @@ function EnvironmentForm({
   working,
 }: {
   value?: Environment;
-  act: (action: RuntimeAction, input: object) => Promise<void>;
+  act: (action: RuntimeAction, input: object, addForm?: HTMLFormElement) => Promise<void>;
   working: boolean;
 }) {
   const [kind, setKind] = useState(value?.kind ?? 'ssh');
@@ -333,17 +354,22 @@ function EnvironmentForm({
       className="runtime-form"
       onSubmit={(e) => {
         e.preventDefault();
-        const f = new FormData(e.currentTarget);
-        void act('saveEnvironment', {
-          id: value?.id,
-          revision: value?.revision,
-          name: f.get('name'),
-          kind,
-          host: kind === 'ssh' ? f.get('host') : undefined,
-          maxConcurrent: Number(f.get('capacity')),
-          tags: split(f.get('tags')),
-          enabled: f.get('enabled') === 'on',
-        });
+        const form = e.currentTarget;
+        const f = new FormData(form);
+        void act(
+          'saveEnvironment',
+          {
+            id: value?.id,
+            revision: value?.revision,
+            name: f.get('name'),
+            kind,
+            host: kind === 'ssh' ? f.get('host') : undefined,
+            maxConcurrent: Number(f.get('capacity')),
+            tags: split(f.get('tags')),
+            enabled: f.get('enabled') === 'on',
+          },
+          value ? undefined : form,
+        );
       }}
     >
       <label>
