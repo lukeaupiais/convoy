@@ -12,25 +12,25 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
   return (
     <section className="extension-settings" aria-label="Plugins and MCP">
       <header className="integration-heading">
-        <strong>Registered extensions</strong>
+        <strong>Plugins and MCP servers</strong>
         <button type="button" className="primary" onClick={() => setOpen(true)}>
-          Register extension
+          Add plugin or MCP server
         </button>
       </header>
       <p>
-        Register a plugin or MCP server that is already set up on a runner, so agents can use it.
-        Convoy doesn’t install them for you.
+        Add a plugin or MCP server that’s already set up on a runner, so agents can use it. Convoy
+        doesn’t install them for you.
       </p>
       {message && <p role="status">{message}</p>}
-      {!extensions.length && <p>No extensions yet.</p>}
+      {!extensions.length && <p>None added yet.</p>}
       {extensions.map((extension) => (
         <details className="integration-card" key={`${extension.id}@${extension.revision}`}>
           <summary>
-            <strong>{extension.id}</strong> ·{' '}
-            {extension.kind === 'mcp' ? 'MCP' : 'Runner extension'} · {extension.tools.length} tools
+            <strong>{extension.id}</strong> · {extension.kind === 'mcp' ? 'MCP server' : 'Plugin'} ·{' '}
+            {extension.tools.length} {extension.tools.length === 1 ? 'tool' : 'tools'}
           </summary>
           <p>
-            Revision {extension.revision} · Adapter {extension.execution.adapter}
+            Version {extension.revision} · Runs with {extension.execution.adapter}
           </p>
           <ul>
             {extension.tools.map((tool) => (
@@ -64,7 +64,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
               setOpen(false);
               setManifest('');
               setTrusted(false);
-              setMessage('Extension registered. Select it in an agent profile to grant access.');
+              setMessage('Added. Choose it in an agent profile to let agents use it.');
             } catch (error) {
               setMessage(errorMessage(error));
             } finally {
@@ -73,7 +73,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
           }}
         >
           <header className="integration-heading">
-            <strong>Register extension</strong>
+            <strong>Add plugin or MCP server</strong>
             <button
               type="button"
               className="secondary"
@@ -102,10 +102,10 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
               checked={trusted}
               onChange={(event) => setTrusted(event.target.checked)}
             />
-            I reviewed and trust this extension manifest.
+            I’ve read this manifest and trust what it runs.
           </label>
           <button className="primary" disabled={busy || !trusted}>
-            {busy ? 'Registering…' : 'Register'}
+            {busy ? 'Adding…' : 'Add'}
           </button>
         </form>
       )}

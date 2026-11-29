@@ -637,7 +637,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
               </details>
               <details className="profile-section">
                 <summary>
-                  Extensions <span>{extensions.length} selected</span>
+                  Plugins and MCP servers <span>{extensions.length} selected</span>
                 </summary>
                 <div>
                   {data.extensions.length > 0 && (
@@ -646,7 +646,9 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                         type="button"
                         className="secondary"
                         aria-label={
-                          browsing.extensions ? 'Done adding extensions' : 'Add extensions'
+                          browsing.extensions
+                            ? 'Done adding plugins or MCP servers'
+                            : 'Add plugins or MCP servers'
                         }
                         aria-expanded={browsing.extensions}
                         onClick={() =>
@@ -661,10 +663,10 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                     </div>
                   )}
                   {!extensions.length && data.extensions.length > 0 && !browsing.extensions && (
-                    <p className="muted">No extensions selected.</p>
+                    <p className="muted">None chosen.</p>
                   )}
                   {!data.extensions.length && (
-                    <p>No extensions registered. Manage registrations in Integrations.</p>
+                    <p>None added yet. Add them in Integrations, under Plugins &amp; MCP.</p>
                   )}
                   {[...new Set(data.extensions.map((extension) => extension.id))]
                     .filter((id) => browsing.extensions || extensions.some((pin) => pin.id === id))
