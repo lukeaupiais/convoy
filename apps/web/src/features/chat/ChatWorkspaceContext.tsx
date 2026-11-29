@@ -74,109 +74,113 @@ export function NewChatDialog({
         if (!busy && e.target === e.currentTarget) close();
       }}
     >
-      <form
-        ref={dialog}
-        className="new-chat-dialog dialog"
+      <section
+        className="new-chat-dialog-frame"
         role="dialog"
         aria-modal="true"
         aria-label="New chat"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.stopPropagation();
-            if (!busy) close();
-          }
-          if (e.key !== 'Tab') return;
-          const nodes = Array.from(
-            dialog.current?.querySelectorAll<HTMLElement>(
-              'button:not(:disabled), input:not(:disabled), [tabindex="0"]',
-            ) ?? [],
-          ).filter((n) => n.getClientRects().length);
-          if (e.shiftKey && document.activeElement === nodes[0]) {
-            e.preventDefault();
-            nodes.at(-1)?.focus();
-          } else if (!e.shiftKey && document.activeElement === nodes.at(-1)) {
-            e.preventDefault();
-            nodes[0]?.focus();
-          }
-        }}
       >
-        <header>
-          <h2>New chat</h2>
-          <button type="button" aria-label="Close new chat" disabled={busy} onClick={close}>
-            <X size={18} />
-          </button>
-        </header>
-        <label>
-          Project
-          <Select
-            aria-label="Chat project"
-            disabled={busy}
-            value={projectId}
-            onChange={(e) => {
-              setProjectId(e.target.value);
-              setWorkspace(e.target.value ? 'inherit' : 'none');
-            }}
-          >
-            <option value="">No project</option>
-            {state.projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </label>
-        {project && (
+        <form
+          ref={dialog}
+          className="new-chat-dialog dialog"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              if (!busy) close();
+            }
+            if (e.key !== 'Tab') return;
+            const nodes = Array.from(
+              dialog.current?.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:not(:disabled), [tabindex="0"]',
+              ) ?? [],
+            ).filter((n) => n.getClientRects().length);
+            if (e.shiftKey && document.activeElement === nodes[0]) {
+              e.preventDefault();
+              nodes.at(-1)?.focus();
+            } else if (!e.shiftKey && document.activeElement === nodes.at(-1)) {
+              e.preventDefault();
+              nodes[0]?.focus();
+            }
+          }}
+        >
+          <header>
+            <h2>New chat</h2>
+            <button type="button" aria-label="Close new chat" disabled={busy} onClick={close}>
+              <X size={18} />
+            </button>
+          </header>
           <label>
-            Workspace
+            Project
             <Select
-              aria-label="Chat workspace"
+              aria-label="Chat project"
               disabled={busy}
-              value={workspace}
-              onChange={(e) => setWorkspace(e.target.value)}
+              value={projectId}
+              onChange={(e) => {
+                setProjectId(e.target.value);
+                setWorkspace(e.target.value ? 'inherit' : 'none');
+              }}
             >
-              <option value="inherit">
-                Project default{project.placement.mode === 'none' ? ' · discussion only' : ''}
-              </option>
-              <option value="none">Discussion only</option>
-              {repositories.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {state.environments.find((e) => e.id === r.environmentId)?.name} · {r.name}
-                  {!r.online ? ' · offline' : ''}
+              <option value="">No project</option>
+              {state.projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
               ))}
             </Select>
           </label>
-        )}
-        <p className="muted">
-          {workspace === 'none' || (workspace === 'inherit' && project?.placement.mode === 'none')
-            ? 'Just a conversation. No ticket required.'
-            : 'An isolated workspace is prepared with your first message.'}
-        </p>
-        {project && !repositories.length && (
+          {project && (
+            <label>
+              Workspace
+              <Select
+                aria-label="Chat workspace"
+                disabled={busy}
+                value={workspace}
+                onChange={(e) => setWorkspace(e.target.value)}
+              >
+                <option value="inherit">
+                  Project default{project.placement.mode === 'none' ? ' · discussion only' : ''}
+                </option>
+                <option value="none">Discussion only</option>
+                {repositories.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {state.environments.find((e) => e.id === r.environmentId)?.name} · {r.name}
+                    {!r.online ? ' · offline' : ''}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
           <p className="muted">
-            Add a repository in Environments to give this project a workspace.
+            {workspace === 'none' || (workspace === 'inherit' && project?.placement.mode === 'none')
+              ? 'Just a conversation. No ticket required.'
+              : 'An isolated workspace is prepared with your first message.'}
           </p>
-        )}
-        {workspace !== 'none' && workspace !== 'inherit' && (
-          <code className="chat-repository-path">
-            {repositories.find((r) => r.id === workspace)?.repository}
-          </code>
-        )}
-        {error && (
-          <p role="alert" className="chat-error">
-            {error}
-          </p>
-        )}
-        <footer>
-          <button type="submit" className="primary" disabled={busy}>
-            {busy ? 'Creating…' : 'Start chat'}
-          </button>
-        </footer>
-      </form>
+          {project && !repositories.length && (
+            <p className="muted">
+              Add a repository in Environments to give this project a workspace.
+            </p>
+          )}
+          {workspace !== 'none' && workspace !== 'inherit' && (
+            <code className="chat-repository-path">
+              {repositories.find((r) => r.id === workspace)?.repository}
+            </code>
+          )}
+          {error && (
+            <p role="alert" className="chat-error">
+              {error}
+            </p>
+          )}
+          <footer>
+            <button type="submit" className="primary" disabled={busy}>
+              {busy ? 'Creating…' : 'Start chat'}
+            </button>
+          </footer>
+        </form>
+      </section>
     </div>
   );
 }

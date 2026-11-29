@@ -150,3 +150,7 @@
   border-color: var(--color-accent);
   box-shadow: none;
 }
+/* The dialog role sits on a wrapper, because a form can't take it; the wrapper takes no space. */
+.new-chat-dialog-frame {
+  display: contents;
+}
