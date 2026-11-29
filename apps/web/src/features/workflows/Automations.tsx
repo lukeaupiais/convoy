@@ -515,7 +515,7 @@ export function Automations({
           </label>
           {eventRevisions.length > 1 && (
             <label>
-              Event revision
+              Event version
               <Select
                 value={selectedEventDescriptor?.revision ?? event?.revision ?? ''}
                 onChange={(e) => {

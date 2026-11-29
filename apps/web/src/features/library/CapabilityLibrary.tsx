@@ -445,7 +445,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                       (value) => value.id === p.id && value.version !== p.version,
                     ) && (
                       <details>
-                        <summary>Revision history</summary>
+                        <summary>Earlier versions</summary>
                         {data.profiles
                           .filter((value) => value.id === p.id && value.version !== p.version)
                           .map((value) => (
@@ -454,7 +454,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                               key={key(value)}
                               onClick={() => editProfile(value)}
                             >
-                              Revision {value.version}
+                              Version {value.version}
                             </button>
                           ))}
                       </details>
@@ -520,7 +520,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                   .then(() => {
                     setProfileEditorOpen(false);
                     setMessage(
-                      'Profile saved. Existing sessions and project defaults keep their selected revision.',
+                      'Profile saved. Existing sessions and project defaults keep the version they use.',
                     );
                   })
                   .catch(() => {});
@@ -700,9 +700,9 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                             {id}
                           </label>
                           <details>
-                            <summary>Revision{pin ? ` · ${pin.revision}` : ''}</summary>
+                            <summary>Version{pin ? ` · ${pin.revision}` : ''}</summary>
                             <Select
-                              aria-label={`Revision for ${id}`}
+                              aria-label={`Version of ${id}`}
                               disabled={!pin}
                               value={chosen ? `${chosen.revision}@${chosen.hash}` : ''}
                               onChange={(event) => {
@@ -720,8 +720,8 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                               {!chosen && (
                                 <option value="">
                                   {pin
-                                    ? `Unavailable revision ${pin.revision}`
-                                    : 'Select a revision'}
+                                    ? `Version ${pin.revision} isn’t available`
+                                    : 'Choose a version'}
                                 </option>
                               )}
                               {revisions.map((revision) => (
@@ -823,13 +823,13 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                           </label>
                           <details>
                             <summary>
-                              Revision
+                              Version
                               {selectedKey
                                 ? ` · ${selectedKey.slice(selectedKey.lastIndexOf('@') + 1)}`
                                 : ''}
                             </summary>
                             <Select
-                              aria-label={`Revision for ${latest.name}`}
+                              aria-label={`Version of ${latest.name}`}
                               disabled={!selectedKey}
                               value={selectedKey ?? `${latest.name}@${latest.version}`}
                               onChange={(event) =>
@@ -842,7 +842,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                               {selectedKey &&
                                 !revisions.some(
                                   (value) => `${value.name}@${value.version}` === selectedKey,
-                                ) && <option value={selectedKey}>Unavailable revision</option>}
+                                ) && <option value={selectedKey}>Version not available</option>}
                               {revisions.map((value) => (
                                 <option
                                   key={value.version}
