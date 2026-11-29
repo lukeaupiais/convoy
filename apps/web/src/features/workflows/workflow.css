@@ -246,6 +246,7 @@
   opacity: 0;
 }
 .workflow-stage-list > li:hover .workflow-stage-insert > button,
+.workflow-stage-list > li:last-child .workflow-stage-insert > button,
 .workflow-stage-insert > button:focus-visible {
   opacity: 1;
 }
