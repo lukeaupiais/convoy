@@ -4,9 +4,12 @@ import './my-work.css';
 
 export function MyWorkPage({
   state,
+  unavailable,
   openTicket,
 }: {
   state: RuntimeState | null;
+  /** The connection notice already explains why nothing loaded. */
+  unavailable: boolean;
   openTicket: (id: number) => void;
 }) {
   const groups = state ? myWork(state.tickets, state.projects, state.currentUser?.id) : [];
@@ -14,7 +17,7 @@ export function MyWorkPage({
     <section className="my-work-page" aria-label="My work">
       <h1>My work</h1>
       {!state ? (
-        <p role="status">Loading…</p>
+        !unavailable && <p role="status">Loading…</p>
       ) : !groups.length ? (
         <p>Nothing is assigned to you or waiting for your review.</p>
       ) : (
