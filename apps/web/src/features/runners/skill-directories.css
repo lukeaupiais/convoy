@@ -1,7 +1,9 @@
 .skill-directories {
   display: grid;
-  gap: 16px;
-  margin-top: 28px;
+  gap: 12px;
+}
+.skill-directories > h2 {
+  margin-bottom: 0;
 }
 .skill-directory-actions {
   display: flex;
