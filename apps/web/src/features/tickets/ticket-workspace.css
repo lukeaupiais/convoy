@@ -41,6 +41,7 @@ body .ticket-workspace-dialog > .inspector-pane {
   );
 }
 body .ticket-titlebar h1 {
+  flex: 1 1 auto;
   margin: 0;
   max-width: 42ch;
   color: var(--ink);
