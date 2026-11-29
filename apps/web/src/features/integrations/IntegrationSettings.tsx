@@ -170,7 +170,7 @@ function ConnectionCard({
         workType: binding?.workType ?? importWorkType.trim(),
         enabled,
       });
-      setMessage('Import binding saved.');
+      setMessage('Import settings saved.');
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
