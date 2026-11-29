@@ -202,8 +202,8 @@ item.
 - Claim control or Release control: when a session exists.
 - Stop run: while the run is running or waiting.
 - Answer a question: when the agent asks one outside a workflow.
-- Reconcile an uncertain outcome (confirm the previous run stopped, confirm an
-  effect applied or not), Retry an automation, Open ticket messages: when
+- Sort out an uncertain outcome (confirm the earlier work stopped, say whether
+  a workflow step happened), Retry an automation, Open ticket messages: when
   recovery is needed.
 - Tools and skills: choose a capability profile, Apply profile, refresh
   workspace guidance (collapsed).
@@ -271,7 +271,7 @@ item.
 ### Chat settings (dialog)
 
 - Session runner, session workflow, working directory; Apply.
-- Confirm the previous execution stopped; reconcile workflow effects; Retry
+- Confirm the earlier work stopped; confirm what a workflow step did; Retry
   automations: when recovery is needed.
 - Advanced (collapsed): session capabilities, effective instructions, workflow
   steps, review changes and verification evidence, Test model access, inspect an

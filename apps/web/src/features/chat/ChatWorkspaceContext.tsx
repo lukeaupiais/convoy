@@ -235,7 +235,7 @@ export function ChatWorkspaceContext({
           <p role="status">
             {uncertain ? session.assignment?.message : session.queueReason}{' '}
             {uncertain
-              ? 'Inspect the original environment, then reconcile in Session controls.'
+              ? 'Check that computer, then confirm in Session controls that the work stopped.'
               : 'Queued work retries automatically. Check repository health in Environments, or stop the queued message.'}
           </p>
         )}

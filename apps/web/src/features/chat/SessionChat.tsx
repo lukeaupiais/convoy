@@ -214,7 +214,15 @@ export function SessionChat({
   }, [session?.events.length, session?.partial]);
   async function send(mode: 'queue' | 'interrupt' = 'queue') {
     const text = local.draft.trim();
-    if (isStale || !hasInput || attaching || !canMessage || stopping || submitting || !state?.auth.connected)
+    if (
+      isStale ||
+      !hasInput ||
+      attaching ||
+      !canMessage ||
+      stopping ||
+      submitting ||
+      !state?.auth.connected
+    )
       return;
     setSubmitting(true);
     setError('');
@@ -543,7 +551,7 @@ export function SessionChat({
                   {stopping
                     ? 'Stopping…'
                     : session?.status === 'queued'
-                      ? session.queueReason ?? 'Queued for a runner'
+                      ? (session.queueReason ?? 'Queued for a runner')
                       : 'Working…'}
                 </p>
               )}
@@ -592,7 +600,9 @@ export function SessionChat({
               <button
                 type="button"
                 className="secondary"
-                disabled={isStale || submitting || (!!session?.interruption?.needsReview && !reviewed)}
+                disabled={
+                  isStale || submitting || (!!session?.interruption?.needsReview && !reviewed)
+                }
                 onClick={() => {
                   resumeId.current ||= newId();
                   void control('resumeSession', {
@@ -627,7 +637,10 @@ export function SessionChat({
               </label>
             )}
             {session.assignment?.state === 'uncertain' && (
-              <p>Reconcile the original runner in Session controls before resuming.</p>
+              <p>
+                Convoy lost track of the computer this was running on. Check it in Session controls
+                before resuming.
+              </p>
             )}
           </div>
         )}
@@ -741,7 +754,7 @@ export function SessionChat({
                   className="chat-model-picker"
                   aria-label="Chat model"
                   value={model}
-                disabled={isStale || running || stopping}
+                  disabled={isStale || running || stopping}
                   onChange={(e) => setModel(e.target.value)}
                 >
                   {state?.models.map((m) => (
@@ -754,7 +767,9 @@ export function SessionChat({
                   <button
                     type="button"
                     className="interrupt-send"
-                    disabled={isStale || submitting || attaching || stopping || !state?.auth.connected}
+                    disabled={
+                      isStale || submitting || attaching || stopping || !state?.auth.connected
+                    }
                     onClick={() => void send('interrupt')}
                   >
                     Steer now
