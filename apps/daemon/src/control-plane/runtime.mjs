@@ -2149,9 +2149,19 @@ export async function createRuntime({
       },
       {
         // The assignee picker needs the people of one open ticket's project, not every project's.
+        // Without an open ticket, boards still need the names of the people already assigned.
         snapshot: async ({ id, scope } = {}) => {
           const ticket = /^\d+$/.test(String(id ?? '')) ? catalog.ticket(Number(id)) : null;
-          if (!ticket || (scope && !scope.projectIds.includes(ticket.projectId))) return {};
+          if (!ticket) {
+            const users = new Map(identity.activeUsers().map((user) => [user.id, user.displayName]));
+            return {
+              projectMembers: catalog
+                .assignedUsers()
+                .filter(({ projectId, userId }) => users.has(userId) && (!scope || scope.projectIds.includes(projectId)))
+                .map(({ projectId, userId }) => ({ projectId, userId, displayName: users.get(userId) })),
+            };
+          }
+          if (scope && !scope.projectIds.includes(ticket.projectId)) return {};
           const projectMembers = [];
           for (const user of identity.activeUsers()) {
             try {
