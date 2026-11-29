@@ -64,11 +64,11 @@ function Relationship({
           </small>
         )}
       </span>
-      {row.unresolved && <small>Unresolved</small>}
+      {row.unresolved && <small>No fixed column</small>}
       {!row.available ? (
-        <small>Unavailable</small>
+        <small>Can’t open</small>
       ) : row.kind === 'start_rule' && !row.enabled ? (
-        <small>Disabled</small>
+        <small>Off</small>
       ) : null}
       {row.available && <ArrowUpRight size={13} aria-hidden="true" />}
     </button>
@@ -284,9 +284,9 @@ export function BoardAutomationInspector({
               </button>
             </header>
             {error ? (
-              <p role="alert">Disconnected.</p>
+              <p role="alert">Couldn’t load automations. Check that Convoy is running.</p>
             ) : !view ? (
-              <p role="status">Unavailable.</p>
+              <p role="status">Automations for this board aren’t available right now.</p>
             ) : (
               <>
                 {!hasRows && <p>No automations yet.</p>}
@@ -328,7 +328,7 @@ export function BoardAutomationInspector({
                   )}
                   {sections.some((group) => group.unresolved) && (
                     <details className="board-workflow-projects">
-                      <summary>Unresolved</summary>
+                      <summary>No fixed column</summary>
                       {sections.filter((group) => group.unresolved).map((group) => (
                         <WorkflowGroup key={group.id} group={group} expanded={false}
                           board={board} projects={projects} onOpen={(reference) => {
