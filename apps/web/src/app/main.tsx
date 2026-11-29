@@ -438,6 +438,12 @@ function App() {
         'Project settings': 'Project',
       } as Record<string, string>
     )[page] ?? page;
+  // Name the tab after what is open, so tabs and history entries can be told apart.
+  useEffect(() => {
+    document.title = current
+      ? `CVY-${current.id} ${current.title} · Convoy`
+      : `${pageTitle} · Convoy`;
+  }, [current?.id, current?.title, pageTitle]);
   const placementBoard = newTaskPlacement
     ? liveRuntime?.boards.find((board) => board.id === newTaskPlacement.boardId)
     : undefined;
