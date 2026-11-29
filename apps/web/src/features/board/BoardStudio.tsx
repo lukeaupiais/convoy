@@ -228,7 +228,7 @@ export function BoardStudio({
           revision: active.expectedRevision,
           placement: { columnId: active.columnId },
         });
-        if (!Number.isSafeInteger(response.result?.revision)) throw new Error('Save outcome is uncertain. Refresh the board before moving this ticket again.');
+        if (!Number.isSafeInteger(response.result?.revision)) throw new Error('Couldn’t confirm that the move was saved. Refresh the board before moving this ticket again.');
         active = moves.accept(active, response.result.revision);
         if (currentMoves.current === moves) renderMoves(value => value + 1);
       }

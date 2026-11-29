@@ -62,11 +62,11 @@ export async function command<Action extends RuntimeAction>(
       const session = snapshot.sessions.find(value => String(value.id) === String(sessionId));
       if (session?.workflowRunId) {
         const run = (await command('getWorkflowRun', { workflowRunId: session.workflowRunId })).result;
-        if (generation !== contextGeneration) throw new RuntimeApiError('Active context changed. Try again.');
+        if (generation !== contextGeneration) throw new RuntimeApiError('You switched project or team while this was loading. Try again.');
         if (run.independent && !(run.lease?.ownedByCurrentCaller && run.lease.expiresAt > Date.now()))
           await command('claimWorkflowRun', { workflowRunId: run.id, label: target.label });
       }
-      if (generation !== contextGeneration) throw new RuntimeApiError('Active context changed. Try again.');
+      if (generation !== contextGeneration) throw new RuntimeApiError('You switched project or team while this was loading. Try again.');
     }
   }
   const fileMutation = [
