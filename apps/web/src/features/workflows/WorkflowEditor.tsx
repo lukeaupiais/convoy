@@ -78,6 +78,7 @@ import './workflow.css';
 import './workflow-theme.css';
 import { Select } from '../../shared/ui/Select';
 import { ListInput } from '../../shared/ui/ListInput';
+import { errorMessage } from '../../shared/lib/error';
 
 const kindIcon: Record<NodeKind, typeof Zap> = {
   agent: Zap,
@@ -832,7 +833,7 @@ export function WorkflowEditor({
         return;
       }
       setMessageError(true);
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }
@@ -875,7 +876,7 @@ export function WorkflowEditor({
           setSavedSnapshot(captured);
           setSaveStatus('saved');
         })
-        .catch((error: Error) => {
+        .catch((error: unknown) => {
           if (
             activeContextKeyRef.current !== contextKey ||
             authoringGeneration.current !== generation ||
@@ -886,7 +887,7 @@ export function WorkflowEditor({
           }
           setSaveStatus('error');
           setMessageError(true);
-          setMessage(error.message);
+          setMessage(errorMessage(error));
         })
         .finally(() => setAutoSaving(false));
     }, 700);

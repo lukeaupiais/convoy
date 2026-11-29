@@ -3,6 +3,7 @@ import { command } from '../../shared/api/runtime';
 import type { Placement, Project, RuntimeState, Ticket } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
 import { ListInput } from '../../shared/ui/ListInput';
+import { errorMessage } from '../../shared/lib/error';
 
 const runnerTools = [
   ['read_file', 'Read files'],
@@ -42,7 +43,7 @@ export function PlacementEditor({
       setRevision(response.result.revision);
       setMessage('Saved. Existing workspaces stay where they are.');
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(errorMessage(e));
     } finally {
       setWorking(false);
     }

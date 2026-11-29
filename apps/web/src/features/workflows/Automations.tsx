@@ -10,6 +10,7 @@ import { parseActivityJsonEdit } from './workflow-authoring';
 import { Select } from '../../shared/ui/Select';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { formatDateTime } from '../../shared/lib/time';
+import { errorMessage } from '../../shared/lib/error';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
 };
@@ -218,7 +219,7 @@ export function Automations({
       });
       setScheduleDraft(null);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(errorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -232,7 +233,7 @@ export function Automations({
       await command('deleteWorkflowSchedule', { id: saved.id, revision: saved.revision });
       setScheduleDraft(null);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(errorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -295,7 +296,7 @@ export function Automations({
         enabled: !schedule.enabled,
       });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(errorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -312,7 +313,7 @@ export function Automations({
       });
       setEditing(null);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(errorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -326,7 +327,7 @@ export function Automations({
       await command('deleteAutomation', { id: editing.id, revision });
       setEditing(null);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(errorMessage(error));
     } finally {
       setSaving(false);
     }

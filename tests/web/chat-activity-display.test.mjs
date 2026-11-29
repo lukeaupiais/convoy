@@ -33,7 +33,11 @@ const compiled = (await compile('ToolActivity.tsx'))
     (_, name) => `from '${import.meta.resolve(name)}'`,
   )
   .replace("from './activity'", `from '${activity}'`)
-  .replace("from '../../shared/api/runtime'", `from '${runtime}'`);
+  .replace("from '../../shared/api/runtime'", `from '${runtime}'`)
+  .replace(
+    "from '../../shared/lib/error'",
+    `from '${dataUrl(await compile('../../shared/lib/error.ts'))}'`,
+  );
 const { ToolGroup } = await import(dataUrl(compiled));
 const tool = (status, path) => ({ key: path, seq: 1, tool: 'read_file', args: { path }, status });
 function render(tools, session = {}) {

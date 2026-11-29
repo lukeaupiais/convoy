@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../shared/api/runtime';
+import { errorMessage } from '../../shared/lib/error';
 
 export function ExtensionSettings({ state }: { state: RuntimeState }) {
   const [open, setOpen] = useState(false);
@@ -65,7 +66,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
               setTrusted(false);
               setMessage('Extension registered. Select it in an agent profile to grant access.');
             } catch (error) {
-              setMessage((error as Error).message);
+              setMessage(errorMessage(error));
             } finally {
               setBusy(false);
             }

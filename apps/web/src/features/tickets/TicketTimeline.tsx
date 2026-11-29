@@ -8,6 +8,7 @@ import {
 import { newId } from '../../shared/lib/browser';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import { activityActorName, activitySentence, relativeTime } from './ticket-activity';
+import { errorMessage } from '../../shared/lib/error';
 
 /** The ticket's activity, oldest first, ending in a comment box. */
 export function TicketTimeline({
@@ -46,7 +47,7 @@ export function TicketTimeline({
       await action();
       return true;
     } catch (reason) {
-      onError((reason as Error).message);
+      onError(errorMessage(reason));
       return false;
     } finally {
       setBusy(false);

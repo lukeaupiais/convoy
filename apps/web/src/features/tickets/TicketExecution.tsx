@@ -14,6 +14,7 @@ import { SessionControls } from '../sessions';
 import './ticket-execution.css';
 import { ProfilePicker, profileRef } from '../library';
 import { WorkflowRecoveryNotice, WorkflowRunDetails } from '../workflows';
+import { errorMessage } from '../../shared/lib/error';
 
 export function TicketExecution({
   state,
@@ -115,7 +116,7 @@ export function TicketExecution({
         await command('claim', { sessionId: session.id, label: 'Ticket execution' });
       await command(action, { sessionId: session.id, ...input });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setWorking(false);
     }
@@ -152,7 +153,7 @@ export function TicketExecution({
       request.current = '';
       setPendingRequest(false);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setWorking(false);
     }

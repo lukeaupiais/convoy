@@ -297,6 +297,7 @@ const ticketImports = {
     'export const owns = () => false; export const command = () => { throw new Error("Unexpected render mutation"); };',
   ),
   '../../shared/lib/browser': stubUrl('export const newId = () => "test";'),
+  '../../shared/lib/error': stubUrl('export const errorMessage = (error) => error.message;'),
   '../../shared/ui/Select': stubUrl('export const Select = () => null;'),
   '../sessions': stubUrl('export const SessionControls = ({advancedContent}) => advancedContent;'),
   '../library': stubUrl(
@@ -364,6 +365,7 @@ const sessionImports = {
   '../../shared/api/runtime': stubUrl(
     'export const owns = () => false; export const useRuntime = () => ({}); export const command = () => { throw new Error("Unexpected render mutation"); };',
   ),
+  '../../shared/lib/error': stubUrl('export const errorMessage = (error) => error.message;'),
   './sessionMonitor': stubUrl(
     'export const liveModel = () => null; export const sessionProjectId = () => null; export const sessionStatus = () => null;',
   ),

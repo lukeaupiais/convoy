@@ -3,6 +3,7 @@ import { command, type RuntimeState } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
 import { ProfileOptions, profileRef } from './CapabilityLibrary';
 import './capabilities.css';
+import { errorMessage } from '../../shared/lib/error';
 export function ProjectAgentProfile({
   state,
   projectId,
@@ -42,7 +43,7 @@ export function ProjectAgentProfile({
               });
               setMessage('Default updated for new sessions.');
             } catch (error) {
-              setMessage((error as Error).message);
+              setMessage(errorMessage(error));
             } finally {
               setBusy(false);
             }

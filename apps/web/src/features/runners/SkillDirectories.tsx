@@ -9,6 +9,7 @@ import type { SkillCatalogue, SkillScope, SkillRoot } from '../../../../../packa
 import './skill-directories.css';
 import { SkillSaveRecovery } from '../library';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 export function SkillDirectories({ state }: { state: RuntimeState }) {
   const [catalogue, setCatalogue] = useState<SkillCatalogue>({ roots: [], sources: [] });
@@ -50,7 +51,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
       });
       await refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
       await refresh().catch(() => {});
     } finally {
       setBusy(false);
@@ -58,7 +59,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
   }
   useEffect(() => {
     setCatalogue({ roots: [], sources: [] });
-    void refresh().catch((e) => setError(e.message));
+    void refresh().catch((e) => setError(errorMessage(e)));
   }, [organizationId, state.activeContext?.userId]);
   return (
     <section className="skill-directories" aria-label="Skill directories">
@@ -91,7 +92,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
               setAdding(false);
               await refresh();
             } catch (e) {
-              setError((e as Error).message);
+              setError(errorMessage(e));
             } finally {
               setBusy(false);
             }
@@ -309,7 +310,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                     });
                     await refresh();
                   } catch (e) {
-                    setError((e as Error).message);
+                    setError(errorMessage(e));
                   } finally {
                     setBusy(false);
                   }
@@ -332,7 +333,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             setError(
               'Checked the earlier copy. Look in the destination folder before copying again.',
             );
-            void refresh().catch((e) => setError(e.message));
+            void refresh().catch((e) => setError(errorMessage(e)));
           }}
         />
       )}
@@ -357,13 +358,13 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             } catch (e) {
               if (
                 (e instanceof RuntimeApiError && e.code === 'UNCERTAIN') ||
-                /uncertain|inspection required/i.test((e as Error).message)
+                /uncertain|inspection required/i.test(errorMessage(e))
               )
                 setRecoveryTarget({
                   rootId: String(form.get('rootId')),
                   relativeDirectory: String(form.get('directory')),
                 });
-              setError((e as Error).message);
+              setError(errorMessage(e));
             } finally {
               setBusy(false);
             }

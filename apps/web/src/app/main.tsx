@@ -35,6 +35,7 @@ import { ProjectSwitcher } from '../features/access/ProjectSwitcher';
 import { projectContexts } from '../features/access/project-contexts';
 import { ticketNavigationReducer } from './ticket-navigation';
 import { appRouteHash, isAppPage, parseAppRoute } from './routes';
+import { errorMessage } from '../shared/lib/error';
 
 type Status = 'Backlog' | 'Ready' | 'In progress' | 'In review' | 'Done';
 type Task = {
@@ -145,7 +146,7 @@ function App() {
     if (liveRuntime?.activeContext?.projectId !== target.id && !runtimeStale)
       void command('selectActiveContext', {
         context: { organizationId: target.organizationId, projectId: target.id },
-      }).catch((e) => setToast(e.message));
+      }).catch((e) => setToast(errorMessage(e)));
   }
   const initialProjectShown = useRef(false);
   useEffect(() => {
@@ -226,7 +227,7 @@ function App() {
       setProjectId(context.projectId);
       if (page === 'Wiki') window.location.hash = wikiHref({ projectId: context.projectId });
     } catch (error) {
-      setToast(error instanceof Error ? error.message : 'Context selection failed.');
+      setToast(errorMessage(error, 'Context selection failed.'));
     }
   }
   const [mobile, setMobile] = useState(false);
@@ -411,7 +412,7 @@ function App() {
       setChatConversationId(value.result.id);
       navigate('Chat');
     } catch (e) {
-      setToast((e as Error).message);
+      setToast(errorMessage(e));
     }
   }
   function newChat() {
@@ -630,7 +631,7 @@ function App() {
                     });
                     setToast('Project created.');
                   } catch (e) {
-                    setToast((e as Error).message);
+                    setToast(errorMessage(e));
                   }
                 }}
               >
@@ -943,7 +944,7 @@ function App() {
                       createRequest.current = '';
                       setNewTask(null);
                       setToast(
-                        `Ticket CVY-${createdTicket.id} was created, but couldn’t be put in that column: ${(placementError as Error).message}`,
+                        `Ticket CVY-${createdTicket.id} was created, but couldn’t be put in that column: ${errorMessage(placementError)}`,
                       );
                       return;
                     }
@@ -956,7 +957,7 @@ function App() {
                       : 'Ticket saved for all clients.',
                   );
                 } catch (e) {
-                  setToast((e as Error).message);
+                  setToast(errorMessage(e));
                 } finally {
                   setSaving(false);
                 }
@@ -1106,7 +1107,7 @@ function App() {
                     setPendingPlacement(null);
                     setToast('Ticket moved.');
                   })
-                  .catch((error) => setToast(`Couldn’t move the ticket: ${(error as Error).message}`))
+                  .catch((error) => setToast(`Couldn’t move the ticket: ${errorMessage(error)}`))
               }}
             >
               Try again

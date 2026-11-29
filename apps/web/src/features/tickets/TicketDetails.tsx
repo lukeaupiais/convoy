@@ -64,6 +64,7 @@ import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
 import { formatDateTime } from '../../shared/lib/time';
+import { errorMessage } from '../../shared/lib/error';
 
 const fileUrl = (ticketId: number, file: ContextFile) =>
   `/api/tickets/${ticketId}/attachments/${file.id}`;
@@ -117,7 +118,7 @@ function TicketFiles({
       setRevision(nextRevision);
       revisionChanged(nextRevision);
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -136,7 +137,7 @@ function TicketFiles({
       setRevision(response.result.revision);
       revisionChanged(response.result.revision);
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -461,7 +462,7 @@ export function TicketDetails({
       await command(action, { sessionId: session.id, ...input });
       return true;
     } catch (error) {
-      setWorkflowError((error as Error).message);
+      setWorkflowError(errorMessage(error));
       return false;
     } finally {
       setWorkflowWorking(false);
@@ -480,7 +481,7 @@ export function TicketDetails({
       await command('reconcileExternalTicketReply', input);
       if (draftKeyRef.current === scopedKey) setMessage(successMessage);
     } catch (error) {
-      if (draftKeyRef.current === scopedKey) setMessage((error as Error).message);
+      if (draftKeyRef.current === scopedKey) setMessage(errorMessage(error));
     } finally {
       if (replyAttempts.current.get(scopedKey) === attempt) {
         replyAttempts.current.delete(scopedKey);
@@ -500,7 +501,7 @@ export function TicketDetails({
       setRevision(response.result.revision);
       return true;
     } catch (reason) {
-      setMessage((reason as Error).message);
+      setMessage(errorMessage(reason));
       return false;
     }
   }
@@ -728,7 +729,7 @@ export function TicketDetails({
                               });
                               setMessage('Messages refreshed.');
                             } catch (error) {
-                              setMessage((error as Error).message);
+                              setMessage(errorMessage(error));
                             }
                           }}
                         >
@@ -863,7 +864,7 @@ export function TicketDetails({
                                 ticketScopeRef.current === ticketScopeKey &&
                                 draftKeyRef.current === submittedKey
                               )
-                                setMessage((error as Error).message);
+                                setMessage(errorMessage(error));
                             } finally {
                               if (replyAttempts.current.get(submittedKey) === attempt) {
                                 replyAttempts.current.delete(submittedKey);
@@ -1166,7 +1167,7 @@ export function TicketDetails({
                               });
                               setMessage('Ticket unlinked.');
                             } catch (error) {
-                              setMessage((error as Error).message);
+                              setMessage(errorMessage(error));
                             } finally {
                               setLinkBusy(false);
                             }
@@ -1243,7 +1244,7 @@ export function TicketDetails({
                                 setShowRelatedEditor(false);
                                 setMessage('Ticket linked.');
                               } catch (error) {
-                                setMessage((error as Error).message);
+                                setMessage(errorMessage(error));
                               } finally {
                                 setLinkBusy(false);
                               }
@@ -1297,7 +1298,7 @@ export function TicketDetails({
                                 setShowRelatedEditor(false);
                                 setMessage(`Ticket #${result.result.id} created and linked.`);
                               } catch (error) {
-                                setMessage((error as Error).message);
+                                setMessage(errorMessage(error));
                               } finally {
                                 setLinkBusy(false);
                               }
@@ -1384,7 +1385,7 @@ export function TicketDetails({
                               });
                               setMessage('Source issue linked.');
                             } catch (error) {
-                              setMessage((error as Error).message);
+                              setMessage(errorMessage(error));
                             } finally {
                               setPublishing(false);
                             }
@@ -1411,7 +1412,7 @@ export function TicketDetails({
                               });
                               setMessage('Marked as not created. You can publish again.');
                             } catch (error) {
-                              setMessage((error as Error).message);
+                              setMessage(errorMessage(error));
                             } finally {
                               setPublishing(false);
                             }
@@ -1479,7 +1480,7 @@ export function TicketDetails({
                                         : 'Sync still needs review.',
                                     );
                                   } catch (error) {
-                                    setMessage((error as Error).message);
+                                    setMessage(errorMessage(error));
                                   } finally {
                                     setPublishing(false);
                                   }
@@ -1502,7 +1503,7 @@ export function TicketDetails({
                                   });
                                   setMessage(`${sourceName} values applied.`);
                                 } catch (error) {
-                                  setMessage((error as Error).message);
+                                  setMessage(errorMessage(error));
                                 } finally {
                                   setPublishing(false);
                                 }
@@ -1537,7 +1538,7 @@ export function TicketDetails({
                                     : 'Ticket published.',
                                 );
                               } catch (error) {
-                                setMessage((error as Error).message);
+                                setMessage(errorMessage(error));
                               } finally {
                                 setPublishing(false);
                               }
@@ -1596,7 +1597,7 @@ export function TicketDetails({
           setRevision(next);
           setEditing(false);
         } catch (reason) {
-          setMessage((reason as Error).message);
+          setMessage(errorMessage(reason));
         } finally {
           setSaving(false);
         }

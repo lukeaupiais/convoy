@@ -5,6 +5,7 @@ import { command, type Placement, type RuntimeState, type Session } from '../../
 import { copyText, newId } from '../../shared/lib/browser';
 import './chat-workspace-context.css';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
+import { errorMessage } from '../../shared/lib/error';
 
 export function NewChatDialog({
   state,
@@ -62,7 +63,7 @@ export function NewChatDialog({
       });
       created(response.result.id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -304,7 +305,7 @@ export function ChatWorkspaceContext({
                       terminalId: liveTerminal.terminalId,
                     });
                   } catch (error) {
-                    setCopied(error instanceof Error ? error.message : 'Could not stop terminal.');
+                    setCopied(errorMessage(error, 'Could not stop terminal.'));
                   } finally {
                     setTerminalBusy(false);
                   }

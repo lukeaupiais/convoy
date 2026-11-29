@@ -21,6 +21,7 @@ import './board-overrides.css';
 import './tickets.css';
 import './board-theme.css';
 import { columnColor } from './column-colors';
+import { errorMessage } from '../../shared/lib/error';
 
 type Props = {
   state: RuntimeState;
@@ -174,7 +175,7 @@ export function BoardStudio({
       setMessage(asTemplate ? 'Template saved.' : 'Board saved.');
       if (!asTemplate) setEditing(false);
     } catch (e) {
-      setMessage(`${asTemplate ? 'Template' : 'Board'} was not saved: ${(e as Error).message}`);
+      setMessage(`${asTemplate ? 'Template' : 'Board'} was not saved: ${errorMessage(e)}`);
     } finally {
       setSaving(false);
     }
@@ -186,7 +187,7 @@ export function BoardStudio({
       await command('deleteBoard', { id: board.id, revision: board.revision });
       setMessage('Board deleted.');
     } catch (e) {
-      setMessage(`Board was not deleted: ${(e as Error).message}`);
+      setMessage(`Board was not deleted: ${errorMessage(e)}`);
     } finally {
       setSaving(false);
     }
@@ -204,7 +205,7 @@ export function BoardStudio({
       setTemplateId('');
       setMessage('Template deleted.');
     } catch (e) {
-      setMessage(`Template was not deleted: ${(e as Error).message}`);
+      setMessage(`Template was not deleted: ${errorMessage(e)}`);
     } finally {
       setSaving(false);
     }
@@ -236,7 +237,7 @@ export function BoardStudio({
     } catch (e) {
       if (active) moves.reject(active);
       if (currentMoves.current === moves)
-        setMessage(`Couldn’t confirm the move: ${(e as Error).message} Refresh to see where the ticket is before trying again.`);
+        setMessage(`Couldn’t confirm the move: ${errorMessage(e)} Refresh to see where the ticket is before trying again.`);
     } finally {
       if (currentMoves.current === moves) renderMoves(value => value + 1);
     }
@@ -381,7 +382,7 @@ export function BoardStudio({
               try {
                 const response = await command('syncTicketImportBinding', { id: syncBinding.id, limit: 100 });
                 setMessage(`Synced ${syncSource.name}: ${response.result.imported} new, ${response.result.updated} updated${response.result.complete ? '.' : '; more pages remain.'}`);
-              } catch (error) { setMessage(`Sync failed: ${(error as Error).message}`); }
+              } catch (error) { setMessage(`Sync failed: ${errorMessage(error)}`); }
               finally { setSaving(false); }
             }}>Sync {syncSource.name}</button>
           )}
@@ -713,7 +714,7 @@ export function BoardStudio({
                       const response = await command('previewExternalTickets', { connectionId: value.id, projectId, limit: 10 });
                       setMessage(`Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`);
                     } catch (error) {
-                      setMessage(`Preview failed: ${(error as Error).message}`);
+                      setMessage(`Preview failed: ${errorMessage(error)}`);
                     } finally {
                       setSaving(false);
                     }

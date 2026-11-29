@@ -25,6 +25,7 @@ import { copyText } from '../../shared/lib/browser';
 import { Menu } from '../../shared/ui/Menu';
 import './wiki.css';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 async function listPages(projectId: string, collectionId?: string, draft = false) {
   const pages: KnowledgePageSummary[] = [];
@@ -98,7 +99,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     try {
       await work();
     } catch (e) {
-      if (current === generation.current) setError((e as Error).message);
+      if (current === generation.current) setError(errorMessage(e));
     } finally {
       if (current === generation.current) setBusy(false);
     }
@@ -166,7 +167,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       }
     })()
       .catch((e) => {
-        if (active) setError(e.message);
+        if (active) setError(errorMessage(e));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -185,7 +186,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
         })
         .catch((e) => {
           if (active) {
-            setError(e.message);
+            setError(errorMessage(e));
             if (manage) setManage(false);
           }
         });
@@ -356,7 +357,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                   </button>
                 ),
               )}
-              {!pages.length && <p className="wiki-muted">No published pages yet.</p>}
+              {!pages.length && !error && <p className="wiki-muted">No published pages yet.</p>}
             </>
           )}
           <details className="wiki-nav-manage">

@@ -22,6 +22,7 @@ import { buildTimeline } from './activity';
 import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
 import { ChangeReview } from './ChangeReview';
+import { errorMessage } from '../../shared/lib/error';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -250,7 +251,7 @@ export function SessionChat({
       retry.current = { text: '', mode: '', id: '' };
       if (window.matchMedia('(max-width:800px)').matches) setControlsOpen(false);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setSubmitting(false);
     }
@@ -264,7 +265,7 @@ export function SessionChat({
       await command(action, { sessionId: taskId, ...input });
       if (action === 'resumeSession') resumeId.current = '';
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setSubmitting(false);
     }
@@ -278,7 +279,7 @@ export function SessionChat({
       if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
       await command('diff', { sessionId: taskId });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setReviewing(false);
     }
@@ -367,7 +368,7 @@ export function SessionChat({
                         try {
                           await command('probeModel', { model });
                         } catch (e) {
-                          setError((e as Error).message);
+                          setError(errorMessage(e));
                         } finally {
                           setSubmitting(false);
                         }

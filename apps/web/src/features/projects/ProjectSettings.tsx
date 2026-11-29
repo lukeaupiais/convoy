@@ -7,6 +7,7 @@ import './ticket-fields.css';
 import './project-settings.css';
 import { Select } from '../../shared/ui/Select';
 import { InstructionSettings, ProjectAgentProfile } from '../library';
+import { errorMessage } from '../../shared/lib/error';
 export function ProjectSettings({
   state,
   project,
@@ -43,7 +44,7 @@ export function ProjectSettings({
             setRevision(response.result.revision);
             setMessage('Project saved.');
           } catch (e) {
-            setMessage((e as Error).message);
+            setMessage(errorMessage(e));
           }
         }}
       >
@@ -95,7 +96,7 @@ export function ProjectSettings({
               });
               setMessage('Check environment saved. Choose it above to use it for future runs.');
             } catch (error) {
-              setMessage((error as Error).message);
+              setMessage(errorMessage(error));
             }
           }}
         >

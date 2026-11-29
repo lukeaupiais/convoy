@@ -33,6 +33,7 @@ import { hasConfiguredHumanTask } from './workflow-runs';
 import './workflow-run-interaction.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
+import { errorMessage } from '../../shared/lib/error';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -320,7 +321,7 @@ function SubmissionCollections({
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (reason) {
-      setDownloadError((reason as Error).message);
+      setDownloadError(errorMessage(reason));
     }
   }
   useEffect(() => {
@@ -1115,7 +1116,7 @@ export function WorkflowRunInteraction({
     try {
       await action();
     } catch (error) {
-      setHumanTaskError((error as Error).message);
+      setHumanTaskError(errorMessage(error));
     } finally {
       setHumanTaskBusy(false);
     }
@@ -1277,7 +1278,7 @@ export function WorkflowRunInteraction({
         contextKey === currentApprovalContext.current &&
         currentCanPrepareApproval.current
       )
-        setReservationError((error as Error).message);
+        setReservationError(errorMessage(error));
     } finally {
       if (request === reservationRequest.current) setReservationBusy(false);
     }
