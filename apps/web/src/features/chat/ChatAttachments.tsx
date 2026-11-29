@@ -45,7 +45,7 @@ export function AttachmentList({
     if (kind)
       void fetch(url(sessionId, preview), { signal: controller.signal })
         .then(async (r) => {
-          if (!r.ok) throw new Error('File unavailable. Reattach it before sending.');
+          if (!r.ok) throw new Error('Couldn’t open this file. Attach it again before sending.');
           const contents = await r.text();
           if (isJson) {
             try {
@@ -64,14 +64,14 @@ export function AttachmentList({
     <>
       <div
         className="attachment-list"
-        aria-label={remove ? 'Selected context' : 'Message attachments'}
+        aria-label={remove ? 'Files to attach' : 'Message attachments'}
       >
         {files.map((f) => (
           <div className="attachment-chip" key={f.id}>
             <button
               type="button"
               onClick={() => setPreview(f)}
-              title={f.source ? `${f.source.path} · snapshot from ${f.source.runnerId}` : f.name}
+              title={f.source ? `${f.source.path} · copied from ${f.source.runnerId}` : f.name}
             >
               {f.mime.startsWith('image/') ? (
                 <img src={url(sessionId, f)} alt="" />
@@ -81,7 +81,7 @@ export function AttachmentList({
               <span>
                 <strong>{f.source ? `@${f.source.path}` : f.name}</strong>
                 <small>
-                  {f.source ? 'Workspace snapshot · ' : ''}
+                  {f.source ? 'Copy of workspace file · ' : ''}
                   {size(f.size)}
                 </small>
               </span>
@@ -124,7 +124,7 @@ export function AttachmentList({
           </header>
           {preview.source && (
             <p>
-              Snapshot of {preview.source.path} · {preview.source.runnerId}
+              Copy of {preview.source.path}, taken from {preview.source.runnerId}
             </p>
           )}
           {error ? (
@@ -133,7 +133,7 @@ export function AttachmentList({
             <img
               src={url(sessionId, preview)}
               alt={preview.name}
-              onError={() => setError('Image preview unavailable.')}
+              onError={() => setError('Couldn’t show this image.')}
             />
           ) : previewKind(preview) ? (
             text === undefined ? (
@@ -147,9 +147,9 @@ export function AttachmentList({
             )
           ) : (
             <div>
-              <p>Preview is unavailable for this content type.</p>
+              <p>This file type can’t be previewed.</p>
               <p>
-                {preview.mime || 'Unknown content type'} · {size(preview.size)}
+                {preview.mime || 'Unknown file type'} · {size(preview.size)}
               </p>
             </div>
           )}
@@ -287,16 +287,16 @@ export function AttachmentComposer({
             maxLength={500}
           />
           <button type="submit" disabled={disabled || busy || !path.trim()}>
-            Attach snapshot
+            Attach a copy
           </button>
           <button
             type="button"
-            aria-label="Cancel file reference"
+            aria-label="Cancel adding a workspace file"
             onClick={() => setReference(false)}
           >
             <X size={16} />
           </button>
-          <small>Relative to this session’s workspace · text files up to 64 KB</small>
+          <small>Path in this chat’s workspace. Text files up to 64 KB.</small>
         </form>
       )}
       {children(
@@ -314,8 +314,8 @@ export function AttachmentComposer({
           />
           <details className="composer-popover attachment-menu" ref={menu}>
             <summary
-              aria-label="Attach context"
-              title="Attach context"
+              aria-label="Attach files"
+              title="Attach files"
               aria-disabled={disabled || busy || files.length >= 4}
               onClick={(e) => {
                 if (disabled || busy || files.length >= 4) e.preventDefault();
@@ -348,7 +348,7 @@ export function AttachmentComposer({
               )}
             </div>
           </details>
-          {busy && <span role="status">Adding context…</span>}
+          {busy && <span role="status">Attaching…</span>}
           {dragging && <span>Drop files to attach</span>}
         </div>,
       )}
