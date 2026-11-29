@@ -207,7 +207,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
         )}
       <div className="skill-directory-list">
         {catalogue.roots.map((root) => (
-          <details key={root.id}>
+          <details key={root.id} className="runtime-details">
             <summary>
               {root.scope[0].toUpperCase() + root.scope.slice(1)} · {root.path}
             </summary>
