@@ -11,6 +11,7 @@ import { scopeLabel, sourceInstance, sourceQualifier } from './skill-model';
 import { useSkillCatalogue } from './useSkillCatalogue';
 import { SkillSaveRecovery } from './SkillSaveRecovery';
 import { Select } from '../../shared/ui/Select';
+import { Menu } from '../../shared/ui/Menu';
 
 const example =
   '---\nname: implementation-review\ndescription: Review an implementation against its acceptance criteria.\n---\n\nCheck the requested scope, inspect the changes, and report verification evidence and unresolved risks.\n';
@@ -348,35 +349,29 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               >
                 New skill
               </button>
-              <details className="skill-actions">
-                <summary aria-label="More skill actions">•••</summary>
-                <div>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy || !roots.length}
-                    onClick={() => fileInput.current?.click()}
-                  >
-                    Import files
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy || !roots.length}
-                    onClick={() => folderInput.current?.click()}
-                  >
-                    Import folder
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => void refresh().catch((e) => setError(e.message))}
-                  >
-                    Refresh
-                  </button>
-                </div>
-              </details>
+              <Menu label="More skill actions">
+                <button
+                  type="button"
+                  disabled={busy || !roots.length}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  Import files
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !roots.length}
+                  onClick={() => folderInput.current?.click()}
+                >
+                  Import folder
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void refresh().catch((e) => setError(e.message))}
+                >
+                  Refresh
+                </button>
+              </Menu>
             </div>
           </div>
           {choosing && (
