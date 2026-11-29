@@ -74,7 +74,7 @@ export function TicketMenuActions({
   return (
     <>
       <button role="menuitem" onClick={onExecutionDetails}>
-        Execution details
+        Run details
       </button>
       {error && <span role="alert">{error}</span>}
       {canPause && (
