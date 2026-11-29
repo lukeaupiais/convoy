@@ -26,9 +26,8 @@ export function ProjectAgentProfile({
         )}
       </header>
       <label>
-        Default for new sessions
+        Default for new chats
         <Select
-          aria-label="Default agent profile for new sessions"
           value={current ? `${current.id}@${current.version}` : ''}
           disabled={busy}
           onChange={async (event) => {

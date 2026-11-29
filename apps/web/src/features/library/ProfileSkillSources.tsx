@@ -57,7 +57,6 @@ export function ProfileSkillSources({
         <label>
           Runner
           <Select
-            aria-label="Profile skill runner"
             value={runnerId}
             disabled={disabled || busy}
             onChange={(event) => {
@@ -83,7 +82,6 @@ export function ProfileSkillSources({
           <label>
             Workspace
             <Select
-              aria-label="Profile skill workspace"
               disabled={disabled || busy}
               value={workspaceId}
               onChange={(event) => setWorkspaceId(event.target.value)}
@@ -109,7 +107,6 @@ export function ProfileSkillSources({
           <label>
             Working directory
             <input
-              aria-label="Profile skill working directory"
               placeholder="Repository root"
               value={workingDirectory}
               disabled={disabled || busy}
