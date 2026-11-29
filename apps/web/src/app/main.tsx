@@ -698,7 +698,7 @@ function App() {
             }
           />
         )}
-        {page === 'My work' && <MyWorkPage state={liveRuntime} openTicket={setSelected} />}
+        {page === 'My work' && <MyWorkPage state={liveRuntime} unavailable={!!runtimeError} openTicket={setSelected} />}
         {page === 'Inbox' && (
           <InboxPage
             inbox={inbox}
