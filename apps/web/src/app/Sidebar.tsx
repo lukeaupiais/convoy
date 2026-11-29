@@ -140,9 +140,11 @@ export function Sidebar({
         </button>
         {navButton('My work', 'My work', CircleUser)}
         {navButton('Chat', 'Chat', MessageSquare)}
-        <div className="nav-section-label">
-          <span className="nav-label-text">Projects</span>
-        </div>
+        {projects.length > 0 && (
+          <div className="nav-section-label">
+            <span className="nav-label-text">Projects</span>
+          </div>
+        )}
         {projects.map((project) => (
           <div className="nav-project" key={project.id}>
             <button
