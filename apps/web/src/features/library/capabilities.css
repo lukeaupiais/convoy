@@ -233,9 +233,6 @@ details.capability-editor:not([open]) {
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
-.runtime-page .capability-library .primary:hover {
-  background: #d2b981;
-}
 .runtime-page .capability-library .secondary:hover {
   background: var(--color-surface-hover);
 }

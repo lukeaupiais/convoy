@@ -288,10 +288,6 @@
   }
 }
 
-.runtime-page .workflow-studio .primary:hover {
-  background: #d2b981;
-  border-color: #d2b981;
-}
 .runtime-page .workflow-studio .secondary:hover {
   background: var(--color-surface-hover);
   color: var(--color-text);

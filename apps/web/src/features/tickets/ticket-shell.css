@@ -323,8 +323,8 @@ body .ticket-detail .primary {
   box-shadow: none;
 }
 body .ticket-detail .primary:enabled:hover {
-  background: var(--color-accent);
-  filter: brightness(1.08);
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
 }
 body .ticket-workspace-dialog .ticket-edit-form {
   padding: 28px 32px;
