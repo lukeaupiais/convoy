@@ -329,7 +329,7 @@ details.capability-editor:not([open]) {
 }
 .runtime-page .capability-tabs button[aria-pressed='true'] {
   color: var(--color-text);
-  border-bottom-color: #8fb8aa;
+  border-bottom-color: var(--color-teal);
 }
 .library-toolbar,
 .library-editor-heading {

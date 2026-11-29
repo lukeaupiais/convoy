@@ -88,7 +88,7 @@ body:has(.board-studio) .select-options > button {
 body:has(.board-studio) .select-options > button:hover,
 body:has(.board-studio) .select-options > button[aria-selected='true'] {
   background: #304a51;
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 .app:has(.board-studio) .board-switcher-menu,
 .app:has(.board-studio) .project-switcher-menu {
@@ -101,7 +101,7 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
 .app:has(.board-studio) .board-switcher-menu button:hover,
 .app:has(.board-studio) .project-switcher-menu button:hover {
   background: #304a51;
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 /* Board configuration surfaces. Ticket dialogs own their theme separately. */
 .app:has(.board-studio) {
@@ -147,7 +147,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 .board-studio .board-workflow-trigger:hover,
 .board-studio .board-workflow-trigger[aria-expanded='true'] {
   background: #304a51;
-  color: #8db9ac;
+  color: var(--color-teal);
   box-shadow: none;
 }
 
@@ -177,7 +177,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   color: var(--color-text-muted);
 }
 .board-studio .board-search:focus-visible {
-  outline-color: #8db9ac;
+  outline-color: var(--color-teal);
 }
 .board-studio .board-workflow-trigger {
   color: #b2c0c3;
@@ -226,7 +226,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   min-height: 132px;
 }
 .board-studio .custom-board .custom-card {
-  --card-accent: #8db9ac;
+  --card-accent: var(--color-teal);
   display: grid;
   box-sizing: border-box;
   align-items: stretch;
@@ -315,7 +315,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 10px;
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 .app:has(.board-studio) .board-studio .board-ticket-list {
   background: var(--color-canvas);

@@ -60,7 +60,7 @@
   font-weight: 600;
 }
 .project-run-status.is-completed {
-  color: #8fb8aa;
+  color: var(--color-teal);
 }
 .project-runs > p {
   color: var(--color-text-muted);
