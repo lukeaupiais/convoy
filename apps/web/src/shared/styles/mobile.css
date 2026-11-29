@@ -12,7 +12,7 @@ summary {
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
-  outline: 2px solid #506f96;
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 @media (max-width: 800px) {
