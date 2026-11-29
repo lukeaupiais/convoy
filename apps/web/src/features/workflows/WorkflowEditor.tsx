@@ -1360,7 +1360,7 @@ export function WorkflowEditor({
             {(selected || selectedEdge) && (
               <button
                 className="inspector-backdrop"
-                aria-label="Close inspector overlay"
+                aria-label="Close settings"
                 onClick={() => {
                   setSelectedId(null);
                   setSelectedEdgeId(null);
@@ -1667,13 +1667,13 @@ function NodeInspector({
       patchPresentationBindings([...presentationBindings, { source: 'artifact' }]);
   };
   return (
-    <InspectorPanel label="Node inspector" onClose={onClose}>
+    <InspectorPanel label="Step settings" onClose={onClose}>
       <div className="inspector-heading">
         <div>
-          <span className="inspector-kicker">Node</span>
+          <span className="inspector-kicker">Step</span>
           <strong>{kindLabels[node.type]}</strong>
         </div>
-        <button className="icon-button" aria-label="Close inspector" onClick={onClose}>
+        <button className="icon-button" aria-label="Close" onClick={onClose}>
           <X size={16} />
         </button>
       </div>
@@ -2350,7 +2350,7 @@ function NodeInspector({
                       (item, itemIndex) => itemIndex !== index && item.source === 'artifact',
                     )}
                   >
-                    Captured artifacts
+                    Files
                   </option>
                 </Select>
               </label>
@@ -4070,13 +4070,13 @@ function EdgeInspector({
   onClose: () => void;
 }) {
   return (
-    <InspectorPanel label="Edge inspector" onClose={onClose}>
+    <InspectorPanel label="Route settings" onClose={onClose}>
       <div className="inspector-heading">
         <div>
           <span className="inspector-kicker">Route</span>
           <strong>{edge.outcome || 'Unnamed outcome'}</strong>
         </div>
-        <button className="icon-button" aria-label="Close inspector" onClick={onClose}>
+        <button className="icon-button" aria-label="Close" onClick={onClose}>
           <X size={16} />
         </button>
       </div>
