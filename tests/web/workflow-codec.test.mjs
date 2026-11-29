@@ -942,8 +942,8 @@ test('editor validation rejects undeclared detail fields and duplicate material 
     edges: [],
   });
   const errors = validateWorkflow(graph).join(' ');
-  assert.match(errors, /declared submission field/);
-  assert.match(errors, /summary and artifact material can each be bound once/);
+  assert.match(errors, /a field the outcome includes/);
+  assert.match(errors, /show the summary and the files at most once each/);
 });
 
 test('material binding authoring stays available until all distinct sources are used', () => {
@@ -984,6 +984,6 @@ test('editor validation rejects non-agent bindings and unsupported human outcome
     edges: [{ id: 'custom', from: 'review', to: 'done', outcome: 'maybe' }],
   });
   const errors = validateWorkflow(graph).join(' ');
-  assert.match(errors, /material bindings require an agent submission/);
+  assert.match(errors, /only agent steps can show items from their result/);
   assert.match(errors, /route outcome is not configured for this human task/);
 });

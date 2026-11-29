@@ -880,10 +880,10 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
     if (node.type === 'wait' && !node.waitFor) errors.push(`${node.name}: wait event is required.`);
     const bindings = node.presentationBindings ?? [];
     if (bindings.length && node.type !== 'agent')
-      errors.push(`${node.name}: material bindings require an agent submission.`);
-    if (bindings.length > 12) errors.push(`${node.name}: use at most 12 material bindings.`);
+      errors.push(`${node.name}: only agent steps can show items from their result.`);
+    if (bindings.length > 12) errors.push(`${node.name}: show at most 12 items.`);
     if (bindings.some((binding) => binding.source === 'detail' && !binding.field?.trim()))
-      errors.push(`${node.name}: choose a field for each detail binding.`);
+      errors.push(`${node.name}: choose a field for each detail item.`);
     if (
       bindings.some(
         (binding) =>
@@ -894,19 +894,19 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
           ),
       )
     )
-      errors.push(`${node.name}: each detail binding must use a declared submission field.`);
+      errors.push(`${node.name}: each detail item must use a field the outcome includes.`);
     if (bindings.filter((binding) => binding.primary).length > 1)
-      errors.push(`${node.name}: choose at most one primary material binding.`);
+      errors.push(`${node.name}: choose at most one item to show first.`);
     if (
       bindings.filter((binding) => binding.source === 'summary').length > 1 ||
       bindings.filter((binding) => binding.source === 'artifact').length > 1
     )
-      errors.push(`${node.name}: summary and artifact material can each be bound once.`);
+      errors.push(`${node.name}: show the summary and the files at most once each.`);
     const detailFields = bindings
       .filter((binding) => binding.source === 'detail')
       .map((binding) => binding.field);
     if (new Set(detailFields).size !== detailFields.length)
-      errors.push(`${node.name}: bind each detail field once.`);
+      errors.push(`${node.name}: show each detail field once.`);
     if (
       node.type === 'approval' &&
       workflow.edges.some(

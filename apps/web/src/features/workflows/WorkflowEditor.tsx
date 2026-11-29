@@ -1793,7 +1793,7 @@ function NodeInspector({
             </Select>
           </label>
           <label>
-            Reserved finalization rounds
+            Rounds saved for wrapping up
             <input
               type="number"
               min="0"
@@ -1805,7 +1805,7 @@ function NodeInspector({
             />
           </label>
           <details>
-            <summary>Outcome submission requirements</summary>
+            <summary>What each outcome must include</summary>
             {Object.entries(node.submissionRequirements ?? {}).map(([outcome, rule]) => (
               <div key={outcome}>
                 <strong>{outcome}</strong>
@@ -2309,11 +2309,11 @@ function NodeInspector({
       )}
       {node.type === 'agent' && (
         <details open={presentationBindings.length > 0}>
-          <summary>Material presentation</summary>
+          <summary>What to show from this step</summary>
           {presentationBindings.map((binding, index) => (
             <div className="workflow-presentation-binding" key={`${binding.source}-${index}`}>
               <label>
-                Material
+                Show
                 <Select
                   value={binding.source}
                   onChange={(event) => {
@@ -2411,12 +2411,12 @@ function NodeInspector({
                     )
                   }
                 />
-                Primary material
+                Show first
               </label>
               <button
                 type="button"
                 className="icon-button"
-                aria-label="Remove material binding"
+                aria-label="Remove this item"
                 onClick={() =>
                   patchPresentationBindings(
                     presentationBindings.filter((_, itemIndex) => itemIndex !== index),
@@ -2433,7 +2433,7 @@ function NodeInspector({
             disabled={!canAddPresentationBinding(presentationBindings, availableDetailFields)}
             onClick={addPresentationBinding}
           >
-            <Plus size={14} /> Add material binding
+            <Plus size={14} /> Add something to show
           </button>
         </details>
       )}
