@@ -24,6 +24,10 @@ function overflowPolicy(rule: Input): 'reject' | 'hold' {
 }
 
 type ScheduleDraft = {
+  /** Set when editing a saved schedule. */
+  saved?: { id: string; revision: number; enabled: boolean; anchorAt?: string };
+  /** An edited schedule keeps its saved workflow input until the workflow changes. */
+  keepInput?: boolean;
   name: string;
   projectId: string;
   workflowId: string;
@@ -122,9 +126,11 @@ export function Automations({
   const missingAutomationInputs = (selectedWorkflow?.runInputSchema?.required ?? []).some(
     (key) => !Object.hasOwn(editing?.then.inputBindings ?? {}, key),
   );
-  const missingScheduleInputs = (selectedScheduleWorkflow?.runInputSchema?.required ?? []).some(
-    (key) => !Object.hasOwn(scheduleDraft?.runInput ?? {}, key),
-  );
+  const missingScheduleInputs =
+    !scheduleDraft?.keepInput &&
+    (selectedScheduleWorkflow?.runInputSchema?.required ?? []).some(
+      (key) => !Object.hasOwn(scheduleDraft?.runInput ?? {}, key),
+    );
   const hasInvalidJsonDraft = Object.values(jsonInputErrors).some(Boolean);
   function begin(rule?: AutomationRule) {
     setScheduleDraft(null);
@@ -170,18 +176,21 @@ export function Automations({
     setSaving(true);
     setMessage('');
     try {
+      const saved = scheduleDraft.saved;
       await command('saveWorkflowSchedule', {
+        ...(saved ? { id: saved.id, revision: saved.revision } : {}),
         name: scheduleDraft.name,
         projectId: scheduleDraft.projectId,
         workflowId: scheduleDraft.workflowId,
         workflowVersion: scheduleDraft.workflowVersion,
-        runInput: scheduleDraft.runInput,
+        // Leaving runInput out keeps the input the schedule already has.
+        ...(scheduleDraft.keepInput ? {} : { runInput: scheduleDraft.runInput }),
         schedule:
           scheduleDraft.kind === 'interval'
             ? {
                 kind: 'interval',
                 everySeconds: scheduleDraft.everySeconds,
-                anchorAt: new Date().toISOString(),
+                anchorAt: saved?.anchorAt ?? new Date().toISOString(),
               }
             : {
                 kind: 'calendar',
@@ -197,7 +206,7 @@ export function Automations({
           scheduleDraft.missedPolicy === 'catchUp'
             ? { catchUp: { maxFirings: scheduleDraft.maxFirings } }
             : scheduleDraft.missedPolicy,
-        enabled: true,
+        enabled: saved?.enabled ?? true,
       });
       setScheduleDraft(null);
     } catch (error) {
@@ -205,6 +214,45 @@ export function Automations({
     } finally {
       setSaving(false);
     }
+  }
+  function editSchedule(schedule: NonNullable<RuntimeState['workflowSchedules']>['items'][number]) {
+    const timing = schedule.schedule as {
+      kind: 'interval' | 'calendar';
+      everySeconds?: number;
+      anchorAt?: string;
+      frequency?: ScheduleDraft['frequency'];
+      localTime?: string;
+      timeZone?: string;
+      weekday?: number;
+      dayOfMonth?: number;
+    };
+    const missed = schedule.missedFirePolicy;
+    setEditing(null);
+    setJsonInputDrafts({});
+    setJsonInputErrors({});
+    setScheduleDraft({
+      saved: {
+        id: schedule.id,
+        revision: schedule.revision,
+        enabled: schedule.enabled,
+        anchorAt: timing.anchorAt,
+      },
+      keepInput: true,
+      name: schedule.name,
+      projectId: schedule.projectId,
+      workflowId: schedule.workflowId,
+      workflowVersion: schedule.workflowVersion,
+      runInput: {},
+      kind: timing.kind,
+      everySeconds: timing.everySeconds ?? 3600,
+      frequency: timing.frequency ?? 'daily',
+      localTime: timing.localTime ?? '09:00',
+      timeZone: timing.timeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
+      weekday: timing.weekday ?? 1,
+      dayOfMonth: timing.dayOfMonth ?? 1,
+      missedPolicy: typeof missed === 'object' ? 'catchUp' : missed,
+      maxFirings: typeof missed === 'object' ? missed.catchUp.maxFirings : 3,
+    });
   }
   async function toggleSchedule(
     schedule: NonNullable<RuntimeState['workflowSchedules']>['items'][number],
@@ -304,9 +352,18 @@ export function Automations({
               {schedule.enabled ? `Next run ${formatDateTime(schedule.nextFireAt)}` : 'Off'}
             </span>
           </div>
-          <button type="button" disabled={saving} onClick={() => void toggleSchedule(schedule)}>
-            {schedule.enabled ? 'Turn off' : 'Turn on'}
-          </button>
+          <div className="automation-row-actions">
+            <button
+              type="button"
+              aria-label={`Edit ${schedule.name}`}
+              onClick={() => editSchedule(schedule)}
+            >
+              Edit
+            </button>
+            <button type="button" disabled={saving} onClick={() => void toggleSchedule(schedule)}>
+              {schedule.enabled ? 'Turn off' : 'Turn on'}
+            </button>
+          </div>
         </div>
       ))}
       {rules.map((rule) => (
@@ -1009,7 +1066,7 @@ export function Automations({
             void saveSchedule();
           }}
         >
-          <h2>New schedule</h2>
+          <h2>{scheduleDraft.saved ? 'Edit schedule' : 'New schedule'}</h2>
           <label>
             Name
             <input
@@ -1020,7 +1077,7 @@ export function Automations({
               onChange={(e) => setScheduleDraft({ ...scheduleDraft, name: e.target.value })}
             />
           </label>
-          {!projectId && (
+          {!projectId && !scheduleDraft.saved && (
             <label>
               Project
               <Select
@@ -1056,7 +1113,13 @@ export function Automations({
                 const [workflowId, workflowVersion] = JSON.parse(e.target.value);
                 setJsonInputDrafts({});
                 setJsonInputErrors({});
-                setScheduleDraft({ ...scheduleDraft, workflowId, workflowVersion, runInput: {} });
+                setScheduleDraft({
+                  ...scheduleDraft,
+                  workflowId,
+                  workflowVersion,
+                  runInput: {},
+                  keepInput: false,
+                });
               }}
             >
               <option value={JSON.stringify(['', 1])}>Choose workflow</option>
@@ -1070,7 +1133,13 @@ export function Automations({
               ))}
             </Select>
           </label>
-          {selectedScheduleWorkflow?.runInputSchema &&
+          {scheduleDraft.keepInput && selectedScheduleWorkflow?.runInputSchema?.properties && (
+            <p className="field-hint">
+              Keeps the workflow input it already has. Choose another workflow to set new input.
+            </p>
+          )}
+          {!scheduleDraft.keepInput &&
+            selectedScheduleWorkflow?.runInputSchema &&
             Object.entries(selectedScheduleWorkflow.runInputSchema.properties ?? {}).map(
               ([key, schema]) => {
                 const required =
