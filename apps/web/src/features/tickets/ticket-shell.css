@@ -252,6 +252,7 @@ body .new-task.dialog :is(label, h2, h3, legend, .task-id, .description, .field-
   color: #d3dcd8;
 }
 body .new-task.dialog .primary {
+  margin-left: auto;
   background: #c7ac76;
   color: #15242e;
   border-color: #c7ac76;
