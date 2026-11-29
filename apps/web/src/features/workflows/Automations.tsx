@@ -8,6 +8,7 @@ import {
 import { workflowSelectionOptions, publishedWorkflowsForProject } from './workflow-runs';
 import { parseActivityJsonEdit } from './workflow-authoring';
 import { Select } from '../../shared/ui/Select';
+import { NumberInput } from '../../shared/ui/NumberInput';
 import { formatDateTime } from '../../shared/lib/time';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
@@ -967,17 +968,16 @@ export function Automations({
           )}
           <label>
             Most runs at the same time
-            <input
-              type="number"
+            <NumberInput
               min={1}
               max={100}
               value={editing.concurrency?.maxActiveRuns ?? 1}
-              onChange={(e) =>
+              onChange={(value) =>
                 setEditing({
                   ...editing,
                   concurrency: {
                     policy: editing.concurrency?.policy ?? 'hold',
-                    maxActiveRuns: Math.max(1, Math.min(100, Number(e.target.value) || 1)),
+                    maxActiveRuns: value,
                   },
                 })
               }
@@ -1263,15 +1263,14 @@ export function Automations({
           {scheduleDraft.kind === 'interval' ? (
             <label>
               Run every (seconds)
-              <input
-                type="number"
+              <NumberInput
                 min={60}
                 max={31536000}
                 value={scheduleDraft.everySeconds}
-                onChange={(e) =>
+                onChange={(value) =>
                   setScheduleDraft({
                     ...scheduleDraft,
-                    everySeconds: Math.max(60, Math.min(31536000, Number(e.target.value) || 60)),
+                    everySeconds: value,
                   })
                 }
               />
@@ -1342,15 +1341,14 @@ export function Automations({
               {scheduleDraft.frequency === 'monthly' && (
                 <label>
                   Day of month
-                  <input
-                    type="number"
+                  <NumberInput
                     min={1}
                     max={28}
                     value={scheduleDraft.dayOfMonth}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       setScheduleDraft({
                         ...scheduleDraft,
-                        dayOfMonth: Math.max(1, Math.min(28, Number(e.target.value) || 1)),
+                        dayOfMonth: value,
                       })
                     }
                   />
@@ -1377,15 +1375,14 @@ export function Automations({
           {scheduleDraft.missedPolicy === 'catchUp' && (
             <label>
               Most missed runs to start
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={100}
                 value={scheduleDraft.maxFirings}
-                onChange={(e) =>
+                onChange={(value) =>
                   setScheduleDraft({
                     ...scheduleDraft,
-                    maxFirings: Math.max(1, Math.min(100, Number(e.target.value) || 1)),
+                    maxFirings: value,
                   })
                 }
               />
