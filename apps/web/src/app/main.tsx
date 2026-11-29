@@ -472,6 +472,17 @@ function App() {
   const selectedDestination = newTaskDestination || boardDefaultConnection?.id || 'convoy';
   return (
     <div className={`app ${collapsed ? 'nav-collapsed' : ''}`}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          // The app routes by hash, so focus the content without changing it.
+          event.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       {mobile && <div className="scrim" onClick={() => setMobile(false)} />}
       <Sidebar
         page={page}
@@ -498,7 +509,7 @@ function App() {
         openProject={(id, next) => void openProject(id, next)}
         inboxCount={inbox.items.length}
       />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <header className="topbar">
           <div className="breadcrumb">
             <button
