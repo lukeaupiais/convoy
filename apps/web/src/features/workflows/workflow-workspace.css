@@ -97,7 +97,7 @@
   font-size: 13px;
 }
 .workflow-overview-status.is-failed {
-  color: #e09b87;
+  color: var(--color-danger);
 }
 .workflow-overview-status.is-waiting {
   color: var(--color-accent);
@@ -385,7 +385,7 @@
   color: var(--color-text-muted);
 }
 .workflow-run-state:is(.is-failed, .is-interrupted) {
-  color: #e09b87;
+  color: var(--color-danger);
 }
 .workflow-run-state:is(.is-waiting_gate, .is-awaiting_continue) {
   color: var(--color-accent);
