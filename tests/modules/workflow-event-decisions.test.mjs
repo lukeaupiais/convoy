@@ -197,3 +197,26 @@ test('activity dispatch persists the event eligibility cursor before an external
   assert.equal(run.attempt.eventEligibilityCursor, 1);
   assert.equal(run.attempt.status, 'running');
 });
+
+test('a failed triggered run is recorded in a way the database can store', async () => {
+  const { createRowStore } = await import('../../apps/daemon/src/adapters/persistence/row-store.mjs');
+  const rows = new Map();
+  const store = await createRowStore({
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  }, { automationFailures: [] });
+  const workflows = createWorkflows({ state: store.data, save: () => store.save(),
+    defaultWorkflow: { id: 'review', version: 1, name: 'Review', nodes: [], edges: [] },
+    normalize: normalizeWorkflow, validateBindings: () => {}, effects: {}, requestStop: async () => {},
+    automations: { snapshot: () => [], validate: () => {} }, eventDescriptors: [event, scheduleEvent],
+    engine: { async start() {} }, now: () => '2026-01-01T00:00:00.000Z' });
+  for (const key of ['first', 'second']) {
+    store.data.automationDecisionLedger[key] = { status: 'started', workflowId: 'review', workflowVersion: 1, ticketId: 7 };
+    assert.equal(await workflows.failLegacyDecision(key, new Error('Agent crashed')), true);
+  }
+  assert.deepEqual(store.data.automationFailures.map(value => value.triggerKey), ['first', 'second']);
+});
