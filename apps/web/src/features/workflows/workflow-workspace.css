@@ -416,8 +416,13 @@
   .workflow-workspace-nav .workflow-back {
     padding: 8px;
   }
-  .workflow-back span {
-    display: none;
+  .workflow-back-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .workflow-workspace-nav {
     gap: 8px;
