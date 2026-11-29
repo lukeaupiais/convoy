@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { nextMenuItem } from './menu-focus';
 import './menu.css';
@@ -51,6 +58,12 @@ export function Menu({
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
+  // A menu's own buttons are its items, so screen readers announce them as menu items.
+  useLayoutEffect(() => {
+    root.current
+      ?.querySelectorAll('.ui-menu-list > button:not([role])')
+      .forEach((item) => item.setAttribute('role', 'menuitem'));
+  });
   function keyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape' && open) {
       // Keep Escape from also closing the dialog the menu sits in.

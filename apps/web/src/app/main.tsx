@@ -896,190 +896,194 @@ function App() {
             if (e.target === e.currentTarget) setNewTask(null);
           }}
         >
-          <form
-            className="new-task dialog"
+          <section
+            className="new-task-dialog"
             role="dialog"
             aria-modal="true"
             aria-label="Create ticket"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (saving || !project || runtimeStale) return;
-              const data = new FormData(e.currentTarget);
-              setSaving(true);
-              createRequest.current ||= newId();
-              try {
-                const createResult = await command('createTicket', {
-                  projectId: String(data.get('projectId')),
-                  requestId: createRequest.current,
-                  title: String(data.get('title')).trim(),
-                  boardId: newTaskPlacement?.boardId,
-                  destination: String(data.get('destination') ?? 'convoy'),
-                  description: String(data.get('description')),
-                  status: newTask,
-                  label: String(data.get('label')),
-                  agent: String(data.get('agent')),
-                  priority: 'Medium',
-                });
-                const createdTicket = createResult.result;
-                if (newTaskPlacement) {
-                  try {
-                    await command('setBoardPlacement', {
-                      boardId: newTaskPlacement.boardId,
-                      ticketId: createdTicket.id,
-                      revision: createdTicket.revision,
-                      placement: { columnId: newTaskPlacement.columnId },
-                    });
-                    setNewTaskPlacement(null);
-                  } catch (placementError) {
-                    setPendingPlacement({
-                      boardId: newTaskPlacement.boardId,
-                      columnId: newTaskPlacement.columnId,
-                      ticketId: createdTicket.id,
-                      revision: createdTicket.revision,
-                    });
-                    createRequest.current = '';
-                    setNewTask(null);
-                    setToast(
-                      `Ticket CVY-${createdTicket.id} was created, but couldn’t be put in that column: ${(placementError as Error).message}`,
-                    );
-                    return;
-                  }
-                }
-                createRequest.current = '';
-                setNewTask(null);
-                setToast(
-                  createdTicket.externalPublish
-                    ? `Ticket CVY-${createdTicket.id} was saved, but remote creation needs review.`
-                    : 'Ticket saved for all clients.',
-                );
-              } catch (e) {
-                setToast((e as Error).message);
-              } finally {
-                setSaving(false);
-              }
-            }}
           >
-            <div className="section-top">
-              <h2>New ticket</h2>
-              <button type="button" aria-label="Close new task" onClick={() => setNewTask(null)}>
-                <X size={20} />
-              </button>
-            </div>
-            <label>
-              Project
-              <Select
-                name="projectId"
-                required
-                defaultValue={placementBoard?.projectIds[0] ?? project?.id ?? ''}
-              >
-                <option value="" disabled>
-                  Choose a project
-                </option>
-                {liveRuntime?.projects
-                  .filter(
-                    (project) =>
-                      !newTaskPlacement || (placementBoard?.projectIds ?? []).includes(project.id),
-                  )
-                  .map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-              </Select>
-            </label>
-            <label>
-              Title
-              <input
-                autoFocus
-                name="title"
-                placeholder="What needs to happen?"
-                required
-                maxLength={120}
-              />
-            </label>
-            <label>
-              Description
-              <textarea
-                name="description"
-                placeholder="Context, expected outcome, and acceptance criteria…"
-                rows={4}
-              />
-            </label>
-            <div className="form-row">
-              <label>
-                Assignee
-                <Select name="agent">
-                  {['Unassigned', 'Claude Code', 'Codex', 'OpenCode', 'Pi'].map((a) => (
-                    <option key={a}>{a}</option>
-                  ))}
-                </Select>
-              </label>
-              <label>
-                Label
-                <Select name="label">
-                  {['Core', 'Design', 'Workflow', 'Integration', 'Documentation'].map((a) => (
-                    <option key={a}>{a}</option>
-                  ))}
-                </Select>
-              </label>
-            </div>
-            {placementBoard && (
-              <label>
-                Create in
-                <Select
-                  name="destination"
-                  required
-                  onChange={(event) => setNewTaskDestination(event.target.value)}
-                  defaultValue={
-                    placementBoard.creationPolicy?.mode === 'connection'
-                      ? (boardDefaultConnection?.id ?? 'convoy')
-                      : placementBoard.creationPolicy?.mode === 'ask'
-                        ? ''
-                        : 'convoy'
+            <form
+              className="new-task dialog"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (saving || !project || runtimeStale) return;
+                const data = new FormData(e.currentTarget);
+                setSaving(true);
+                createRequest.current ||= newId();
+                try {
+                  const createResult = await command('createTicket', {
+                    projectId: String(data.get('projectId')),
+                    requestId: createRequest.current,
+                    title: String(data.get('title')).trim(),
+                    boardId: newTaskPlacement?.boardId,
+                    destination: String(data.get('destination') ?? 'convoy'),
+                    description: String(data.get('description')),
+                    status: newTask,
+                    label: String(data.get('label')),
+                    agent: String(data.get('agent')),
+                    priority: 'Medium',
+                  });
+                  const createdTicket = createResult.result;
+                  if (newTaskPlacement) {
+                    try {
+                      await command('setBoardPlacement', {
+                        boardId: newTaskPlacement.boardId,
+                        ticketId: createdTicket.id,
+                        revision: createdTicket.revision,
+                        placement: { columnId: newTaskPlacement.columnId },
+                      });
+                      setNewTaskPlacement(null);
+                    } catch (placementError) {
+                      setPendingPlacement({
+                        boardId: newTaskPlacement.boardId,
+                        columnId: newTaskPlacement.columnId,
+                        ticketId: createdTicket.id,
+                        revision: createdTicket.revision,
+                      });
+                      createRequest.current = '';
+                      setNewTask(null);
+                      setToast(
+                        `Ticket CVY-${createdTicket.id} was created, but couldn’t be put in that column: ${(placementError as Error).message}`,
+                      );
+                      return;
+                    }
                   }
+                  createRequest.current = '';
+                  setNewTask(null);
+                  setToast(
+                    createdTicket.externalPublish
+                      ? `Ticket CVY-${createdTicket.id} was saved, but remote creation needs review.`
+                      : 'Ticket saved for all clients.',
+                  );
+                } catch (e) {
+                  setToast((e as Error).message);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <div className="section-top">
+                <h2>New ticket</h2>
+                <button type="button" aria-label="Close new task" onClick={() => setNewTask(null)}>
+                  <X size={20} />
+                </button>
+              </div>
+              <label>
+                Project
+                <Select
+                  name="projectId"
+                  required
+                  defaultValue={placementBoard?.projectIds[0] ?? project?.id ?? ''}
                 >
-                  {placementBoard.creationPolicy?.mode === 'ask' && (
-                    <option value="" disabled>
-                      Choose destination
-                    </option>
-                  )}
-                  <option value="convoy">Convoy only</option>
-                  {(liveRuntime?.ticketConnections ?? [])
+                  <option value="" disabled>
+                    Choose a project
+                  </option>
+                  {liveRuntime?.projects
                     .filter(
-                      (connection) =>
-                        connection.enabled &&
-                        placementBoard.destinationConnectionIds?.includes(connection.id) &&
-                        liveRuntime?.projects.some(
-                          (project) =>
-                            placementBoard.projectIds.includes(project.id) &&
-                            project.organizationId === connection.organizationId,
-                        ),
+                      (project) =>
+                        !newTaskPlacement || (placementBoard?.projectIds ?? []).includes(project.id),
                     )
-                    .map((connection) => (
-                      <option key={connection.id} value={connection.id}>
-                        {connection.name}
+                    .map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
                       </option>
                     ))}
                 </Select>
-                {placementBoard.creationPolicy?.mode === 'connection' &&
-                  !boardDefaultConnection && (
-                    <small role="alert">
-                      The board’s external connection is unavailable. Choose an available
-                      destination.
-                    </small>
-                  )}
               </label>
-            )}
-            <div className="workflow-actions">
-              {newTaskPlacement && <span className="muted">Adds to the column you chose</span>}
-              <button className="primary" type="submit" disabled={saving || runtimeStale}>
-                <Plus size={16} />
-                {selectedDestination !== 'convoy'
-                  ? `Create in ${(liveRuntime?.ticketConnections ?? []).find((value) => value.id === selectedDestination)?.name ?? 'external source'}`
-                  : 'Create ticket'}
-              </button>
-            </div>
-          </form>
+              <label>
+                Title
+                <input
+                  autoFocus
+                  name="title"
+                  placeholder="What needs to happen?"
+                  required
+                  maxLength={120}
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  name="description"
+                  placeholder="Context, expected outcome, and acceptance criteria…"
+                  rows={4}
+                />
+              </label>
+              <div className="form-row">
+                <label>
+                  Assignee
+                  <Select name="agent">
+                    {['Unassigned', 'Claude Code', 'Codex', 'OpenCode', 'Pi'].map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </Select>
+                </label>
+                <label>
+                  Label
+                  <Select name="label">
+                    {['Core', 'Design', 'Workflow', 'Integration', 'Documentation'].map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </Select>
+                </label>
+              </div>
+              {placementBoard && (
+                <label>
+                  Create in
+                  <Select
+                    name="destination"
+                    required
+                    onChange={(event) => setNewTaskDestination(event.target.value)}
+                    defaultValue={
+                      placementBoard.creationPolicy?.mode === 'connection'
+                        ? (boardDefaultConnection?.id ?? 'convoy')
+                        : placementBoard.creationPolicy?.mode === 'ask'
+                          ? ''
+                          : 'convoy'
+                    }
+                  >
+                    {placementBoard.creationPolicy?.mode === 'ask' && (
+                      <option value="" disabled>
+                        Choose destination
+                      </option>
+                    )}
+                    <option value="convoy">Convoy only</option>
+                    {(liveRuntime?.ticketConnections ?? [])
+                      .filter(
+                        (connection) =>
+                          connection.enabled &&
+                          placementBoard.destinationConnectionIds?.includes(connection.id) &&
+                          liveRuntime?.projects.some(
+                            (project) =>
+                              placementBoard.projectIds.includes(project.id) &&
+                              project.organizationId === connection.organizationId,
+                          ),
+                      )
+                      .map((connection) => (
+                        <option key={connection.id} value={connection.id}>
+                          {connection.name}
+                        </option>
+                      ))}
+                  </Select>
+                  {placementBoard.creationPolicy?.mode === 'connection' &&
+                    !boardDefaultConnection && (
+                      <small role="alert">
+                        The board’s external connection is unavailable. Choose an available
+                        destination.
+                      </small>
+                    )}
+                </label>
+              )}
+              <div className="workflow-actions">
+                {newTaskPlacement && <span className="muted">Adds to the column you chose</span>}
+                <button className="primary" type="submit" disabled={saving || runtimeStale}>
+                  <Plus size={16} />
+                  {selectedDestination !== 'convoy'
+                    ? `Create in ${(liveRuntime?.ticketConnections ?? []).find((value) => value.id === selectedDestination)?.name ?? 'external source'}`
+                    : 'Create ticket'}
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
       )}
       {toast && (

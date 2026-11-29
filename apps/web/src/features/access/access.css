@@ -20,8 +20,8 @@
 }
 .active-context > summary small,
 .active-context-grid small {
-  color: var(--color-text-subtle);
-  font-size: 9px;
+  color: var(--color-text-muted);
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
