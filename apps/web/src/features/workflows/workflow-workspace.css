@@ -146,6 +146,7 @@
 .workflow-automations-pane .workflow-start-rules > header {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 8px;
   margin-bottom: 16px;
 }
