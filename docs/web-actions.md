@@ -310,10 +310,10 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 - Graph: add a node from the palette, zoom, fit, pan, move nodes, select nodes
   and routes, connect an outcome to a node, pick a node from a list on narrow
   screens.
-- Node inspector: title, instructions, advance mode, required document, connect
-  an outcome, Delete node. Each node type adds its own settings (agent, check,
+- Step settings: title, instructions, advance mode, required document, connect
+  an outcome, Delete step. Each step type adds its own settings (agent, check,
   approval, action, branch, wait for event, child, parallel and map workflows).
-- Route inspector: from, to, outcome; Delete route.
+- Route settings: from, to, outcome; Delete route.
 
 ### Automations
 
