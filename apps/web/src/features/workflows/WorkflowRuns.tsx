@@ -877,11 +877,11 @@ export function WorkflowRuns({
           <article className="workflow-run-detail" aria-label="Workflow run detail">
             <header>
               <div>
-                <h3>
+                <h2>
                   {workflowId
                     ? (currentNode?.name ?? 'Result')
                     : (workflow?.name ?? 'Workflow run')}
-                </h3>
+                </h2>
                 <span role="status">{workflowRunLabel(currentDetail)}</span>
                 {!workflowId && currentNode && (
                   <p className="workflow-current-step">{currentNode.name}</p>

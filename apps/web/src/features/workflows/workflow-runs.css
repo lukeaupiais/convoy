@@ -15,6 +15,12 @@
 .workflow-run-detail h3 {
   margin: 0;
 }
+/* The run's title is the page's second heading level, sized like the step headings below it. */
+.workflow-run-detail > header h2 {
+  margin: 0;
+  font-size: 1.17em;
+  letter-spacing: normal;
+}
 
 .workflow-run-start {
   display: flex;
