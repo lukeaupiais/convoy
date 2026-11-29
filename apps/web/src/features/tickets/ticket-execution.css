@@ -52,10 +52,6 @@
   font-weight: 600;
   margin-bottom: 12px;
 }
-.ticket-execution:has(.execution-heading) .execution-setup {
-  border-top: 1px solid var(--line);
-  padding-top: 16px;
-}
 .execution-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

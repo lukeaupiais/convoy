@@ -1121,7 +1121,7 @@
 .app .chat-workspace .message-code pre {
   background: var(--color-canvas);
 }
-.app .chat-workspace :is(.attachment-chip, .chat-file, .chat-history-filter, .chat-context) {
+.app .chat-workspace :is(.attachment-chip, .chat-history-filter, .chat-context) {
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
   border-color: var(--color-border);

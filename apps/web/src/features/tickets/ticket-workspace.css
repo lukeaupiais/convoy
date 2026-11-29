@@ -51,7 +51,7 @@ body .ticket-titlebar h1 {
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
-.ticket-detail :is(.ticket-edit-button, .ticket-icon-action, .ticket-text-action) {
+.ticket-detail :is(.ticket-icon-action, .ticket-text-action) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,7 +68,7 @@ body .ticket-titlebar h1 {
   font-size: 12px;
   cursor: pointer;
 }
-.ticket-detail :is(.ticket-edit-button, .ticket-icon-action, .ticket-text-action):enabled:hover {
+.ticket-detail :is(.ticket-icon-action, .ticket-text-action):enabled:hover {
   background: var(--surface-2);
   color: var(--ink);
 }
@@ -822,7 +822,7 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   }
 }
 @media (max-width: 600px) {
-  .ticket-detail :is(.ticket-edit-button, .ticket-icon-action, .ticket-text-action),
+  .ticket-detail :is(.ticket-icon-action, .ticket-text-action),
   .ticket-detail .ticket-add-field .ui-menu-trigger,
   .ticket-detail .ticket-timeline-actions button {
     min-width: 44px;

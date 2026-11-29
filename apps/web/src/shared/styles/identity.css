@@ -86,43 +86,24 @@ body {
 
 /* Shared panels and custom selects */
 .app
-  :is(.runtime-form, .board-settings, .new-task, .node-inspector, .chat-settings, .placement-editor)
+  :is(.runtime-form, .board-settings, .new-task, .node-inspector, .placement-editor)
   :is(input, textarea, select) {
   background: var(--surface);
   color: var(--ink);
   border-color: var(--color-border-strong);
   border-radius: 0;
 }
-.app
-  :is(
-    .board-settings,
-    .board-ticket-list,
-    .monitor-inspector,
-    .runtime-details[open],
-    .settings-card,
-    .approval-card
-  ) {
+.app :is(.board-settings, .board-ticket-list, .runtime-details[open], .approval-card) {
   background: var(--surface-2);
   border-color: var(--line);
 }
-.app
-  :is(
-    .muted,
-    .field-hint,
-    .runtime-details summary,
-    .conversation-heading,
-    .linked-work,
-    .chat-settings > summary
-  ) {
+.app :is(.muted, .field-hint, .runtime-details summary, .conversation-heading) {
   color: var(--muted);
 }
 /* Shared modal mechanics; each feature owns its dialog presentation. */
 .modal-backdrop {
   background: var(--color-scrim);
   backdrop-filter: none;
-}
-.app :is(.monitor-reason, .monitor-location) {
-  color: var(--color-text-muted);
 }
 .app .terminal-preview {
   background: #153438;
@@ -141,7 +122,7 @@ body {
 .runtime-page {
   color: var(--ink);
 }
-.runtime-page :is(h1, h2, h3, h4, .monitor-session-heading strong) {
+.runtime-page :is(h1, h2, h3, h4) {
   color: var(--color-text);
 }
 .run-status {

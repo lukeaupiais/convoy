@@ -45,8 +45,7 @@ summary:focus-visible {
   }
   .mobile-menu,
   .detail-top button,
-  .section-top > button,
-  .column-heading button {
+  .section-top > button {
     min-width: 44px;
     display: inline-grid;
     place-items: center;
@@ -142,9 +141,6 @@ summary:focus-visible {
   }
   .board > section {
     scroll-snap-align: start;
-  }
-  .column-heading {
-    min-height: 44px;
   }
   .modal-backdrop {
     padding: 10px;
