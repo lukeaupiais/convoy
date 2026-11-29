@@ -282,7 +282,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
         </form>
         {collection?.state === 'active' && (
           <button
-            className="wiki-new"
+            className="wiki-new primary"
             disabled={busy || mode === 'edit'}
             onClick={() => void edit()}
           >
