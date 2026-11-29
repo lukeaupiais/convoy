@@ -91,6 +91,11 @@ export function WorkflowWorkspace({
             {selected?.workflow.name ?? 'Workflow run'}
           </strong>
         )}
+        {pane === 'automations' && (
+          <strong className="workflow-context-name">
+            {selected ? `Automations · ${selected.workflow.name}` : 'Automations'}
+          </strong>
+        )}
         {pane === 'workflow' && selected?.draft && (
           <span className="workflow-unsaved">
             {selected.published ? 'Unpublished changes' : 'Not published yet'}
