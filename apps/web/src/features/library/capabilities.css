@@ -339,15 +339,17 @@ details.capability-editor:not([open]) {
   gap: 12px;
   flex-wrap: wrap;
 }
+.capability-library .library-toolbar > :is(h2, h3) {
+  margin: 0;
+}
+.runtime-page.project-settings-page .capability-library {
+  margin: 28px 0 0;
+}
 .library-toolbar .capability-search {
   flex: 1 1 240px;
   width: 100%;
 }
 .runtime-page .capability-library :is(.primary, .secondary) {
-  min-height: 40px;
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 500;
   color: #e8e7df;
   background: #20313b;
   border: 1px solid #526b72;
