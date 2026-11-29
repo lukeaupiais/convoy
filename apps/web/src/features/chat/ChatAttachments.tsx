@@ -3,6 +3,7 @@ import { AtSign, FileText, Paperclip, X } from 'lucide-react';
 import { command, type ContextFile } from '../../shared/api/runtime';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { WorkflowArtifactContent } from '../workflows';
+import { errorMessage } from '../../shared/lib/error';
 
 const url = (sessionId: string, file: ContextFile) =>
   `/api/context/${encodeURIComponent(sessionId)}/${file.id}`;
@@ -56,7 +57,7 @@ export function AttachmentList({
           } else setText(contents);
         })
         .catch((e) => {
-          if (!controller.signal.aborted) setError(e.message);
+          if (!controller.signal.aborted) setError(errorMessage(e));
         });
     return () => controller.abort();
   }, [preview, sessionId]);
@@ -224,7 +225,7 @@ export function AttachmentComposer({
           if (!added.some((f) => f.id === result.id)) added.push(result);
         }
     } catch (e) {
-      onError((e as Error).message);
+      onError(errorMessage(e));
     } finally {
       onChange(added);
       lock.current = false;

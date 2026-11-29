@@ -9,6 +9,7 @@ import {
 } from '../../shared/api/runtime';
 import { ticketWorkflowActions } from './workflow-actions';
 import { ticketNeedsRecovery } from './ticket-menu-state';
+import { errorMessage } from '../../shared/lib/error';
 
 export function TicketMenuActions({
   state,
@@ -41,7 +42,7 @@ export function TicketMenuActions({
         await command('claim', { sessionId: session.id, label: 'Ticket workflow' });
       await command(action, { sessionId: session.id });
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
       throw reason;
     } finally {
       setWorking(false);

@@ -9,6 +9,7 @@ import './integrations.css';
 import { ExtensionSettings } from './ExtensionSettings';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
+import { errorMessage } from '../../shared/lib/error';
 
 const starterManifest = `{
   "apiVersion": "convoy.dev/v1alpha1",
@@ -125,7 +126,7 @@ function ConnectionCard({
       setEditing(false);
       setMessage('Connection saved.');
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }
@@ -141,7 +142,7 @@ function ConnectionCard({
           : `Connected to ${response.result.sourceName}.`,
       );
     } catch (error) {
-      setMessage(`Connection check failed: ${(error as Error).message}`);
+      setMessage(`Connection check failed: ${errorMessage(error)}`);
     } finally {
       setWorking(false);
     }
@@ -153,7 +154,7 @@ function ConnectionCard({
     try {
       await command('deleteTicketConnection', { id: connection.id, revision: connection.revision });
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }
@@ -172,7 +173,7 @@ function ConnectionCard({
       });
       setMessage('Import settings saved.');
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }
@@ -187,7 +188,7 @@ function ConnectionCard({
         `Synced ${response.result.imported} new and ${response.result.updated} updated tickets${response.result.complete ? '.' : '; more pages remain.'}`,
       );
     } catch (error) {
-      setMessage(`Sync failed: ${(error as Error).message}`);
+      setMessage(`Sync failed: ${errorMessage(error)}`);
     } finally {
       setWorking(false);
     }
@@ -432,7 +433,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
       setTeamId('');
       setMessage('Linear connection saved.');
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }
@@ -451,7 +452,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
       setCustomName('');
       setMessage('Custom ticket source saved. Test it before importing tickets.');
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }

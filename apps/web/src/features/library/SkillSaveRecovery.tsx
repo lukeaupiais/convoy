@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { command, type RuntimeCommandInputMap } from '../../shared/api/runtime';
+import { errorMessage } from '../../shared/lib/error';
 
 export function SkillSaveRecovery({
   target,
@@ -36,7 +37,7 @@ export function SkillSaveRecovery({
             });
             if (result.status === 'observed') onResolved();
           } catch (e) {
-            onError((e as Error).message);
+            onError(errorMessage(e));
           } finally {
             setBusy(false);
           }
@@ -59,7 +60,7 @@ export function SkillSaveRecovery({
               });
               onResolved();
             } catch (e) {
-              onError((e as Error).message);
+              onError(errorMessage(e));
             } finally {
               setBusy(false);
             }

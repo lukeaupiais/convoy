@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../shared/api/runtime';
 import './capabilities.css';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 function InstructionPublisher({
   state,
   working,
@@ -149,7 +150,7 @@ export function InstructionSettings({
       setMessage('Instructions saved.');
       setOpen(false);
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { command, type KnowledgePage, type KnowledgePageSummary } from '../../shared/api/runtime';
 import { WikiMarkdown } from './WikiMarkdown';
+import { errorMessage } from '../../shared/lib/error';
 
 export function WikiEditor({
   initial,
@@ -78,7 +79,7 @@ export function WikiEditor({
       }
       onSaved(result, publish);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -142,7 +143,7 @@ export function WikiEditor({
                 setPage(p);
                 onSaved(p, false);
               } catch (e) {
-                setError((e as Error).message);
+                setError(errorMessage(e));
               } finally {
                 setBusy(false);
               }

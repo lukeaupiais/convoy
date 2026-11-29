@@ -6,6 +6,7 @@ import {
   type KnowledgePageSummary,
 } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 export function KnowledgePicker({
   state,
@@ -41,7 +42,7 @@ export function KnowledgePicker({
         }
       })
       .catch((e) => {
-        if (active) setError((e as Error).message);
+        if (active) setError(errorMessage(e));
       });
     return () => {
       active = false;

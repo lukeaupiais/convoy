@@ -4,6 +4,7 @@ import {
   type KnowledgeCollection,
   type KnowledgePageSummary,
 } from '../../shared/api/runtime';
+import { errorMessage } from '../../shared/lib/error';
 export function CollectionSettings({
   collection,
   pages,
@@ -42,7 +43,7 @@ export function CollectionSettings({
       });
       onDone(c.id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -161,7 +162,7 @@ export function CollectionSettings({
                 });
                 onDone();
               } catch (e) {
-                setError((e as Error).message);
+                setError(errorMessage(e));
               } finally {
                 setBusy(false);
               }

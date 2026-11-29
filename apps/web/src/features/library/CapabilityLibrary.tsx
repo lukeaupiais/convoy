@@ -26,6 +26,7 @@ import { toolDescription } from './ToolLibrary';
 import { SkillSettings } from './SkillSettings';
 import { ProfileSkillSources } from './ProfileSkillSources';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
+import { errorMessage } from '../../shared/lib/error';
 
 export type {
   CapabilityProfile,
@@ -156,7 +157,7 @@ export function SessionCapabilities({
                 profile: profileRef(state, value),
               });
             } catch (e) {
-              setError((e as Error).message);
+              setError(errorMessage(e));
             } finally {
               setBusy(false);
             }
@@ -211,7 +212,7 @@ export function SessionCapabilities({
                 captureId: s.workspaceGuidance?.id ?? null,
               });
             } catch (e) {
-              setError((e as Error).message);
+              setError(errorMessage(e));
             } finally {
               setBusy(false);
             }
@@ -349,7 +350,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
       const response = await command(action, input);
       return response.result;
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(errorMessage(e));
       throw e;
     } finally {
       setBusy(false);

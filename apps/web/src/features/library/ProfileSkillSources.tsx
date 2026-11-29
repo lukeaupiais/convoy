@@ -13,6 +13,7 @@ import {
 } from './skill-model';
 import { useSkillCatalogue } from './useSkillCatalogue';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 export function ProfileSkillSources({
   state,
@@ -204,7 +205,7 @@ export function ProfileSkillSources({
                         }),
                       );
                     } catch (e) {
-                      setError((e as Error).message);
+                      setError(errorMessage(e));
                     } finally {
                       setBusy(false);
                     }

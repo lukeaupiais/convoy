@@ -13,6 +13,7 @@ import { useSkillCatalogue } from './useSkillCatalogue';
 import { SkillSaveRecovery } from './SkillSaveRecovery';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
+import { errorMessage } from '../../shared/lib/error';
 
 const example =
   '---\nname: implementation-review\ndescription: Review an implementation against its acceptance criteria.\n---\n\nCheck the requested scope, inspect the changes, and report verification evidence and unresolved risks.\n';
@@ -157,7 +158,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
         writable: result.writable,
       });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -181,7 +182,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
         { stored: skill, writable: false },
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -231,7 +232,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
         directory: selected[0].webkitRelativePath?.split('/')[0] ?? '',
       });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -273,10 +274,10 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
     } catch (e) {
       if (
         (e instanceof RuntimeApiError && e.code === 'UNCERTAIN') ||
-        /uncertain|inspection required/i.test((e as Error).message)
+        /uncertain|inspection required/i.test(errorMessage(e))
       )
         setUncertain(true);
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -374,7 +375,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void refresh().catch((e) => setError(e.message))}
+                  onClick={() => void refresh().catch((e) => setError(errorMessage(e)))}
                 >
                   Refresh
                 </button>
@@ -585,7 +586,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                 setUncertain(false);
                 setDraft({ ...draft, requestId: crypto.randomUUID() });
                 setError('Checked the earlier save. Reload the skill before saving again.');
-                void refresh().catch((e) => setError(e.message));
+                void refresh().catch((e) => setError(errorMessage(e)));
               }}
             />
           )}
@@ -619,7 +620,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     });
                     setComparison(result.files);
                   } catch (e) {
-                    setError((e as Error).message);
+                    setError(errorMessage(e));
                   } finally {
                     setBusy(false);
                   }

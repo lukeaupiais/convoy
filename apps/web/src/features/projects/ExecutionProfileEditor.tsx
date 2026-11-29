@@ -9,6 +9,7 @@ import type {
   Ticket,
 } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 const workspaceAccess: Record<ExecutionEnvelope['filesystem']['workspace'], string> = {
   none: 'No access to project files.',
@@ -57,7 +58,7 @@ export function ExecutionProfileEditor({
       setRevision(result.result.revision);
       setMessage('Permissions saved. Work already assigned keeps the permissions it started with.');
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(errorMessage(error));
     } finally {
       setWorking(false);
     }

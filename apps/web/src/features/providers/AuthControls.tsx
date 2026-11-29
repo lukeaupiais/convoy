@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, type RuntimeState } from '../../shared/api/runtime';
+import { errorMessage } from '../../shared/lib/error';
 
 export function AuthControls({ state }: { state: RuntimeState }) {
   const [error, setError] = useState('');
@@ -10,7 +11,7 @@ export function AuthControls({ state }: { state: RuntimeState }) {
     try {
       await api(`/api/auth/${action}`, {});
     } catch (caught) {
-      setError((caught as Error).message);
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }

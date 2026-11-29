@@ -12,6 +12,7 @@ import {
   workflowHumanTaskActions,
 } from '../workflows';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 /** `create_ticket` → "Create ticket". */
 const operationLabel = (operation: string) =>
@@ -104,7 +105,7 @@ export function SessionControls({
       await command(action, { sessionId: s.id, ...extra });
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
       return false;
     } finally {
       setWorking(false);

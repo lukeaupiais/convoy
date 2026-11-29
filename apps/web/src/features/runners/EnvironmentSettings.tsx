@@ -4,6 +4,7 @@ import { command, type RuntimeAction } from '../../shared/api/runtime';
 import type { Environment, RuntimeState } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
+import { errorMessage } from '../../shared/lib/error';
 const split = (v: FormDataEntryValue | null) =>
   String(v ?? '')
     .split(',')
@@ -25,7 +26,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         if (details) details.open = false;
       }
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(errorMessage(e));
     } finally {
       setWorking(false);
     }

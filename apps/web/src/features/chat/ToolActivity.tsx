@@ -17,6 +17,7 @@ import type { Session } from '../../shared/api/runtime';
 import { command, owns, type RuntimeAction } from '../../shared/api/runtime';
 import { lineDiff, toolGroupLabel, toolLabel, type ToolActivity } from './activity';
 import './tool-activity.css';
+import { errorMessage } from '../../shared/lib/error';
 
 const readable = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value, null, 2);
@@ -163,7 +164,7 @@ function ToolCard({
       setCursor(result.cursor);
       setMore(result.hasMore);
     } catch (error) {
-      setLogError(error instanceof Error ? error.message : 'Could not read output.');
+      setLogError(errorMessage(error, 'Could not read output.'));
     } finally {
       setLoading(false);
     }
