@@ -34,13 +34,13 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #9182e8;
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 input:focus,
 textarea:focus,
 select:focus {
-  outline: 2px solid #b7aeea;
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 button svg {

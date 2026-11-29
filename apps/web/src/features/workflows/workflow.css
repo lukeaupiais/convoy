@@ -338,7 +338,7 @@
   opacity: 0.45;
 }
 .workflow-studio :focus-visible {
-  outline: 2px solid #42806a;
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 .workflow-studio-heading {
