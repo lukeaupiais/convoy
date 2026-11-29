@@ -286,17 +286,17 @@ details.capability-editor:not([open]) {
 /* Library keeps catalogue browsing and authoring on the same solid surfaces. */
 .runtime-page:has(> .capability-library) {
   padding: 16px 20px 32px;
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .runtime-page .capability-library {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
-  --surface: #20313b;
-  --surface-2: #263b46;
-  --line: #344b57;
-  --accent: #c7ac76;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface-raised);
+  --surface-2: var(--color-surface-hover);
+  --line: var(--color-border);
+  --accent: var(--color-accent);
   color-scheme: dark;
-  color: #e8e7df;
+  color: var(--color-text);
   max-width: none;
   gap: 20px;
 }
@@ -308,27 +308,27 @@ details.capability-editor:not([open]) {
   box-shadow: none;
 }
 .runtime-page .capability-library :is(input, select, textarea):not([type='checkbox']) {
-  background: #20313b;
-  color: #e8e7df;
-  border: 1px solid #526b72;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
   padding: 10px 12px;
   min-height: 40px;
   max-width: 100%;
 }
 .runtime-page .capability-library input::placeholder,
 .runtime-page .capability-library textarea::placeholder {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .runtime-page .capability-tabs {
   gap: 16px;
-  border-color: #344b57;
+  border-color: var(--color-border);
 }
 .runtime-page .capability-tabs button {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
   min-height: 44px;
 }
 .runtime-page .capability-tabs button[aria-pressed='true'] {
-  color: #e8e7df;
+  color: var(--color-text);
   border-bottom-color: #8fb8aa;
 }
 .library-toolbar,
@@ -350,43 +350,43 @@ details.capability-editor:not([open]) {
   width: 100%;
 }
 .runtime-page .capability-library :is(.primary, .secondary) {
-  color: #e8e7df;
-  background: #20313b;
-  border: 1px solid #526b72;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
 }
 .runtime-page .capability-library .primary {
-  color: #18252e;
-  background: #c7ac76;
-  border-color: #c7ac76;
+  color: var(--color-surface);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 .runtime-page .capability-library .primary:hover {
   background: #d2b981;
 }
 .runtime-page .capability-library .secondary:hover {
-  background: #263b46;
+  background: var(--color-surface-hover);
 }
 .runtime-page .capability-library .tool-library {
   gap: 0;
 }
 .runtime-page .capability-library .tool-node {
   border: 0;
-  border-bottom: 1px solid #344b57;
-  background: #18252e;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 .runtime-page .capability-library .tool-node > summary {
   min-height: 64px;
   padding: 16px 12px;
 }
 .runtime-page .capability-library .tool-node > summary:hover {
-  background: #20313b;
+  background: var(--color-surface-raised);
 }
 .runtime-page .capability-library .tool-overview strong,
 .runtime-page .capability-library .capability-cards strong {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .runtime-page .capability-library .tool-overview > span,
 .runtime-page .capability-library :is(small, dt, .library-description) {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .runtime-page .capability-library .capability-cards {
   grid-template-columns: minmax(0, 1fr);
@@ -394,9 +394,9 @@ details.capability-editor:not([open]) {
 }
 .runtime-page .capability-library .capability-cards > details {
   border: 0;
-  border-bottom: 1px solid #344b57;
+  border-bottom: 1px solid var(--color-border);
   padding: 0;
-  background: #18252e;
+  background: var(--color-surface);
 }
 .runtime-page .capability-library .capability-cards > details > summary {
   display: grid;
@@ -407,7 +407,7 @@ details.capability-editor:not([open]) {
   list-style: none;
 }
 .runtime-page .capability-library .capability-cards > details > summary:hover {
-  background: #20313b;
+  background: var(--color-surface-raised);
 }
 .runtime-page .capability-library .capability-cards > details > :not(summary) {
   margin: 12px;
@@ -419,15 +419,15 @@ details.capability-editor:not([open]) {
 }
 .runtime-page .capability-library .capability-editor {
   padding: 20px;
-  background: #20313b;
-  border: 1px solid #344b57;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
 }
 .runtime-page
   .capability-library
   :is(.runtime-form, fieldset, .runtime-details, .knowledge-picker) {
-  background: #20313b;
-  color: #e8e7df;
-  border-color: #344b57;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border-color: var(--color-border);
   box-shadow: none;
 }
 .runtime-page .capability-library .runtime-form {
@@ -436,16 +436,16 @@ details.capability-editor:not([open]) {
   border: 0;
 }
 .runtime-page .capability-library :is(label, legend, summary, pre) {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .runtime-page .capability-library :is(h2, h3) {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .runtime-page .capability-library .capability-check input[type='checkbox'] {
   width: 17px;
 }
 .runtime-page .capability-library :focus-visible {
-  outline: 2px solid #c7ac76;
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 @media (max-width: 600px) {
@@ -494,7 +494,7 @@ details.capability-editor:not([open]) {
   position: absolute;
   right: 14px;
   top: 20px;
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .runtime-page .capability-library .capability-cards > details[open] > summary::after {
   transform: rotate(90deg);
@@ -522,7 +522,7 @@ details.capability-editor:not([open]) {
 }
 .profile-tool-details {
   font-size: 12px;
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .profile-tool-details > div {
   display: flex;
