@@ -411,29 +411,15 @@ details.capability-editor:not([open]) {
   overflow-wrap: anywhere;
 }
 .profile-row-menu {
-  position: relative;
   flex-shrink: 0;
+  align-self: center;
+  margin-right: var(--space-2);
 }
-.runtime-page .capability-library .profile-row-menu > summary {
-  padding: 18px 16px;
-  min-height: 48px;
-  list-style: none;
-  cursor: pointer;
-}
-.profile-row-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.profile-row-menu > div {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: 2;
-  display: grid;
-  gap: 8px;
-  width: 210px;
-  padding: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+@media (min-width: 801px) {
+  .profile-row-menu .ui-menu-trigger {
+    min-width: 36px;
+    min-height: 36px;
+  }
 }
 .runtime-page .capability-library .profile-section {
   border: 0;
