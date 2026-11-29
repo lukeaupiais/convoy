@@ -32,8 +32,8 @@ export function AuthControls({ state }: { state: RuntimeState }) {
         </button>
       </div>
       <p>
-        Convoy signs in directly, stores the credential privately on this daemon, and refreshes it
-        here. No CLI, third-party harness, or API key is used.
+        Convoy signs in for you and keeps the credential private on this machine. You don&apos;t
+        need an API key or any other tool.
       </p>
       {device.state === 'waiting' && (
         <p>
