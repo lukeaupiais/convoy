@@ -135,7 +135,7 @@ export function CollectionSettings({
             </ol>
           </>
         )}
-        <button className="wiki-primary" disabled={busy}>
+        <button className="primary" disabled={busy}>
           Save collection
         </button>
       </form>
