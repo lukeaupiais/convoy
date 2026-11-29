@@ -8,6 +8,7 @@ import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
 import { cardSignal } from './card-signal';
 import { doneColumnId } from './done-column';
+import { assigneeLabel } from './assignee-filter';
 
 export type BoardViewProps = {
   board: Board;
@@ -104,11 +105,14 @@ export const BoardView = memo(function BoardView({
     const field = mode === 'field' ? (board.swimlanes.field ?? 'label') : mode;
     const groups = new Map<string, Ticket[]>();
     boardTickets.forEach((t) => {
-      const value = valueFor(t, field, state.projects) || 'Unassigned';
+      const value =
+        field === 'agent'
+          ? assigneeLabel(t, state.projectMembers)
+          : valueFor(t, field, state.projects) || 'Unassigned';
       groups.set(value, [...(groups.get(value) ?? []), t]);
     });
     return [...groups].map(([name, laneTickets]) => ({ name, tickets: laneTickets }));
-  }, [board, boardTickets, state.projects]);
+  }, [board, boardTickets, state.projects, state.projectMembers]);
   return view === 'list' ? (
     <div className="board-ticket-list" data-board-id={board.id}>
       {board.columns.map((column) => {
@@ -156,7 +160,7 @@ export const BoardView = memo(function BoardView({
                     </option>
                   ))}
                 </Select>
-                <span className="board-list-assignee">{t.agent || 'Unassigned'}</span>
+                <span className="board-list-assignee">{assigneeLabel(t, state.projectMembers)}</span>
                 <span className="board-list-priority">{t.priority}</span>
               </div>
             ))}
@@ -289,9 +293,12 @@ export const BoardView = memo(function BoardView({
                                 ) : null;
                               })}
                             {board.cardFields.includes('agent') && (
-                              <span className="ticket-assignee" title={t.agent || 'Unassigned'}>
+                              <span
+                                className="ticket-assignee"
+                                title={assigneeLabel(t, state.projectMembers)}
+                              >
                                 <UserRound size={12} />
-                                {t.agent || 'Unassigned'}
+                                {assigneeLabel(t, state.projectMembers)}
                               </span>
                             )}
                           </span>

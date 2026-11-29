@@ -380,9 +380,6 @@ body .ticket-workspace-dialog .detail-top .task-id {
   font-size: 11px;
   letter-spacing: 0.04em;
 }
-.ticket-property-list dt svg {
-  color: var(--workspace-sea);
-}
 .ticket-panel .workflow-collection-controls > button {
   display: inline-flex;
   align-items: center;
@@ -626,7 +623,6 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     display: flex;
     gap: 7px;
   }
-  .ticket-property-list dt > span,
   .ticket-property-list > div:first-child dt {
     position: absolute;
     width: 1px;

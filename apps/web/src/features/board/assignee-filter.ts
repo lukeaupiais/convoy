@@ -10,18 +10,37 @@ export const assigneeFilters: { value: AssigneeFilter; label: string }[] = [
   { value: 'unassigned', label: 'Unassigned' },
 ];
 
+type Member = { projectId: string; userId: string; displayName: string };
+
+const assigneeOf = (ticket: Pick<Ticket, 'assignee' | 'agent'>) =>
+  ticket.assignee !== undefined
+    ? ticket.assignee
+    : ticket.agent && ticket.agent !== 'Unassigned'
+      ? { kind: 'agent' as const, name: ticket.agent }
+      : null;
+
+/** Who a card shows as the assignee: a member's name, an agent's name, or Unassigned. */
+export function assigneeLabel(
+  ticket: Pick<Ticket, 'assignee' | 'agent' | 'projectId'>,
+  members: Member[] = [],
+) {
+  const assignee = assigneeOf(ticket);
+  if (!assignee) return 'Unassigned';
+  if (assignee.kind === 'agent') return assignee.name;
+  return (
+    members.find(
+      (member) => member.userId === assignee.id && member.projectId === ticket.projectId,
+    )?.displayName ?? assignee.id
+  );
+}
+
 /** Whether a ticket's assignee matches the board's assignee filter. */
 export function matchesAssignee(
   ticket: Pick<Ticket, 'assignee' | 'agent'>,
   filter: AssigneeFilter,
   currentUserId?: string,
 ) {
-  const assignee =
-    ticket.assignee !== undefined
-      ? ticket.assignee
-      : ticket.agent && ticket.agent !== 'Unassigned'
-        ? { kind: 'agent' as const, name: ticket.agent }
-        : null;
+  const assignee = assigneeOf(ticket);
   if (filter === 'all') return true;
   if (filter === 'unassigned') return !assignee;
   if (filter === 'agents') return assignee?.kind === 'agent';
