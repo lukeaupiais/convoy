@@ -319,7 +319,15 @@ test('composition nodes publish without an unrelated objective and omit an empty
           inputBindings: {},
           outputBindings: {},
         },
+        {
+          id: 'second-review',
+          workflow: { id: 'document-review', version: 1 },
+          inputBindings: {},
+          outputBindings: {},
+        },
       ],
+      maxConcurrent: 2,
+      deadlineMs: 60_000,
       outputSchema: { type: 'object', properties: {}, additionalProperties: false },
     },
     {
@@ -336,6 +344,7 @@ test('composition nodes publish without an unrelated objective and omit an empty
       outputBindings: {},
       maxItems: 10,
       maxConcurrent: 2,
+      deadlineMs: 60_000,
       failurePolicy: 'fail_fast',
     },
   ];
@@ -997,4 +1006,20 @@ test('a new wait step saves without instructions, which the editor never asks fo
   workflow.entryNode = wait.id;
   assert.deepEqual(validateWorkflow(workflow), []);
   assert.equal('prompt' in toWorkflow(workflow).nodes[0], false);
+});
+
+test('new composite and action steps say in plain words what is missing', () => {
+  for (const [type, pattern] of [
+    ['action', /choose what to do/],
+    ['child', /choose a published workflow to run/],
+    ['parallel', /add at least two branches.*choose a join.*concurrent branches/],
+    ['map', /published workflow.*maximum items/],
+  ]) {
+    const workflow = blankWorkflow();
+    const step = fresh(type, 0);
+    workflow.name = 'New';
+    workflow.nodes = [step];
+    workflow.entryNode = step.id;
+    assert.match(validateWorkflow(workflow).join(' '), pattern);
+  }
 });

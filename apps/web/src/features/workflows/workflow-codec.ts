@@ -880,6 +880,23 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
         if (!workflow.edges.some((edge) => edge.from === node.id && edge.outcome === outcome))
           errors.push(`${node.name}: add a route for ${outcome}.`);
     }
+    if (node.type === 'action' && !node.operation && !node.activity)
+      errors.push(`${node.name}: choose what to do.`);
+    if ((node.type === 'child' || node.type === 'map') && !node.workflow)
+      errors.push(`${node.name}: choose a published workflow to run.`);
+    if (node.type === 'parallel') {
+      if ((node.branches?.length ?? 0) < 2) errors.push(`${node.name}: add at least two branches.`);
+      if (!node.join) errors.push(`${node.name}: choose a join.`);
+      if (!node.maxConcurrent || !node.deadlineMs)
+        errors.push(`${node.name}: fill in concurrent branches and the time limit.`);
+    }
+    if (
+      node.type === 'map' &&
+      (!node.maxItems || !node.maxConcurrent || !node.deadlineMs || !node.failurePolicy)
+    )
+      errors.push(
+        `${node.name}: fill in maximum items, concurrent items, the time limit and the failure policy.`,
+      );
     if (node.type === 'check' && !node.checkCommand?.trim())
       errors.push(`${node.name}: check command is required.`);
     if (node.type === 'wait' && !node.waitFor) errors.push(`${node.name}: wait event is required.`);
