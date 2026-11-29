@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   command,
   type RuntimeState,
@@ -80,6 +80,14 @@ export function Automations({
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  // When a form closes (Save, Cancel, Delete), put focus back on what opened it.
+  const opener = useRef<HTMLElement | null>(null);
+  const formOpen = Boolean(editing || scheduleDraft);
+  useEffect(() => {
+    if (formOpen) return;
+    const target = opener.current;
+    if (target?.isConnected && document.activeElement === document.body) target.focus();
+  }, [formOpen]);
   const [jsonInputDrafts, setJsonInputDrafts] = useState<Record<string, string>>({});
   const [jsonInputErrors, setJsonInputErrors] = useState<Record<string, string>>({});
   const capabilities = state.automationCapabilities;
@@ -334,7 +342,13 @@ export function Automations({
       (!workflowId || rule.then.workflowId === workflowId),
   );
   return (
-    <section className="workflow-start-rules" aria-label="Automations">
+    <section
+      className="workflow-start-rules"
+      aria-label="Automations"
+      onFocusCapture={(e) => {
+        if (e.target instanceof HTMLElement && !e.target.closest('form')) opener.current = e.target;
+      }}
+    >
       <header>
         <button onClick={() => begin()} disabled={!capabilities?.events.length}>
           New automation
