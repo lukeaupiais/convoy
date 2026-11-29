@@ -518,9 +518,7 @@ function SubmissionCollections({
                   </button>
                 ))}
             </nav>
-            <section
-              aria-label={referenceIndex === null ? 'Selected captured file' : 'Selected reference'}
-            >
+            <section aria-label={referenceIndex === null ? 'Selected file' : 'Selected reference'}>
               {selectedReference && (
                 <>
                   <div className="workflow-material-meta">
@@ -562,12 +560,12 @@ function SubmissionCollections({
                   </div>
                   <div className="workflow-material-body" aria-live="polite">
                     {loading ? (
-                      <p>Loading captured material…</p>
+                      <p>Loading file…</p>
                     ) : error ? (
                       <div role="status">
                         <p>{error}</p>
                         <button type="button" onClick={() => void downloadSelected()}>
-                          Download captured material
+                          Download file
                         </button>
                       </div>
                     ) : markdown && !showSource ? (
@@ -575,10 +573,7 @@ function SubmissionCollections({
                     ) : markdown || plain || json ? (
                       <pre>{rendered}</pre>
                     ) : (
-                      <p>
-                        Preview is unavailable for this content type. Download the captured file to
-                        inspect it.
-                      </p>
+                      <p>This file can’t be previewed here. Download it to open it.</p>
                     )}
                   </div>
                   {downloadError && <p role="alert">{downloadError}</p>}
@@ -1799,21 +1794,18 @@ export function WorkflowRunDetails({
     <section className="workflow-run-details" aria-label="Run details">
       {node?.prompt && (
         <section>
-          <h3>Activity instructions</h3>
+          <h3>Step instructions</h3>
           <p>{node.prompt}</p>
         </section>
       )}
       <p>
         Session {session.id} · instance {flow.instance}
       </p>
-      {submission?.revision != null && <p>Captured revision {submission.revision}</p>}
+      {submission?.revision != null && <p>Saved version {submission.revision}</p>}
       {uncapturedPaths.length > 0 && (
         <section>
-          <h3>Uncaptured material paths</h3>
-          <p>
-            These paths are retained from a legacy submission. Their contents were not captured for
-            this run.
-          </p>
+          <h3>Files that weren’t saved</h3>
+          <p>The agent listed these files, but their contents weren’t saved with this run.</p>
           <ul>
             {uncapturedPaths.map((path, index) => (
               <li key={`${path}:${index}`}>
@@ -1827,7 +1819,7 @@ export function WorkflowRunDetails({
         <section className="workflow-live-changes" aria-label="Current working changes">
           <header>
             <strong>Current working changes</strong>
-            <span>Mutable workspace · not part of the captured submission</span>
+            <span>Still changing · not part of the submitted results</span>
           </header>
           {onRefreshDiff && (
             <button className="secondary" disabled={working} onClick={onRefreshDiff}>
@@ -1835,11 +1827,11 @@ export function WorkflowRunDetails({
             </button>
           )}
           <pre>
-            {session.review.status || 'No tracked changes'}
+            {session.review.status || 'No changes yet'}
             {'\n'}
             {session.review.diff}
           </pre>
-          {session.review.truncated && <p>The current diff is truncated.</p>}
+          {session.review.truncated && <p>Only part of the changes is shown.</p>}
           {session.checks.map((check, index) => (
             <details key={`${check.command}:${index}`}>
               <summary>
