@@ -82,19 +82,12 @@
 .runtime-page .workflow-studio .workflow-validation-error {
   color: #e09b87;
 }
-.runtime-page .workflow-studio :is(.workflow-new-menu, .workflow-definition-settings) {
+.runtime-page .workflow-studio .workflow-definition-settings {
   border: 1px solid var(--color-border-strong);
   border-radius: 0;
   background: var(--color-surface-raised);
   color: var(--wf-ink);
   box-shadow: none;
-}
-.runtime-page .workflow-studio .workflow-new-menu button {
-  min-height: 34px;
-  color: var(--wf-ink);
-}
-.runtime-page .workflow-studio .workflow-new-menu button:hover {
-  background: var(--color-surface-hover);
 }
 .runtime-page .workflow-studio :is(.workflow-stage-shell, .workflow-canvas-shell) {
   background: var(--color-surface);
@@ -324,11 +317,6 @@
 .runtime-page .workflow-studio .workflow-stage-insert > button:hover {
   color: var(--color-text);
   background: var(--color-surface-hover);
-}
-@media (max-width: 800px) {
-  .runtime-page .workflow-studio .workflow-new-menu button {
-    min-height: 44px;
-  }
 }
 .runtime-page .workflow-studio .workflow-definition-settings textarea {
   padding: 8px 10px;
