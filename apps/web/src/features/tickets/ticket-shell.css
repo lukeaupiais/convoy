@@ -233,7 +233,7 @@
   --line-strong: #526872;
   --raised: none;
   --inset: none;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -265,7 +265,7 @@ body:has(.new-task.dialog) .select-popover {
   color: #e8e7df;
   border: 1px solid #526872;
   border-radius: 0;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   box-shadow: 3px 3px #080f18;
 }
 body:has(.new-task.dialog) .select-options > button {
@@ -295,7 +295,7 @@ body .detail.task-detail.ticket-detail {
   padding: 0;
   color: var(--ink);
   background: var(--surface);
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   border: 1px solid #526872;
   border-radius: 8px;
   box-shadow: 0 24px 90px #080f1866;
@@ -391,7 +391,7 @@ body:has(.ticket-detail) .select-popover {
   color: #e8e7df;
   border: 1px solid #526872;
   border-radius: 3px;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   box-shadow: 0 8px 24px #080f1866;
 }
 body:has(.ticket-detail) .select-options > button {

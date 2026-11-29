@@ -141,7 +141,7 @@
   --muted: #a6b6bb;
   --surface: #20313b;
   --line: #384e58;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   color: var(--ink);
 }
 .new-chat-dialog .primary {
