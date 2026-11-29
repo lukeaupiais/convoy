@@ -24,6 +24,7 @@ import { parseWikiLocation, wikiHref, type WikiLocation } from './wiki-navigatio
 import { copyText } from '../../shared/lib/browser';
 import { Menu } from '../../shared/ui/Menu';
 import './wiki.css';
+import { Select } from '../../shared/ui/Select';
 
 async function listPages(projectId: string, collectionId?: string, draft = false) {
   const pages: KnowledgePageSummary[] = [];
@@ -264,7 +265,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <select
+          <Select
             aria-label="Search scope"
             value={searchCollection}
             onChange={(e) => setSearchCollection(e.target.value)}
@@ -277,7 +278,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                   {c.name}
                 </option>
               ))}
-          </select>
+          </Select>
           <button disabled={busy}>Search</button>
         </form>
         {collection?.state === 'active' && (
@@ -300,7 +301,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
         <nav className={`wiki-navigation ${drawer ? 'is-open' : ''}`} aria-label="Wiki pages">
           <label className="wiki-collection-label">
             Collection
-            <select
+            <Select
               aria-label="Wiki collection"
               value={collectionId}
               onChange={(e) => navigate({ collectionId: e.target.value })}
@@ -316,7 +317,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                     {c.state === 'archived' ? ' · archived' : ''}
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           {collection && (
             <>

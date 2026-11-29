@@ -14,6 +14,7 @@ import {
   parseInvitationScope,
 } from './context-model';
 import './access.css';
+import { Select } from '../../shared/ui/Select';
 
 function InvitationAdministration({
   state,
@@ -95,7 +96,7 @@ function InvitationAdministration({
       <form onSubmit={(event) => void issue(event)}>
         <label>
           Scope
-          <select
+          <Select
             name="scope"
             value={scope?.value ?? ''}
             onChange={(event) => setScopeValue(event.target.value)}
@@ -105,17 +106,17 @@ function InvitationAdministration({
                 {candidate.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Role
-          <select key={scope?.value} name="role" defaultValue={scope?.roles.at(-1)}>
+          <Select key={scope?.value} name="role" defaultValue={scope?.roles.at(-1)}>
             {scope?.roles.map((role) => (
               <option key={role} value={role}>
                 {role}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <fieldset>
           <legend>Identity binding</legend>
@@ -147,21 +148,21 @@ function InvitationAdministration({
         ) : (
           <label>
             Verified domain
-            <select name="domain" required>
+            <Select name="domain" required>
               {model.verifiedDomains.map((domain) => (
                 <option key={domain}>{domain}</option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label>
           Expires
-          <select name="ttlMs" defaultValue={String(24 * 60 * 60 * 1000)}>
+          <Select name="ttlMs" defaultValue={String(24 * 60 * 60 * 1000)}>
             <option value={60 * 60 * 1000}>1 hour</option>
             <option value={24 * 60 * 60 * 1000}>24 hours</option>
             <option value={7 * 24 * 60 * 60 * 1000}>7 days</option>
             <option value={30 * 24 * 60 * 60 * 1000}>30 days</option>
-          </select>
+          </Select>
         </label>
         <button disabled={!runtimeAvailable || busy}>{busy ? 'Creating…' : 'Create invitation'}</button>
       </form>
@@ -313,7 +314,7 @@ export function ActiveContext({
             </span>
             <label>
               <small>Project</small>
-              <select
+              <Select
                 aria-label="Active context project"
                 disabled={!runtimeAvailable}
                 value={projectId ?? state.activeContext?.projectId ?? state.projects[0]?.id ?? ''}
@@ -353,7 +354,7 @@ export function ActiveContext({
                         {project.name}
                       </option>
                     ))}
-              </select>
+              </Select>
             </label>
           </div>
           {model.roleLabels.length > 0 && (

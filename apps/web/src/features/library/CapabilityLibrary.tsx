@@ -703,7 +703,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                           </label>
                           <details>
                             <summary>Revision{pin ? ` · ${pin.revision}` : ''}</summary>
-                            <select
+                            <Select
                               aria-label={`Revision for ${id}`}
                               disabled={!pin}
                               value={chosen ? `${chosen.revision}@${chosen.hash}` : ''}
@@ -734,7 +734,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                                   {revision.revision}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </details>
                         </div>
                       );
@@ -831,7 +831,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                                 ? ` · ${selectedKey.slice(selectedKey.lastIndexOf('@') + 1)}`
                                 : ''}
                             </summary>
-                            <select
+                            <Select
                               aria-label={`Revision for ${latest.name}`}
                               disabled={!selectedKey}
                               value={selectedKey ?? `${latest.name}@${latest.version}`}
@@ -854,7 +854,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                                   {value.version}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </details>
                         </div>
                       );

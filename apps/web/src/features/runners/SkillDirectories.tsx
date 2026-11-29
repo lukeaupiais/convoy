@@ -8,6 +8,7 @@ import {
 import type { SkillCatalogue, SkillScope, SkillRoot } from '../../../../../packages/contracts/src';
 import './skill-directories.css';
 import { SkillSaveRecovery } from '../library';
+import { Select } from '../../shared/ui/Select';
 
 export function SkillDirectories({ state }: { state: RuntimeState }) {
   const [catalogue, setCatalogue] = useState<SkillCatalogue>({ roots: [], sources: [] });
@@ -118,7 +119,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
         >
           <label>
             Scope
-            <select
+            <Select
               aria-label="Directory scope"
               value={scope}
               disabled={busy}
@@ -127,11 +128,11 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
               <option value="personal">Personal</option>
               <option value="project">Project</option>
               {canManage && <option value="organization">Organization</option>}
-            </select>
+            </Select>
           </label>
           <label>
             Runner
-            <select
+            <Select
               aria-label="Directory runner"
               required
               value={runnerId}
@@ -144,12 +145,12 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                   {runner.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {scope === 'project' && (
             <label>
               Project
-              <select name="projectId" required disabled={busy}>
+              <Select name="projectId" required disabled={busy}>
                 <option value="">Choose a project</option>
                 {state.projects
                   .filter((project) =>
@@ -162,7 +163,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                       {project.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           )}
           <label>
@@ -373,17 +374,17 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
         >
           <label>
             Snapshot
-            <select name="snapshotId" required disabled={busy || !!recoveryTarget}>
+            <Select name="snapshotId" required disabled={busy || !!recoveryTarget}>
               {state.capabilities?.skillSnapshots?.map((snapshot) => (
                 <option key={snapshot.id} value={snapshot.id}>
                   {snapshot.name} · {snapshot.digest.slice(0, 12)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Destination
-            <select name="rootId" required disabled={busy || !!recoveryTarget}>
+            <Select name="rootId" required disabled={busy || !!recoveryTarget}>
               {catalogue.roots
                 .filter((root) => root.writable)
                 .map((root) => (
@@ -393,7 +394,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                     · {root.path}
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           <label>
             Folder

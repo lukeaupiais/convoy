@@ -13,6 +13,7 @@ import {
 } from './provider-admin';
 import { modelRouteRows, providerConnectionRows } from './provider-inventory';
 import './providers.css';
+import { Select } from '../../shared/ui/Select';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -252,13 +253,13 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
             </label>
             <label>
               Owner
-              <select name="owner" required defaultValue={administration.owners[0]?.value}>
+              <Select name="owner" required defaultValue={administration.owners[0]?.value}>
                 {administration.owners.map((owner) => (
                   <option key={owner.value} value={owner.value}>
                     {owner.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="wide">
               OpenAI-compatible endpoint
@@ -325,7 +326,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               </label>
               <label className="wide">
                 Primary model
-                <select name="primary" required defaultValue="">
+                <Select name="primary" required defaultValue="">
                   <option value="" disabled>
                     Choose a verified offering
                   </option>
@@ -334,18 +335,18 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                       {candidate.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="wide">
                 Safe fallback (optional)
-                <select name="fallback" defaultValue="">
+                <Select name="fallback" defaultValue="">
                   <option value="">No fallback</option>
                   {candidateOptions.map((candidate) => (
                     <option key={candidate.value} value={candidate.value}>
                       {candidate.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Maximum estimated cost per turn (USD)

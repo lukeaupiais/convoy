@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import type { Placement, Project, RuntimeState, Ticket } from '../../shared/api/runtime';
+import { Select } from '../../shared/ui/Select';
 export function PlacementEditor({
   state,
   target,
@@ -35,7 +36,7 @@ export function PlacementEditor({
       <div className="runtime-form">
         <label>
           Execution placement
-          <select
+          <Select
             value={value.mode}
             onChange={(e) => patch({ mode: e.target.value as Placement['mode'] })}
           >
@@ -43,12 +44,12 @@ export function PlacementEditor({
             <option value="none">Text-only · no workspace</option>
             <option value="pinned">Pin to a runner</option>
             <option value="pool">Automatically select from pool</option>
-          </select>
+          </Select>
         </label>
         {value.mode === 'pinned' && (
           <label>
             Runner
-            <select
+            <Select
               value={value.runnerId ?? ''}
               onChange={(e) => patch({ runnerId: e.target.value })}
             >
@@ -58,14 +59,14 @@ export function PlacementEditor({
                   {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {value.mode === 'pool' && (
           <>
             <label>
               Runner pool
-              <select
+              <Select
                 value={value.poolId ?? ''}
                 onChange={(e) => patch({ poolId: e.target.value })}
               >
@@ -75,17 +76,17 @@ export function PlacementEditor({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Selection strategy
-              <select
+              <Select
                 value={value.strategy ?? 'least-loaded'}
                 onChange={(e) => patch({ strategy: e.target.value })}
               >
                 <option value="least-loaded">Least loaded</option>
                 <option value="priority">Pool member order</option>
-              </select>
+              </Select>
             </label>
           </>
         )}
@@ -134,7 +135,7 @@ export function PlacementEditor({
             </label>
             <label>
               Preferred environment
-              <select
+              <Select
                 value={value.preferEnvironmentIds?.[0] ?? ''}
                 onChange={(e) =>
                   patch({ preferEnvironmentIds: e.target.value ? [e.target.value] : [] })
@@ -146,7 +147,7 @@ export function PlacementEditor({
                     {e.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </>
         )}

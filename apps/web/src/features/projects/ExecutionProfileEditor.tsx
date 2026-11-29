@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import type { ExecutionProfileId, Project, RuntimeState, Ticket } from '../../shared/api/runtime';
+import { Select } from '../../shared/ui/Select';
 
 export function ExecutionProfileEditor({
   state,
@@ -42,7 +43,7 @@ export function ExecutionProfileEditor({
       <div className="runtime-form">
         <label>
           Agent execution profile
-          <select
+          <Select
             value={profile}
             onChange={(event) => setProfile(event.target.value as ExecutionProfileId | 'inherit')}
           >
@@ -52,7 +53,7 @@ export function ExecutionProfileEditor({
                 {entry.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {selected && (

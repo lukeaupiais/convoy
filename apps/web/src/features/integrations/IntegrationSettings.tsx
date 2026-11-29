@@ -7,6 +7,7 @@ import {
 } from '../../shared/api/runtime';
 import './integrations.css';
 import { ExtensionSettings } from './ExtensionSettings';
+import { Select } from '../../shared/ui/Select';
 
 const starterManifest = `{
   "apiVersion": "convoy.dev/v1alpha1",
@@ -239,7 +240,7 @@ function ConnectionCard({
             </span>
             <label>
               Sync interval
-              <select
+              <Select
                 value={pollIntervalMinutes}
                 onChange={(event) => setPollIntervalMinutes(Number(event.target.value))}
               >
@@ -247,7 +248,7 @@ function ConnectionCard({
                 <option value={5}>Every 5 minutes</option>
                 <option value={15}>Every 15 minutes</option>
                 <option value={60}>Hourly</option>
-              </select>
+              </Select>
             </label>
             {pollIntervalMinutes !== (binding.pollIntervalMinutes ?? 0) && (
               <button className="secondary" disabled={working} onClick={() => void saveBinding()}>
@@ -277,7 +278,7 @@ function ConnectionCard({
           <>
             <label>
               Import project
-              <select
+              <Select
                 value={importProjectId}
                 onChange={(event) => setImportProjectId(event.target.value)}
               >
@@ -286,7 +287,7 @@ function ConnectionCard({
                     {value.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Import name
@@ -301,7 +302,7 @@ function ConnectionCard({
             </label>
             <label>
               Sync interval
-              <select
+              <Select
                 value={pollIntervalMinutes}
                 onChange={(event) => setPollIntervalMinutes(Number(event.target.value))}
               >
@@ -309,7 +310,7 @@ function ConnectionCard({
                 <option value={5}>Every 5 minutes</option>
                 <option value={15}>Every 15 minutes</option>
                 <option value={60}>Hourly</option>
-              </select>
+              </Select>
             </label>
             <button
               className="secondary"

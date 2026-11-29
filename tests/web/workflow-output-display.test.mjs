@@ -362,6 +362,7 @@ const sessionImports = {
     'export const liveModel = () => null; export const sessionProjectId = () => null; export const sessionStatus = () => null;',
   ),
   '../library': stubUrl('export const SessionCapabilities = () => null;'),
+  '../../shared/ui/Select': stubUrl('export const Select = () => null;'),
   '../workflows': stubUrl(
     'export const WorkflowActivityHistory = () => null; export const WorkflowRunDetails = () => null; export const WorkflowRunInteraction = () => null; export const requiredGateActivityTarget = () => undefined; export const workflowHumanTaskActions = () => ({});',
   ),
