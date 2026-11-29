@@ -53,7 +53,6 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #d1d0c4;
 }
 .workflow-stage-shell.has-inspector {
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -98,22 +97,12 @@
   margin-left: 28px;
   min-height: 38px;
   border: 2px solid;
-  border-color: #fff #414844 #414844 #fff;
-  background: #d5d2c7;
-  box-shadow: 1px 1px #111;
 }
 .workflow-stage-row.has-output {
   min-height: 50px;
 }
 .workflow-stage-row.reordering {
   grid-template-columns: 24px minmax(0, 1fr) 32px;
-}
-.workflow-stage-list > li.selected .workflow-stage-row {
-  border-color: #5b7e91 #071f30 #071f30 #5b7e91;
-  background: #123d62;
-  box-shadow:
-    inset 1px 1px #2f6380,
-    1px 1px #111;
 }
 .workflow-stage-list > li.selected .workflow-stage-main strong {
   color: #fff;
@@ -137,9 +126,7 @@
   top: 50%;
   left: -18px;
   margin: -4px 0 0;
-  border: 1px solid #1e2827;
-  background: #123d62;
-  box-shadow: inset 1px 1px #5b7e91;
+  border: 1px solid var(--color-border);
 }
 .workflow-flow-node::after {
   content: '';
@@ -254,10 +241,8 @@
   min-height: 20px;
   place-items: center;
   padding: 0;
-  border: 1px solid #71817c;
+  border: 1px solid var(--color-border);
   border-radius: 0;
-  background: #d5d2c7;
-  color: #294e4e;
   opacity: 0;
 }
 .workflow-stage-list > li:hover .workflow-stage-insert > button,
@@ -363,7 +348,6 @@
   padding: 12px 20px;
   border-bottom: 1px solid var(--wf-border);
   flex: none;
-  background: #fafbf8;
   z-index: 6;
 }
 .workflow-selector {
@@ -391,7 +375,6 @@
   padding: 0;
   border: 0;
   border-radius: 7px;
-  color: #61786b;
   background: transparent;
 }
 .workflow-studio .icon-button:hover {
@@ -405,7 +388,6 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  background: #edf1ed;
   border-radius: 8px;
 }
 .workflow-mode button {
@@ -414,16 +396,13 @@
   border: 0;
   border-radius: 5px;
   font-size: 12px;
-  color: #6e8075;
   display: flex;
   align-items: center;
   gap: 6px;
   background: transparent;
 }
 .workflow-mode button.selected {
-  color: #2b624e;
   background: white;
-  box-shadow: 0 1px 3px #183b2010;
 }
 .workflow-mode button span {
   font-size: 10px;
@@ -444,14 +423,11 @@
   white-space: nowrap;
 }
 .workflow-studio .secondary {
-  color: #4d6759;
   border: 1px solid var(--wf-border);
-  background: #fff;
 }
 .workflow-studio .primary {
-  background: #316e59;
   color: white;
-  border: 1px solid #316e59;
+  border: 1px solid var(--color-border);
 }
 .workflow-definition-settings {
   position: absolute;
@@ -499,7 +475,6 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #f5f7f3;
 }
 .workflow-canvas-shell.has-inspector {
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -514,7 +489,6 @@
   height: 100%;
   overflow: hidden;
   touch-action: none;
-  background-image: radial-gradient(#d7dfd8 0.8px, transparent 0.8px);
   background-size: 24px 24px;
 }
 .workflow-canvas-stage {
@@ -541,7 +515,6 @@
   gap: 10px;
   border: 0;
   background: white;
-  color: #3c5b49;
   padding: 10px 12px;
   min-height: 38px;
   border-radius: 6px;
@@ -550,7 +523,6 @@
 }
 .palette-toggle {
   border: 1px solid var(--wf-border);
-  box-shadow: 0 2px 5px #243d2d08;
 }
 .palette-toggle svg:last-child {
   margin-left: auto;
@@ -581,9 +553,6 @@
   padding: 4px;
   border: 1px solid var(--wf-border);
   border-radius: 9px;
-  background: #fff;
-  color: #607b69;
-  box-shadow: 0 2px 8px #23432c08;
 }
 .canvas-controls button {
   width: 32px;
@@ -642,12 +611,9 @@
   width: 230px;
   height: 104px;
   padding: 15px 16px;
-  border: 1px solid #d9e3da;
-  border-left: 3px solid #719b80;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-border);
   border-radius: 10px;
-  background: #fff;
-  color: #293d32;
-  box-shadow: 0 3px 8px #17351e07;
   text-align: left;
   cursor: grab;
   display: flex;
@@ -657,13 +623,9 @@
 .graph-node:active {
   cursor: grabbing;
 }
-.graph-node:hover {
-  border-color: #8aad95;
-  box-shadow: 0 4px 14px #264e3210;
-}
 .graph-node.selected,
 .graph-node.live-current {
-  outline: 2px solid #75a68a;
+  outline: 2px solid var(--color-border);
   outline-offset: 3px;
 }
 .graph-node.connecting {
@@ -678,14 +640,11 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #6a8171;
 }
 .graph-node-head em {
   margin-left: auto;
   font-size: 9px;
   font-style: normal;
-  color: #537963;
-  background: #eff5ee;
   border-radius: 3px;
   padding: 2px 4px;
 }
@@ -700,9 +659,6 @@
 }
 .graph-node > small {
   display: none;
-}
-.node-approval {
-  border-left-color: #b69b70;
 }
 .node-check {
   border-left-color: #7997b5;
@@ -732,7 +688,6 @@
   background: white;
   border: 1px solid #c9d9ce;
   border-radius: 6px;
-  color: #487057;
 }
 .node-inspector {
   grid-column: 2;
@@ -744,7 +699,6 @@
   overscroll-behavior: contain;
   border-left: 1px solid var(--wf-border);
   padding: 0 20px 24px;
-  background: #fff;
   z-index: 7;
 }
 .inspector-heading {
@@ -756,9 +710,8 @@
   gap: 12px;
   padding: 18px 0;
   margin-bottom: 6px;
-  background: #fff;
   z-index: 2;
-  border-bottom: 1px solid #edf1eb;
+  border-bottom: 1px solid var(--color-border);
 }
 .inspector-heading > div {
   display: flex;
@@ -778,7 +731,6 @@
   gap: 7px;
   margin: 16px 0;
   font-size: 12px;
-  color: #607668;
 }
 .node-inspector input,
 .node-inspector select,
@@ -786,10 +738,8 @@
   width: 100%;
   min-width: 0;
   padding: 10px 11px;
-  background: #fafcf9;
-  border: 1px solid #dce5da;
+  border: 1px solid var(--color-border);
   border-radius: 7px;
-  color: #304637;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -798,14 +748,13 @@
   min-height: 80px;
 }
 .node-inspector details {
-  border-top: 1px solid #e7ede5;
+  border-top: 1px solid var(--color-border);
   padding: 14px 0 0;
   margin-top: 18px;
 }
 .node-inspector summary {
   cursor: pointer;
   font-size: 12px;
-  color: #4d6b56;
 }
 .inspector-two {
   display: grid;
@@ -842,13 +791,10 @@
   gap: 10px;
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #e7ede5;
+  border-top: 1px solid var(--color-border);
 }
 .inspector-actions select {
   flex: 1;
-}
-.workflow-studio .danger {
-  color: #a45e51;
 }
 .inspector-backdrop {
   display: none;
@@ -977,7 +923,6 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: #16271e55;
     backdrop-filter: blur(2px);
     border: 0;
   }
@@ -990,7 +935,6 @@
     border: 0;
     border-radius: 18px 18px 0 0;
     padding: 0 20px max(24px, env(safe-area-inset-bottom));
-    box-shadow: 0 -8px 40px #16321d20;
   }
   .node-inspector input,
   .node-inspector select,
