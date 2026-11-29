@@ -6,6 +6,7 @@ import type {
   WorkflowStep,
 } from '../../shared/api/runtime';
 import './workflow-human-task.css';
+import { Select } from '../../shared/ui/Select';
 
 export type WorkflowHumanTaskPanelProps = {
   node: WorkflowStep;
@@ -69,7 +70,7 @@ export function WorkflowHumanTaskPanel({
           <label key={field.id}>
             {field.label}
             {field.type === 'choice' ? (
-              <select
+              <Select
                 required={field.required}
                 value={String(values[field.id] ?? '')}
                 disabled={disabled}
@@ -83,9 +84,9 @@ export function WorkflowHumanTaskPanel({
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : field.type === 'boolean' ? (
-              <select
+              <Select
                 required={field.required}
                 value={
                   values[field.id] === true ? 'true' : values[field.id] === false ? 'false' : ''
@@ -102,7 +103,7 @@ export function WorkflowHumanTaskPanel({
                 <option value="">Select</option>
                 <option value="true">Yes</option>
                 <option value="false">No</option>
-              </select>
+              </Select>
             ) : (
               <input
                 type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
@@ -154,7 +155,7 @@ export function WorkflowHumanTaskPanel({
         <div className="workflow-human-outcomes">
           <label>
             Outcome
-            <select
+            <Select
               value={selectedOutcomeId ?? ''}
               disabled={disabled}
               onChange={(event) => onOutcomeChange(event.target.value)}
@@ -165,7 +166,7 @@ export function WorkflowHumanTaskPanel({
                   {outcome.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <button
             type="button"

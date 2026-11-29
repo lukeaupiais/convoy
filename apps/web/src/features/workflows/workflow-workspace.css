@@ -370,7 +370,6 @@
 }
 .workflow-run-state {
   color: #a6b6bb;
-  text-transform: capitalize;
 }
 .workflow-run-state:is(.is-failed, .is-interrupted) {
   color: #e09b87;
