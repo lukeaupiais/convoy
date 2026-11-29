@@ -737,3 +737,8 @@ details.capability-editor:not([open]) {
   gap: 8px;
   margin-top: 12px;
 }
+@media (max-width: 800px) {
+  .runtime-page .capability-tabs button {
+    min-height: 44px;
+  }
+}
