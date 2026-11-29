@@ -271,7 +271,7 @@
   border-radius: 0;
 }
 .app .topbar .icon-button:hover {
-  background: #304a51;
+  background: var(--color-surface-selected);
 }
 .app .topbar .primary {
   border-radius: 0;

@@ -258,25 +258,6 @@ body .new-task.dialog .primary {
   border-color: var(--color-accent);
   box-shadow: none;
 }
-body:has(.new-task.dialog) .select-popover {
-  --ink: var(--color-text);
-  --muted: var(--color-text-muted);
-  --line: var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0;
-  font-family: var(--font-sans);
-  box-shadow: var(--shadow-popover);
-}
-body:has(.new-task.dialog) .select-options > button {
-  color: var(--color-text);
-  border-radius: 0;
-}
-body:has(.new-task.dialog) .select-options > button:is(:hover, [aria-selected='true']) {
-  background: #304a51;
-  color: var(--color-teal);
-}
 
 /* Ticket reading surface. The shell, controls, and portalled selects share tokens. */
 body .detail.task-detail.ticket-detail {
@@ -383,25 +364,6 @@ body .ticket-detail .ticket-property-grid {
 }
 body .ticket-detail .secondary:disabled {
   opacity: 0.5;
-}
-body:has(.ticket-detail) .select-popover {
-  --ink: var(--color-text);
-  --muted: var(--color-text-muted);
-  --line: var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 3px;
-  font-family: var(--font-sans);
-  box-shadow: 0 8px 24px #080f1866;
-}
-body:has(.ticket-detail) .select-options > button {
-  color: var(--color-text);
-  border-radius: 2px;
-}
-body:has(.ticket-detail) .select-options > button:is(:hover, [aria-selected='true']) {
-  background: var(--color-surface-hover);
-  color: var(--color-teal);
 }
 @media (max-width: 600px) {
   body .detail.task-detail.ticket-detail {
