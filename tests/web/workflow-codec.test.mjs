@@ -987,3 +987,14 @@ test('editor validation rejects non-agent bindings and unsupported human outcome
   assert.match(errors, /only agent steps can show items from their result/);
   assert.match(errors, /route outcome is not configured for this human task/);
 });
+
+test('a new wait step saves without instructions, which the editor never asks for', () => {
+  const workflow = blankWorkflow();
+  const wait = fresh('wait', 0);
+  wait.waitFor = { event: 'ticket_created' };
+  workflow.name = 'Wait only';
+  workflow.nodes = [wait];
+  workflow.entryNode = wait.id;
+  assert.deepEqual(validateWorkflow(workflow), []);
+  assert.equal('prompt' in toWorkflow(workflow).nodes[0], false);
+});
