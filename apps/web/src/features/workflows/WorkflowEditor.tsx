@@ -2439,7 +2439,7 @@ function NodeInspector({
       )}
       {node.type === 'check' && (
         <label>
-          Exact check command
+          Command to run
           <input
             value={node.checkCommand ?? ''}
             placeholder="npm test"
@@ -2464,7 +2464,7 @@ function NodeInspector({
         <details open>
           <summary>Event</summary>
           <label>
-            Registered event
+            Wait for
             <Select
               value={
                 selectedWaitEvent
@@ -2482,7 +2482,9 @@ function NodeInspector({
                   key={`${event.id}@${event.revision}`}
                   value={`${event.id}@${event.revision}`}
                 >
-                  {event.label} · v{event.revision} · {event.tenantScope}
+                  {eventOptions.filter((other) => other.label === event.label).length > 1
+                    ? `${event.label} (version ${event.revision})`
+                    : event.label}
                 </option>
               ))}
               {[...legacyTicketWaitEvents]
@@ -3052,7 +3054,7 @@ function CompositionFields({
             />
           </label>
           <label>
-            Deadline in milliseconds
+            Time limit (milliseconds)
             <input
               type="number"
               min="1"
@@ -3242,7 +3244,7 @@ function CompositionFields({
             />
           </label>
           <label>
-            Deadline in milliseconds
+            Time limit (milliseconds)
             <input
               type="number"
               min="1"
@@ -3377,7 +3379,7 @@ function CompositionFields({
             />
           </label>
           <label>
-            Deadline in milliseconds
+            Time limit (milliseconds)
             <input
               type="number"
               min="1"
@@ -3531,7 +3533,7 @@ function ActionFields({
       <details open>
         <summary>Activity</summary>
         <label>
-          Registered activity
+          What to do
           <Select
             value={node.activity ? `${node.activity.id}@${node.activity.revision}` : ''}
             onChange={(event) => setActivity(event.target.value)}
@@ -3553,7 +3555,11 @@ function ActionFields({
                   value={`${descriptor.ref.id}@${descriptor.ref.revision}`}
                   disabled={!descriptor.available || selectedPinStale}
                 >
-                  {descriptor.presentation.label} · {descriptor.ref.id}@{descriptor.ref.revision}
+                  {activities.filter(
+                    (other) => other.presentation.label === descriptor.presentation.label,
+                  ).length > 1
+                    ? `${descriptor.presentation.label} (version ${descriptor.ref.revision})`
+                    : descriptor.presentation.label}
                   {selectedPinStale
                     ? ' · pinned metadata changed'
                     : descriptor.available
