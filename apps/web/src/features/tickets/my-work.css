@@ -57,3 +57,14 @@
 .my-work-page > p {
   color: var(--color-text-muted);
 }
+@media (max-width: 600px) {
+  .my-work-page li > button {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+  }
+  .my-work-page strong {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+}
