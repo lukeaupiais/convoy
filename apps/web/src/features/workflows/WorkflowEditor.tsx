@@ -591,7 +591,7 @@ export function WorkflowEditor({
     setConnecting({ from, outcome: selectedOutcome });
     setSelectedId(null);
     setSelectedEdgeId(null);
-    setMessage(`Tap a node to route “${selectedOutcome}”.`);
+    setMessage(`Choose the step that “${selectedOutcome.replaceAll('_', ' ')}” goes to.`);
   }
   function connect(to: string) {
     setMessageError(false);
@@ -1290,7 +1290,7 @@ export function WorkflowEditor({
           >
             <Select
               className="mobile-node-picker"
-              aria-label={connecting ? 'Connect to node' : 'Inspect graph node'}
+              aria-label={connecting ? 'Choose the next step' : 'Choose a step to edit'}
               value={selectedId ?? ''}
               onChange={(event) => {
                 if (connecting) {
@@ -1307,7 +1307,7 @@ export function WorkflowEditor({
                 }
               }}
             >
-              <option value="">Inspect node…</option>
+              <option value="">{connecting ? 'Choose the next step…' : 'Edit a step…'}</option>
               {draft.nodes.map((node) => (
                 <option key={node.id} value={node.id}>
                   {node.name}
@@ -2830,11 +2830,11 @@ function NodeInspector({
       )}
       <div className="inspector-actions">
         <Select
-          aria-label="Outcome to connect"
+          aria-label="Send an outcome to another step"
           defaultValue=""
           onChange={(event) => event.target.value && onConnect(node.id, event.target.value)}
         >
-          <option value="">Connect…</option>
+          <option value="">Send an outcome to…</option>
           {outcomesFor(node).map((outcome) => (
             <option key={outcome} value={outcome}>
               {outcome.replaceAll('_', ' ')}
@@ -2843,7 +2843,7 @@ function NodeInspector({
         </Select>
         <button
           className="icon-button danger"
-          aria-label="Delete node"
+          aria-label="Delete step"
           onClick={() => onDelete(node.id)}
         >
           <Trash2 size={16} />
