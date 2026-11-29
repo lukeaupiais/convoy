@@ -25,7 +25,7 @@ import type { KnowledgeSelection } from '../../../../../packages/contracts/src';
 import { toolDescription } from './ToolLibrary';
 import { SkillSettings } from './SkillSettings';
 import { ProfileSkillSources } from './ProfileSkillSources';
-import { approvalScopeLabel } from './approval-rules';
+import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 
 export type {
   CapabilityProfile,

@@ -32,7 +32,7 @@ import {
 import { hasConfiguredHumanTask } from './workflow-runs';
 import './workflow-run-interaction.css';
 import { formatDateTime } from '../../shared/lib/time';
-import { approvalScopeLabel } from '../library/approval-rules';
+import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;

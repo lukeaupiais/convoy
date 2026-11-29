@@ -1,4 +1,4 @@
-import type { ApprovalRule } from '../../shared/api/runtime';
+import type { ApprovalRule } from '../api/runtime';
 
 const scopeLabels: Record<ApprovalRule['scope']['kind'], string> = {
   workspace: 'In this workspace',
