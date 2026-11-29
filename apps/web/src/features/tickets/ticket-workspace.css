@@ -5,13 +5,12 @@ body .detail.task-detail.ticket-detail.ticket-workspace-dialog {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  --workspace-brass: #d8b979;
   --workspace-sea: #99c9b6;
   background: var(--paper);
   border-color: color-mix(in srgb, var(--workspace-sea) 35%, var(--line));
   box-shadow:
     0 28px 90px #050e1890,
-    inset 0 2px 0 var(--workspace-brass);
+    inset 0 2px 0 var(--color-accent);
 }
 .ticket-workspace-dialog > .detail-top {
   flex-shrink: 0;
@@ -105,7 +104,7 @@ body .ticket-titlebar h1 {
   cursor: pointer;
 }
 .ticket-detail .ticket-tabs > button[aria-selected='true'] {
-  border-bottom-color: var(--workspace-brass);
+  border-bottom-color: var(--color-accent);
   background: color-mix(in srgb, var(--sea) 8%, transparent);
   color: var(--workspace-sea);
   font-weight: 600;
@@ -399,15 +398,14 @@ body .ticket-workspace-dialog .detail-top .task-id {
   font-size: 11px;
 }
 body .ticket-workspace-dialog .primary {
-  border-color: #d3b576;
-  background: var(--workspace-brass);
-  color: #182c31;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   box-shadow: inset 0 1px 0 #fff4cf80;
 }
 body .ticket-workspace-dialog .primary:enabled:hover {
-  border-color: #e6c88d;
-  background: #e6c88d;
-  color: #182c31;
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
 }
 .ticket-sidebar-heading {
   display: flex;

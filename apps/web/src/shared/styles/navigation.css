@@ -191,9 +191,6 @@
   border: 1px solid var(--color-accent);
   box-shadow: none;
 }
-.app .topbar .primary:hover {
-  background: #ddc48f;
-}
 .app .drawer-close {
   background: var(--color-surface-hover);
   color: var(--color-text);
