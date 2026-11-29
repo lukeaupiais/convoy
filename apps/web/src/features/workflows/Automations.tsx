@@ -387,11 +387,17 @@ export function Automations({
                 (editing.when.event ? (
                   <option value={editing.when.event}>Unavailable: {editing.when.event}</option>
                 ) : null)}
-              {capabilities?.events.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.label}
-                </option>
-              ))}
+              {capabilities?.events
+                // An event is listed once under its own id; its older alias
+                // ids show only when a saved rule still uses one.
+                .filter(
+                  (e) => !e.descriptorId || e.descriptorId === e.id || e.id === editing.when.event,
+                )
+                .map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.label}
+                  </option>
+                ))}
             </Select>
           </label>
           {eventRevisions.length > 1 && (
