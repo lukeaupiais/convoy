@@ -17,7 +17,7 @@ const descriptions: Record<string, { title: string; brief: string; how: string }
     how: 'Uses ripgrep with path, glob, case, context and result limits.',
   },
   inspect_repository: {
-    title: 'Inspect repository',
+    title: 'Check the repository',
     brief: 'Read Git status, diff or recent history.',
     how: 'Runs bounded, read-only Git inspection without exposing credentials or hooks.',
   },
@@ -38,12 +38,12 @@ const descriptions: Record<string, { title: string; brief: string; how: string }
   },
   read_command_output: {
     title: 'Read command output',
-    brief: 'Page through retained output from a session command.',
+    brief: 'Read more output from a command the agent ran.',
     how: 'Reads up to 32 KB from a durable coordinator log and returns the next byte cursor.',
   },
   send_command_input: {
     title: 'Send command input',
-    brief: 'Write text to a running session command.',
+    brief: 'Type into a command that’s still running.',
     how: 'Sends at most 8 KB to the exact owned command, with an option to close stdin afterward.',
   },
   list_work: {
@@ -59,17 +59,17 @@ const descriptions: Record<string, { title: string; brief: string; how: string }
   link_ticket: {
     title: 'Link a ticket',
     brief: 'Connect a ticket to the conversation.',
-    how: 'Adds a reference without assigning the ticket or starting execution.',
+    how: 'Adds a reference without assigning the ticket or starting work.',
   },
   update_ticket: {
     title: 'Update a ticket',
     brief: 'Refine a ticket’s title and description.',
-    how: 'Checks the ticket revision and execution locks before saving changes.',
+    how: 'Checks that the ticket hasn’t changed and no run has it locked before saving.',
   },
   request_execution: {
-    title: 'Request execution',
+    title: 'Start work on a ticket',
     brief: 'Continue, delegate, or queue a ticket.',
-    how: 'Uses this session, starts a separate agent with a handoff, or leaves work queued. It cannot switch assignments during a workflow.',
+    how: 'Continues in this chat, starts a separate agent with a handoff, or leaves the ticket queued. It can’t switch assignments during a workflow.',
   },
   remember_context: {
     title: 'Remember context',
