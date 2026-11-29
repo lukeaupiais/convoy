@@ -75,7 +75,7 @@
   background: var(--color-surface);
 }
 .workflow-workspace-nav button:not(.primary) {
-  min-height: 40px;
+  min-height: 34px;
 }
 .workflow-workspace-nav .workflow-create {
   margin-left: auto;
@@ -154,9 +154,9 @@
   color: var(--color-text);
   font-size: 14px;
 }
-.workflow-automations-pane .workflow-start-rules button {
-  min-height: 40px;
-  padding: 8px 12px;
+.workflow-automations-pane .workflow-start-rules button:not(.primary) {
+  min-height: 34px;
+  padding: 0 12px;
   color: var(--color-text);
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
@@ -218,7 +218,7 @@
   background: var(--color-surface-raised);
 }
 .workflow-workspace .workflow-run-controls button {
-  min-height: 40px;
+  min-height: 34px;
   border: 1px solid var(--color-border-strong);
   border-radius: 0;
   background: var(--color-surface-raised);
@@ -250,11 +250,25 @@
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border-strong);
   border-radius: 0;
-  min-height: 40px;
+  min-height: 34px;
+}
+.workflow-workspace .workflow-automations-pane .workflow-start-rules input:not([type='checkbox']) {
+  padding: 0 10px;
 }
 .workflow-workspace .workflow-automations-pane .workflow-start-rules input[type='checkbox'] {
   min-height: auto;
   justify-self: start;
+}
+.workflow-workspace .workflow-automations-pane .workflow-start-rules form > .checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+}
+.workflow-workspace .workflow-automations-pane .workflow-start-rules .form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .workflow-overview-entry {
@@ -294,8 +308,8 @@
   margin-left: 8px;
 }
 .workflow-actions-menu .ui-menu-trigger {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
 }
 .workflow-run-count {
   color: var(--color-text-muted);
@@ -419,5 +433,16 @@
   .workflow-actions-menu .ui-menu-trigger {
     width: 44px;
     height: 44px;
+  }
+}
+@media (max-width: 800px) {
+  .workflow-workspace-nav button:not(.primary),
+  .workflow-automations-pane .workflow-start-rules button:not(.primary),
+  .workflow-workspace .workflow-run-controls button,
+  .workflow-workspace
+    .workflow-automations-pane
+    .workflow-start-rules
+    :is(input, select, textarea) {
+    min-height: 44px;
   }
 }

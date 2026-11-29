@@ -90,7 +90,7 @@
   box-shadow: none;
 }
 .runtime-page .workflow-studio .workflow-new-menu button {
-  min-height: 40px;
+  min-height: 34px;
   color: var(--wf-ink);
 }
 .runtime-page .workflow-studio .workflow-new-menu button:hover {
@@ -321,4 +321,9 @@
 .runtime-page .workflow-studio .workflow-stage-insert > button:hover {
   color: var(--color-text);
   background: var(--color-surface-hover);
+}
+@media (max-width: 800px) {
+  .runtime-page .workflow-studio .workflow-new-menu button {
+    min-height: 44px;
+  }
 }

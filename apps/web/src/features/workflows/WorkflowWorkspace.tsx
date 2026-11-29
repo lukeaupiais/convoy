@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { Menu } from '../../shared/ui/Menu';
 import { WorkflowEditor } from './WorkflowEditor';
 import { WorkflowRuns } from './WorkflowRuns';
 import { Automations } from './Automations';
-import { workflowOverview, workflowRunLabel, publishedWorkflowsForProject, runTime } from './workflow-runs';
+import {
+  workflowOverview,
+  workflowRunLabel,
+  publishedWorkflowsForProject,
+  runTime,
+} from './workflow-runs';
 import './workflow.css';
 import './workflow-theme.css';
 import './workflow-workspace.css';
@@ -109,6 +114,7 @@ export function WorkflowWorkspace({
             type="button"
             onClick={() => edit()}
           >
+            <Plus size={16} />
             New workflow
           </button>
         )}
@@ -168,9 +174,7 @@ export function WorkflowWorkspace({
                         {latestRun ? workflowRunLabel(latestRun) : 'No runs'}
                       </span>
                       {latestRun && (
-                        <time dateTime={latestRun.startedAt}>
-                          {runTime(latestRun.startedAt)}
-                        </time>
+                        <time dateTime={latestRun.startedAt}>{runTime(latestRun.startedAt)}</time>
                       )}
                       <ArrowRight size={16} className="workflow-row-arrow" aria-hidden="true" />
                     </button>
