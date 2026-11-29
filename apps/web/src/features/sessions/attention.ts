@@ -9,7 +9,8 @@ export type AttentionItem = {
   id: string;
   title: string;
   status: string;
-  reason: string;
+  /** Detail beyond the status; left out when the row's action already says it. */
+  reason?: string;
   target: AttentionTarget;
 };
 
@@ -33,7 +34,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       state.tickets.find((ticket) => ticket.id === session.activeTicketId)?.title ?? session.title,
     status: sessionStatus(session, model.uncertainEffectFor(session)),
     reason: model.uncertainEffectFor(session)
-      ? 'Inspect the outcome before retrying.'
+      ? 'Check what happened before retrying.'
       : sessionReason(session),
     target: { kind: 'conversation', id: session.conversationId ?? session.id },
   }));
@@ -73,11 +74,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
           : ['failed', 'interrupted'].includes(run.status)
             ? 'Inspect failure'
             : 'Waiting to continue',
-      reason:
-        uncertain?.message ??
-        (run.status === 'waiting_gate'
-          ? 'Open the run to make the decision.'
-          : 'Open the run to inspect its current state.'),
+      reason: uncertain?.message,
       target: { kind: 'workflow', id: run.id },
     });
   }
@@ -88,7 +85,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
         state.tickets.find((ticket) => ticket.id === failure.ticketId)?.title ??
         `CVY-${failure.ticketId}`,
       status: failure.status === 'failed' ? 'Workflow start failed' : 'Workflow start blocked',
-      reason: failure.message ?? 'The configured workflow could not start.',
+      reason: failure.message ?? 'The workflow couldn’t start.',
       target: { kind: 'ticket', id: failure.ticketId },
     });
   }
@@ -103,7 +100,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       id: `effect:${effect.effectKey}`,
       title: 'Workflow effect',
       status: effect.status === 'blocked' ? 'Recovery needed' : 'Outcome uncertain',
-      reason: effect.message ?? `Inspect ${effect.operation} before retrying.`,
+      reason: effect.message ?? `Check ${effect.operation} before retrying.`,
       target: session
         ? { kind: 'conversation', id: session.conversationId ?? session.id }
         : { kind: 'workflow', id: run?.independent ? run.id : undefined },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRuntime, type RuntimeState } from '../../shared/api/runtime';
 import { attentionItems, type AttentionTarget } from './attention';
-import { inboxAction, inboxCategory, inboxFilters, type InboxCategory } from './inbox';
+import { inboxAction, inboxCategory, inboxDetail, inboxFilters, type InboxCategory } from './inbox';
 import './inbox.css';
 
 /** Attention items for the Inbox and its sidebar count; pages without attention data load it separately. */
@@ -62,9 +62,7 @@ export function InboxPage({
                 <span className="inbox-dot" aria-hidden="true" />
                 <span className="inbox-text">
                   <strong>{item.title}</strong>
-                  <small>
-                    {item.status} · {item.reason}
-                  </small>
+                  <small>{inboxDetail(item.status, item.reason)}</small>
                 </span>
                 <span className="inbox-action">{inboxAction[item.category]}</span>
               </button>

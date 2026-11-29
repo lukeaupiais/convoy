@@ -10,7 +10,7 @@ test('session monitor excludes idle chats and normal replies from live attention
   assert.equal(sessionBucket(session({})), 'idle');
   assert.equal(sessionBucket(session({activeTicketId:1})), 'idle');
   assert.equal(sessionBucket(session({status:'awaiting_review',events:[{type:'assistant'}]})), 'history');
-  assert.equal(sessionReason(session({status:'awaiting_review'})), 'Conversation turn completed.');
+  assert.equal(sessionReason(session({status:'awaiting_review'})), 'Replied.');
 });
 test('session monitor surfaces live execution and actionable holds, with or without tickets', () => {
   for (const status of ['running','queued','ready']) assert.equal(sessionBucket(session({status})), 'active');

@@ -89,8 +89,11 @@ export function liveModel(state: RuntimeState, projectFilter = '') {
   const history = sessions
     .filter((s) => sessionBucket(s) === 'history' && !attention.includes(s))
     .sort(sort);
-  const triggerFailures = (state.automationDecisions ?? []).filter(decision =>
-    ['failed', 'blocked_active'].includes(decision.status) && inProject(state.tickets.find(ticket => ticket.id === decision.ticketId)?.projectId));
+  const triggerFailures = (state.automationDecisions ?? []).filter(
+    (decision) =>
+      ['failed', 'blocked_active'].includes(decision.status) &&
+      inProject(state.tickets.find((ticket) => ticket.id === decision.ticketId)?.projectId),
+  );
   const orphanEffects = uncertainEffects.filter(
     (effect) => !effectSession(effect.effectKey) && !projectFilter,
   );
@@ -108,29 +111,26 @@ export function liveModel(state: RuntimeState, projectFilter = '') {
 }
 
 export function sessionReason(s: Session): string {
-  if (s.control?.stopping) return 'Stopping the current turn; queued messages are held.';
-  if (s.interruption?.needsReview) return 'Inspect possible partial effects before resuming.';
+  if (s.control?.stopping) return 'Stopping. New messages wait until it stops.';
+  if (s.interruption?.needsReview) return 'Stopped partway. Check what changed before resuming.';
   if (s.assignment?.state === 'uncertain')
-    return 'Inspect the original environment before reconciling execution.';
+    return 'Lost track of where this was running. Check that computer before continuing.';
   if (s.pending) return `Approval needed: ${s.pending.tool}`;
   if (s.pendingQuestion) return s.pendingQuestion.question;
   if (s.queueReason) return s.queueReason;
-  if (s.terminals?.some((t) => t.state === 'running'))
-    return 'Native workspace terminal is running.';
-  if (s.flow?.status === 'waiting_gate') return 'A workflow step is waiting for a decision.';
+  if (s.terminals?.some((t) => t.state === 'running')) return 'A terminal is running.';
+  if (s.flow?.status === 'waiting_gate') return 'A workflow step needs your decision.';
   if (s.status === 'awaiting_review')
     return sessionBucket(s) === 'attention'
-      ? 'Execution finished. Review the result; it has not been accepted.'
-      : 'Conversation turn completed.';
+      ? 'Finished. Review the changes before accepting them.'
+      : 'Replied.';
   if (s.status === 'failed' || s.status === 'interrupted')
-    return 'Inspect the last result before continuing.';
-  if (s.status === 'paused') return 'Workflow paused. Resume when ready.';
-  if (s.status === 'awaiting_submission')
-    return 'The agent has not submitted the required step evidence.';
-  if (s.status === 'awaiting_continue')
-    return 'Step submitted. Waiting for an explicit continuation.';
+    return 'Check the last result before continuing.';
+  if (s.status === 'paused') return 'Paused. Resume when ready.';
+  if (s.status === 'awaiting_submission') return 'Waiting for the agent to finish this step.';
+  if (s.status === 'awaiting_continue') return 'Step done. Continue when ready.';
   return (
     s.workflow?.steps[s.step]?.name ??
-    (s.status === 'running' ? 'Agent is working.' : 'Past agent activity.')
+    (s.status === 'running' ? 'Agent is working.' : 'Finished earlier.')
   );
 }
