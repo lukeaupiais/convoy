@@ -31,6 +31,7 @@ import {
 } from './workflow-interaction';
 import { hasConfiguredHumanTask } from './workflow-runs';
 import './workflow-run-interaction.css';
+import { formatDateTime } from '../../shared/lib/time';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -1518,9 +1519,7 @@ export function WorkflowRunInteraction({
         <>
           {currentHumanRun?.humanTaskDueAt &&
             Date.parse(currentHumanRun.humanTaskDueAt) <= Date.now() && (
-              <span role="status">
-                Overdue · {new Date(currentHumanRun.humanTaskDueAt).toLocaleString()}
-              </span>
+              <span role="status">Overdue · {formatDateTime(currentHumanRun.humanTaskDueAt)}</span>
             )}
           <WorkflowHumanTaskPanel
             node={node}
@@ -1750,11 +1749,6 @@ export function WorkflowRecoveryNotice({
   );
 }
 
-function formatRecordedAt(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
 export function WorkflowActivityHistory({ session }: { session: Session }) {
   const history = workflowActivityHistory(session);
   if (history.length === 0) return null;
@@ -1766,7 +1760,7 @@ export function WorkflowActivityHistory({ session }: { session: Session }) {
           <li key={`${item.nodeName}:${index}`}>
             <span className="workflow-history-name">{item.nodeName}</span>
             <span className="workflow-history-outcome">{item.outcome}</span>
-            {item.at && <time dateTime={item.at}>{formatRecordedAt(item.at)}</time>}
+            {item.at && <time dateTime={item.at}>{formatDateTime(item.at)}</time>}
           </li>
         ))}
       </ol>

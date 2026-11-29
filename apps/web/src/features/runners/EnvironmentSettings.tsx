@@ -3,6 +3,7 @@ import { SkillDirectories } from './SkillDirectories';
 import { command, type RuntimeAction } from '../../shared/api/runtime';
 import type { Environment, RuntimeState } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
+import { formatDateTime } from '../../shared/lib/time';
 const split = (v: FormDataEntryValue | null) =>
   String(v ?? '')
     .split(',')
@@ -157,10 +158,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             {r.accessMode === 'trusted' ? 'Trusted host execution' : 'Contained workspace'} ·{' '}
             {r.capabilities.tools.join(', ')}
           </p>
-          <p>
-            Last checked{' '}
-            {new Date(r.checkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-          </p>
+          <p>Last checked {formatDateTime(r.checkedAt)}</p>
           <button
             className="secondary"
             disabled={working}

@@ -18,10 +18,10 @@ import {
   workflowForRun,
   workflowRunCommandTarget,
   publishedWorkflowsForProject,
-  runTime,
   workflowRunLabel,
   hasConfiguredHumanTask,
 } from './workflow-runs';
+import { formatDateTime } from '../../shared/lib/time';
 import './workflow-runs.css';
 import { Select } from '../../shared/ui/Select';
 
@@ -849,7 +849,9 @@ export function WorkflowRuns({
                   }
                 >
                   <strong>
-                    {workflowId ? runTime(run.startedAt) : (definition?.name ?? 'Workflow run')}
+                    {workflowId
+                      ? formatDateTime(run.startedAt)
+                      : (definition?.name ?? 'Workflow run')}
                   </strong>
                   {run.id !== selectedRunId && (
                     <span className={`workflow-run-state is-${run.status}`}>
@@ -931,7 +933,9 @@ export function WorkflowRuns({
               <section className="workflow-human-task" aria-label="Human task">
                 {currentDetail.humanTaskDueAt &&
                   Date.parse(currentDetail.humanTaskDueAt) <= Date.now() && (
-                    <span role="status">Overdue · {runTime(currentDetail.humanTaskDueAt)}</span>
+                    <span role="status">
+                      Overdue · {formatDateTime(currentDetail.humanTaskDueAt)}
+                    </span>
                   )}
                 {hasConfiguredHumanTask(currentNode) ? (
                   <WorkflowHumanTaskPanel
@@ -1056,14 +1060,14 @@ export function WorkflowRuns({
                 )}
                 <div>
                   <dt>Started</dt>
-                  <dd>{runTime(currentDetail.startedAt)}</dd>
+                  <dd>{formatDateTime(currentDetail.startedAt)}</dd>
                 </div>
                 {currentDetail.lease && (
                   <div>
                     <dt>Controlled by</dt>
                     <dd>
                       {currentDetail.lease.label} · expires{' '}
-                      {runTime(new Date(currentDetail.lease.expiresAt).toISOString())}
+                      {formatDateTime(currentDetail.lease.expiresAt)}
                     </dd>
                   </div>
                 )}
@@ -1094,7 +1098,7 @@ export function WorkflowRuns({
                       <span> · {entry.outcome}</span>
                       {entry.summary && <p>{entry.summary}</p>}
                     </div>
-                    {entry.at && <time dateTime={entry.at}>{runTime(entry.at)}</time>}
+                    {entry.at && <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>}
                   </li>
                 ))}
               </ol>
@@ -1113,7 +1117,7 @@ export function WorkflowRuns({
                     <li key={`${decision.instance}:${index}`}>
                       <span>{decision.decision}</span>
                       <span>{decision.actor}</span>
-                      <time dateTime={decision.at}>{runTime(decision.at)}</time>
+                      <time dateTime={decision.at}>{formatDateTime(decision.at)}</time>
                     </li>
                   ))}
                 </ol>

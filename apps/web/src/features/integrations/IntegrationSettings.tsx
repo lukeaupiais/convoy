@@ -8,6 +8,7 @@ import {
 import './integrations.css';
 import { ExtensionSettings } from './ExtensionSettings';
 import { Select } from '../../shared/ui/Select';
+import { formatDateTime } from '../../shared/lib/time';
 
 const starterManifest = `{
   "apiVersion": "convoy.dev/v1alpha1",
@@ -270,7 +271,7 @@ function ConnectionCard({
               {binding.enabled ? 'Pause import' : 'Enable import'}
             </button>
             {binding.lastSyncedAt && (
-              <span>Last synced {new Date(binding.lastSyncedAt).toLocaleString()}</span>
+              <span>Last synced {formatDateTime(binding.lastSyncedAt)}</span>
             )}
             {binding.lastError && <span role="alert">{binding.lastError}</span>}
           </>
