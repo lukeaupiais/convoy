@@ -262,7 +262,7 @@ export function TicketExecution({
                   <p className="execution-note">
                     {session.workspace
                       ? `${state.runners.find((r) => r.id === session.runnerId)?.name ?? 'Runner'} · ${session.workspace.branch}`
-                      : (session.queueReason ?? 'No worktree set up yet')}
+                      : (session.queueReason ?? 'No copy of the code set up yet')}
                     {session.assignment && ` · ${session.assignment.state}`}
                   </p>
                 </details>
@@ -314,7 +314,7 @@ export function TicketExecution({
                   setEnvironment('inherit');
                 }}
               >
-                <option value="new">New session · fresh context</option>
+                <option value="new">New chat</option>
                 {eligible.map((s) => (
                   <option key={s.id} value={s.id}>
                     Continue · {s.title}
@@ -325,13 +325,12 @@ export function TicketExecution({
             <label>
               Environment
               <Select
-                aria-label="Execution environment"
                 value={fixed ? 'inherit' : environment}
                 disabled={fixed || working || pendingRequest || !runtimeAvailable}
                 onChange={(e) => setEnvironment(e.target.value)}
               >
                 <option value="inherit">
-                  {fixed ? 'Keep existing worktree' : 'Ticket / project default'}
+                  {fixed ? 'Keep the current copy of the code' : 'Ticket or project default'}
                 </option>
                 <option value="none">Text only · no filesystem</option>
                 {state.runnerPools.map((p) => (
@@ -399,7 +398,7 @@ export function TicketExecution({
           <p className="execution-note">
             {target === 'new'
               ? 'Uses the ticket description as context. Prior conversation history and worktrees are not copied.'
-              : 'Keeps this conversation’s context and existing worktree.'}
+              : 'Keeps this chat’s context and its copy of the code.'}
           </p>
           {!state.auth.connected && (
             <p role="status">Connect your provider account in Chat before starting.</p>

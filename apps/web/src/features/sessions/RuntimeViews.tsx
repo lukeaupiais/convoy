@@ -258,7 +258,7 @@ export function SessionControls({
         <p>
           {s.workspace
             ? `${s.workspace.path} · ${s.workspace.branch}`
-            : 'Chat only. No worktree is set up for this task yet.'}
+            : 'Chat only. No copy of the code is set up for this task yet.'}
         </p>
         {!settingsOnly && configuration}
         <p>
@@ -310,7 +310,7 @@ export function SessionControls({
       )}
       {!s.flow && s.workspace && (
         <details className="runtime-details">
-          <summary>Review changes & verification evidence</summary>
+          <summary>Review changes and checks</summary>
           <button
             className="secondary"
             disabled={!canAct || busy || working || !runtimeAvailable}

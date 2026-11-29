@@ -105,7 +105,7 @@ export function ChangeReview({
           ) : session.review?.diff ? (
             <pre aria-label="Workspace diff">{session.review.diff}</pre>
           ) : (
-            <p className="review-empty">The worktree currently has no tracked diff.</p>
+            <p className="review-empty">No changes yet.</p>
           )}
           {session.review?.truncated && <small>Diff output was truncated by the runner.</small>}
         </main>
