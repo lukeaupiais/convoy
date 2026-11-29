@@ -332,7 +332,7 @@ function EnvironmentForm({
           revision: value?.revision,
           name: f.get('name'),
           kind,
-          host: f.get('host'),
+          host: kind === 'ssh' ? f.get('host') : undefined,
           maxConcurrent: Number(f.get('capacity')),
           tags: split(f.get('tags')),
           enabled: f.get('enabled') === 'on',
