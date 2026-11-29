@@ -13,6 +13,16 @@ import { formatDateTime } from '../../shared/lib/time';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
 };
+
+/** What happens to a new run once the limit is reached. A limit with "independent" behaves the same. */
+function overflowPolicy(rule: Input): 'reject' | 'hold' {
+  const concurrency = rule.concurrency;
+  if (!concurrency) return 'hold';
+  return concurrency.policy === 'independent'
+    ? (concurrency.overflowPolicy ?? 'hold')
+    : concurrency.policy;
+}
+
 type ScheduleDraft = {
   name: string;
   projectId: string;
@@ -925,48 +935,6 @@ export function Automations({
               },
             )}
           <label>
-            If it’s already running
-            <Select
-              value={editing.concurrency?.policy ?? 'hold'}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  concurrency: {
-                    policy: e.target.value as 'reject' | 'hold' | 'independent',
-                    maxActiveRuns: editing.concurrency?.maxActiveRuns ?? 1,
-                    ...(e.target.value === 'independent'
-                      ? { overflowPolicy: editing.concurrency?.overflowPolicy ?? 'hold' }
-                      : {}),
-                  },
-                })
-              }
-            >
-              <option value="reject">Skip the new run</option>
-              <option value="hold">Hold the new run until someone retries it</option>
-              <option value="independent">Run alongside, up to a limit</option>
-            </Select>
-          </label>
-          {editing.concurrency?.policy === 'independent' && (
-            <label>
-              When the limit is reached
-              <Select
-                value={editing.concurrency.overflowPolicy ?? 'hold'}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    concurrency: {
-                      ...editing.concurrency!,
-                      overflowPolicy: e.target.value as 'reject' | 'hold',
-                    },
-                  })
-                }
-              >
-                <option value="hold">Hold the new run until someone retries it</option>
-                <option value="reject">Skip the new run</option>
-              </Select>
-            </label>
-          )}
-          <label>
             Most runs at the same time
             <NumberInput
               min={1}
@@ -975,13 +943,28 @@ export function Automations({
               onChange={(value) =>
                 setEditing({
                   ...editing,
-                  concurrency: {
-                    policy: editing.concurrency?.policy ?? 'hold',
-                    maxActiveRuns: value,
-                  },
+                  concurrency: { policy: overflowPolicy(editing), maxActiveRuns: value },
                 })
               }
             />
+          </label>
+          <label>
+            If that many are already running
+            <Select
+              value={overflowPolicy(editing)}
+              onChange={(e) =>
+                setEditing({
+                  ...editing,
+                  concurrency: {
+                    policy: e.target.value as 'reject' | 'hold',
+                    maxActiveRuns: editing.concurrency?.maxActiveRuns ?? 1,
+                  },
+                })
+              }
+            >
+              <option value="reject">Skip the new run</option>
+              <option value="hold">Hold the new run until someone retries it</option>
+            </Select>
           </label>
           <label className="checkbox-field">
             <input
