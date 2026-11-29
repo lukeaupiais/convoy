@@ -14,6 +14,7 @@ import {
 import { modelRouteRows, providerConnectionRows } from './provider-inventory';
 import './providers.css';
 import { Select } from '../../shared/ui/Select';
+import { formatDateTime } from '../../shared/lib/time';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -234,13 +235,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                   {connection.offeringSummary} · {connection.governance}
                 </small>
                 {connection.lastProbeAt && (
-                  <small>
-                    Last tested{' '}
-                    {new Date(connection.lastProbeAt).toLocaleString([], {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })}
-                  </small>
+                  <small>Last tested {formatDateTime(connection.lastProbeAt)}</small>
                 )}
               </div>
               <span className={`run-status ${connection.state}`}>{connection.stateLabel}</span>

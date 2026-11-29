@@ -5,12 +5,8 @@ import { Menu } from '../../shared/ui/Menu';
 import { WorkflowEditor } from './WorkflowEditor';
 import { WorkflowRuns } from './WorkflowRuns';
 import { Automations } from './Automations';
-import {
-  workflowOverview,
-  workflowRunLabel,
-  publishedWorkflowsForProject,
-  runTime,
-} from './workflow-runs';
+import { workflowOverview, workflowRunLabel, publishedWorkflowsForProject } from './workflow-runs';
+import { formatDateTime } from '../../shared/lib/time';
 import './workflow.css';
 import './workflow-theme.css';
 import './workflow-workspace.css';
@@ -176,7 +172,9 @@ export function WorkflowWorkspace({
                         {latestRun ? workflowRunLabel(latestRun) : 'No runs'}
                       </span>
                       {latestRun && (
-                        <time dateTime={latestRun.startedAt}>{runTime(latestRun.startedAt)}</time>
+                        <time dateTime={latestRun.startedAt}>
+                          {formatDateTime(latestRun.startedAt)}
+                        </time>
                       )}
                       <ArrowRight size={16} className="workflow-row-arrow" aria-hidden="true" />
                     </button>

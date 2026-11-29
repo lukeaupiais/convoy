@@ -1,11 +1,6 @@
 import type { WorkflowRun } from '../../shared/api/runtime';
 import './workflow-runs.css';
-
-function recordedAt(value?: string) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
+import { formatDateTime } from '../../shared/lib/time';
 
 export function WorkflowRunComposition({
   run,
@@ -62,7 +57,7 @@ export function WorkflowRunComposition({
           </header>
           {composition.deadlineAt && (
             <time dateTime={composition.deadlineAt}>
-              Deadline {recordedAt(composition.deadlineAt)}
+              Deadline {formatDateTime(composition.deadlineAt)}
             </time>
           )}
           {composition.winnerSlotId && <span>Winner · {composition.winnerSlotId}</span>}

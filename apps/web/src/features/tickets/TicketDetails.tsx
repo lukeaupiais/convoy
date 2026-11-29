@@ -63,6 +63,7 @@ import {
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
+import { formatDateTime } from '../../shared/lib/time';
 
 const fileUrl = (ticketId: number, file: ContextFile) =>
   `/api/tickets/${ticketId}/attachments/${file.id}`;
@@ -755,9 +756,7 @@ export function TicketDetails({
                     <article className="ticket-message" key={entry.remoteId}>
                       <div>
                         <strong>{entry.authorRole}</strong>
-                        <time dateTime={entry.createdAt}>
-                          {new Date(entry.createdAt).toLocaleString()}
-                        </time>
+                        <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
                         {entry.deliveryStatus && (
                           <span>
                             {entry.deliveryStatus[0].toUpperCase() + entry.deliveryStatus.slice(1)}
@@ -778,7 +777,7 @@ export function TicketDetails({
                           <strong>Reply</strong>
                           {reply.createdAt && (
                             <time dateTime={reply.createdAt}>
-                              {new Date(reply.createdAt).toLocaleString()}
+                              {formatDateTime(reply.createdAt)}
                             </time>
                           )}
                           <span>{reply.deliveryStatus ?? reply.status}</span>

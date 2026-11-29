@@ -8,6 +8,7 @@ import {
 import { workflowSelectionOptions, publishedWorkflowsForProject } from './workflow-runs';
 import { parseActivityJsonEdit } from './workflow-authoring';
 import { Select } from '../../shared/ui/Select';
+import { formatDateTime } from '../../shared/lib/time';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
 };
@@ -265,10 +266,7 @@ export function Automations({
           <strong>{schedule.name}</strong>
           <span>
             {' '}
-            ·{' '}
-            {schedule.enabled
-              ? `Next ${new Date(schedule.nextFireAt).toLocaleString()}`
-              : 'Disabled'}
+            · {schedule.enabled ? `Next ${formatDateTime(schedule.nextFireAt)}` : 'Disabled'}
           </span>
         </div>
       ))}

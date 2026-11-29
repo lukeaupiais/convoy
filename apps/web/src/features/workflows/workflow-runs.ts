@@ -99,15 +99,6 @@ export function workflowRunLabel(run: { status: string; humanTaskReviewerEligibl
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-/** When a run started or changed, in the same short form everywhere, such as "Nov 28, 2026, 8:20 PM". */
-export function runTime(at?: string) {
-  if (!at) return '';
-  const date = new Date(at);
-  return Number.isNaN(date.getTime())
-    ? at
-    : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 export function workflowForRun(run: WorkflowRun, workflows: WorkflowDefinition[]) {
   return workflows.find(
     (workflow) => workflow.id === run.workflowId && workflow.version === run.workflowVersion,

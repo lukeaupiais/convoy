@@ -1,6 +1,6 @@
 import type { RuntimeState } from '../../shared/api/runtime';
 import { projectRuns, type ProjectRunRow, type ProjectRunTarget } from './project-runs';
-import { runTime } from './workflow-runs';
+import { formatDateTime } from '../../shared/lib/time';
 import './project-runs.css';
 
 /** The project's Runs tab: the runs that need you at the top, then every other run. */
@@ -30,7 +30,7 @@ export function ProjectRuns({
                 {row.ticket ? `CVY-${row.ticket.id} ${row.ticket.title}` : 'No ticket'}
               </span>
               <span className={`project-run-status is-${row.run.status}`}>{row.status}</span>
-              <time dateTime={row.at}>{runTime(row.at)}</time>
+              <time dateTime={row.at}>{formatDateTime(row.at)}</time>
             </button>
           </li>
         ))}
