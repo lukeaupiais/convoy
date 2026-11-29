@@ -66,7 +66,6 @@ export function ChatWorkspace({
               <button
                 key={c.id}
                 className={c.id === current?.id ? 'selected' : ''}
-                aria-label={c.title}
                 aria-pressed={c.id === current?.id}
                 onClick={() => select(c.id)}
               >
@@ -81,7 +80,7 @@ export function ChatWorkspace({
                   return (
                     <span
                       className={`conversation-state${live ? ' is-live' : ''}${attention ? ' needs-attention' : ''}`}
-                      aria-label={attention ? 'Needs attention' : live ? 'Working' : 'Idle'}
+                      aria-hidden="true"
                     />
                   );
                 })()}

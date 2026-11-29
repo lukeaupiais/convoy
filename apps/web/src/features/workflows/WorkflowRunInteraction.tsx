@@ -1471,10 +1471,9 @@ export function WorkflowRunInteraction({
         <button
           type="button"
           className="workflow-run-link"
-          aria-label="Open workflow run"
           onClick={() => onOpenWorkflowRun(associatedWorkflowRunId)}
         >
-          View run ↗
+          View run <span aria-hidden="true">↗</span>
         </button>
       )}
       {deliveryNeedsAttention && (
