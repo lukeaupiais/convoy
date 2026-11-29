@@ -121,6 +121,7 @@ const orchestrationCommands = [
   'submitWorkflowEvent',
   'retryWorkflowEventDecision',
   'saveWorkflowSchedule',
+  'deleteWorkflowSchedule',
   'saveWorkflowWebhookBinding',
   'revokeWorkflowWebhookBinding',
   'stop',
@@ -2424,6 +2425,14 @@ export async function createRuntime({
       const workflow = workflowForProject(state, command.workflowId, command.workflowVersion, project.id, { raw: true });
       const schedule = await workflows.saveSchedule({ ...command, organizationId: project.organizationId, principal: structuredClone(actor) });
       return { scheduleId: schedule.id, revision: schedule.revision };
+    }
+    if (action === 'deleteWorkflowSchedule') {
+      const schedule = workflows.scheduleSnapshot().find(value => value.id === command.id);
+      if (!schedule) throw new Error('Workflow schedule was not found.');
+      await identity.assertPrincipalActive(actor);
+      await requireProjectPermission(schedule.projectId, 'project.execute', actor);
+      const deleted = await workflows.deleteSchedule(schedule.id, command.revision);
+      return { scheduleId: deleted.id, revision: deleted.revision };
     }
     if (action === 'saveWorkflowWebhookBinding') {
       const project = state.projects.find(value => value.id === command.projectId);

@@ -1712,6 +1712,7 @@ export function createWorkflows({
       if (!/^[A-Za-z0-9][\w.-]{0,99}$/.test(id)) throw new Error('Workflow schedule identity is invalid.');
       const previous = state.workflowSchedules.filter(value => value.id === id).sort((a, b) => b.revision - a.revision)[0];
       if (previous && previous.revision !== input.revision) throw new Error('Workflow schedule changed. Reload before saving.');
+      if (previous?.deleted) throw new Error('Workflow schedule was deleted.');
       const project = state.projects.find(value => value.id === input.projectId);
       const workflow = workflowForSchedule(input.workflowId, input.workflowVersion, input.projectId);
       if (!project || project.organizationId !== input.organizationId) throw new Error('Workflow schedule project is unavailable.');
@@ -1737,7 +1738,18 @@ export function createWorkflows({
       state.workflowSchedules.push(value);
       await save(); return structuredClone(value);
     },
-    scheduleSnapshot(scope) { return state.workflowSchedules.filter(value => !state.workflowSchedules.some(other => other.id === value.id && other.revision > value.revision) && (!scope?.organizationId || value.organizationId === scope.organizationId) &&
+    // Deleting keeps earlier revisions, which runs and decisions still point at, and adds a
+    // final revision that never fires and is left out of the snapshot.
+    async deleteSchedule(id, revision) {
+      const previous = state.workflowSchedules.filter(value => value.id === id).sort((a, b) => b.revision - a.revision)[0];
+      if (!previous || previous.deleted) throw new Error('Workflow schedule was not found.');
+      if (previous.revision !== revision) throw new Error('Workflow schedule changed. Reload before saving.');
+      previous.enabled = false;
+      const value = { ...structuredClone(previous), enabled: false, deleted: true, revision: previous.revision + 1, updatedAt: now() };
+      state.workflowSchedules.push(value);
+      await save(); return structuredClone(value);
+    },
+    scheduleSnapshot(scope) { return state.workflowSchedules.filter(value => !value.deleted && !state.workflowSchedules.some(other => other.id === value.id && other.revision > value.revision) && (!scope?.organizationId || value.organizationId === scope.organizationId) &&
       (!scope?.projectIds || scope.projectIds.includes(value.projectId))).map(value => structuredClone(value)); },
     schedule(id, revision) { const value = state.workflowSchedules.find(item => item.id === id && item.revision === revision); return value ? structuredClone(value) : null; },
     processDueSchedules,

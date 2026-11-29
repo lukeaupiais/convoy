@@ -780,6 +780,7 @@ export type RuntimeCommandInputMap = {
     fieldMap: { targetPath: string; sourcePath: string }[];
     enabled: boolean;
   };
+  deleteWorkflowSchedule: { id: string; revision: number };
   revokeWorkflowWebhookBinding: { id: string; revision: number };
   stop: SessionTarget;
   stopCommand: SessionTarget & { commandId: string };
