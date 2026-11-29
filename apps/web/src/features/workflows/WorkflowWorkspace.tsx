@@ -101,7 +101,9 @@ export function WorkflowWorkspace({
           </strong>
         )}
         {pane === 'workflow' && selected?.draft && (
-          <span className="workflow-unsaved">Unpublished changes</span>
+          <span className="workflow-unsaved">
+            {selected.published ? 'Unpublished changes' : 'Not published yet'}
+          </span>
         )}
         {pane === 'list' && (
           <button
@@ -188,7 +190,19 @@ export function WorkflowWorkspace({
             )}
           </div>
         )}
-        {pane === 'workflow' && (
+        {pane === 'workflow' && selected && !selected.published && (
+          <section className="workflow-runs" aria-label="Workflow runs">
+            <div className="workflow-runs-layout is-list">
+              <div className="workflow-run-list">
+                <p>
+                  No runs yet. To run this workflow, choose Edit workflow in the ••• menu, then
+                  Apply changes.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+        {pane === 'workflow' && (!selected || selected.published) && (
           <WorkflowRuns
             key={selectedId ?? 'run'}
             state={state}
