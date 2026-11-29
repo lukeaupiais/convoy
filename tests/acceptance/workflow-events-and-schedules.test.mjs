@@ -779,6 +779,29 @@ test('skip policy records an old interval backlog without a 500-slot replay cap'
   assert.equal(Object.keys(stored.workflowRuns).length, 1);
 });
 
+test('a deleted schedule leaves the list, never fires and cannot be saved again', async t => {
+  let current = Date.parse('2026-01-01T00:00:00.000Z');
+  const f = await fixture(t, { clock: () => current });
+  const workflow = await f.act('saveWorkflow', { projectId: f.project.id, workflow: {
+    id: 'inventory-deleted', name: 'Inventory deleted',
+    nodes: [{ id: 'review', kind: 'human', name: 'Review', prompt: 'Review the inventory run.' }], edges: [],
+  } });
+  const input = { name: 'Deleted inventory schedule', projectId: f.project.id,
+    workflowId: workflow.id, workflowVersion: workflow.version,
+    schedule: { kind: 'interval', everySeconds: 60, anchorAt: '2026-01-01T00:00:00.000Z' },
+    missedFirePolicy: 'skip', enabled: true };
+  const schedule = await f.act('saveWorkflowSchedule', input);
+  await assert.rejects(f.act('deleteWorkflowSchedule', { id: schedule.scheduleId, revision: schedule.revision + 1 }), /changed/i);
+  const deleted = await f.act('deleteWorkflowSchedule', { id: schedule.scheduleId, revision: schedule.revision });
+  assert.equal(deleted.revision, schedule.revision + 1);
+  assert.equal((await f.snapshot()).workflowSchedules.items.some(value => value.id === schedule.scheduleId), false);
+  current += 5 * 60_000 + 1000;
+  await f.runtime().tickWorkflowEvents();
+  assert.equal((await f.snapshot()).workflowRuns.length, 0);
+  await assert.rejects(f.act('saveWorkflowSchedule', { ...input, id: schedule.scheduleId, revision: deleted.revision }), /deleted/i);
+  await assert.rejects(f.act('deleteWorkflowSchedule', { id: schedule.scheduleId, revision: deleted.revision }), /not found/i);
+});
+
 test('standalone adapter failures leave a truthful failed run and activity attempt', async t => {
   const failure = { ...inventory, ref: { id: 'inventory.failure', revision: 1 } };
   const f = await fixture(t, { workflowActivities: [{ descriptor: failure, implementation: {

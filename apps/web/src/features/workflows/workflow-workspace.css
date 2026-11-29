@@ -181,6 +181,9 @@
 .workflow-automations-pane .automation-row > div {
   min-width: 0;
 }
+.workflow-automations-pane .form-actions .automation-delete {
+  margin-left: auto;
+}
 .workflow-automations-pane .automation-row > .automation-row-actions {
   display: flex;
   flex-shrink: 0;

@@ -215,6 +215,20 @@ export function Automations({
       setSaving(false);
     }
   }
+  async function deleteSchedule() {
+    const saved = scheduleDraft?.saved;
+    if (!saved || !window.confirm('Delete this schedule? It won’t start any more runs.')) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      await command('deleteWorkflowSchedule', { id: saved.id, revision: saved.revision });
+      setScheduleDraft(null);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
+  }
   function editSchedule(schedule: NonNullable<RuntimeState['workflowSchedules']>['items'][number]) {
     const timing = schedule.schedule as {
       kind: 'interval' | 'calendar';
@@ -1456,6 +1470,16 @@ export function Automations({
             <button type="button" onClick={() => setScheduleDraft(null)}>
               Cancel
             </button>
+            {scheduleDraft.saved && (
+              <button
+                type="button"
+                className="automation-delete"
+                disabled={saving}
+                onClick={() => void deleteSchedule()}
+              >
+                Delete schedule
+              </button>
+            )}
           </div>
         </form>
       )}
