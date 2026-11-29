@@ -229,11 +229,11 @@
   border-radius: 6px;
   padding: 12px;
 }
-.environment-settings fieldset label {
+.environment-settings label:has(> input[type='checkbox']) {
   flex-direction: row;
   align-items: center;
 }
-.environment-settings fieldset input {
+.environment-settings input[type='checkbox'] {
   flex: none;
 }
 .placement-editor,
