@@ -109,12 +109,12 @@
   width: 100%;
   padding: 6px 0;
 }
-.wiki .wiki-search select {
-  border: 0;
-  background: transparent;
-  font-size: 11px;
-  max-width: 135px;
-  padding: 5px;
+.wiki .wiki-search input {
+  min-width: 0;
+}
+.wiki-search .select-control {
+  flex-shrink: 0;
+  max-width: 45%;
 }
 .wiki .wiki-search button {
   border: 0;
@@ -651,9 +651,6 @@
   }
   .wiki-breadcrumb {
     font-size: 11px;
-  }
-  .wiki-search select {
-    max-width: 105px;
   }
   .wiki-cards {
     grid-template-columns: 1fr;
