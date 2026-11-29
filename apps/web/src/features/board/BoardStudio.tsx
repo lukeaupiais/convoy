@@ -231,7 +231,7 @@ export function BoardStudio({
     } catch (e) {
       if (active) moves.reject(active);
       if (currentMoves.current === moves)
-        setMessage(`Placement could not be confirmed: ${(e as Error).message} Refresh to inspect the current placement before retrying.`);
+        setMessage(`Couldn’t confirm the move: ${(e as Error).message} Refresh to see where the ticket is before trying again.`);
     } finally {
       if (currentMoves.current === moves) renderMoves(value => value + 1);
     }
