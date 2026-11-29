@@ -1052,7 +1052,7 @@ export function WorkflowRuns({
                 </div>
                 {currentDetail.lease && (
                   <div>
-                    <dt>Control lease</dt>
+                    <dt>Controlled by</dt>
                     <dd>
                       {currentDetail.lease.label} · expires{' '}
                       {runTime(new Date(currentDetail.lease.expiresAt).toISOString())}
