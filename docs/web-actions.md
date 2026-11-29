@@ -369,11 +369,11 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 
 - Choose the project; create a project; import tickets saved in this browser
   (when there are any).
-- Name, description, default verification runtime; Save project.
+- Name, description, verification runtime; Save project.
 - Publish a verification runtime revision (collapsed).
 - Agent profile for new sessions; default execution profile and placement, each
   with its own save.
-- Instructions: New instruction, open one, Other scopes; the editor sets name,
+- Instructions: New instruction, open one, Shared instructions; the editor sets name,
   scope, target and content, imports a file and publishes a version.
 
 ### Agents

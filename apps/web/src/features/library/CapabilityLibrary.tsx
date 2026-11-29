@@ -52,7 +52,7 @@ export function ProfilePicker({
   onChange,
   disabled = false,
   label = 'Capability profile',
-  emptyLabel = 'Legacy defaults',
+  emptyLabel = 'Agent defaults',
 }: {
   state: RuntimeState;
   value: string;
@@ -76,7 +76,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 /** Profile choices with the default first, each profile's latest version next, and older versions behind "Show older versions". */
 export function ProfileOptions({
   state,
-  emptyLabel = 'Legacy defaults',
+  emptyLabel = 'Agent defaults',
 }: {
   state: RuntimeState;
   emptyLabel?: string;
