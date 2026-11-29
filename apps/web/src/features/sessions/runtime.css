@@ -54,7 +54,7 @@
 .runtime-form select,
 .runtime-form textarea {
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-surface);
   border-radius: 5px;
   padding: 8px;
   color: inherit;
@@ -80,7 +80,7 @@
 }
 .runtime-row small {
   display: block;
-  color: #7a838f;
+  color: var(--color-text-subtle);
   overflow-wrap: anywhere;
 }
 .run-status {
@@ -178,7 +178,7 @@
 .runtime-event {
   font-size: 11px;
   padding: 9px 0;
-  color: #7a838f;
+  color: var(--color-text-subtle);
   border-bottom: 1px solid #f0f1f3;
 }
 .runtime-event pre {
@@ -189,7 +189,7 @@
 }
 .runtime-info {
   font-size: 11px;
-  color: #7a838f;
+  color: var(--color-text-subtle);
   padding: 10px 0;
 }
 @media (max-width: 600px) {
@@ -225,7 +225,7 @@
 }
 .environment-settings fieldset {
   min-width: 0;
-  border: 1px solid #e0e4e8;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 12px;
 }

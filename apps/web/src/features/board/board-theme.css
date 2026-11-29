@@ -61,7 +61,7 @@
   margin-top: 5px;
 }
 .board-context-divider {
-  color: #b2cbc7;
+  color: var(--color-text-muted);
   margin: 0 5px;
 }
 .board-picker .icon-button {
@@ -118,7 +118,7 @@ body:has(.board-studio)
 body:has(.board-studio)
   .board-settings
   :is(label, h2, h3, legend, .task-id, .description, .field-hint) {
-  color: #d3dcd8;
+  color: var(--color-text);
 }
 .board-studio .board-workflow-trigger:hover,
 .board-studio .board-workflow-trigger[aria-expanded='true'] {
@@ -156,7 +156,7 @@ body:has(.board-studio)
   outline-color: var(--color-teal);
 }
 .board-studio .board-workflow-trigger {
-  color: #b2c0c3;
+  color: var(--color-text-muted);
 }
 .board-studio .custom-board .board-columns {
   --column-width: 260px;
@@ -173,7 +173,7 @@ body:has(.board-studio)
   gap: 8px;
 }
 .board-studio .custom-board .custom-column > header h2 {
-  color: #d3dcd8;
+  color: var(--color-text);
   font: 600 11px/1.5 var(--font-sans);
   letter-spacing: 0.08em;
 }
@@ -209,7 +209,7 @@ body:has(.board-studio)
   gap: 0;
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
-  border-top: 2px solid #607f7b;
+  border-top: 2px solid var(--color-border-strong);
   border-radius: 0;
   margin-bottom: 12px;
   overflow: hidden;
@@ -312,7 +312,7 @@ body:has(.board-studio)
 }
 .board-studio .board-list-row .select-trigger {
   background: var(--color-surface-raised);
-  color: #d3dcd8;
+  color: var(--color-text);
   border-color: var(--color-border);
   box-shadow: none;
 }

@@ -50,7 +50,7 @@
 }
 .runtime-details p,
 .muted {
-  color: #737e72;
+  color: var(--color-text-subtle);
 }
 .runtime-form input,
 .runtime-form textarea,
