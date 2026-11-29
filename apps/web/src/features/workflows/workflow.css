@@ -1025,7 +1025,7 @@
   padding: 20px;
   border: 1px solid var(--wf-border);
   border-radius: 14px;
-  background: var(--wf-surface, #fff);
+  background: var(--color-surface);
 }
 .workflow-start-rules header {
   display: flex;
@@ -1038,7 +1038,7 @@
   margin: 0;
 }
 .workflow-start-rules p {
-  color: var(--wf-muted, #65746b);
+  color: var(--wf-muted);
 }
 .workflow-start-rules ul {
   list-style: none;
@@ -1054,7 +1054,7 @@
 }
 .workflow-stage-route-note {
   margin: 12px 16px;
-  color: var(--wf-muted, #65746b);
+  color: var(--wf-muted);
   font-size: 13px;
 }
 
