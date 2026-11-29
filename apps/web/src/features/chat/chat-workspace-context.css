@@ -65,7 +65,7 @@
 }
 .workspace-context-body {
   padding: 12px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -141,7 +141,7 @@
   --muted: #a6b6bb;
   --surface: #20313b;
   --line: #384e58;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   color: var(--ink);
 }
 .new-chat-dialog .primary {

@@ -188,7 +188,7 @@
   height: 58px;
 }
 .app .topbar .primary {
-  font: 600 12px/1.5 var(--font-system);
+  font: 600 12px/1.5 var(--font-sans);
   background: #c7ac76;
   color: #15242e;
   border: 1px solid #c7ac76;
@@ -205,7 +205,7 @@
 }
 .app .app-navigation {
   width: 220px;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   color: #b2c0c3;
   overflow-x: hidden;
 }
@@ -262,7 +262,7 @@
   letter-spacing: 0;
 }
 .app .topbar {
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
 }
 .app .topbar .icon-button {
   color: #b2c0c3;

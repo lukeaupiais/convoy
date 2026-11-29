@@ -105,8 +105,7 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
 }
 /* Board configuration surfaces. Ticket dialogs own their theme separately. */
 .app:has(.board-studio) {
-  --font-system: 'Segoe UI', Tahoma, Arial, sans-serif;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   --ink: #e8e7df;
   --muted: #a6b6bb;
   --surface: #20313b;
@@ -115,8 +114,7 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
   --line-strong: #526872;
 }
 body:has(.board-studio) :is(.board-settings, .board-workflow-popover, .board-workflow-drawer) {
-  --font-system: 'Segoe UI', Tahoma, Arial, sans-serif;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   --ink: #e8e7df;
   --muted: #a6b6bb;
   --surface: #20313b;
@@ -200,7 +198,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 }
 .board-studio .custom-board .custom-column > header h2 {
   color: #d3dcd8;
-  font: 600 11px/1.5 var(--font-system);
+  font: 600 11px/1.5 var(--font-sans);
   letter-spacing: 0.08em;
 }
 .board-studio .custom-board .custom-column > header > span:not(.column-swatch) {
@@ -269,7 +267,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   -webkit-line-clamp: 2;
   overflow: hidden;
   color: #e8e7df;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.55;

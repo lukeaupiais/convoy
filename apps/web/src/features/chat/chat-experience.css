@@ -1,7 +1,6 @@
 /* Chat presentation owns the conversation surfaces; shared navigation owns the shell. */
 .app .chat-workspace {
-  --font-system: 'Segoe UI', Tahoma, Arial, sans-serif;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   --ink: #e8e7df;
   --muted: #a6b6bb;
   --surface: #20313b;
@@ -1180,7 +1179,7 @@ body:has(.chat-workspace) .select-popover {
   background: #20313b;
   border: 1px solid #526872;
   border-radius: 0;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   box-shadow: 3px 3px #080f18;
 }
 body:has(.chat-workspace) .select-options > button {
@@ -1411,7 +1410,7 @@ body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='tr
   border: 1px solid var(--chat-line-strong);
   border-radius: 0;
   color-scheme: dark;
-  font-family: var(--font-system);
+  font-family: var(--font-sans);
   font-size: 13px;
 }
 .chat-options-dialog .session-configuration > button {
