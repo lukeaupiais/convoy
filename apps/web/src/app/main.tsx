@@ -991,7 +991,11 @@ function App() {
             </div>
             <label>
               Project
-              <Select name="projectId" required defaultValue={placementBoard?.projectIds[0] ?? ''}>
+              <Select
+                name="projectId"
+                required
+                defaultValue={placementBoard?.projectIds[0] ?? project?.id ?? ''}
+              >
                 <option value="" disabled>
                   Choose a project
                 </option>
@@ -1027,7 +1031,7 @@ function App() {
             </label>
             <div className="form-row">
               <label>
-                Agent
+                Assignee
                 <Select name="agent">
                   {['Unassigned', 'Claude Code', 'Codex', 'OpenCode', 'Pi'].map((a) => (
                     <option key={a}>{a}</option>
@@ -1091,9 +1095,7 @@ function App() {
               </label>
             )}
             <div className="workflow-actions">
-              <span className="muted">
-                {newTaskPlacement ? 'Adding to selected board column' : 'Create a new ticket'}
-              </span>
+              {newTaskPlacement && <span className="muted">Adds to the column you chose</span>}
               <button className="primary" type="submit" disabled={saving || runtimeStale}>
                 <Plus size={16} />
                 {selectedDestination !== 'convoy'
