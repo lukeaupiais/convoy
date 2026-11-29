@@ -817,7 +817,9 @@ export function WorkflowRuns({
         </form>
       )}
       {startOpen && project && workflows.length === 0 && (
-        <p role="status">No published workflows are available for this project.</p>
+        <p role="status">
+          This project has no published workflows yet. Publish one on the Workflows page first.
+        </p>
       )}
 
       <div className={`workflow-runs-layout ${currentDetail ? 'has-detail' : 'is-list'}`}>

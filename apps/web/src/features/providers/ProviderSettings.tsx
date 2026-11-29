@@ -256,7 +256,9 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
           );
         })
       ) : (
-        <p>No provider connections yet.</p>
+        <p className="field-hint">
+          No provider connections yet. Add one below so agents can use a model.
+        </p>
       )}
 
       {administration.canManage ? (
@@ -324,7 +326,10 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
           </article>
         ))
       ) : (
-        <p>No model routes yet.</p>
+        <p className="field-hint">
+          No model routes yet. A route chooses which model handles each kind of work, and what to
+          use if it’s unavailable.
+        </p>
       )}
 
       {administration.canManage && (
