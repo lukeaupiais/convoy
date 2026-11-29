@@ -512,8 +512,8 @@
   box-shadow: none;
 }
 .app .chat-workspace .tool-card.tool-approval {
-  background: var(--chat-card);
-  border-color: var(--chat-ink);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning);
   box-shadow: none;
 }
 .app .chat-workspace .tool-card.tool-failed,
@@ -1138,9 +1138,9 @@
   color: var(--color-text-subtle);
   border-color: var(--color-border);
 }
-.app .chat-workspace :is(.tool-approval, .inline-question) {
-  background: #343a34;
-  border-color: #9a855e;
+.app .chat-workspace .inline-question {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning);
 }
 .app .chat-workspace :is(.chat-error, .chat-execution-error) {
   color: var(--color-danger);
