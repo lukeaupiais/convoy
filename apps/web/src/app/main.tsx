@@ -752,6 +752,7 @@ function App() {
       {newChatOpen && liveRuntime && (
         <NewChatDialog
           state={liveRuntime}
+          projectId={project?.id}
           close={() => setNewChatOpen(false)}
           created={(id) => {
             setNewChatOpen(false);
