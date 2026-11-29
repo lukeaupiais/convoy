@@ -160,9 +160,15 @@ body:has(.board-studio)
   color: var(--color-text-muted);
 }
 .board-studio .custom-board .board-columns {
-  --column-width: 260px;
-  grid-template-columns: repeat(var(--column-count), 260px);
+  /* Columns give up a little width so a collapsed Done column stays in view on a laptop. */
+  --column-width: minmax(220px, 260px);
+  grid-template-columns: repeat(var(--column-count), var(--column-width));
   gap: 18px;
+}
+@media (max-width: 600px) {
+  .board-studio .custom-board .board-columns {
+    --column-width: 260px;
+  }
 }
 .board-studio .custom-board .custom-column > header {
   padding: 0 0 12px;
