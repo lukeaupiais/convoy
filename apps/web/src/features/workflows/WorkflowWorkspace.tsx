@@ -150,9 +150,12 @@ export function WorkflowWorkspace({
         {pane === 'list' && (
           <div className="workflow-overview">
             {!projectId ? (
-              <p>Select a project to view its workflows.</p>
+              <p className="field-hint">Choose a project to see its workflows.</p>
             ) : !rows.length ? (
-              <p>No workflows in this project.</p>
+              <p className="field-hint">
+                No workflows in this project yet. Use New workflow to set out the steps a ticket
+                goes through.
+              </p>
             ) : (
               <ul className="workflow-overview-list">
                 {rows.map(({ workflow, latestRun }) => (

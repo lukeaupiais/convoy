@@ -40,7 +40,9 @@ export function ProjectRuns({
   return (
     <section className="project-runs" aria-label="Runs">
       {!rows.length ? (
-        <p>No workflow runs in this project yet.</p>
+        <p className="field-hint">
+          No runs in this project yet. Open a ticket and choose Start workflow to run one.
+        </p>
       ) : (
         <>
           {needsYou.length > 0 && group('Needs you', needsYou)}
