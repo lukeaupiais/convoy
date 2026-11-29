@@ -166,7 +166,6 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   gap: 12px;
 }
 .board-studio .board-search {
-  order: -1;
   margin-right: auto;
   width: min(320px, 100%);
   padding: 9px 12px;

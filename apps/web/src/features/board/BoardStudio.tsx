@@ -343,6 +343,13 @@ export function BoardStudio({
           </button>
         </nav>
         <div className="board-studio-actions" hidden={view === 'runs'}>
+          <input
+            className="board-search"
+            aria-label="Filter board tickets"
+            placeholder="Filter tickets…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
           <BoardAutomationInspector
             key={board.id}
             board={board}
@@ -362,13 +369,6 @@ export function BoardStudio({
               </option>
             ))}
           </Select>
-          <input
-            className="board-search"
-            aria-label="Filter board tickets"
-            placeholder="Filter tickets…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
           {syncSource && syncBinding && (
             <button className="secondary" disabled={saving || !runtimeAvailable} onClick={async () => {
               if (!runtimeAvailable) return;
