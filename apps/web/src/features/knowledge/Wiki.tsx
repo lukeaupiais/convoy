@@ -66,6 +66,18 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
   const [refresh, setRefresh] = useState(0),
     [revision, setRevision] = useState(1);
   const generation = useRef(0);
+  const drawerToggle = useRef<HTMLButtonElement>(null);
+  // On phones the page list is a drawer; Escape closes it and returns focus to its toggle.
+  useEffect(() => {
+    if (!drawer) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setDrawer(false);
+      drawerToggle.current?.focus();
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [drawer]);
   const collectionId =
     reading?.collectionId ??
     route.collectionId ??
@@ -234,6 +246,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     <section className="wiki" aria-label="Project wiki">
       <header className="wiki-topbar">
         <button
+          ref={drawerToggle}
           className="wiki-mobile-nav"
           aria-label={drawer ? 'Hide wiki pages' : 'Show wiki pages'}
           aria-expanded={drawer}
