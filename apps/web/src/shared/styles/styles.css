@@ -246,51 +246,6 @@ h1 {
   font-size: 9px;
   color: #8b80a8;
 }
-.scope {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: #a09da9;
-  font-size: 10px;
-}
-.board-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin: 26px 36px 23px;
-}
-.search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #aca8b4;
-}
-.search input {
-  border: 0;
-  background: none;
-  width: 132px;
-  font-size: 11px;
-  outline-offset: 3px;
-}
-.search input::placeholder {
-  color: #aaa5b2;
-}
-kbd {
-  font-family: inherit;
-  font-size: 8px;
-  color: #b3aebb;
-  border: 1px solid #eeeaf0;
-  border-radius: 3px;
-  padding: 2px 4px;
-}
-.board-toolbar select {
-  border: 1px solid #ebe8ef;
-  color: #93909e;
-  font-size: 10px;
-  padding: 7px 9px;
-  border-radius: 5px;
-  background: white;
-}
 .board {
   display: grid;
   grid-template-columns: repeat(5, minmax(170px, 1fr));
@@ -705,13 +660,9 @@ kbd {
   }
   .project-tabs,
   .board,
-  .board-toolbar,
   .board-footer {
     margin-left: 25px;
     margin-right: 25px;
-  }
-  .scope {
-    display: none;
   }
 }
 @media (max-width: 800px) {
@@ -766,7 +717,6 @@ kbd {
   }
   .project-tabs,
   .board,
-  .board-toolbar,
   .board-footer {
     margin-inline: 18px;
   }
@@ -775,20 +725,6 @@ kbd {
   }
   .project-tabs button {
     font-size: 9px;
-  }
-  .board-toolbar {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .search input {
-    width: 110px;
-  }
-  .search kbd {
-    display: none;
-  }
-  .board-toolbar select {
-    margin-left: auto;
-    max-width: 110px;
   }
   .board {
     grid-template-columns: repeat(5, 220px);

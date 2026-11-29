@@ -330,19 +330,6 @@
     white-space: nowrap;
   }
 }
-.board-scope {
-  position: relative;
-  font-size: 11px;
-  flex-shrink: 0;
-}
-.board-scope > summary {
-  cursor: pointer;
-  list-style: none;
-  border: 1px solid #e0e4e9;
-  padding: 8px 10px;
-  border-radius: 5px;
-  color: #626d7a;
-}
 .settings-tabs {
   display: flex;
   gap: var(--space-1);
@@ -368,9 +355,6 @@
 .settings-tabs button[aria-current='page'] {
   border-bottom-color: var(--color-accent);
   color: var(--color-text);
-}
-.board-toolbar {
-  flex-wrap: wrap;
 }
 @media (max-width: 800px) {
   .app > main,
@@ -407,14 +391,6 @@
   }
   .app-navigation nav button {
     min-height: 44px;
-  }
-  .board-scope > summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-  }
-  .board-toolbar .search {
-    flex-basis: 130px;
   }
   .app-navigation .sidebar-pins {
     margin-top: 25px;

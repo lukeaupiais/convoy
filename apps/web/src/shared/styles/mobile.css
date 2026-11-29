@@ -146,20 +146,6 @@ summary:focus-visible {
   .column-heading {
     min-height: 44px;
   }
-  .board-toolbar .search {
-    min-width: 0;
-    flex: 1;
-  }
-  .board-toolbar .search input {
-    width: 100%;
-    min-width: 0;
-  }
-  .board-toolbar kbd {
-    display: none;
-  }
-  .board-toolbar {
-    margin: 12px 18px;
-  }
   .modal-backdrop {
     padding: 10px;
     padding-top: calc(10px + env(safe-area-inset-top));

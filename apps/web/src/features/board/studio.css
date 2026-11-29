@@ -1,31 +1,4 @@
 /* Board layout and component mechanics. */
-.board-toolbar {
-  margin: 14px 30px 25px;
-  gap: 14px;
-}
-.board-toolbar .search input {
-  font-size: 13px;
-  color: var(--ink);
-}
-.board-toolbar .search input::placeholder {
-  color: #778174;
-}
-.board-toolbar select,
-.board-scope > summary {
-  background: transparent;
-  color: #5f6c63;
-  font-size: 12px;
-  border-color: var(--line);
-  border-radius: 8px;
-  padding: 9px 12px;
-}
-.board-scope > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 260px;
-  overflow-wrap: anywhere;
-}
 .board {
   margin-inline: 30px;
   gap: 18px;
@@ -624,17 +597,11 @@
   }
 }
 @media (max-width: 800px) {
-  .board-toolbar {
-    margin: 12px 18px 20px;
-  }
   .board {
     margin-inline: 18px;
   }
   .runtime-page {
     padding-inline: 18px;
-  }
-  .board-scope > summary {
-    max-width: 210px;
   }
 }
 .card-signal {
