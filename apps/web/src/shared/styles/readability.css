@@ -4,11 +4,6 @@
 .board-footer {
   color: #807487;
 }
-.scope,
-.search input::placeholder,
-.board-toolbar select {
-  color: #797180;
-}
 .description,
 .timeline strong,
 .terminal-preview p,
