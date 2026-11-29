@@ -114,11 +114,11 @@
 
 /* Solid maritime colours, quiet typography, and a pixel wordmark. */
 .app > main {
-  background: #15242e;
+  background: var(--color-canvas);
 }
 .app .app-navigation {
   padding: 16px 12px;
-  background: #15242e;
+  background: var(--color-canvas);
   border-right: 1px solid #30444d;
   box-shadow: none;
 }
@@ -166,7 +166,7 @@
 }
 .app .app-navigation nav button:hover,
 .app .app-navigation .collapse-sidebar:hover {
-  color: #e8e7df;
+  color: var(--color-text);
   background: #233a43;
 }
 .app .app-navigation nav button[aria-current='page'] {
@@ -180,7 +180,7 @@
   padding-top: 12px;
 }
 .app .topbar {
-  background: #15242e;
+  background: var(--color-canvas);
   border: 0;
   border-bottom: 1px solid #30444d;
   box-shadow: none;
@@ -189,9 +189,9 @@
 }
 .app .topbar .primary {
   font: 600 12px/1.5 var(--font-sans);
-  background: #c7ac76;
-  color: #15242e;
-  border: 1px solid #c7ac76;
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  border: 1px solid var(--color-accent);
   box-shadow: none;
 }
 .app .topbar .primary:hover {
@@ -199,7 +199,7 @@
 }
 .app .drawer-close {
   background: #233a43;
-  color: #e8e7df;
+  color: var(--color-text);
   border-color: #526872;
   box-shadow: none;
 }
@@ -245,19 +245,19 @@
   color: inherit;
 }
 .app .app-navigation :is(.pinned-row > button, .unpin, .nav-section-label) {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .app .sidebar-attention-count {
-  background: #c7ac76;
-  color: #15242e;
+  background: var(--color-accent);
+  color: var(--color-canvas);
   border-radius: 0;
 }
 .app .breadcrumb {
-  color: #e8e7df;
+  color: var(--color-text);
   min-width: 0;
 }
 .app .breadcrumb strong {
-  color: #e8e7df;
+  color: var(--color-text);
   font-size: 13px;
   letter-spacing: 0;
 }
@@ -266,7 +266,7 @@
 }
 .app .topbar .icon-button {
   color: #b2c0c3;
-  background: #20313b;
+  background: var(--color-surface-raised);
   border: 1px solid #384e58;
   border-radius: 0;
 }

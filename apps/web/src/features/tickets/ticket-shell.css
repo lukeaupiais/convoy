@@ -221,13 +221,13 @@
 
 /* Ticket dialogs have one presentation, independent of the page that opens them. */
 .new-task.dialog {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
   --accent: #8db9ac;
   --accent-hover: #a5ccbf;
   --sea: #8db9ac;
-  --paper: #15242e;
-  --surface: #20313b;
+  --paper: var(--color-canvas);
+  --surface: var(--color-surface-raised);
   --surface-2: #293e47;
   --line: #384e58;
   --line-strong: #526872;
@@ -242,8 +242,8 @@
 }
 
 body .new-task.dialog :is(input, textarea, select, .select-trigger) {
-  background: #15242e;
-  color: #e8e7df;
+  background: var(--color-canvas);
+  color: var(--color-text);
   border-color: #526872;
   border-radius: 0;
   box-shadow: none;
@@ -253,24 +253,24 @@ body .new-task.dialog :is(label, h2, h3, legend, .task-id, .description, .field-
 }
 body .new-task.dialog .primary {
   margin-left: auto;
-  background: #c7ac76;
-  color: #15242e;
-  border-color: #c7ac76;
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  border-color: var(--color-accent);
   box-shadow: none;
 }
 body:has(.new-task.dialog) .select-popover {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
   --line: #384e58;
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border: 1px solid #526872;
   border-radius: 0;
   font-family: var(--font-sans);
   box-shadow: 3px 3px #080f18;
 }
 body:has(.new-task.dialog) .select-options > button {
-  color: #e8e7df;
+  color: var(--color-text);
   border-radius: 0;
 }
 body:has(.new-task.dialog) .select-options > button:is(:hover, [aria-selected='true']) {
@@ -280,13 +280,13 @@ body:has(.new-task.dialog) .select-options > button:is(:hover, [aria-selected='t
 
 /* Ticket reading surface. The shell, controls, and portalled selects share tokens. */
 body .detail.task-detail.ticket-detail {
-  --ink: #e8e7df;
+  --ink: var(--color-text);
   --muted: #b2c1c5;
   --accent: #8db9ac;
   --accent-hover: #a5ccbf;
   --sea: #8db9ac;
-  --paper: #15242e;
-  --surface: #20313b;
+  --paper: var(--color-canvas);
+  --surface: var(--color-surface-raised);
   --surface-2: #293e47;
   --line: #384e58;
   --line-strong: #526872;
@@ -363,14 +363,14 @@ body .ticket-detail :is(.secondary, .ticket-back):enabled:hover {
 }
 body .ticket-detail .primary {
   min-height: 34px;
-  background: #c7ac76;
+  background: var(--color-accent);
   color: var(--paper);
-  border: 1px solid #c7ac76;
+  border: 1px solid var(--color-accent);
   border-radius: 3px;
   box-shadow: none;
 }
 body .ticket-detail .primary:enabled:hover {
-  background: #c7ac76;
+  background: var(--color-accent);
   filter: brightness(1.08);
 }
 body .ticket-workspace-dialog .ticket-edit-form {
@@ -385,18 +385,18 @@ body .ticket-detail .secondary:disabled {
   opacity: 0.5;
 }
 body:has(.ticket-detail) .select-popover {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
   --line: #384e58;
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border: 1px solid #526872;
   border-radius: 3px;
   font-family: var(--font-sans);
   box-shadow: 0 8px 24px #080f1866;
 }
 body:has(.ticket-detail) .select-options > button {
-  color: #e8e7df;
+  color: var(--color-text);
   border-radius: 2px;
 }
 body:has(.ticket-detail) .select-options > button:is(:hover, [aria-selected='true']) {
@@ -420,4 +420,4 @@ body:has(.ticket-detail) .select-options > button:is(:hover, [aria-selected='tru
   body .ticket-workspace-dialog .ticket-edit-form {
     padding: 20px 16px;
   }
-  }
+}
