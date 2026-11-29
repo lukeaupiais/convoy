@@ -34,6 +34,10 @@
   color: var(--color-text);
 }
 @media (max-width: 600px) {
+  /* Same side margin as the board on phones. */
+  .inbox-page {
+    padding-inline: 18px;
+  }
   .inbox-filters button {
     min-height: 44px;
   }
