@@ -32,6 +32,10 @@
   color: #7c608e;
   margin: 17px 0 9px;
 }
+.chat-empty h2 {
+  margin: 15px 0;
+  font-size: var(--text-lg);
+}
 .chat-empty p {
   font-size: 12px;
   line-height: 1.8;
