@@ -619,6 +619,8 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 20px;
+    /* Leave room for the edit button in the top corner. */
+    padding-right: 32px;
   }
   .ticket-property-list > div {
     display: flex;
