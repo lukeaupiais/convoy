@@ -870,12 +870,12 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
       !['branch', 'action', 'wait', 'child', 'parallel', 'map'].includes(node.type) &&
       !node.prompt.trim()
     )
-      errors.push(`${node.name}: objective is required.`);
+      errors.push(`${node.name}: fill in the instructions.`);
     if (node.type === 'branch') {
       const condition = node.condition;
-      if (!condition?.field.trim()) errors.push(`${node.name}: branch field is required.`);
+      if (!condition?.field.trim()) errors.push(`${node.name}: fill in the field path.`);
       if (!condition?.trueOutcome.trim() || !condition?.falseOutcome.trim())
-        errors.push(`${node.name}: branch outcomes are required.`);
+        errors.push(`${node.name}: fill in the true and false outcomes.`);
       for (const outcome of outcomesFor(node))
         if (!workflow.edges.some((edge) => edge.from === node.id && edge.outcome === outcome))
           errors.push(`${node.name}: add a route for ${outcome}.`);
@@ -898,8 +898,8 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
         `${node.name}: fill in maximum items, concurrent items, the time limit and what happens if an item fails.`,
       );
     if (node.type === 'check' && !node.checkCommand?.trim())
-      errors.push(`${node.name}: check command is required.`);
-    if (node.type === 'wait' && !node.waitFor) errors.push(`${node.name}: wait event is required.`);
+      errors.push(`${node.name}: fill in the command to run.`);
+    if (node.type === 'wait' && !node.waitFor) errors.push(`${node.name}: choose an event to wait for.`);
     const bindings = node.presentationBindings ?? [];
     if (bindings.length && node.type !== 'agent')
       errors.push(`${node.name}: only agent steps can show items from their result.`);
