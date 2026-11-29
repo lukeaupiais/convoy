@@ -120,6 +120,10 @@
     padding: 12px;
   }
 }
+/* The list lines up with the toolbar rule above it, like the board's Runs list. */
+.workflow-overview {
+  padding-inline: 0;
+}
 
 .workflow-workspace .workflow-workspace-nav button:not(.primary) {
   color: var(--color-text-muted);
