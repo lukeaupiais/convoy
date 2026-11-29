@@ -39,7 +39,7 @@ function columns(input) {
     ids.add(id);
     const value = { id, name: requiredText(original?.name, `Column ${index + 1} name`), color: colour(original?.color, index), wipLimit: null };
     if (original?.wipLimit !== undefined && original.wipLimit !== null) {
-      if (!Number.isSafeInteger(original.wipLimit) || original.wipLimit < 0 || original.wipLimit > 10000) throw new Error(`${value.name}: WIP limit must be 1–10000 or empty.`);
+      if (!Number.isSafeInteger(original.wipLimit) || original.wipLimit < 0 || original.wipLimit > 10000) throw new Error(`${value.name}: Max tickets must be 1–10000 or empty.`);
       value.wipLimit = original.wipLimit || null;
     }
     value.value = requiredText(original?.value ?? value.name, `${value.name} status`, 80);
@@ -284,7 +284,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
         // Existing over-limit data is tolerated. Only an operation that adds
         // membership to a capped column (or otherwise increases its count)
         // is rejected.
-        if (afterCount > column.wipLimit && afterCount > beforeCount) throw new Error(`Column ${column.name} is at its WIP limit.`);
+        if (afterCount > column.wipLimit && afterCount > beforeCount) throw new Error(`Column ${column.name} is full. Move a ticket out or raise its Max tickets.`);
       }
     }
   }
@@ -377,7 +377,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
           const affectedColumn = affected === b ? column : affected.columns.find(value => value.value === fieldValue);
           if (!affectedColumn || affectedColumn.wipLimit === null || !isVisible(affected, t, projected)) continue;
           const visible = visibleTickets(affected).filter(value => value.id !== t.id);
-          if (visible.filter(value => wipColumn(affected, value) === affectedColumn.id).length >= affectedColumn.wipLimit) throw new Error(`Column ${affectedColumn.name} is at its WIP limit.`);
+          if (visible.filter(value => wipColumn(affected, value) === affectedColumn.id).length >= affectedColumn.wipLimit) throw new Error(`Column ${affectedColumn.name} is full. Move a ticket out or raise its Max tickets.`);
         }
         // All checks above happen before the status is changed.
         if (externalStatus && previousFieldValue !== fieldValue) await writeStatus(t, fieldValue, c);

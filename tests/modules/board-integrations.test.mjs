@@ -300,7 +300,7 @@ test('import binding respects a source-filtered board WIP limit atomically', asy
   const { source } = await setup(catalog);
   const binding = await catalog.command({ action: 'saveTicketImportBinding', connectionId: source.id, projectId: 'alpha', name: 'Queue', workType: 'support' });
   await catalog.command({ action: 'saveBoard', name: 'Capped queue', projectIds: ['alpha'], filters: { importBindingIds: [binding.id] }, columns: [{ id: 'open', name: 'Open', wipLimit: 1 }] });
-  await assert.rejects(catalog.command({ action: 'syncTicketImportBinding', id: binding.id }), /WIP limit/);
+  await assert.rejects(catalog.command({ action: 'syncTicketImportBinding', id: binding.id }), /is full/);
   assert.equal(state.tickets.length, 0);
   assert.equal(state.ticketImportMemberships.length, 0);
   assert.equal(state.ticketImportBindings[0].cursor, undefined);
@@ -502,7 +502,7 @@ test('WIP and unsupported mappings reject source moves before dispatch', async (
   const f = await statusBoardFixture(async () => { calls++; });
   await f.catalog.command({ action: 'saveBoard', ...f.board, columns: f.board.columns.map(v => v.id === 'study' ? { ...v, wipLimit: 1 } : v) });
   await f.catalog.command({ action: 'createTicket', requestId: 'occupant', projectId: 'alpha', title: 'Occupant', status: 'Investigating' });
-  await assert.rejects(f.catalog.command({ action: 'setBoardPlacement', boardId: f.board.id, ticketId: f.ticket.id, revision: f.ticket.revision, placement: { columnId: 'study' } }), /WIP limit/);
+  await assert.rejects(f.catalog.command({ action: 'setBoardPlacement', boardId: f.board.id, ticketId: f.ticket.id, revision: f.ticket.revision, placement: { columnId: 'study' } }), /is full/);
   await assert.rejects(f.catalog.command({ action: 'updateTicket', taskId: f.ticket.id, revision: f.ticket.revision, patch: { status: 'Unsupported' } }), /mapping/);
   assert.equal(calls, 0);
 });

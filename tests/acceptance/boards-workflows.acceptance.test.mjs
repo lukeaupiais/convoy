@@ -903,7 +903,7 @@ test('acceptance: status WIP limits cannot be bypassed through ticket editing', 
             { id: 'low', name: 'Backlog' }, { id: 'high', name: 'Urgent', wipLimit: 1 },
         ] });
     await f.act('setBoardPlacement', { boardId: board.id, ticketId: first.id, revision: first.revision, placement: { columnId: 'high' } });
-    await assert.rejects(f.act('updateTicket', { taskId: second.id, revision: second.revision, patch: { status: 'Urgent' } }), /WIP|limit/i);
+    await assert.rejects(f.act('updateTicket', { taskId: second.id, revision: second.revision, patch: { status: 'Urgent' } }), /is full/);
     const saved = (await f.snapshot()).tickets.find(t => t.id === second.id);
     assert.equal(saved.status, 'Backlog');
     assert.equal(saved.revision, second.revision);
