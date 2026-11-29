@@ -25,6 +25,7 @@ import type { KnowledgeSelection } from '../../../../../packages/contracts/src';
 import { toolDescription } from './ToolLibrary';
 import { SkillSettings } from './SkillSettings';
 import { ProfileSkillSources } from './ProfileSkillSources';
+import { approvalScopeLabel } from './approval-rules';
 
 export type {
   CapabilityProfile,
@@ -476,7 +477,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
               {state.approvalRules.map((rule) => (
                 <div key={rule.id}>
                   <span>
-                    {rule.label} · {rule.tool} · {rule.scope.kind}
+                    {rule.label} · {rule.tool} · {approvalScopeLabel(rule.scope)}
                   </span>
                   <button
                     type="button"

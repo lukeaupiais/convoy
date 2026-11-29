@@ -32,6 +32,7 @@ import {
 import { hasConfiguredHumanTask } from './workflow-runs';
 import './workflow-run-interaction.css';
 import { formatDateTime } from '../../shared/lib/time';
+import { approvalScopeLabel } from '../library/approval-rules';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -1390,7 +1391,7 @@ export function WorkflowRunInteraction({
               )}
               {session.pending.rule && (
                 <small>
-                  {session.pending.rule.label} · {session.pending.rule.scope.kind}
+                  {session.pending.rule.label} · {approvalScopeLabel(session.pending.rule.scope)}
                 </small>
               )}
             </section>
@@ -1876,7 +1877,7 @@ export function WorkflowRunDetails({
             <div key={index}>
               <strong>{question.question}</strong>
               <p>
-                {question.status} ·{' '}
+                {question.status === 'resolved' ? 'Answered' : 'Not answered yet'} ·{' '}
                 {question.material ? 'Affects the result' : 'Doesn’t affect the result'} ·{' '}
                 {question.internallyAnswerable ? 'Can be answered here' : 'Needs outside input'}
               </p>
