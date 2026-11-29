@@ -22,17 +22,12 @@
   border-bottom: 1px solid var(--border, #343a46);
 }
 
-.workflow-workspace-nav button {
+.workflow-workspace-nav button:not(.primary) {
   padding: 0.45rem 0.75rem;
   color: inherit;
   border: 1px solid transparent;
   border-radius: 0;
   background: #18252e;
-}
-
-.workflow-workspace-nav button[aria-pressed='true'] {
-  border-color: var(--border, #343a46);
-  background: #263b46;
 }
 
 .workflow-workspace-panel {
@@ -71,13 +66,11 @@
   flex-wrap: wrap;
   background: #18252e;
 }
-.workflow-workspace-nav button {
+.workflow-workspace-nav button:not(.primary) {
   min-height: 40px;
 }
 .workflow-workspace-nav .workflow-create {
   margin-left: auto;
-  background: #c7ac76;
-  color: #18252e;
 }
 .workflow-overview,
 .workflow-automations-pane {
@@ -120,15 +113,8 @@
   }
 }
 
-.workflow-workspace .workflow-workspace-nav button {
+.workflow-workspace .workflow-workspace-nav button:not(.primary) {
   color: #a6b6bb;
-}
-.workflow-workspace .workflow-workspace-nav button[aria-pressed='true'] {
-  color: #e8e7df;
-  border-color: #526b72;
-}
-.workflow-workspace .workflow-workspace-nav .workflow-create {
-  color: #18252e;
 }
 .workflow-overview > p,
 .workflow-automations-pane {
@@ -401,9 +387,6 @@
   }
   .workflow-workspace-nav {
     gap: 8px;
-  }
-  .workflow-workspace-nav .workflow-create {
-    padding: 8px 10px;
   }
   .workflow-actions-menu {
     margin-left: 0;
