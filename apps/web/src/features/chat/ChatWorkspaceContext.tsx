@@ -8,15 +8,21 @@ import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 
 export function NewChatDialog({
   state,
+  projectId: initialProjectId,
   close,
   created,
 }: {
   state: RuntimeState;
+  /** The project the person is in; the chat starts there. */
+  projectId?: string;
   close: () => void;
   created: (id: string) => void;
 }) {
-  const [projectId, setProjectId] = useState('');
-  const [workspace, setWorkspace] = useState('none');
+  const startProject = state.projects.some((p) => p.id === initialProjectId)
+    ? (initialProjectId ?? '')
+    : '';
+  const [projectId, setProjectId] = useState(startProject);
+  const [workspace, setWorkspace] = useState(startProject ? 'inherit' : 'none');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const request = useRef({ key: '', id: '' });
