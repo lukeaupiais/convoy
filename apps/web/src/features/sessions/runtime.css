@@ -114,6 +114,9 @@
   border-bottom: 1px solid var(--color-border);
   padding: 10px 0;
 }
+.runtime-details :is(input, textarea) {
+  font-size: 13px;
+}
 .runtime-details summary {
   cursor: pointer;
   color: var(--color-text-muted);
