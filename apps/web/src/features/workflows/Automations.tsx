@@ -309,6 +309,20 @@ export function Automations({
       setSaving(false);
     }
   }
+  async function deleteAutomation() {
+    if (!editing?.id || !window.confirm('Delete this automation? It won’t start any more runs.'))
+      return;
+    setSaving(true);
+    setMessage('');
+    try {
+      await command('deleteAutomation', { id: editing.id, revision });
+      setEditing(null);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
+  }
   const schedules = (state.workflowSchedules?.items ?? []).filter(
     (schedule) =>
       (!projectId || schedule.projectId === projectId) &&
@@ -1070,6 +1084,16 @@ export function Automations({
             <button type="button" onClick={() => setEditing(null)}>
               Cancel
             </button>
+            {editing.id && (
+              <button
+                type="button"
+                className="automation-delete"
+                disabled={saving}
+                onClick={() => void deleteAutomation()}
+              >
+                Delete automation
+              </button>
+            )}
           </div>
         </form>
       )}

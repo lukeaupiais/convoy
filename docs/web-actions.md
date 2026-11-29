@@ -320,6 +320,7 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 - New automation; New schedule.
 - Open an automation to edit it: name, project, trigger event and scope,
   conditions, workflow and inputs, concurrency, Enabled; Save or Cancel.
+  Delete automation, after a confirmation.
 - Schedule form: name, project, workflow and inputs, interval or calendar
   timing (in minutes), missed runs; Save schedule or Cancel.
 - Each schedule row: Edit (keeps its workflow input unless the workflow

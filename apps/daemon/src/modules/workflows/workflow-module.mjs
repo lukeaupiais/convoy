@@ -5,7 +5,7 @@ import { legacyActivityRef } from './activity-catalog.mjs';
 import { createWorkflowEventJournal, workflowEventPath } from './event-journal.mjs';
 import { randomUUID } from 'node:crypto';
 
-const commands = ['saveWorkflow', 'saveWorkflowDraft', 'saveAutomation'];
+const commands = ['saveWorkflow', 'saveWorkflowDraft', 'saveAutomation', 'deleteAutomation'];
 const sessionCommands = [
   'retryAutomationDecision',
   'reconcileWorkflowEffect',
@@ -1630,6 +1630,7 @@ export function createWorkflows({
       validateClient(command.client);
       if (command.action === 'saveAutomation')
         return automations.save(command, principal);
+      if (command.action === 'deleteAutomation') return automations.remove(command);
       return command.action === 'saveWorkflow'
         ? registry.publish(command).then(readDefinition)
         : registry.saveDraft(command);
