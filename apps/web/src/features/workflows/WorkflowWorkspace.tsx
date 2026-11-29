@@ -104,7 +104,7 @@ export function WorkflowWorkspace({
         )}
         {pane === 'list' && (
           <button
-            className="workflow-create"
+            className="primary workflow-create"
             disabled={!projectId}
             type="button"
             onClick={() => edit()}
@@ -114,7 +114,7 @@ export function WorkflowWorkspace({
         )}
         {pane === 'workflow' && (
           <button
-            className="workflow-create"
+            className="primary workflow-create"
             type="button"
             disabled={!canStart}
             onClick={() => setStartOpen((value) => !value)}
