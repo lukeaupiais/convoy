@@ -17,6 +17,7 @@ import type {
   SkillSelection,
 } from '../../../../../packages/contracts/src';
 import { Select } from '../../shared/ui/Select';
+import { Menu } from '../../shared/ui/Menu';
 import { latestVersionsFirst } from '../../shared/ui/select-options';
 import './capabilities.css';
 import { KnowledgePicker } from '../knowledge';
@@ -435,37 +436,29 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                       {p.extensions.length > 0 && ` · ${p.extensions.length} extensions`}
                     </span>
                   </button>
-                  <details className="profile-row-menu">
-                    <summary aria-label={`Actions for ${p.name}`}>•••</summary>
-                    <div>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => download(`${p.id}-v${p.version}.json`, p)}
-                      >
-                        Export
-                      </button>
-                      {data.profiles.some(
-                        (value) => value.id === p.id && value.version !== p.version,
-                      ) && (
-                        <details>
-                          <summary>Revision history</summary>
-                          {data.profiles
-                            .filter((value) => value.id === p.id && value.version !== p.version)
-                            .map((value) => (
-                              <button
-                                type="button"
-                                className="secondary"
-                                key={key(value)}
-                                onClick={() => editProfile(value)}
-                              >
-                                Revision {value.version}
-                              </button>
-                            ))}
-                        </details>
-                      )}
-                    </div>
-                  </details>
+                  <Menu label={`Actions for ${p.name}`} className="profile-row-menu">
+                    <button type="button" onClick={() => download(`${p.id}-v${p.version}.json`, p)}>
+                      Export
+                    </button>
+                    {data.profiles.some(
+                      (value) => value.id === p.id && value.version !== p.version,
+                    ) && (
+                      <details>
+                        <summary>Revision history</summary>
+                        {data.profiles
+                          .filter((value) => value.id === p.id && value.version !== p.version)
+                          .map((value) => (
+                            <button
+                              type="button"
+                              key={key(value)}
+                              onClick={() => editProfile(value)}
+                            >
+                              Revision {value.version}
+                            </button>
+                          ))}
+                      </details>
+                    )}
+                  </Menu>
                 </article>
               ))}
             {!latestProfiles.some((p) => matches(p.name, p.id)) && (

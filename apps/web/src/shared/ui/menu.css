@@ -70,8 +70,22 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
+/* A group inside a menu, such as a list of older versions, opens in place like an item. */
+.ui-menu-list > details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 6px var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.ui-menu-list > details > summary:hover {
+  background: var(--color-surface-hover);
+}
 @media (max-width: 800px) {
   .ui-menu-trigger,
+  .ui-menu-list > details > summary,
   .ui-menu-list > button,
   .ui-menu-list > * > button {
     min-width: 44px;
