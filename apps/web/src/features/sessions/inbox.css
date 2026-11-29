@@ -32,6 +32,11 @@
   border-color: var(--color-border-strong);
   color: var(--color-text);
 }
+@media (max-width: 600px) {
+  .inbox-filters button {
+    min-height: 44px;
+  }
+}
 .inbox-filters button span {
   color: var(--color-text-subtle);
 }
