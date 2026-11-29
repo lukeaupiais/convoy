@@ -9,7 +9,7 @@
   max-width: min(580px, 58vw);
   list-style: none;
   cursor: pointer;
-  color: #183b3f;
+  color: var(--color-text);
 }
 .active-context > summary::-webkit-details-marker {
   display: none;
@@ -20,7 +20,7 @@
 }
 .active-context > summary small,
 .active-context-grid small {
-  color: #617471;
+  color: var(--color-text-subtle);
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -38,10 +38,11 @@
   z-index: 50;
   width: min(620px, calc(100vw - 36px));
   padding: 16px;
-  background: #fffdf3;
-  border: 1px solid #879994;
-  border-radius: 5px;
-  box-shadow: 0 12px 34px #17393a33;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: 3px 3px #080f18;
 }
 .active-context-grid {
   display: grid;
@@ -61,24 +62,25 @@
   width: 100%;
   min-width: 0;
   padding: 6px;
-  background: white;
-  border: 1px solid #9daba5;
-  border-radius: 4px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
 }
 .active-context-popover p {
   margin: 14px 0 0;
-  color: #617471;
+  color: var(--color-text-muted);
   font-size: 10px;
 }
 .active-context-roles strong {
-  color: #284a4b;
+  color: var(--color-text);
 }
 .invitation-form {
   display: grid;
   gap: 6px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #d4dbd5;
+  border-top: 1px solid var(--color-border);
   font-size: 11px;
   font-weight: 600;
 }
@@ -90,19 +92,21 @@
   min-width: 0;
   flex: 1;
   padding: 7px;
-  border: 1px solid #9daba5;
-  border-radius: 4px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
 }
 .invitation-form small[role='alert'] {
-  color: #8a2929;
+  color: var(--color-danger);
 }
 .invitation-form small[role='status'] {
-  color: #255f40;
+  color: var(--color-success);
 }
 .invitation-admin {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid #d4dbd5;
+  border-top: 1px solid var(--color-border);
 }
 .invitation-admin > summary,
 .create-team > summary {
@@ -116,6 +120,11 @@
   grid-template-columns: 1fr 1fr;
   gap: 9px;
   margin-top: 10px;
+}
+.invitation-admin > form > button,
+.create-team > form > button {
+  align-self: end;
+  justify-self: start;
 }
 .invitation-admin form label {
   display: grid;
@@ -131,16 +140,17 @@
   min-width: 0;
   width: 100%;
   padding: 7px;
-  border: 1px solid #9daba5;
-  border-radius: 4px;
-  background: white;
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
 }
 .invitation-admin fieldset {
   display: flex;
   gap: 12px;
   margin: 0;
   padding: 5px 8px;
-  border: 1px solid #d4dbd5;
+  border: 1px solid var(--color-border);
 }
 .invitation-admin fieldset label {
   display: flex;
@@ -148,10 +158,10 @@
   gap: 4px;
 }
 .invitation-admin small[role='alert'] {
-  color: #8a2929;
+  color: var(--color-danger);
 }
 .invitation-admin small[role='status'] {
-  color: #255f40;
+  color: var(--color-success);
 }
 .issued-invitation {
   display: grid;
@@ -159,8 +169,8 @@
   gap: 8px;
   margin-top: 10px;
   padding: 10px;
-  border: 1px solid #c59635;
-  background: #fff8da;
+  border: 1px solid var(--color-warning);
+  background: var(--color-warning-bg);
 }
 .issued-invitation p,
 .issued-invitation label {
