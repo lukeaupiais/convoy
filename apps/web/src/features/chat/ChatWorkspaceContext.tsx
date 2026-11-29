@@ -271,7 +271,7 @@ export function ChatWorkspaceContext({
         {session.workspace && runner?.capabilities.terminal && (
           <div className="workspace-terminal">
             <Terminal size={14} />
-            <span>{liveTerminal ? 'Reconnect terminal' : 'Native terminal'}</span>
+            <span>{liveTerminal ? 'Reconnect terminal' : 'Open in a terminal'}</span>
             <code>{terminal}</code>
             <button
               type="button"
@@ -312,7 +312,7 @@ export function ChatWorkspaceContext({
           </div>
         )}
         {session.workspace && runner && !runner.capabilities.terminal && (
-          <small>Native terminal unavailable on this runner.</small>
+          <small>This environment doesn’t support opening a terminal.</small>
         )}
         <span role="status">{copied}</span>
       </div>

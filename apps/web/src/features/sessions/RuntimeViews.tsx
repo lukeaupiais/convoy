@@ -253,7 +253,7 @@ export function SessionControls({
       )}
       <details className="runtime-details">
         <summary>
-          {settingsOnly ? 'Effective instructions' : 'Workspace, workflow & effective instructions'}
+          {settingsOnly ? 'Instructions in use' : 'Workspace, workflow and instructions'}
         </summary>
         <p>
           {s.workspace
@@ -262,8 +262,8 @@ export function SessionControls({
         </p>
         {!settingsOnly && configuration}
         <p>
-          Publishing instructions does not silently change a run. Apply a fresh snapshot here.
-          Layers: organization → user → project → skills → environment → task.
+          A run keeps the instructions it started with. Apply to pick up newly published ones. They
+          combine in this order: organization, user, project, skills, environment, task.
         </p>
         {s.instructions.map((i) => (
           <details key={i.id}>
@@ -289,9 +289,9 @@ export function SessionControls({
           </details>
         )}
         <p>
-          Native terminal:{' '}
-          <code>npm run attach -- {s.id.startsWith('chat-') ? s.id : `CVY-${s.id}`}</code> ·{' '}
-          <code>--read-only</code> for observation.
+          Open in a terminal:{' '}
+          <code>npm run attach -- {s.id.startsWith('chat-') ? s.id : `CVY-${s.id}`}</code> · add{' '}
+          <code>--read-only</code> to watch without typing.
         </p>
       </details>
       {s.workflow && (
