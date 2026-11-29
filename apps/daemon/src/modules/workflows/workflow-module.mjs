@@ -1943,7 +1943,7 @@ export function createWorkflows({
       const decision = state.automationDecisionLedger[triggerKey];
       if (!decision || !['pending', 'started'].includes(decision.status)) return false;
       decision.status = 'failed'; decision.message = String(error?.message ?? error ?? 'Workflow trigger failed.').slice(0, 1000);
-      state.automationFailures.push({ at: now(), triggerKey, workflowId: decision.workflowId,
+      state.automationFailures.push({ id: randomUUID(), at: now(), triggerKey, workflowId: decision.workflowId,
         workflowVersion: decision.workflowVersion, ticketId: decision.ticketId, trigger: decision.trigger, message: decision.message });
       state.automationFailures = state.automationFailures.slice(-100);
       await save(); return true;
