@@ -271,7 +271,7 @@ item.
 ### Chat settings (dialog)
 
 - Session runner, session workflow, working directory; Apply.
-- Confirm the previous execution stopped; reconcile workflow effects; Retry
+- Confirm the earlier work stopped; confirm what a workflow step did; Retry
   automations: when recovery is needed.
 - Advanced (collapsed): session capabilities, effective instructions, workflow
   steps, review changes and verification evidence, Test model access, inspect an

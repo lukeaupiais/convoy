@@ -423,7 +423,7 @@ test('session details collapse ordinary metadata but open for unresolved outcome
       example.expectedOpen,
     );
     if (example.effects?.[0].effectKey === 'run:attempt:node') {
-      assert.match(html, /Confirm applied/);
+      assert.match(html, /It happened/);
       assert.match(html, /disabled=""/);
     }
   }

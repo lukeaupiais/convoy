@@ -14,6 +14,10 @@ import {
 } from '../workflows';
 import { Select } from '../../shared/ui/Select';
 
+/** `create_ticket` → "Create ticket". */
+const operationLabel = (operation: string) =>
+  operation.charAt(0).toUpperCase() + operation.slice(1).replaceAll('_', ' ');
+
 export function SessionControls({
   session: s,
   state,
@@ -380,18 +384,18 @@ export function SessionControls({
       {s.queueReason && <p role="status">Queued: {s.queueReason}</p>}
       {!compact && s.assignment && (
         <p className="muted">
-          Execution: {state.runners.find((r) => r.id === s.assignment!.runnerId)?.name} ·{' '}
+          Running on: {state.runners.find((r) => r.id === s.assignment!.runnerId)?.name} ·{' '}
           {state.environments?.find((e) => e.id === s.assignment!.environmentId)?.name} ·{' '}
           {s.assignment.state}
         </p>
       )}
       {s.assignment?.state === 'uncertain' && (
         <details className="approval-card" open={openRecovery}>
-          <summary>Remote outcome needs reconciliation</summary>
+          <summary>Lost track of where this was running</summary>
           <p>{s.assignment.message}</p>
           <p>
-            Inspect the original environment and confirm that no previous process is still running
-            before clearing this hold. This does not reroute or retry the work.
+            Check the computer it was running on and make sure nothing from before is still running,
+            then clear this hold. This doesn’t move or retry the work.
           </p>
           <button
             className="secondary"
@@ -399,7 +403,7 @@ export function SessionControls({
             onClick={() => {
               if (
                 window.confirm(
-                  'Have you verified on the original environment that the previous work has stopped and inspected its outcome?',
+                  'Have you checked on that computer that the earlier work stopped, and looked at what it did?',
                 )
               )
                 void act('reconcileAssignment', {
@@ -408,27 +412,24 @@ export function SessionControls({
                 });
             }}
           >
-            Confirm previous execution stopped
+            Confirm the earlier work stopped
           </button>
         </details>
       )}
       {(pendingEffect || triggerFailures.length > 0) && (
         <details className="runtime-details workflow-recovery" open={openRecovery}>
-          <summary>Workflow recovery required</summary>
+          <summary>A workflow needs your help to continue</summary>
           {pendingEffect &&
             (pendingEffect.status === 'blocked' ? (
               <div className="approval-card" role="status">
-                <strong>Blocked workflow effect · {pendingEffect.operation}</strong>
+                <strong>Blocked: {operationLabel(pendingEffect.operation)}</strong>
                 <p>
                   {pendingEffect.message ??
-                    'A previous ticket reply must be reconciled before this workflow can continue.'}
+                    'An earlier ticket reply needs sorting out before this workflow can continue.'}
                 </p>
-                {pendingEffect.blockingReplyRequestId && (
-                  <p>Blocking reply request · {pendingEffect.blockingReplyRequestId}</p>
-                )}
                 <p>
-                  Reconcile the existing reply in the ticket Messages, then return here and continue
-                  the workflow. This reply was not sent by this attempt.
+                  Check the earlier reply in the ticket’s Messages, then come back here and continue
+                  the workflow. This attempt didn’t send it.
                 </p>
                 {onOpenTicketMessages && (
                   <button className="secondary" onClick={onOpenTicketMessages}>
@@ -438,20 +439,20 @@ export function SessionControls({
               </div>
             ) : (
               <div className="approval-card">
-                <strong>Uncertain workflow effect · {pendingEffect.operation}</strong>
+                <strong>Did this happen? {operationLabel(pendingEffect.operation)}</strong>
                 <p>
                   {pendingEffect.message ??
-                    'The daemon could not confirm whether this effect completed. Choose the observed outcome before continuing.'}
+                    'Convoy couldn’t confirm whether this step finished. Check, then say what happened.'}
                 </p>
                 {pendingEffect.operation === 'create_ticket' && (
                   <label>
-                    Existing created ticket
+                    The ticket it created
                     <Select
                       aria-label="Existing ticket result"
                       value={recoveryTicketId}
                       onChange={(e) => setRecoveryTicketId(e.target.value)}
                     >
-                      <option value="">Select existing ticket…</option>
+                      <option value="">Choose a ticket…</option>
                       {state.tickets.map((ticket) => (
                         <option key={ticket.id} value={ticket.id}>
                           CVY-{ticket.id} · {ticket.title}
@@ -471,14 +472,14 @@ export function SessionControls({
                     }
                     onClick={() => void reconcileEffect('applied')}
                   >
-                    Confirm applied
+                    It happened
                   </button>
                   <button
                     className="secondary"
                     disabled={!canAct || working || !runtimeAvailable}
                     onClick={() => void reconcileEffect('not_applied')}
                   >
-                    Confirm not applied
+                    It didn’t happen
                   </button>
                 </div>
               </div>
@@ -500,7 +501,7 @@ export function SessionControls({
                 className="secondary"
                 disabled={!canAct || working || busy || !runtimeAvailable}
                 onClick={() => {
-                  if (window.confirm('Retry this automation using its pinned workflow version?'))
+                  if (window.confirm('Try this automation again?'))
                     void act('retryAutomationDecision', {
                       taskId: failure.ticketId,
                       triggerKey: failure.triggerKey,
