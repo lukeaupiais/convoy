@@ -71,7 +71,7 @@
 }
 /* Board menus use the same palette, including selects rendered outside the board. */
 body:has(.board-studio) .select-popover {
-  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-family: var(--font-sans);
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
   --line: #384e58;
@@ -274,10 +274,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   letter-spacing: 0;
 }
 .board-studio .custom-board .ticket-card-meta .task-id {
-  font:
-    400 11px/1.5 'Liberation Mono',
-    'Courier New',
-    monospace;
+  font: 400 11px/1.5 var(--font-mono);
   color: var(--color-text-muted);
 }
 .board-studio .custom-board .ticket-priority {
