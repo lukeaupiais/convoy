@@ -18,15 +18,10 @@ import {
   workflowForRun,
   workflowRunCommandTarget,
   publishedWorkflowsForProject,
+  runTime,
   workflowRunLabel,
 } from './workflow-runs';
 import './workflow-runs.css';
-
-function recordedAt(value?: string) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -844,10 +839,10 @@ export function WorkflowRuns({
                     (!onOpenConversation ||
                       !state.sessions.some((value) => value.id === run.sessionId))
                   }
-                  aria-label={`${run.independent ? 'Open run' : 'Open chat'} from ${recordedAt(run.startedAt)}`}
+                  aria-label={`${run.independent ? 'Open run' : 'Open chat'} from ${runTime(run.startedAt)}`}
                 >
                   <strong>
-                    {workflowId ? recordedAt(run.startedAt) : (definition?.name ?? 'Workflow run')}
+                    {workflowId ? runTime(run.startedAt) : (definition?.name ?? 'Workflow run')}
                   </strong>
                   {run.id !== selectedRunId && (
                     <span className={`workflow-run-state is-${run.status}`}>
@@ -927,7 +922,7 @@ export function WorkflowRuns({
               <section className="workflow-human-task" aria-label="Human task">
                 {currentDetail.humanTaskDueAt &&
                   Date.parse(currentDetail.humanTaskDueAt) <= Date.now() && (
-                    <span role="status">Overdue · {recordedAt(currentDetail.humanTaskDueAt)}</span>
+                    <span role="status">Overdue · {runTime(currentDetail.humanTaskDueAt)}</span>
                   )}
                 {!currentNode.legacyHumanTask ? (
                   <WorkflowHumanTaskPanel
@@ -1052,14 +1047,14 @@ export function WorkflowRuns({
                 )}
                 <div>
                   <dt>Started</dt>
-                  <dd>{recordedAt(currentDetail.startedAt)}</dd>
+                  <dd>{runTime(currentDetail.startedAt)}</dd>
                 </div>
                 {currentDetail.lease && (
                   <div>
                     <dt>Control lease</dt>
                     <dd>
                       {currentDetail.lease.label} · expires{' '}
-                      {recordedAt(new Date(currentDetail.lease.expiresAt).toISOString())}
+                      {runTime(new Date(currentDetail.lease.expiresAt).toISOString())}
                     </dd>
                   </div>
                 )}
@@ -1090,7 +1085,7 @@ export function WorkflowRuns({
                       <span> · {entry.outcome}</span>
                       {entry.summary && <p>{entry.summary}</p>}
                     </div>
-                    {entry.at && <time dateTime={entry.at}>{recordedAt(entry.at)}</time>}
+                    {entry.at && <time dateTime={entry.at}>{runTime(entry.at)}</time>}
                   </li>
                 ))}
               </ol>
@@ -1109,7 +1104,7 @@ export function WorkflowRuns({
                     <li key={`${decision.instance}:${index}`}>
                       <span>{decision.decision}</span>
                       <span>{decision.actor}</span>
-                      <time dateTime={decision.at}>{recordedAt(decision.at)}</time>
+                      <time dateTime={decision.at}>{runTime(decision.at)}</time>
                     </li>
                   ))}
                 </ol>

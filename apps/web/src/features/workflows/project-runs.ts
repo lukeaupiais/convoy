@@ -22,8 +22,6 @@ const needsYouLabels: Record<string, string> = {
   awaiting_submission: 'Waiting for submission',
 };
 
-const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
 /** A project's workflow runs, the ones that need you first, then the most recently changed. */
 export function projectRuns(state: RuntimeState, projectId: string): ProjectRunRow[] {
   const effects = (state.workflowEffects ?? []).filter((effect) =>
@@ -48,7 +46,7 @@ export function projectRuns(state: RuntimeState, projectId: string): ProjectRunR
             : 'Outcome uncertain'
           : needsYou
             ? needsYouLabels[run.status]
-            : sentence(workflowRunLabel(run.status)),
+            : workflowRunLabel(run.status),
         needsYou,
         at: run.updatedAt ?? run.startedAt,
         target:

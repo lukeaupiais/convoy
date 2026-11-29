@@ -83,6 +83,7 @@ export function workflowOverview(state: RuntimeState, projectId: string) {
     });
 }
 
+/** A run status in sentence case, such as "Waiting for review". */
 export function workflowRunLabel(status: string) {
   const labels: Record<string, string> = {
     waiting_gate: 'Waiting for review',
@@ -90,7 +91,17 @@ export function workflowRunLabel(status: string) {
     awaiting_submission: 'Waiting for submission',
     waiting_event: 'Waiting for event',
   };
-  return labels[status] ?? status.replaceAll('_', ' ');
+  const label = labels[status] ?? status.replaceAll('_', ' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** When a run started or changed, in the same short form everywhere, such as "Nov 28, 2026, 8:20 PM". */
+export function runTime(at?: string) {
+  if (!at) return '';
+  const date = new Date(at);
+  return Number.isNaN(date.getTime())
+    ? at
+    : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function workflowForRun(run: WorkflowRun, workflows: WorkflowDefinition[]) {
