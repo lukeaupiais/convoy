@@ -1970,15 +1970,15 @@ function NodeInspector({
               />
             </label>
             <label>
-              Advance
+              When it finishes
               <Select
                 value={node.advance ?? 'automatic'}
                 onChange={(event) =>
                   onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
                 }
               >
-                <option value="automatic">Automatic</option>
-                <option value="manual">Manual</option>
+                <option value="automatic">Go on to the next step</option>
+                <option value="manual">Wait for someone to continue</option>
               </Select>
             </label>
           </div>
@@ -2000,15 +2000,15 @@ function NodeInspector({
       )}
       {node.type !== 'agent' && node.type !== 'branch' && (
         <label>
-          Advance
+          When it finishes
           <Select
             value={node.advance ?? 'automatic'}
             onChange={(event) =>
               onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
             }
           >
-            <option value="automatic">Automatic</option>
-            <option value="manual">Manual</option>
+            <option value="automatic">Go on to the next step</option>
+            <option value="manual">Wait for someone to continue</option>
           </Select>
         </label>
       )}
