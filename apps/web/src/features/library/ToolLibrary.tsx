@@ -84,7 +84,7 @@ const descriptions: Record<string, { title: string; brief: string; how: string }
   ask_user: {
     title: 'Ask a question',
     brief: 'Ask you for missing information.',
-    how: 'Pauses for your answer. An answer does not approve a tool operation or workflow gate.',
+    how: 'Pauses for your answer. Answering doesn’t approve a tool action or a workflow decision.',
   },
   submit_step: {
     title: 'Submit a workflow step',

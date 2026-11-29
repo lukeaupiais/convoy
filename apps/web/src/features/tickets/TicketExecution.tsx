@@ -262,7 +262,7 @@ export function TicketExecution({
                   <p className="execution-note">
                     {session.workspace
                       ? `${state.runners.find((r) => r.id === session.runnerId)?.name ?? 'Runner'} · ${session.workspace.branch}`
-                      : (session.queueReason ?? 'No worktree provisioned')}
+                      : (session.queueReason ?? 'No worktree set up yet')}
                     {session.assignment && ` · ${session.assignment.state}`}
                   </p>
                 </details>

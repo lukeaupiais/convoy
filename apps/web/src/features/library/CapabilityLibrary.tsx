@@ -318,7 +318,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     };
   }, [unsavedDraft, busy]);
   const data = state.capabilities;
-  if (!data) return <p>Restart the daemon to load the capability library.</p>;
+  if (!data) return <p>Restart Convoy to load agent profiles and skills.</p>;
   const latestSkills = [
     ...new Map(
       [...data.skills].sort((a, b) => a.version - b.version).map((s) => [s.name, s]),

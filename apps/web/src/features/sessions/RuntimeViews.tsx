@@ -258,7 +258,7 @@ export function SessionControls({
         <p>
           {s.workspace
             ? `${s.workspace.path} · ${s.workspace.branch}`
-            : 'Text-only until you provision a task worktree.'}
+            : 'Chat only. No worktree is set up for this task yet.'}
         </p>
         {!settingsOnly && configuration}
         <p>
