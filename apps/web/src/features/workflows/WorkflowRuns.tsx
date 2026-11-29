@@ -847,7 +847,6 @@ export function WorkflowRuns({
                     (!onOpenConversation ||
                       !state.sessions.some((value) => value.id === run.sessionId))
                   }
-                  aria-label={`${run.independent ? 'Open run' : 'Open chat'} from ${runTime(run.startedAt)}`}
                 >
                   <strong>
                     {workflowId ? runTime(run.startedAt) : (definition?.name ?? 'Workflow run')}
@@ -857,10 +856,12 @@ export function WorkflowRuns({
                       {workflowRunLabel(run)}
                     </span>
                   )}
-                  <small className="workflow-run-destination">
-                    {run.independent ? 'View run' : 'Open chat'}
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </small>
+                  {run.id !== selectedRunId && (
+                    <small className="workflow-run-destination">
+                      {run.independent ? 'View run' : 'Open chat'}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </small>
+                  )}
                   {!projectId && (
                     <small>
                       {state.projects.find((value) => value.id === run.projectId)?.name ??

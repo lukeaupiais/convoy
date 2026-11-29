@@ -163,7 +163,6 @@ export function WorkflowWorkspace({
                     <button
                       className="workflow-overview-entry"
                       type="button"
-                      aria-label={`Open ${workflow.name}`}
                       onClick={() => {
                         setSelectedId(workflow.id);
                         setRunId(undefined);
