@@ -6,7 +6,7 @@ import {
   GripVertical,
   Plus,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   kindLabels,
   outcomesFor,
@@ -33,11 +33,27 @@ export function WorkflowStages({
 }) {
   const [insertAfter, setInsertAfter] = useState<string | null | undefined>(undefined);
   const [dragging, setDragging] = useState<string | null>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const returnFocusTo = useRef<string | null>(null);
   const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
   const { mainPath, otherRoutes } = workflowStageOrder(workflow);
   const orderedNodes = [...mainPath, ...otherRoutes];
   const positionById = new Map(orderedNodes.map((node, index) => [node.id, index]));
   const canReorder = reordering && otherRoutes.length === 0;
+
+  // Opening the step picker moves focus into it; closing it returns focus to its + button.
+  useEffect(() => {
+    if (insertAfter) {
+      editor.current?.querySelector<HTMLButtonElement>('.workflow-stage-types button')?.focus();
+    } else if (returnFocusTo.current) {
+      editor.current
+        ?.querySelector<HTMLButtonElement>(
+          `[data-insert-after="${CSS.escape(returnFocusTo.current)}"]`,
+        )
+        ?.focus();
+      returnFocusTo.current = null;
+    }
+  }, [insertAfter]);
 
   function move(id: string, target: string) {
     if (id === target) return;
@@ -51,7 +67,7 @@ export function WorkflowStages({
   }
 
   return (
-    <div className="workflow-stage-editor">
+    <div className="workflow-stage-editor" ref={editor}>
       <ol className="workflow-stage-list" aria-label="Workflow flow">
         {orderedNodes.map((node, index) => {
           const primary = outcomesFor(node)[0];
@@ -128,7 +144,17 @@ export function WorkflowStages({
               )}
               <div className="workflow-stage-insert">
                 {insertAfter === node.id ? (
-                  <div className="workflow-stage-types">
+                  <div
+                    className="workflow-stage-types"
+                    role="group"
+                    aria-label={`Step to add after ${node.name}`}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Escape') return;
+                      event.stopPropagation();
+                      returnFocusTo.current = node.id;
+                      setInsertAfter(undefined);
+                    }}
+                  >
                     {(Object.keys(kindLabels) as NodeKind[]).map((type) => (
                       <button
                         key={type}
@@ -143,6 +169,7 @@ export function WorkflowStages({
                   </div>
                 ) : (
                   <button
+                    data-insert-after={node.id}
                     aria-label={`Add step after ${node.name}`}
                     title="Add step"
                     onClick={() => setInsertAfter(node.id)}
