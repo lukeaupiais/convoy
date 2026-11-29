@@ -56,7 +56,7 @@ export function ProjectSettings({
           <textarea name="description" defaultValue={project.description} />
         </label>
         <label>
-          Verification runtime
+          Check environment
           <Select
             name="runtime"
             defaultValue={project.runtime ? `${project.runtime.id}@${project.runtime.version}` : ''}
@@ -75,7 +75,7 @@ export function ProjectSettings({
       </form>
       {message && <p role="status">{message}</p>}
       <details>
-        <summary>Publish verification runtime</summary>
+        <summary>Add a check environment</summary>
         <form
           className="runtime-form"
           onSubmit={async (event) => {
@@ -93,21 +93,21 @@ export function ProjectSettings({
                 definition,
                 baseVersion,
               });
-              setMessage('Runtime revision published. Select it for future runs.');
+              setMessage('Check environment saved. Choose it above to use it for future runs.');
             } catch (error) {
               setMessage((error as Error).message);
             }
           }}
         >
           <label>
-            Definition JSON
+            Definition (JSON)
             <textarea
               value={runtimeDraft}
               onChange={(event) => setRuntimeDraft(event.target.value)}
               required
             />
           </label>
-          <button type="submit">Publish revision</button>
+          <button type="submit">Save check environment</button>
         </form>
       </details>
       <ProjectAgentProfile state={state} projectId={project.id} onManage={onManageAgents} />
@@ -116,9 +116,9 @@ export function ProjectSettings({
         state={state}
         projectId={project.id}
       />
-      <h2>Default agent permissions</h2>
+      <h2>What agents can do</h2>
       <ExecutionProfileEditor key={`${project.id}-profile`} state={state} target={project} />
-      <h2>Default placement</h2>
+      <h2>Where agents run</h2>
       <PlacementEditor key={project.id} state={state} target={project} />
     </div>
   );

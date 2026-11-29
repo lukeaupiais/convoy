@@ -174,7 +174,7 @@ item.
 - Properties: Status (the board column; changing it moves the card), Assignee
   (a project member or an agent), Reviewer (a project member), Label, Priority.
 - Custom fields (collapsed): edit, add, remove.
-- Execution environment (collapsed): execution profile and placement, each with
+- Execution environment (collapsed): permissions and where agents run, each with
   its own save.
 - Cancel; Save.
 
@@ -211,7 +211,7 @@ item.
   workflow, working directory, Apply configuration; read the effective
   instructions and workflow steps.
 - Review changes and verification evidence, Refresh diff (collapsed).
-- Reset the verification runtime: when it can be reset.
+- Reset environment (check environment): when it can be reset.
 - Run this ticket or Run again (collapsed when a run exists): profile, workflow,
   session, environment, model, then Run ticket, Retry the same request or
   Change launch settings.
@@ -303,7 +303,7 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
   automatically.
 - Workflow options (⋯): Settings; Copy to this project (organisation workflows);
   Reorder (stages); Layout and Fit graph (graph).
-- Settings panel: name, verification runtime, capability profile, run input
+- Settings panel: name, check environment, capability profile, run input
   schema, result schemas (collapsed), entry step, revisions, use as default.
 - Stages: select a stage, add a step after it or the first step, reorder by drag
   or move up and down.
@@ -370,10 +370,10 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 
 - Choose the project from the top bar; create a project; import tickets saved in this browser
   (when there are any).
-- Name, description, verification runtime; Save project.
-- Publish a verification runtime revision (collapsed).
-- Agent profile for new sessions; default execution profile and placement, each
-  with its own save.
+- Name, description, check environment; Save project.
+- Add a check environment (collapsed).
+- Agent profile for new sessions; What agents can do (permissions) and Where
+  agents run, each with its own save.
 - Instructions: New instruction, open one, Shared instructions; the editor sets name,
   scope, target and content, imports a file and publishes a version.
 

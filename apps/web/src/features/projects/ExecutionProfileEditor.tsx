@@ -1,7 +1,32 @@
 import { useState } from 'react';
 import { command } from '../../shared/api/runtime';
-import type { ExecutionProfileId, Project, RuntimeState, Ticket } from '../../shared/api/runtime';
+import type {
+  ExecutionEnvelope,
+  ExecutionProfile,
+  ExecutionProfileId,
+  Project,
+  RuntimeState,
+  Ticket,
+} from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
+
+const workspaceAccess: Record<ExecutionEnvelope['filesystem']['workspace'], string> = {
+  none: 'No access to project files.',
+  'read-only': 'Can read project files.',
+  'read-write': 'Can read and edit project files.',
+  host: 'Can read and edit files on the computer.',
+};
+const networkAccess: Record<ExecutionEnvelope['network']['mode'], string> = {
+  none: 'No internet access.',
+  allowlist: 'Internet access to approved sites only.',
+  private: 'Private network access only.',
+  host: 'Full internet access.',
+};
+const reviewerLabel: Record<ExecutionProfile['approval']['reviewer'], string> = {
+  user: 'You approve risky steps.',
+  policy: 'Risky steps are checked automatically.',
+  none: 'Nothing is reviewed.',
+};
 
 export function ExecutionProfileEditor({
   state,
@@ -30,7 +55,7 @@ export function ExecutionProfileEditor({
           : { projectId: String(target.id), revision, profile: profile as ExecutionProfileId },
       );
       setRevision(result.result.revision);
-      setMessage('Execution profile saved. Existing assignments keep their pinned grant.');
+      setMessage('Permissions saved. Work already assigned keeps the permissions it started with.');
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -42,7 +67,7 @@ export function ExecutionProfileEditor({
     <div className="placement-editor">
       <div className="runtime-form">
         <label>
-          Agent execution profile
+          Permissions
           <Select
             value={profile}
             onChange={(event) => setProfile(event.target.value as ExecutionProfileId | 'inherit')}
@@ -59,15 +84,15 @@ export function ExecutionProfileEditor({
       {selected && (
         <p className="muted">
           {selected.envelope.isolation === 'host'
-            ? 'Runs with the operating-system user authority of a trusted runner.'
+            ? 'Runs directly on a trusted computer, with the access of the user running it.'
             : selected.envelope.isolation === 'none'
-              ? 'Runner execution is disabled.'
-              : `Workspace ${selected.envelope.filesystem.workspace}; network ${selected.envelope.network.mode}.`}{' '}
-          Reviewer: {selected.approval.reviewer}.
+              ? 'Agents can’t run anything.'
+              : `${workspaceAccess[selected.envelope.filesystem.workspace]} ${networkAccess[selected.envelope.network.mode]}`}{' '}
+          {reviewerLabel[selected.approval.reviewer]}
         </p>
       )}
       <button className="secondary" disabled={working} onClick={save}>
-        {working ? 'Saving…' : 'Save execution profile'}
+        {working ? 'Saving…' : 'Save permissions'}
       </button>
       {message && <p role="status">{message}</p>}
     </div>
