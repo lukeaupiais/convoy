@@ -86,9 +86,14 @@ export function WorkflowRuns({
   const humanContextRef = useRef('');
   const committedHumanContext = useRef('');
   const canReviewTaskRef = useRef(false);
-  const readableProjectKey = JSON.stringify(state.projects.map(project => project.id).sort());
-  const readableProjectIds = useMemo(() => new Set<string>(JSON.parse(readableProjectKey)), [readableProjectKey]);
-  const selectedRunSnapshot = JSON.stringify(state.workflowRuns?.find(run => run.id === selectedRunId));
+  const readableProjectKey = JSON.stringify(state.projects.map((project) => project.id).sort());
+  const readableProjectIds = useMemo(
+    () => new Set<string>(JSON.parse(readableProjectKey)),
+    [readableProjectKey],
+  );
+  const selectedRunSnapshot = JSON.stringify(
+    state.workflowRuns?.find((run) => run.id === selectedRunId),
+  );
   detailRef.current = detail;
 
   useEffect(() => {
@@ -266,8 +271,7 @@ export function WorkflowRuns({
     try {
       await ensureControl();
       if (action === 'continueWorkflowRun') {
-        if (!target.instance)
-          throw new Error('This workflow run has no current activity instance.');
+        if (!target.instance) throw new Error('This run has no step to continue right now.');
         await command(action, {
           workflowRunId: target.workflowRunId,
           instance: target.instance,
