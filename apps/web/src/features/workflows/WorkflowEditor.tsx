@@ -2225,7 +2225,7 @@ function NodeInspector({
             </button>
           </details>
           <label>
-            Reviewer permission
+            Who can review
             <Select
               value={humanTask.reviewerPolicy?.permission ?? ''}
               onChange={(event) =>
@@ -2242,9 +2242,9 @@ function NodeInspector({
                 })
               }
             >
-              <option value="">Default project execution permission</option>
-              <option value="project.execute">Project execution</option>
-              <option value="project.write">Project write</option>
+              <option value="">Project default</option>
+              <option value="project.execute">People who can run work in the project</option>
+              <option value="project.write">People who can edit the project</option>
             </Select>
           </label>
           <label>
