@@ -334,7 +334,9 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           onResolved={() => {
             setRecoveryTarget(null);
             setProvisionId(crypto.randomUUID());
-            setError('Copy checked. Look at the destination before copying again.');
+            setError(
+              'Checked the earlier copy. Look in the destination folder before copying again.',
+            );
             void refresh().catch((e) => setError(e.message));
           }}
         />

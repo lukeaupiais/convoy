@@ -604,7 +604,7 @@ export function WorkflowEditor({
         (edge) => edge.from === connecting.from && edge.outcome === connecting.outcome,
       )
     ) {
-      setMessage('That outcome already has a route. Edit the existing edge.');
+      setMessage('That outcome already has a route. Change the existing one instead.');
       setConnecting(null);
       return;
     }

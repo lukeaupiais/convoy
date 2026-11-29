@@ -1410,7 +1410,7 @@ export function TicketDetails({
                                 revision: ticket.revision,
                                 confirmNotCreated: true,
                               });
-                              setMessage('Creation cleared. You can publish again.');
+                              setMessage('Marked as not created. You can publish again.');
                             } catch (error) {
                               setMessage((error as Error).message);
                             } finally {
