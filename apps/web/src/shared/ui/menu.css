@@ -71,7 +71,9 @@
   font-size: var(--text-xs);
 }
 @media (max-width: 800px) {
-  .ui-menu-trigger {
+  .ui-menu-trigger,
+  .ui-menu-list > button,
+  .ui-menu-list > * > button {
     min-width: 44px;
     min-height: 44px;
   }
