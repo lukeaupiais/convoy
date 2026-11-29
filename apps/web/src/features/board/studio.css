@@ -3,17 +3,6 @@
   margin-inline: 30px;
   gap: 18px;
 }
-.column-heading h2 {
-  font-size: 12px;
-  color: #5f6c63;
-  font-weight: 550;
-}
-.column-count {
-  color: #718068;
-}
-.column-heading {
-  margin-bottom: 16px;
-}
 .task-id {
   font-size: 10px;
   font-variant-numeric: tabular-nums;
@@ -440,18 +429,6 @@
   color: var(--accent);
   font-size: 11px;
   text-transform: capitalize;
-}
-.board-project-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-}
-.board-project-checks label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--color-text-muted);
-  font-size: 11px;
 }
 .board-columns {
   grid-column: 1/-1;

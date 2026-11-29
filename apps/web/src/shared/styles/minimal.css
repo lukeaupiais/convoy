@@ -129,46 +129,6 @@ main {
   padding-bottom: 30px;
   align-items: start;
 }
-.column-heading {
-  margin-bottom: 13px;
-  gap: 7px;
-}
-.column-heading h2 {
-  font-size: 11px;
-  color: #646c76;
-  font-weight: 500;
-}
-.column-count {
-  color: #a1a6ad;
-  font-size: 10px;
-}
-.column-heading button {
-  color: #a1a6ad;
-}
-.status-icon {
-  width: 10px;
-  height: 10px;
-  border-color: #a3a8b0;
-}
-.status-1 {
-  border-color: #9ca3ad;
-}
-.status-2 {
-  border-color: #ac965f;
-}
-.status-2 > span {
-  background: #ac965f;
-  width: 4px;
-  height: 4px;
-}
-.status-3 {
-  border-color: #8e89a8;
-  background: linear-gradient(90deg, #8e89a8 50%, transparent 50%);
-}
-.status-4 {
-  border-color: #829a8b;
-  background: #829a8b;
-}
 .task-id {
   font-size: 10px;
   letter-spacing: 0;
@@ -181,25 +141,6 @@ main {
   font-size: 12px;
   padding: 25px;
 }
-.section-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 23px;
-}
-.section-caption h1 {
-  font-family: inherit;
-  font-size: 15px;
-  letter-spacing: 0;
-  font-weight: 550;
-  margin: 0;
-  color: #424a55;
-}
-.section-caption > span {
-  font-size: 11px;
-  color: #8b949f;
-}
 .muted {
   font-size: 11px;
 }
@@ -211,16 +152,6 @@ main {
   border-color: #e7ebf1;
   border-radius: 5px;
   align-self: start;
-}
-.editor-heading {
-  padding: 14px 16px;
-  color: #798ba3;
-  font-size: 11px;
-  border-color: #e9eef4;
-}
-.editor-heading .saved {
-  color: #8b9b91;
-  font-size: 9px;
 }
 .editor textarea {
   font-size: 12px;
@@ -329,8 +260,7 @@ main {
 .conversation-search,
 .conversation-search input,
 .description,
-.editor textarea,
-.editor-heading {
+.editor textarea {
   color: var(--color-text-subtle);
 }
 .conversation-search input::placeholder {
@@ -379,9 +309,6 @@ main {
     width: 100%;
     flex-shrink: 0;
   }
-  .section-caption > span {
-    font-size: 10px;
-  }
   .board {
     flex-shrink: 0;
     min-height: calc(100dvh - 195px);
@@ -425,11 +352,6 @@ main {
     width: 100%;
     padding: 20px;
     max-height: 93dvh;
-  }
-  .section-caption {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
   }
 }
 @media (max-width: 480px) {

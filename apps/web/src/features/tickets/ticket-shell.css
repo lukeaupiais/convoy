@@ -87,31 +87,6 @@
   font: inherit;
   font-size: 13px;
 }
-.ticket-edit-form .ticket-title-field > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.ticket-edit-form .ticket-title-field textarea {
-  min-height: 58px;
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: var(--surface);
-  box-shadow: none;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: 0;
-  resize: vertical;
-  min-height: 76px;
-}
-.ticket-edit-form .ticket-title-field textarea:focus {
-  border-bottom-color: var(--ink);
-}
 .ticket-edit-form .ticket-description-field textarea {
   min-height: 120px;
   line-height: 1.5;
@@ -194,9 +169,6 @@
   .ticket-edit-form textarea {
     font-size: 16px;
     min-height: 44px;
-  }
-  .ticket-edit-form .ticket-title-field textarea {
-    font-size: 16px;
   }
   .ticket-property-grid {
     gap: 14px;
@@ -329,7 +301,7 @@ body .ticket-detail :is(input, textarea, select, .select-trigger) {
 body .ticket-detail :is(label, h2, h3, legend, .description, .field-hint) {
   color: var(--ink);
 }
-body .ticket-detail :is(.secondary, .ticket-back, .inspector-tabs button) {
+body .ticket-detail :is(.secondary, .ticket-back) {
   min-height: 32px;
   color: var(--ink);
   background: var(--surface-2);

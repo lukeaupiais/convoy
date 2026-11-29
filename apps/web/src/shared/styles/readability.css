@@ -1,17 +1,9 @@
 /* Keep the quiet palette without sacrificing essential content contrast. */
-.task-id,
-.column-count,
-.board-footer {
+.task-id {
   color: #807487;
 }
 .editor textarea {
   color: #6c567d;
-}
-.editor-heading {
-  color: #7a658b;
-}
-.editor-heading .saved {
-  color: #637b64;
 }
 .timeline small {
   color: #86758f;

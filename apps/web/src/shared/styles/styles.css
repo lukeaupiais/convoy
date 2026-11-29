@@ -245,62 +245,6 @@ h1 {
   min-height: 410px;
   padding-bottom: 16px;
 }
-.column-heading {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 17px;
-  padding: 0 2px;
-}
-.column-heading h2 {
-  font-size: 11px;
-  font-weight: 550;
-  margin: 0;
-  color: #65616e;
-  white-space: nowrap;
-}
-.column-count {
-  font-size: 9px;
-  color: #b2aabb;
-  margin-left: 3px;
-}
-.column-heading button {
-  margin-left: auto;
-  color: #b7afbf;
-  padding: 0;
-}
-.status-icon {
-  border-radius: 50%;
-  border: 1.5px dashed #b6afc0;
-  width: 12px;
-  height: 12px;
-  display: grid;
-  place-items: center;
-  color: white;
-}
-.status-1 {
-  border-style: solid;
-  border-color: #bdb4d1;
-}
-.status-2 {
-  border-style: solid;
-  border-color: #be9c50;
-}
-.status-2 > span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #c8ad6b;
-}
-.status-3 {
-  border-style: solid;
-  border-color: #ab93d3;
-  background: linear-gradient(90deg, #ad95d7 50%, transparent 50%);
-}
-.status-4 {
-  border-color: #9bb3a5;
-  background: #9bb3a5;
-}
 .task-id {
   font-size: 9px;
   letter-spacing: 0.35px;
@@ -325,21 +269,6 @@ h1 {
 }
 .priority.high i {
   background: #c99b85;
-}
-.board-footer {
-  margin: 18px 36px 0;
-  padding: 17px 0;
-  border-top: 1px solid #f1edf5;
-  display: flex;
-  justify-content: space-between;
-  color: #b3aabc;
-  font-size: 9px;
-  gap: 12px;
-}
-.board-footer span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 .mobile-menu {
   display: none;
@@ -388,25 +317,6 @@ h1 {
 .editor {
   padding: 0;
   overflow: hidden;
-}
-.editor-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #efe8f4;
-  padding: 17px;
-  font-size: 11px;
-  color: #9c87ad;
-  gap: 10px;
-}
-.editor-heading > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.editor-heading .saved {
-  font-size: 9px;
-  color: #9faf9f;
 }
 .editor textarea {
   width: 100%;
@@ -632,8 +542,7 @@ h1 {
     padding-inline: 25px;
   }
   .project-tabs,
-  .board,
-  .board-footer {
+  .board {
     margin-left: 25px;
     margin-right: 25px;
   }
@@ -673,9 +582,6 @@ h1 {
   .project-tabs button svg {
     display: none;
   }
-  .board-footer > span:last-child {
-    display: none;
-  }
 }
 @media (max-width: 480px) {
   .topbar {
@@ -689,8 +595,7 @@ h1 {
     font-size: 10px;
   }
   .project-tabs,
-  .board,
-  .board-footer {
+  .board {
     margin-inline: 18px;
   }
   .project-tabs > div {
@@ -713,9 +618,6 @@ h1 {
   }
   .new-task h2 {
     font-size: 19px;
-  }
-  .editor-heading .saved {
-    font-size: 8px;
   }
   .editor textarea {
     padding: 17px;
