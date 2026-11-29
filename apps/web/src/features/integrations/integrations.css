@@ -23,7 +23,7 @@
 .integration-card,
 .integration-add {
   background: var(--surface);
-  border: 1px solid #cbd2cd;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 .integration-card {
@@ -104,7 +104,6 @@
 .integration-add label {
   display: grid;
   gap: 5px;
-  color: #56615b;
   font-size: 11px;
 }
 .app .integration-settings :is(input, textarea) {
@@ -112,10 +111,8 @@
   min-height: 36px;
   padding: 8px 10px;
   color: var(--ink);
-  background: #fff;
-  border: 1px solid #b7c0ba;
+  border: 1px solid var(--color-border);
   border-radius: 3px;
-  box-shadow: inset 1px 1px 0 #e2e6e3;
   font: inherit;
   font-size: 12px;
 }
@@ -130,9 +127,7 @@
   border: 1px solid #b1bbb5;
 }
 .app .integration-settings .primary {
-  color: #fff;
-  background: #326c5e;
-  border: 1px solid #245247;
+  border: 1px solid var(--color-border);
 }
 .app .integration-settings :is(button, input, textarea, summary):focus-visible {
   outline: 2px solid #326c5e;
