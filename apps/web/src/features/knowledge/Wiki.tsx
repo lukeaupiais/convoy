@@ -3,7 +3,7 @@ import {
   BookOpen,
   Search,
   Plus,
-  Menu as MenuIcon,
+  PanelLeft,
   X,
   FileText,
   ArrowUpRight,
@@ -236,11 +236,11 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       <header id="wiki-top" className="wiki-topbar">
         <button
           className="wiki-mobile-nav"
-          aria-label={drawer ? 'Close wiki navigation' : 'Open wiki navigation'}
+          aria-label={drawer ? 'Hide wiki pages' : 'Show wiki pages'}
           aria-expanded={drawer}
           onClick={() => setDrawer(!drawer)}
         >
-          {drawer ? <X size={18} /> : <MenuIcon size={18} />}
+          {drawer ? <X size={18} /> : <PanelLeft size={18} />}
         </button>
         <a className="wiki-brand" href={wikiHref({ projectId })}>
           <BookOpen size={20} />
