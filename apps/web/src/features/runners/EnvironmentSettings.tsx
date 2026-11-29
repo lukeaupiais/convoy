@@ -27,48 +27,6 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   return (
     <div className="environment-settings">
       {message && <p role="status">{message}</p>}
-      <details className="runtime-details">
-        <summary>Connect a remote workspace</summary>
-        <form
-          className="runtime-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            void act('connectRemote', {
-              host: f.get('host'),
-              repository: f.get('repository'),
-              projectIds: f.getAll('projectId'),
-            });
-          }}
-        >
-          <label>
-            SSH host
-            <input name="host" placeholder="build-server" required />
-          </label>
-          <label>
-            Repository
-            <input name="repository" placeholder="/srv/projects/my-project" required />
-          </label>
-          <fieldset>
-            <legend>Projects</legend>
-            {state.projects.map((p) => (
-              <label key={p.id}>
-                <input name="projectId" type="checkbox" value={p.id} />
-                {p.name}
-              </label>
-            ))}
-          </fieldset>
-          <p className="muted">
-            Copies a self-contained worker to your user directory. No Node, npm or root access
-            needed. Linux x64 / ARM64; contained shell tools require Bubblewrap. You can opt a
-            registered runner into trusted host execution afterward.
-          </p>
-          <button className="primary" disabled={working}>
-            {working ? 'Connecting…' : 'Connect'}
-          </button>
-        </form>
-      </details>
-      <SkillDirectories state={state} />
       <h2>Environments</h2>
       <details className="runtime-details">
         <summary>Add environment</summary>
@@ -144,6 +102,47 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </fieldset>
           <button className="primary" disabled={working}>
             Check and add runner
+          </button>
+        </form>
+      </details>
+      <details className="runtime-details">
+        <summary>Connect a remote workspace</summary>
+        <form
+          className="runtime-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void act('connectRemote', {
+              host: f.get('host'),
+              repository: f.get('repository'),
+              projectIds: f.getAll('projectId'),
+            });
+          }}
+        >
+          <label>
+            SSH host
+            <input name="host" placeholder="build-server" required />
+          </label>
+          <label>
+            Repository
+            <input name="repository" placeholder="/srv/projects/my-project" required />
+          </label>
+          <fieldset>
+            <legend>Projects</legend>
+            {state.projects.map((p) => (
+              <label key={p.id}>
+                <input name="projectId" type="checkbox" value={p.id} />
+                {p.name}
+              </label>
+            ))}
+          </fieldset>
+          <p className="muted">
+            Copies a self-contained worker to your user directory. No Node, npm or root access
+            needed. Linux x64 / ARM64; contained shell tools require Bubblewrap. You can opt a
+            registered runner into trusted host execution afterward.
+          </p>
+          <button className="primary" disabled={working}>
+            {working ? 'Connecting…' : 'Connect'}
           </button>
         </form>
       </details>
@@ -283,6 +282,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </form>
         </details>
       ))}
+      <SkillDirectories state={state} />
       <h2>Global capacity</h2>
       <form
         className="runtime-form"

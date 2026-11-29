@@ -231,6 +231,9 @@
   max-width: 900px;
   overflow-wrap: anywhere;
 }
+.environment-settings > h2:first-of-type {
+  margin-top: 0;
+}
 .breadcrumb select {
   max-width: 230px;
   min-width: 0;
