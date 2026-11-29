@@ -284,3 +284,8 @@
   flex-shrink: 0;
   margin: 0;
 }
+@media (max-width: 800px) {
+  .runtime-page .integration-settings .integration-sections button {
+    min-height: 44px;
+  }
+}
