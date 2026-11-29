@@ -18,6 +18,7 @@ const {
   workflowSelectionOptions,
   acquireWorkflowRunControl,
   workflowForRun,
+  hasConfiguredHumanTask,
   currentWorkflowRunDetail,
   workflowRunCommandTarget,
   runControlEligibility,
@@ -391,4 +392,14 @@ test('workflow choices show one definition per name while retaining existing exa
     ),
     ['release'],
   );
+});
+
+test('a human step without its own task form takes the plain approve decision', () => {
+  assert.equal(hasConfiguredHumanTask({ kind: 'human' }), false);
+  assert.equal(
+    hasConfiguredHumanTask({ kind: 'human', humanTask: { outcomes: [] }, legacyHumanTask: true }),
+    false,
+  );
+  assert.equal(hasConfiguredHumanTask({ kind: 'human', humanTask: { outcomes: [] } }), true);
+  assert.equal(hasConfiguredHumanTask({ kind: 'agent', humanTask: { outcomes: [] } }), false);
 });

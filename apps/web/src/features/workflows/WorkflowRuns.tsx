@@ -20,6 +20,7 @@ import {
   publishedWorkflowsForProject,
   runTime,
   workflowRunLabel,
+  hasConfiguredHumanTask,
 } from './workflow-runs';
 import './workflow-runs.css';
 import { Select } from '../../shared/ui/Select';
@@ -925,7 +926,7 @@ export function WorkflowRuns({
                   Date.parse(currentDetail.humanTaskDueAt) <= Date.now() && (
                     <span role="status">Overdue · {runTime(currentDetail.humanTaskDueAt)}</span>
                   )}
-                {!currentNode.legacyHumanTask ? (
+                {hasConfiguredHumanTask(currentNode) ? (
                   <WorkflowHumanTaskPanel
                     node={currentNode}
                     values={
@@ -969,7 +970,7 @@ export function WorkflowRuns({
                     onDecide={() => void decideHumanOutcome()}
                   />
                 ) : (
-                  <div className="workflow-human-outcomes">
+                  <div className="workflow-human-decision">
                     <button
                       type="button"
                       className="primary"

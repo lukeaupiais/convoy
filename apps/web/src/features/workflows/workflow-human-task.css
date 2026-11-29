@@ -11,6 +11,10 @@
   gap: 0.55rem;
 }
 
+.workflow-human-task :is(form, .workflow-human-outcomes, .workflow-human-review) > button {
+  justify-self: start;
+}
+
 .workflow-human-task label {
   display: grid;
   gap: 0.3rem;
@@ -46,4 +50,10 @@
 .workflow-human-prepared dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.workflow-human-decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
 }

@@ -181,3 +181,16 @@ export function runAllowsContinue(status: string) {
 export function runIsTerminal(run: WorkflowRun) {
   return ['completed', 'cancelled'].includes(run.status);
 }
+
+/**
+ * Whether a step has its own configured human task form. A human step saved
+ * without one reaches the web with no humanTask and takes the plain
+ * approve / request changes decision instead.
+ */
+export function hasConfiguredHumanTask(node: {
+  kind?: string;
+  humanTask?: unknown;
+  legacyHumanTask?: boolean;
+}) {
+  return node?.kind === 'human' && Boolean(node.humanTask) && !node.legacyHumanTask;
+}
