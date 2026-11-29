@@ -1110,7 +1110,7 @@ export function WorkflowEditor({
           <label>
             Run inputs (JSON schema)
             <textarea
-              aria-label="Run input schema"
+              aria-label="Run inputs (JSON schema)"
               value={runInputSchemaText}
               rows={5}
               onChange={(event) => {
@@ -1138,7 +1138,7 @@ export function WorkflowEditor({
             <label>
               Results (JSON schema)
               <textarea
-                aria-label="Workflow result schema"
+                aria-label="Results (JSON schema)"
                 value={resultSchemaText}
                 rows={5}
                 aria-invalid={Boolean(resultSchemaError)}
@@ -1170,7 +1170,7 @@ export function WorkflowEditor({
             <label>
               Results from each final step
               <textarea
-                aria-label="Terminal result bindings"
+                aria-label="Results from each final step"
                 value={terminalBindingsText}
                 rows={5}
                 aria-invalid={Boolean(terminalBindingsError)}
@@ -2359,7 +2359,7 @@ function NodeInspector({
                   Declared field
                   <Select
                     value={binding.field ?? ''}
-                    aria-label="Declared detail field"
+                    aria-label="Declared field"
                     onChange={(event) =>
                       patchPresentationBindings(
                         presentationBindings.map((item, itemIndex) =>

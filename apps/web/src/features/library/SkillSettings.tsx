@@ -525,7 +525,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               <label>
                 Save to
                 <Select
-                  aria-label="Skill destination"
+                  aria-label="Save to"
                   required
                   value={draft.rootId}
                   disabled={busy || uncertain}

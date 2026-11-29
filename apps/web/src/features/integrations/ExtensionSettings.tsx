@@ -85,7 +85,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
           <label>
             Manifest JSON
             <textarea
-              aria-label="Extension manifest"
+              aria-label="Manifest JSON"
               value={manifest}
               rows={14}
               required
