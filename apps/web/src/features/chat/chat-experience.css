@@ -113,7 +113,7 @@
   height: 7px;
   margin-top: 5px;
   border-radius: 0;
-  border: 1px solid var(--chat-line);
+  border: 1px solid transparent;
   background: transparent;
 }
 .conversation-state.is-live {
