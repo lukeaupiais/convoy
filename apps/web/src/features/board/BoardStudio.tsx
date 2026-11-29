@@ -432,7 +432,7 @@ export function BoardStudio({
               >
                 <option value="none">None</option>
                 <option value="project">Project</option>
-                <option value="agent">Agent</option>
+                <option value="agent">Assignee</option>
                 <option value="priority">Priority</option>
                 <option value="field">Custom field</option>
               </Select>
