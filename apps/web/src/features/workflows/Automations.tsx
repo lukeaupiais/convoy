@@ -211,6 +211,16 @@ export function Automations({
       setSaving(false);
     }
   }
+  const schedules = (state.workflowSchedules?.items ?? []).filter(
+    (schedule) =>
+      (!projectId || schedule.projectId === projectId) &&
+      (!workflowId || schedule.workflowId === workflowId),
+  );
+  const rules = (state.automations ?? []).filter(
+    (rule) =>
+      (!projectId || rule.projectId === projectId) &&
+      (!workflowId || rule.then.workflowId === workflowId),
+  );
   return (
     <section className="workflow-start-rules" aria-label="Automations">
       <header>
@@ -244,44 +254,38 @@ export function Automations({
           New schedule
         </button>
       </header>
-      {(state.workflowSchedules?.items ?? [])
-        .filter(
-          (schedule) =>
-            (!projectId || schedule.projectId === projectId) &&
-            (!workflowId || schedule.workflowId === workflowId),
-        )
-        .map((schedule) => (
-          <div key={`${schedule.id}:${schedule.revision}`}>
-            <strong>{schedule.name}</strong>
-            <span>
-              {' '}
-              ·{' '}
-              {schedule.enabled
-                ? `Next ${new Date(schedule.nextFireAt).toLocaleString()}`
-                : 'Disabled'}
-            </span>
-          </div>
-        ))}
-      {(state.automations ?? [])
-        .filter(
-          (rule) =>
-            (!projectId || rule.projectId === projectId) &&
-            (!workflowId || rule.then.workflowId === workflowId),
-        )
-        .map((rule) => (
-          <div key={rule.id}>
-            <button onClick={() => begin(rule)}>{rule.name}</button>
-            <span>
-              {capabilities?.events.find((e) => e.id === rule.when.event)?.label ??
-                'Unavailable event'}{' '}
-              →{' '}
-              {state.workflows.find(
-                (w) => w.id === rule.then.workflowId && w.version === rule.then.workflowVersion,
-              )?.name ?? 'Unavailable workflow'}
-            </span>
-            {!rule.enabled && <small>Disabled</small>}
-          </div>
-        ))}
+      {!schedules.length && !rules.length && !editing && !scheduleDraft && (
+        <p className="field-hint">
+          No automations or schedules yet. An automation starts a workflow when something happens in
+          Convoy, and a schedule starts one at set times.
+        </p>
+      )}
+      {schedules.map((schedule) => (
+        <div key={`${schedule.id}:${schedule.revision}`}>
+          <strong>{schedule.name}</strong>
+          <span>
+            {' '}
+            ·{' '}
+            {schedule.enabled
+              ? `Next ${new Date(schedule.nextFireAt).toLocaleString()}`
+              : 'Disabled'}
+          </span>
+        </div>
+      ))}
+      {rules.map((rule) => (
+        <div key={rule.id}>
+          <button onClick={() => begin(rule)}>{rule.name}</button>
+          <span>
+            {capabilities?.events.find((e) => e.id === rule.when.event)?.label ??
+              'Unavailable event'}{' '}
+            →{' '}
+            {state.workflows.find(
+              (w) => w.id === rule.then.workflowId && w.version === rule.then.workflowVersion,
+            )?.name ?? 'Unavailable workflow'}
+          </span>
+          {!rule.enabled && <small>Disabled</small>}
+        </div>
+      ))}
       {editing && (
         <form
           onSubmit={(e) => {
@@ -759,7 +763,7 @@ export function Automations({
                           else setBinding(undefined);
                         }}
                       >
-                        <option value="">Unbound</option>
+                        <option value="">Not set</option>
                         <option value="constant">Configured value</option>
                         {eventFields.map((field) => (
                           <option key={field.path} value={`event:${field.path}`}>
@@ -883,7 +887,7 @@ export function Automations({
               },
             )}
           <label>
-            Concurrency
+            If it’s already running
             <Select
               value={editing.concurrency?.policy ?? 'hold'}
               onChange={(e) =>
@@ -899,14 +903,14 @@ export function Automations({
                 })
               }
             >
-              <option value="reject">Reject while active</option>
-              <option value="hold">Hold while active</option>
-              <option value="independent">Allow concurrent runs</option>
+              <option value="reject">Skip the new run</option>
+              <option value="hold">Hold the new run until someone retries it</option>
+              <option value="independent">Run alongside, up to a limit</option>
             </Select>
           </label>
           {editing.concurrency?.policy === 'independent' && (
             <label>
-              When full
+              When the limit is reached
               <Select
                 value={editing.concurrency.overflowPolicy ?? 'hold'}
                 onChange={(e) =>
@@ -919,13 +923,13 @@ export function Automations({
                   })
                 }
               >
-                <option value="hold">Hold for explicit retry</option>
-                <option value="reject">Record a conflict</option>
+                <option value="hold">Hold the new run until someone retries it</option>
+                <option value="reject">Skip the new run</option>
               </Select>
             </label>
           )}
           <label>
-            Maximum active runs
+            Most runs at the same time
             <input
               type="number"
               min={1}
@@ -1215,8 +1219,8 @@ export function Automations({
                 })
               }
             >
-              <option value="interval">Interval</option>
-              <option value="calendar">Calendar</option>
+              <option value="interval">At a fixed interval</option>
+              <option value="calendar">On a calendar</option>
             </Select>
           </label>
           {scheduleDraft.kind === 'interval' ? (
@@ -1318,7 +1322,7 @@ export function Automations({
             </>
           )}
           <label>
-            Missed runs
+            If runs were missed
             <Select
               value={scheduleDraft.missedPolicy}
               onChange={(e) =>
@@ -1328,14 +1332,14 @@ export function Automations({
                 })
               }
             >
-              <option value="coalesce_once">Coalesce into one run</option>
-              <option value="skip">Skip older slots</option>
-              <option value="catchUp">Catch up in bounded batches</option>
+              <option value="coalesce_once">Run once to catch up</option>
+              <option value="skip">Skip them</option>
+              <option value="catchUp">Run each one, up to a limit</option>
             </Select>
           </label>
           {scheduleDraft.missedPolicy === 'catchUp' && (
             <label>
-              Maximum runs per pass
+              Most missed runs to start
               <input
                 type="number"
                 min={1}
