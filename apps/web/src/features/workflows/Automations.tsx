@@ -286,34 +286,35 @@ export function Automations({
         </p>
       )}
       {schedules.map((schedule) => (
-        <div key={`${schedule.id}:${schedule.revision}`}>
-          <strong>{schedule.name}</strong>
-          <span>
-            {' '}
-            · {schedule.enabled ? `Next ${formatDateTime(schedule.nextFireAt)}` : 'Off'}
-          </span>{' '}
-          <button
-            type="button"
-            className="secondary"
-            disabled={saving}
-            onClick={() => void toggleSchedule(schedule)}
-          >
+        <div className="automation-row" key={`${schedule.id}:${schedule.revision}`}>
+          <div>
+            <strong>{schedule.name}</strong>
+            <span>
+              {schedule.enabled ? `Next run ${formatDateTime(schedule.nextFireAt)}` : 'Off'}
+            </span>
+          </div>
+          <button type="button" disabled={saving} onClick={() => void toggleSchedule(schedule)}>
             {schedule.enabled ? 'Turn off' : 'Turn on'}
           </button>
         </div>
       ))}
       {rules.map((rule) => (
-        <div key={rule.id}>
-          <button onClick={() => begin(rule)}>{rule.name}</button>
-          <span>
-            {capabilities?.events.find((e) => e.id === rule.when.event)?.label ??
-              'Unavailable event'}{' '}
-            →{' '}
-            {state.workflows.find(
-              (w) => w.id === rule.then.workflowId && w.version === rule.then.workflowVersion,
-            )?.name ?? 'Unavailable workflow'}
-          </span>
-          {!rule.enabled && <small>Disabled</small>}
+        <div className="automation-row" key={rule.id}>
+          <div>
+            <strong>{rule.name}</strong>
+            <span>
+              {capabilities?.events.find((e) => e.id === rule.when.event)?.label ??
+                'Unavailable event'}{' '}
+              →{' '}
+              {state.workflows.find(
+                (w) => w.id === rule.then.workflowId && w.version === rule.then.workflowVersion,
+              )?.name ?? 'Unavailable workflow'}
+              {!rule.enabled && ' · Off'}
+            </span>
+          </div>
+          <button type="button" aria-label={`Edit ${rule.name}`} onClick={() => begin(rule)}>
+            Edit
+          </button>
         </div>
       ))}
       {editing && (
