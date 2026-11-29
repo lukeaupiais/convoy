@@ -51,6 +51,7 @@ function ConnectionActions({
   return (
     <div className="provider-actions">
       <button
+        className="secondary"
         type="button"
         disabled={disabled || connection.state === 'revoked'}
         onClick={() => void run('probeProviderConnection', identity, 'Connection tested.')}
@@ -81,9 +82,12 @@ function ConnectionActions({
           placeholder="Replacement credential"
           disabled={disabled || connection.state === 'revoked'}
         />
-        <button disabled={disabled || connection.state === 'revoked'}>Rotate</button>
+        <button className="secondary" disabled={disabled || connection.state === 'revoked'}>
+          Rotate
+        </button>
       </form>
       <button
+        className="secondary"
         type="button"
         disabled={disabled || connection.credentialRef.kind === 'none'}
         onClick={() =>
@@ -93,6 +97,7 @@ function ConnectionActions({
         Revoke credential
       </button>
       <button
+        className="secondary"
         type="button"
         disabled={disabled || connection.state === 'revoked'}
         onClick={() =>

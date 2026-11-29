@@ -107,7 +107,9 @@ export function ProjectSettings({
               required
             />
           </label>
-          <button type="submit">Save check environment</button>
+          <button type="submit" className="primary">
+            Save check environment
+          </button>
         </form>
       </details>
       <ProjectAgentProfile state={state} projectId={project.id} onManage={onManageAgents} />
