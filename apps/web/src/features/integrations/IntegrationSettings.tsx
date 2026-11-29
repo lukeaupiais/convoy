@@ -480,6 +480,11 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
           {connections.map((connection) => (
             <ConnectionCard key={connection.id} connection={connection} state={state} />
           ))}
+          {!connections.length && (
+            <p>
+              No ticket sources yet. Add Linear or a custom source to bring tickets into Convoy.
+            </p>
+          )}
         </div>
         <details className="integration-add" id="add-linear-connection">
           <summary>Add Linear</summary>
