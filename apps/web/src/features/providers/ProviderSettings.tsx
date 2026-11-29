@@ -90,9 +90,10 @@ function ConnectionActions({
         className="secondary"
         type="button"
         disabled={disabled || connection.credentialRef.kind === 'none'}
-        onClick={() =>
-          void run('revokeProviderCredential', identity, 'Credential revoked from the broker.')
-        }
+        onClick={() => {
+          if (!window.confirm(`Revoke the credential for ${connection.displayName}?`)) return;
+          void run('revokeProviderCredential', identity, 'Credential revoked.');
+        }}
       >
         Revoke credential
       </button>
@@ -100,13 +101,15 @@ function ConnectionActions({
         className="secondary"
         type="button"
         disabled={disabled || connection.state === 'revoked'}
-        onClick={() =>
+        onClick={() => {
+          if (!window.confirm(`Revoke ${connection.displayName}? Agents can no longer use it.`))
+            return;
           void run(
             'revokeProviderConnection',
             { ...identity, reason: 'Revoked by an organization administrator in the web client.' },
             'Provider connection revoked.',
-          )
-        }
+          );
+        }}
       >
         Revoke connection
       </button>
