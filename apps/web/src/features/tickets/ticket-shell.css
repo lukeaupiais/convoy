@@ -220,6 +220,15 @@ body .new-task.dialog :is(input, textarea, select, .select-trigger) {
   border-radius: 0;
   box-shadow: none;
 }
+body .new-task.dialog :is(input, textarea) {
+  font-size: 13px;
+}
+@media (min-width: 601px) {
+  body .new-task.dialog input {
+    min-height: 34px;
+    padding: 0 10px;
+  }
+}
 body .new-task.dialog :is(label, h2, h3, legend, .task-id, .description, .field-hint) {
   color: #d3dcd8;
 }
