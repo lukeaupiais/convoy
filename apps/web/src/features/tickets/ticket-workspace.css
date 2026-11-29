@@ -816,3 +816,18 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     opacity: 1;
   }
 }
+@media (max-width: 600px) {
+  .ticket-detail :is(.ticket-edit-button, .ticket-icon-action, .ticket-text-action),
+  .ticket-detail .ticket-add-field .ui-menu-trigger,
+  .ticket-detail .ticket-timeline-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ticket-detail .ticket-edit-properties {
+    top: 0;
+    right: 0;
+  }
+  .ticket-property-list {
+    padding-right: 44px;
+  }
+}
