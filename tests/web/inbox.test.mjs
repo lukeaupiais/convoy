@@ -10,7 +10,7 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { inboxCategory, inboxAction } = await import(
+const { inboxCategory, inboxAction, inboxDetail } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
@@ -34,4 +34,10 @@ test('each category offers one plain action', () => {
     decision: 'Decide',
     failure: 'Inspect',
   });
+});
+
+test('the detail line never repeats the status', () => {
+  assert.equal(inboxDetail('Decision needed'), 'Decision needed');
+  assert.equal(inboxDetail('Approval needed', 'Approval needed: bash'), 'Approval needed: bash');
+  assert.equal(inboxDetail('Question', 'Which branch?'), 'Question · Which branch?');
 });
