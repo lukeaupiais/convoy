@@ -730,6 +730,11 @@ details.capability-editor:not([open]) {
     grid-column: 1 / -1;
     margin-left: 0;
   }
+  /* The actions sit at the left on phones, so the menu opens to the right. */
+  .skill-settings .skill-create-actions .ui-menu-end {
+    right: auto;
+    left: 0;
+  }
 }
 .skill-file-actions {
   display: flex;
