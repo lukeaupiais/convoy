@@ -263,9 +263,6 @@ main {
 .editor textarea {
   color: var(--color-text-subtle);
 }
-.conversation-search input::placeholder {
-  color: #9ba4af;
-}
 @media (max-width: 1200px) {
   .sidebar {
     width: 166px;

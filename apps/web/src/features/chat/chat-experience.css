@@ -77,7 +77,7 @@
   font-size: 12px;
 }
 .app .chat-workspace .conversation-search input::placeholder {
-  color: var(--chat-ink);
+  color: var(--chat-muted);
 }
 .app .chat-workspace .conversation-items {
   overflow: auto;
@@ -650,7 +650,7 @@
   line-height: 1.6;
 }
 .app .chat-workspace .chat-composer textarea::placeholder {
-  color: var(--chat-ink);
+  color: var(--chat-muted);
 }
 .app .chat-workspace .composer-bottom {
   display: flex;

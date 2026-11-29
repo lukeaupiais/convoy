@@ -486,10 +486,6 @@ h1 {
 .new-task textarea {
   resize: vertical;
 }
-.new-task input::placeholder,
-.new-task textarea::placeholder {
-  color: #c1afcb;
-}
 .form-row {
   display: flex;
   gap: 15px;
