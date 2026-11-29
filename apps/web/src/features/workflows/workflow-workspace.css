@@ -330,7 +330,7 @@
     font-size: 11px;
   }
   .workflow-context-name {
-    flex: 1 1 0;
+    flex: 1 1 60%;
   }
 }
 
