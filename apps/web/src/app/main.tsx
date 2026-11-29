@@ -455,7 +455,7 @@ function App() {
       {
         'Project board': 'Board',
         Sessions: 'Live',
-        'Project settings': 'Projects',
+        'Project settings': 'Project',
         Runners: 'Environments',
       } as Record<string, string>
     )[page] ?? page;
