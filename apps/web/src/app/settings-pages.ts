@@ -4,7 +4,7 @@ export const settingsPages = [
   ['Agents', 'Agents'],
   ['Integrations', 'Integrations'],
   ['Providers', 'Providers'],
-  ['Runners', 'Environments'],
+  ['Environments', 'Environments'],
 ] as const;
 
 export const isSettingsPage = (page: string) => settingsPages.some(([id]) => id === page);

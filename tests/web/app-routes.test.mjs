@@ -24,7 +24,7 @@ test('every page round-trips through its shareable hash', () => {
     { page: 'Project settings' },
     { page: 'Integrations' },
     { page: 'Providers' },
-    { page: 'Runners' },
+    { page: 'Environments' },
     { page: 'Chat', conversationId: 'c1', ticket: 16 },
     { page: 'Project board', ticket: 900004 },
   ])
@@ -49,7 +49,7 @@ test('board and workflows live under their project', () => {
 });
 
 test('settings pages use readable slugs', () => {
-  assert.equal(appRouteHash({ page: 'Runners' }), '#/settings/environments');
+  assert.equal(appRouteHash({ page: 'Environments' }), '#/settings/environments');
   assert.equal(appRouteHash({ page: 'Project settings' }), '#/settings/project');
   assert.equal(appRouteHash({ page: 'Project board', ticket: 16 }), '#/board?ticket=16');
 });

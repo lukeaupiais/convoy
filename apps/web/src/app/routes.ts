@@ -9,7 +9,7 @@ export type AppPage =
   | 'Project settings'
   | 'Integrations'
   | 'Providers'
-  | 'Runners';
+  | 'Environments';
 
 export type AppRoute = {
   page: AppPage;
@@ -30,7 +30,7 @@ const pagePaths: [AppPage, string][] = [
   ['Project settings', 'settings/project'],
   ['Integrations', 'settings/integrations'],
   ['Providers', 'settings/providers'],
-  ['Runners', 'settings/environments'],
+  ['Environments', 'settings/environments'],
 ];
 
 export function isAppPage(page: string): page is AppPage {
