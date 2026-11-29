@@ -334,7 +334,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           onResolved={() => {
             setRecoveryTarget(null);
             setProvisionId(crypto.randomUUID());
-            setError('Copy reconciled. Inspect the destination before another copy.');
+            setError('Copy checked. Look at the destination before copying again.');
             void refresh().catch((e) => setError(e.message));
           }}
         />

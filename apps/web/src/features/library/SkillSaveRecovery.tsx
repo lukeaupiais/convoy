@@ -20,7 +20,7 @@ export function SkillSaveRecovery({
   } | null>(null);
   return (
     <div className="skill-revision-notice" role="status">
-      <span>Save outcome is uncertain. Inspect before retrying.</span>
+      <span>Not sure the save went through. Check before trying again.</span>
       <button
         type="button"
         className="secondary"
@@ -42,7 +42,7 @@ export function SkillSaveRecovery({
           }
         }}
       >
-        Inspect save
+        Check save
       </button>
       {inspection?.requestId && (
         <button
@@ -65,7 +65,7 @@ export function SkillSaveRecovery({
             }
           }}
         >
-          Reconcile save
+          Keep what’s there now
         </button>
       )}
       {inspection?.diagnostic && <span>{inspection.diagnostic}</span>}

@@ -347,14 +347,12 @@ export function SessionControls({
     <div className="session-controls">
       {!compact && (
         <div className="runtime-toolbar">
-          {!compact && (
-            <span className={`run-status ${s.status}`}>{s.status.replaceAll('_', ' ')}</span>
-          )}
+          {!compact && <span className={`run-status ${s.status}`}>{sessionStatus(s)}</span>}
           {!compact && (
             <span className="muted">
               {s.lease && s.lease.expiresAt > Date.now()
-                ? `Control: ${s.lease.label}`
-                : 'No controller'}
+                ? `Controlled by ${s.lease.label}`
+                : 'No one in control'}
             </span>
           )}
           <button
@@ -362,7 +360,7 @@ export function SessionControls({
             disabled={working || !runtimeAvailable}
             onClick={() => act(owned ? 'release' : 'claim', { label: 'Web chat' })}
           >
-            {owned ? 'Release control' : 'Claim control'}
+            {owned ? 'Release control' : 'Take control'}
           </button>
           {busy && (
             <button
