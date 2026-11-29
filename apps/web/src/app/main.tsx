@@ -555,8 +555,8 @@ function App() {
           <div className="top-actions">
             {page === 'Chat' ? (
               <button className="primary" disabled={saving || runtimeStale} onClick={() => void newChat()}>
-                <Plus size={15} />
-                New chat
+                <Plus size={15} aria-hidden="true" />
+                <span className="topbar-action-label">New chat</span>
               </button>
             ) : page === 'Project board' ? (
               <button
@@ -567,8 +567,8 @@ function App() {
                   setNewTask('Backlog');
                 }}
               >
-                <Plus size={15} />
-                New ticket
+                <Plus size={15} aria-hidden="true" />
+                <span className="topbar-action-label">New ticket</span>
               </button>
             ) : null}
           </div>
