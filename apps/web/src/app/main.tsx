@@ -1,5 +1,6 @@
 import { Select } from '../shared/ui/Select';
 import { Menu } from '../shared/ui/Menu';
+import { useRestoreFocus } from '../shared/ui/useRestoreFocus';
 import { isSettingsPage, settingsPages } from './settings-pages';
 import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
@@ -367,6 +368,9 @@ function App() {
     return () => window.removeEventListener('convoy:open-chat', handler);
   }, []);
   const current = tasks.find((t) => t.id === selected);
+  useRestoreFocus(Boolean(current));
+  useRestoreFocus(newTask !== null);
+  useRestoreFocus(newChatOpen);
   const currentTicket = liveRuntime?.tickets.find((ticket) => ticket.id === selected);
   const currentExecution = liveRuntime?.sessions.find(
     (session) =>
