@@ -1046,7 +1046,7 @@ function App() {
                         Choose destination
                       </option>
                     )}
-                    <option value="convoy">Convoy only</option>
+                    <option value="convoy">Convoy</option>
                     {(liveRuntime?.ticketConnections ?? [])
                       .filter(
                         (connection) =>

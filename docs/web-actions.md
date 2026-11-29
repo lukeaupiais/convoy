@@ -93,7 +93,7 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 ### Board settings (panel)
 
 - Board name, density, swimlanes and their fields. Every board groups by status.
-- Imported ticket set, where new tickets are created, connections to include,
+- Show imported tickets from, Create new tickets in, connections to include,
   Preview, Manage connections.
 - Filters: ticket source, work type, search, status, labels, agents, priorities.
 - New ticket work type.

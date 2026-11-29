@@ -672,15 +672,15 @@ export function BoardStudio({
             <fieldset className="board-integrations">
               <legend>Integrations</legend>
               <label>
-                Imported ticket set
+                Show imported tickets from
                 <Select value={draft.filters.importBindingIds?.[0] ?? ''} onChange={(event) => patch({ filters: { ...draft.filters, importBindingIds: event.target.value ? [event.target.value] : undefined } })}>
-                  <option value="">Any source</option>
+                  <option value="">Every connection</option>
                   {(state.ticketImportBindings ?? []).filter((value) => draft.projectIds.includes(value.projectId)).map((value) =>
                     <option key={value.id} value={value.id}>{value.name}</option>)}
                 </Select>
               </label>
               <label>
-                New tickets on this board
+                Create new tickets in
                 <Select
                   value={draft.creationPolicy?.mode === 'connection' ? `connection:${draft.creationPolicy.connectionId}` : draft.creationPolicy?.mode ?? 'convoy'}
                   onChange={(event) => {
@@ -690,7 +690,7 @@ export function BoardStudio({
                       : { mode: value as 'convoy' | 'ask' } });
                   }}
                 >
-                  <option value="convoy">Convoy only</option>
+                  <option value="convoy">Convoy</option>
                   {draft.creationPolicy?.mode === 'connection' && !connections.some((value) => value.enabled && value.id === draft.creationPolicy?.connectionId) &&
                     <option value={`connection:${draft.creationPolicy.connectionId}`} disabled>Connection unavailable</option>}
                   {(draft.destinationConnectionIds?.length ?? 0) > 0 && <option value="ask">Ask each time</option>}
