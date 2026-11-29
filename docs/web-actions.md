@@ -342,6 +342,7 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 - Choose a collection; Overview; open a page.
 - Manage (collapsed): Show drafts, Show archived, New collection, Collection
   settings.
+- New collection: in the overview when the project has no collections yet.
 
 ### Page
 
@@ -367,7 +368,7 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 
 ### Project settings
 
-- Choose the project; create a project; import tickets saved in this browser
+- Choose the project from the top bar; create a project; import tickets saved in this browser
   (when there are any).
 - Name, description, verification runtime; Save project.
 - Publish a verification runtime revision (collapsed).

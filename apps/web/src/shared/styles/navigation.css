@@ -358,21 +358,6 @@
   border-bottom-color: var(--color-accent);
   color: var(--color-text);
 }
-.page-project-scope {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 26px;
-  font-size: 12px;
-  flex-shrink: 0;
-  color: #a6b6bb;
-}
-.page-project-scope select {
-  max-width: 280px;
-  border: 1px solid #e1e4e8;
-  border-radius: 5px;
-  padding: 8px;
-}
 .board-toolbar {
   flex-wrap: wrap;
 }
@@ -408,14 +393,6 @@
   }
   .settings-tabs button {
     min-height: 44px;
-  }
-  .page-project-scope {
-    padding: 10px 18px;
-    flex-wrap: wrap;
-  }
-  .page-project-scope select {
-    max-width: 100%;
-    font-size: 16px;
   }
   .app-navigation nav button {
     min-height: 44px;
