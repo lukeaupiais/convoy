@@ -58,13 +58,8 @@ export function sessionStatus(s: Session, uncertainEffect = false): string {
   return 'Running';
 }
 
-export function sessionProjectId(s: Session, state: RuntimeState): string | undefined {
-  return s.projectId ?? state.tickets.find((ticket) => ticket.id === s.activeTicketId)?.projectId;
-}
-
-export function liveModel(state: RuntimeState, projectFilter = '') {
-  const inProject = (projectId?: string) => !projectFilter || projectId === projectFilter;
-  const sessions = state.sessions.filter((s) => inProject(sessionProjectId(s, state)));
+export function liveModel(state: RuntimeState) {
+  const sessions = state.sessions;
   const uncertainEffects = (state.workflowEffects ?? []).filter(
     (effect) => effect.status === 'uncertain',
   );
@@ -72,39 +67,19 @@ export function liveModel(state: RuntimeState, projectFilter = '') {
     sessions.find((s) =>
       Boolean(s.flow?.id && effectKey.startsWith(`${s.flow.id}:${s.flow.instance}:`)),
     );
-  const sort = (a: Session, b: Session) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
   const attention = sessions
     .filter(
       (s) =>
         sessionBucket(s) === 'attention' ||
         uncertainEffects.some((effect) => effectSession(effect.effectKey)?.id === s.id),
     )
-    .sort(sort);
-  const active = sessions
-    .filter((s) => sessionBucket(s) === 'active' && !attention.includes(s))
-    .sort(sort);
-  const paused = sessions
-    .filter((s) => sessionBucket(s) === 'paused' && !attention.includes(s))
-    .sort(sort);
-  const history = sessions
-    .filter((s) => sessionBucket(s) === 'history' && !attention.includes(s))
-    .sort(sort);
-  const triggerFailures = (state.automationDecisions ?? []).filter(
-    (decision) =>
-      ['failed', 'blocked_active'].includes(decision.status) &&
-      inProject(state.tickets.find((ticket) => ticket.id === decision.ticketId)?.projectId),
-  );
-  const orphanEffects = uncertainEffects.filter(
-    (effect) => !effectSession(effect.effectKey) && !projectFilter,
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const triggerFailures = (state.automationDecisions ?? []).filter((decision) =>
+    ['failed', 'blocked_active'].includes(decision.status),
   );
   return {
     attention,
-    active,
-    paused,
-    history,
     triggerFailures,
-    orphanEffects,
-    attentionCount: attention.length + triggerFailures.length + orphanEffects.length,
     uncertainEffectFor: (s: Session) =>
       uncertainEffects.some((effect) => effectSession(effect.effectKey)?.id === s.id),
   };

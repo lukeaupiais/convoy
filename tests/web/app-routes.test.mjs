@@ -20,7 +20,6 @@ test('every page round-trips through its shareable hash', () => {
     { page: 'Chat', conversationId: 'conv/ä 1' },
     { page: 'Workflows' },
     { page: 'Workflows', runId: 'run-42' },
-    { page: 'Sessions' },
     { page: 'Agents' },
     { page: 'Project settings' },
     { page: 'Integrations' },
