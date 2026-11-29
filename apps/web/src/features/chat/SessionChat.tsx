@@ -324,7 +324,7 @@ export function SessionChat({
     </div>
   );
   return (
-    <section className="session-chat" aria-label={`Conversation ${taskId}`}>
+    <section className="session-chat" aria-label="Conversation">
       {headerTarget ? createPortal(headerControls, headerTarget) : headerControls}
       <dialog
         ref={optionsDialog}
