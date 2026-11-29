@@ -942,7 +942,7 @@ export function Automations({
               }
             />
           </label>
-          <label>
+          <label className="checkbox-field">
             <input
               type="checkbox"
               checked={editing.enabled}
@@ -950,27 +950,30 @@ export function Automations({
             />
             Enabled
           </label>
-          <button
-            disabled={
-              saving ||
-              !event ||
-              missingAutomationInputs ||
-              hasInvalidJsonDraft ||
-              editing.if.some(
-                (c) =>
-                  !(
-                    eventPayload?.some((field) => field.path === c.field) ??
-                    event.fields.includes(c.field)
-                  ) ||
-                  (c.operator !== 'exists' && c.value === undefined),
-              )
-            }
-          >
-            Save
-          </button>
-          <button type="button" onClick={() => setEditing(null)}>
-            Cancel
-          </button>
+          <div className="form-actions">
+            <button
+              className="primary"
+              disabled={
+                saving ||
+                !event ||
+                missingAutomationInputs ||
+                hasInvalidJsonDraft ||
+                editing.if.some(
+                  (c) =>
+                    !(
+                      eventPayload?.some((field) => field.path === c.field) ??
+                      event.fields.includes(c.field)
+                    ) ||
+                    (c.operator !== 'exists' && c.value === undefined),
+                )
+              }
+            >
+              Save
+            </button>
+            <button type="button" onClick={() => setEditing(null)}>
+              Cancel
+            </button>
+          </div>
         </form>
       )}
       {scheduleDraft && (
@@ -1347,16 +1350,19 @@ export function Automations({
               />
             </label>
           )}
-          <button
-            disabled={
-              saving || !scheduleDraft.workflowId || missingScheduleInputs || hasInvalidJsonDraft
-            }
-          >
-            Save schedule
-          </button>
-          <button type="button" onClick={() => setScheduleDraft(null)}>
-            Cancel
-          </button>
+          <div className="form-actions">
+            <button
+              className="primary"
+              disabled={
+                saving || !scheduleDraft.workflowId || missingScheduleInputs || hasInvalidJsonDraft
+              }
+            >
+              Save schedule
+            </button>
+            <button type="button" onClick={() => setScheduleDraft(null)}>
+              Cancel
+            </button>
+          </div>
         </form>
       )}
       {message && <p role="alert">{message}</p>}
