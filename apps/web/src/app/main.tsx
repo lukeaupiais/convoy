@@ -602,25 +602,6 @@ function App() {
             ))}
           </nav>
         )}
-        {['Project settings', 'Wiki'].includes(page) && (
-          <label className="page-project-scope">
-            Project
-            <Select
-              aria-label="Settings project"
-              value={project?.id ?? ''}
-              onChange={(e) => {
-                if (page === 'Wiki') window.location.hash = wikiHref({ projectId: e.target.value });
-                else setProjectId(e.target.value);
-              }}
-            >
-              {liveRuntime?.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-        )}
         {page === 'Project settings' && project && liveRuntime && (
           <section className="runtime-page project-settings-page">
             <fieldset

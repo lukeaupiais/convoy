@@ -703,7 +703,12 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                       ))}
               </div>
               {!collections.length && (
-                <p className="wiki-muted">Create a collection to start your project wiki.</p>
+                <>
+                  <p className="wiki-muted">Create a collection to start your project wiki.</p>
+                  <button type="button" className="primary" onClick={() => setMode('create-collection')}>
+                    New collection
+                  </button>
+                </>
               )}
             </section>
           )}
