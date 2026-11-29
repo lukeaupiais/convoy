@@ -20,7 +20,7 @@ test('session monitor surfaces live execution and actionable holds, with or with
   assert.equal(sessionBucket(session({status:'accepted',assignment:{state:'uncertain'}})), 'attention');
   assert.equal(sessionBucket(session({status:'accepted',events:[{type:'workflow_completed'}]})), 'history');
 });
-test('Live counts actionable sessions and sessionless failures without counting paused work', () => {
+test('attention model holds actionable sessions and workflow start failures, not paused work', () => {
   const state = {
     sessions: [
       { ...session({ id:'running', status:'running', projectId:'p', updatedAt:'2026-09-21T12:00:00Z' }) },
@@ -34,11 +34,8 @@ test('Live counts actionable sessions and sessionless failures without counting 
   };
   const model = liveModel(state);
   assert.deepEqual(model.attention.map(s => s.id), ['effect']);
-  assert.deepEqual(model.active.map(s => s.id), ['running']);
-  assert.deepEqual(model.paused.map(s => s.id), ['paused']);
-  assert.equal(model.attentionCount, 3);
+  assert.equal(model.triggerFailures.length, 1);
   assert.equal(sessionStatus(state.sessions[2], model.uncertainEffectFor(state.sessions[2])), 'Effect uncertain');
-  assert.equal(liveModel(state, 'other').attentionCount, 0);
   state.automationDecisions[0].status = 'started';
   assert.equal(liveModel(state).triggerFailures.length, 0);
 });

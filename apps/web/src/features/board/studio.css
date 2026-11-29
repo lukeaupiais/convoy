@@ -60,10 +60,6 @@
   border-radius: 8px;
   color: var(--ink);
 }
-.execution-monitor {
-  max-width: 1050px;
-  padding-top: 12px;
-}
 .run-status {
   border-radius: 6px;
   font-size: 11px;

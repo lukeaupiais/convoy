@@ -5,7 +5,6 @@ export type AppPage =
   | 'Project board'
   | 'Chat'
   | 'Workflows'
-  | 'Sessions'
   | 'Agents'
   | 'Project settings'
   | 'Integrations'
@@ -27,7 +26,6 @@ const pagePaths: [AppPage, string][] = [
   ['Project board', 'board'],
   ['Chat', 'chat'],
   ['Workflows', 'workflows'],
-  ['Sessions', 'sessions'],
   ['Agents', 'settings/agents'],
   ['Project settings', 'settings/project'],
   ['Integrations', 'settings/integrations'],

@@ -11,7 +11,6 @@ import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
-import { RuntimeSessions } from '../features/sessions/RuntimeViews';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
@@ -454,7 +453,6 @@ function App() {
     (
       {
         'Project board': 'Board',
-        Sessions: 'Live',
         'Project settings': 'Project',
         Runners: 'Environments',
       } as Record<string, string>
@@ -544,7 +542,7 @@ function App() {
             ) : (
               <strong>{pageTitle}</strong>
             )}
-            {liveRuntime && page !== 'Project board' && page !== 'Sessions' && (
+            {liveRuntime && page !== 'Project board' && (
               <ActiveContext
                 state={liveRuntime}
                 projectId={project?.id}
@@ -708,14 +706,6 @@ function App() {
               else if (target.id) openWorkflowRun(target.id);
               else navigate('Workflows');
             }}
-          />
-        )}
-        {page === 'Sessions' && (
-          <RuntimeSessions
-            openChat={inspectConversation}
-            openTicket={setSelected}
-            openWorkflows={() => navigate('Workflows')}
-            openWorkflowRun={openWorkflowRun}
           />
         )}
         {page === 'Chat' && liveRuntime && (
