@@ -255,6 +255,8 @@ test('overview keeps definitions, drafts and latest runs inside the selected pro
     ['count', 'restock'],
   );
   assert.equal(inventory[0].draft, true);
+  assert.equal(inventory[0].published, false);
+  assert.equal(inventory[1].published, true);
   assert.equal(inventory[1].workflow.version, 2);
   assert.equal(inventory[1].latestRun.id, 'latest');
   assert.deepEqual(
