@@ -934,7 +934,7 @@ function App() {
                     createRequest.current = '';
                     setNewTask(null);
                     setToast(
-                      `Ticket CVY-${createdTicket.id} was created, but placement failed: ${(placementError as Error).message}`,
+                      `Ticket CVY-${createdTicket.id} was created, but couldn’t be put in that column: ${(placementError as Error).message}`,
                     );
                     return;
                   }
@@ -1094,12 +1094,12 @@ function App() {
                 })
                   .then(() => {
                     setPendingPlacement(null);
-                    setToast('Placement saved.');
+                    setToast('Ticket moved.');
                   })
-                  .catch((error) => setToast(`Placement retry failed: ${(error as Error).message}`))
+                  .catch((error) => setToast(`Couldn’t move the ticket: ${(error as Error).message}`))
               }}
             >
-              Retry placement
+              Try again
             </button>
           )}
         </div>
