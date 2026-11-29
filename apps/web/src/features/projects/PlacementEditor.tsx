@@ -2,6 +2,21 @@ import { useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import type { Placement, Project, RuntimeState, Ticket } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
+
+const runnerTools = [
+  ['read_file', 'Read files'],
+  ['list_files', 'List files'],
+  ['search_files', 'Search files'],
+  ['inspect_repository', 'Check the repository'],
+  ['write_file', 'Write files'],
+  ['apply_patch', 'Patch files'],
+  ['shell', 'Run commands'],
+  ['start_command', 'Start background commands'],
+  ['command_status', 'Check commands'],
+  ['read_command_output', 'Read command output'],
+  ['send_command_input', 'Send command input'],
+  ['stop_command', 'Stop commands'],
+] as const;
 export function PlacementEditor({
   state,
   target,
@@ -106,33 +121,25 @@ export function PlacementEditor({
                 }
               />
             </label>
-            <label>
-              Required tools
-              <select
-                multiple
-                value={value.requiredTools ?? []}
-                onChange={(e) =>
-                  patch({ requiredTools: [...e.target.selectedOptions].map((o) => o.value) })
-                }
-              >
-                {[
-                  'read_file',
-                  'list_files',
-                  'search_files',
-                  'inspect_repository',
-                  'write_file',
-                  'apply_patch',
-                  'shell',
-                  'start_command',
-                  'command_status',
-                  'read_command_output',
-                  'send_command_input',
-                  'stop_command',
-                ].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
+            <fieldset>
+              <legend>Runner must have</legend>
+              {runnerTools.map(([tool, label]) => (
+                <label key={tool}>
+                  <input
+                    type="checkbox"
+                    checked={(value.requiredTools ?? []).includes(tool)}
+                    onChange={(e) =>
+                      patch({
+                        requiredTools: e.target.checked
+                          ? [...(value.requiredTools ?? []), tool]
+                          : (value.requiredTools ?? []).filter((t) => t !== tool),
+                      })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
             <label>
               Preferred environment
               <Select
