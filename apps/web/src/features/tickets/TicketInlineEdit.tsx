@@ -144,7 +144,7 @@ export function InlineTicketDescription({
     );
   if (!ticket.description)
     return editable ? (
-      <button type="button" className="ticket-text-action" onClick={open}>
+      <button type="button" className="ticket-text-action ticket-add-description" onClick={open}>
         Add description
       </button>
     ) : (
