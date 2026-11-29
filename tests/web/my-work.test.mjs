@@ -39,3 +39,37 @@ test('my open assigned and review tickets, grouped by project', () => {
   );
   assert.deepEqual(myWork(tickets, projects, undefined), []);
 });
+
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const pageSource = await readFile(
+  new URL('../../apps/web/src/features/tickets/MyWork.tsx', import.meta.url),
+  'utf8',
+);
+const pageJs = ts
+  .transpileModule(pageSource, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  })
+  .outputText.replace(/import ['"]\.\/my-work\.css['"];\n/, '')
+  .replace(
+    /from ['"]\.\/my-work['"]/,
+    `from 'data:text/javascript;base64,${Buffer.from(js).toString('base64')}'`,
+  )
+  .replace(
+    /from ['"](react\/jsx-runtime)['"]/g,
+    (_, name) => `from '${import.meta.resolve(name)}'`,
+  );
+const { MyWorkPage } = await import(
+  'data:text/javascript;base64,' + Buffer.from(pageJs).toString('base64')
+);
+const page = (props) =>
+  renderToStaticMarkup(createElement(MyWorkPage, { openTicket() {}, ...props }));
+
+test('My work says Loading only while Convoy can still be reached', () => {
+  assert.match(page({ state: null, unavailable: false }), /Loading…/);
+  assert.doesNotMatch(page({ state: null, unavailable: true }), /Loading/);
+});
