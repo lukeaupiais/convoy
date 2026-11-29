@@ -163,16 +163,17 @@ export async function acquireWorkflowRunControl(
       run.instance === expected.instance &&
       run.nodeId === expected.nodeId,
     );
-  if (!matches(current())) throw new Error('The workflow activity changed. Review it again.');
+  if (!matches(current()))
+    throw new Error('This run just changed. Check it again before you go on.');
   if (runControlEligibility(current()!).ownsControl) return current()!;
   if (!runControlEligibility(current()!).canClaim)
-    throw new Error('This workflow run is controlled elsewhere.');
+    throw new Error('Someone else has this run open. Try again once they’re done.');
   await claim(expected.id);
   const fresh = await refresh(expected.id);
   if (!matches(current()) || !matches(fresh))
-    throw new Error('The workflow activity changed. Review it again.');
+    throw new Error('This run just changed. Check it again before you go on.');
   if (!runControlEligibility(fresh).ownsControl)
-    throw new Error('Unable to acquire workflow control.');
+    throw new Error('Couldn’t take control of this run. Try again.');
   return fresh;
 }
 

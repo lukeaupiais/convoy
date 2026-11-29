@@ -316,7 +316,7 @@ test('automatic control acquisition pins the selected activity and stops on conf
       async () => assert.fail('must not claim'),
       async () => assert.fail('must not read'),
     ),
-    /controlled elsewhere/,
+    /Someone else has this run open/,
   );
   await assert.rejects(
     acquireWorkflowRunControl(
@@ -325,7 +325,7 @@ test('automatic control acquisition pins the selected activity and stops on conf
       async () => {},
       async () => ({ ...owned, instance: 'count-2' }),
     ),
-    /activity changed/,
+    /run just changed/,
   );
   let current = run;
   await assert.rejects(
@@ -337,7 +337,7 @@ test('automatic control acquisition pins the selected activity and stops on conf
       },
       async () => owned,
     ),
-    /activity changed/,
+    /run just changed/,
   );
 });
 
