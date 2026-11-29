@@ -225,7 +225,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               <div>
                 <strong>{connection.name}</strong>
                 <small>
-                  {connection.providerId} · {connection.owner} · {connection.endpoint}
+                  {connection.owner} · {connection.endpoint}
                 </small>
                 <small>
                   {connection.offeringSummary} · {connection.governance}
@@ -341,7 +341,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                 Primary model
                 <Select name="primary" required defaultValue="">
                   <option value="" disabled>
-                    Choose a verified offering
+                    Choose a model
                   </option>
                   {candidateOptions.map((candidate) => (
                     <option key={candidate.value} value={candidate.value}>
