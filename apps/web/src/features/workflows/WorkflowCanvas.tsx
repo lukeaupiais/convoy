@@ -281,7 +281,7 @@ export function WorkflowCanvas({
                 <span>{kindLabels[node.type]}</span>
                 {graph.entryNode === node.id && <em>Start</em>}
               </div>
-              <strong>{node.name || 'Untitled node'}</strong>
+              <strong>{node.name || 'Untitled step'}</strong>
               {node.type === 'check' && <small>{node.checkCommand || 'Choose a command'}</small>}
               {!readOnly && selectedId === node.id && (
                 <div className="node-route-actions">
@@ -306,7 +306,7 @@ export function WorkflowCanvas({
         {!graph.nodes.length && (
           <div className="canvas-empty">
             <GitBranch size={28} />
-            <strong>Add a node to begin</strong>
+            <strong>Add a step to begin</strong>
           </div>
         )}
       </div>

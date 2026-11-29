@@ -526,7 +526,7 @@ test('blank workflow starts without an agent node and can add any explicit first
   const blank = blankWorkflow();
   assert.deepEqual(blank.nodes, []);
   assert.equal(blank.entryNode, '');
-  assert.match(validateWorkflow(blank).join(' '), /Add at least one node/);
+  assert.match(validateWorkflow(blank).join(' '), /Add at least one step/);
 });
 
 test('decision labels survive draft codec round trips and invalid metadata is rejected', () => {

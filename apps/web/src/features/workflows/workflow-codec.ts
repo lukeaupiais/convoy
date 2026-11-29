@@ -836,18 +836,19 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
     return invalidBooleans.map((node) => `${node.name}: choose true or false.`);
   const errors: string[] = [];
   const ids = new Set(workflow.nodes.map((node) => node.id));
+  const nameOf = (id: string) => workflow.nodes.find((node) => node.id === id)?.name || id;
   if (!workflow.name.trim()) errors.push('Name is required.');
-  if (!workflow.nodes.length) errors.push('Add at least one node.');
-  if (!workflow.entryNode || !ids.has(workflow.entryNode)) errors.push('Choose an entry node.');
+  if (!workflow.nodes.length) errors.push('Add at least one step.');
+  if (!workflow.entryNode || !ids.has(workflow.entryNode)) errors.push('Choose a first step.');
   if (workflow.nodes.some((node) => !node.id || !node.name.trim()))
-    errors.push('Every node needs an id and name.');
+    errors.push('Every step needs a name.');
   const seen = new Set<string>();
   for (const edge of workflow.edges) {
-    if (!ids.has(edge.from) || !ids.has(edge.to)) errors.push('Edges must connect existing nodes.');
+    if (!ids.has(edge.from) || !ids.has(edge.to)) errors.push('Every route must connect two steps.');
     const key = `${edge.from}:${edge.outcome}`;
-    if (seen.has(key)) errors.push(`Node ${edge.from} has duplicate outcome ${edge.outcome}.`);
+    if (seen.has(key)) errors.push(`${nameOf(edge.from)} sends ${edge.outcome} to more than one step.`);
     seen.add(key);
-    if (!edge.outcome.trim()) errors.push('Every edge needs an outcome.');
+    if (!edge.outcome.trim()) errors.push('Every route needs an outcome.');
   }
   if (workflow.entryNode && ids.has(workflow.entryNode)) {
     const reached = new Set([workflow.entryNode]);
@@ -860,7 +861,7 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
         }
     }
     if (reached.size !== workflow.nodes.length)
-      errors.push('Every node must be reachable from the entry node.');
+      errors.push('Every step must be reachable from the first step.');
   }
   for (const node of workflow.nodes) {
     if (!node.name.trim()) continue;
