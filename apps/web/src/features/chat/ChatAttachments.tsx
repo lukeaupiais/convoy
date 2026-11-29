@@ -12,6 +12,13 @@ const size = (bytes: number) =>
     : bytes < 1024 * 1024
       ? `${Math.ceil(bytes / 1024)} KB`
       : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+const previewKind = (file: ContextFile) => {
+  const mime = file.mime.split(';')[0].trim().toLowerCase();
+  if (mime === 'text/markdown' || (!mime && /\.md(?:own)?$/i.test(file.name))) return 'markdown';
+  if (mime === 'text/plain') return 'plain';
+  if (mime === 'application/json' || mime.endsWith('+json')) return 'json';
+  return undefined;
+};
 export function AttachmentList({
   sessionId,
   files,
@@ -24,20 +31,18 @@ export function AttachmentList({
   disabled?: boolean;
 }) {
   const [preview, setPreview] = useState<ContextFile | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState<string>();
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!preview) return;
     dialog.current?.showModal();
-    setText('');
+    setText(undefined);
     setError('');
     const controller = new AbortController();
-    const mime = preview.mime.split(';')[0].trim().toLowerCase();
-    const isMarkdown = mime === 'text/markdown' || (!mime && /\.md(?:own)?$/i.test(preview.name));
-    const isPlain = mime === 'text/plain';
-    const isJson = mime === 'application/json' || mime.endsWith('+json');
-    if (isMarkdown || isPlain || isJson)
+    const kind = previewKind(preview);
+    const isJson = kind === 'json';
+    if (kind)
       void fetch(url(sessionId, preview), { signal: controller.signal })
         .then(async (r) => {
           if (!r.ok) throw new Error('File unavailable. Reattach it before sending.');
@@ -130,16 +135,15 @@ export function AttachmentList({
               alt={preview.name}
               onError={() => setError('Image preview unavailable.')}
             />
-          ) : ['text/markdown', 'text/plain', 'application/json'].includes(
-              preview.mime.split(';')[0].trim().toLowerCase(),
-            ) ||
-            preview.mime.split(';')[0].trim().toLowerCase().endsWith('+json') ||
-            (!preview.mime && /\.md(?:own)?$/i.test(preview.name)) ? (
-            preview.mime.split(';')[0].trim().toLowerCase() === 'text/markdown' ||
-            (!preview.mime && /\.md(?:own)?$/i.test(preview.name)) ? (
-              <WorkflowArtifactContent text={text || 'Loading…'} />
+          ) : previewKind(preview) ? (
+            text === undefined ? (
+              <p role="status">Loading…</p>
+            ) : !text ? (
+              <p>This file is empty.</p>
+            ) : previewKind(preview) === 'markdown' ? (
+              <WorkflowArtifactContent text={text} />
             ) : (
-              <pre>{text || 'Loading…'}</pre>
+              <pre>{text}</pre>
             )
           ) : (
             <div>
