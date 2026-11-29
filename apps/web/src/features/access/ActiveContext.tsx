@@ -164,7 +164,9 @@ function InvitationAdministration({
             <option value={30 * 24 * 60 * 60 * 1000}>30 days</option>
           </Select>
         </label>
-        <button disabled={!runtimeAvailable || busy}>{busy ? 'Creating…' : 'Create invitation'}</button>
+        <button className="secondary" disabled={!runtimeAvailable || busy}>
+          {busy ? 'Creating…' : 'Create invitation'}
+        </button>
       </form>
       {message && <small role={message.error ? 'alert' : 'status'}>{message.text}</small>}
       {issued && (
@@ -189,10 +191,14 @@ function InvitationAdministration({
               onFocus={(event) => event.currentTarget.select()}
             />
           </label>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(issued.link)}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void navigator.clipboard.writeText(issued.link)}
+          >
             Copy link
           </button>
-          <button type="button" onClick={() => setIssued(undefined)}>
+          <button type="button" className="secondary" onClick={() => setIssued(undefined)}>
             Dismiss
           </button>
         </div>
@@ -239,7 +245,9 @@ function InvitationAdministration({
                 placeholder="platform"
               />
             </label>
-            <button disabled={!runtimeAvailable || busy}>Create team</button>
+            <button className="secondary" disabled={!runtimeAvailable || busy}>
+              Create team
+            </button>
           </form>
         </details>
       )}
@@ -404,7 +412,9 @@ export function ActiveContext({
                 autoComplete="off"
                 placeholder="Invitation token or link"
               />
-              <button disabled={!runtimeAvailable || joining}>{joining ? 'Joining…' : 'Accept'}</button>
+              <button className="secondary" disabled={!runtimeAvailable || joining}>
+                {joining ? 'Joining…' : 'Accept'}
+              </button>
             </div>
             {joinMessage && (
               <small role={joinMessage.error ? 'alert' : 'status'}>{joinMessage.text}</small>
