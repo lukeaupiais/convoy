@@ -815,6 +815,9 @@ export function BoardStudio({
         </div>
       )}
       {view === 'runs' && <ProjectRuns state={state} projectId={projectId} onOpen={onOpenRun} />}
+      {view !== 'runs' && !board.tickets?.length && (
+        <p className="field-hint board-empty">No tickets yet. Use New ticket to add the first one.</p>
+      )}
       {view !== 'runs' && [...new Set([board.id, ...recentBoards])].map(id => {
         const source = available.find(value => value.id === id);
         if (!source) return null;
