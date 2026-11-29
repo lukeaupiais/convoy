@@ -595,6 +595,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
   function assertEditable(t, queuedPlacement = false) { execution.assertEditable(t, queuedPlacement); }
   return {
     project, ticket, assertEditable, boards,
+    /** Distinct people assigned to tickets, by project, so boards can show their names. */
+    assignedUsers() {
+      const seen = new Map();
+      for (const t of state.tickets) if (t.assignee?.kind === 'user') seen.set(`${t.projectId}\u0000${t.assignee.id}`, { projectId: t.projectId, userId: t.assignee.id });
+      return [...seen.values()];
+    },
     matchesWorkflowWait({ ticketId, activeTicketId, ticketSource = 'active_ticket', relationKind, status, acceptedStatus }) {
       const current = ticket(ticketId);
       if (!current || status !== undefined && acceptedStatus !== status) return false;
