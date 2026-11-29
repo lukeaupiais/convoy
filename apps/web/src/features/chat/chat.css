@@ -128,9 +128,6 @@
   line-height: 1.7;
   background: transparent;
 }
-.chat-composer textarea::placeholder {
-  color: #a694b2;
-}
 .composer-bottom {
   display: flex;
   align-items: center;
