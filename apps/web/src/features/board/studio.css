@@ -643,6 +643,11 @@
   .board-list-row {
     grid-template-columns: minmax(0, 1fr) 130px;
   }
+  /* The id sits above the title so the title gets the row's width. */
+  .board-list-row .board-list-ticket > button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
   .board-list-assignee,
   .board-list-priority {
     display: none;
@@ -653,6 +658,7 @@
   align-self: stretch;
   gap: var(--space-1);
   flex-shrink: 0;
+  border-color: var(--color-border);
 }
 .project-tabs button {
   min-height: 34px;

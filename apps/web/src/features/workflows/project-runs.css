@@ -1,6 +1,6 @@
 .project-runs {
   max-width: 1040px;
-  padding: var(--space-4) 26px;
+  padding: var(--space-4) 0;
 }
 .project-runs h2 {
   display: flex;
