@@ -404,9 +404,9 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 
 Administrators only, except the personal subscription.
 
-- Per connection: Probe, rotate the credential, revoke the credential or the
+- Per connection: Test connection, rotate the credential, revoke the credential or the
   connection.
-- Add a connection; create a route (after a probe finds models).
+- Add a connection; create a route (after a connection test finds models).
 - Personal subscription (collapsed): Sign in, Disconnect.
 
 ### Environments

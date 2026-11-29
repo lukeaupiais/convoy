@@ -53,9 +53,9 @@ function ConnectionActions({
       <button
         type="button"
         disabled={disabled || connection.state === 'revoked'}
-        onClick={() => void run('probeProviderConnection', identity, 'Connection probe completed.')}
+        onClick={() => void run('probeProviderConnection', identity, 'Connection tested.')}
       >
-        Probe
+        Test connection
       </button>
       <form
         onSubmit={(event) => {
@@ -166,7 +166,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
           ...(maximumConcurrency > 0 ? { maximumConcurrency } : {}),
         },
       },
-      'Provider connection created. Probe it to publish verified model offerings.',
+      'Provider connection created. Test it to list its models.',
     );
   }
 
@@ -225,9 +225,17 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                 <small>
                   {connection.offeringSummary} · {connection.governance}
                 </small>
-                {connection.lastProbeAt && <small>Last verified {connection.lastProbeAt}</small>}
+                {connection.lastProbeAt && (
+                  <small>
+                    Last tested{' '}
+                    {new Date(connection.lastProbeAt).toLocaleString([], {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </small>
+                )}
               </div>
-              <span className={`run-status ${connection.state}`}>{connection.state}</span>
+              <span className={`run-status ${connection.state}`}>{connection.stateLabel}</span>
               {administration.canManage && record && administration.organizationId && (
                 <ConnectionActions
                   connection={record}
@@ -240,7 +248,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
           );
         })
       ) : (
-        <p>No provider connection inventory has been published for this context.</p>
+        <p>No provider connections yet.</p>
       )}
 
       {administration.canManage ? (
@@ -301,19 +309,19 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               <small>{route.purposes}</small>
               <small>{route.candidates}</small>
               <small>
-                Fallback: {route.fallback} · {route.limit}
+                {route.fallback} · {route.limit}
               </small>
             </div>
-            <span className={`run-status ${route.state}`}>{route.state}</span>
+            <span className={`run-status ${route.state}`}>{route.stateLabel}</span>
           </article>
         ))
       ) : (
-        <p>No model routes have been published for this context.</p>
+        <p>No model routes yet.</p>
       )}
 
       {administration.canManage && (
         <details className="provider-admin" open={!routes.length && candidateOptions.length > 0}>
-          <summary>Create a governed model route</summary>
+          <summary>Create a model route</summary>
           {candidateOptions.length ? (
             <form className="runtime-form" onSubmit={createRoute}>
               <label>
@@ -357,7 +365,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               </button>
             </form>
           ) : (
-            <p>Probe a provider connection before creating a route.</p>
+            <p>Test a provider connection before creating a route.</p>
           )}
         </details>
       )}
