@@ -148,7 +148,14 @@
 .workflow-run-history {
   border: 1px solid var(--line);
   border-radius: 7px;
-  padding: 10px 12px;
+  padding: 0 12px;
+}
+.workflow-run-history[open] {
+  padding-bottom: 10px;
+}
+.workflow-run-history > summary {
+  box-sizing: border-box;
+  padding-block: 12px;
 }
 .workflow-run-history > summary,
 .workflow-submission details > summary {
