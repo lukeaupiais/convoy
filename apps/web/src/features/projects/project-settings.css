@@ -34,3 +34,7 @@
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
+/* Keep section actions next to the fields they belong to. */
+.runtime-page.project-settings-page > * {
+  max-width: 800px;
+}
