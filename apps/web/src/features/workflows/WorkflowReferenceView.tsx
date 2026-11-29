@@ -59,7 +59,10 @@ export function WorkflowReferenceView({
                   ))}
                   <p>{rule.enabled ? 'On' : 'Off'}</p>
                   <p>
-                    {rule.when.event.replaceAll('_', ' ')} →{' '}
+                    {state.automationCapabilities?.events.find(
+                      (event) => event.id === rule.when.event,
+                    )?.label ?? rule.when.event.replaceAll('_', ' ')}{' '}
+                    →{' '}
                     {state.workflows.find(
                       (value) =>
                         value.id === rule.then.workflowId &&
@@ -68,11 +71,11 @@ export function WorkflowReferenceView({
                   </p>
                   {(rule.then.workflowId !== workflow.id ||
                     rule.then.workflowVersion !== workflow.version) && (
-                    <p>This automation now targets a different publication.</p>
+                    <p>This automation now starts a different version of this workflow.</p>
                   )}
                 </>
               ) : (
-                <p>Start automation unavailable.</p>
+                <p>This automation no longer exists.</p>
               )}
             </article>
           )}
@@ -89,7 +92,7 @@ export function WorkflowReferenceView({
               <p key={index}>
                 {row.label}
                 {row.detail ? ` · ${row.detail}` : ''}
-                {row.unresolved ? ' · Unresolved' : ''}
+                {row.unresolved ? ' · No fixed column' : ''}
               </p>
             ))}
           {workflow.nodes.map((node) => (
@@ -101,13 +104,13 @@ export function WorkflowReferenceView({
               <h3>{node.name}</h3>
               <p>
                 {node.kind}
-                {node.id === workflow.entryNode ? ' · Entry stage' : ''}
+                {node.id === workflow.entryNode ? ' · First step' : ''}
               </p>
               {node.prompt && <p>{node.prompt}</p>}
               {node.operation && <p>{node.operation.replaceAll('_', ' ')}</p>}
               {node.input && (
                 <details>
-                  <summary>Action configuration</summary>
+                  <summary>Action settings</summary>
                   <pre>{JSON.stringify(node.input, null, 2)}</pre>
                 </details>
               )}
