@@ -116,7 +116,7 @@ export function WikiEditor({
           Save draft
         </button>
         <button
-          className="wiki-primary"
+          className="primary"
           disabled={busy || !draft.title.trim() || !draft.body.trim()}
           onClick={() => void save(true)}
         >

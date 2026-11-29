@@ -7,18 +7,18 @@
   background: var(--color-surface);
   min-height: calc(100vh - 100px);
 }
-.wiki button {
+.wiki button:not(.primary) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   padding: 7px 11px;
   background: var(--color-surface);
   line-height: 1.4;
 }
-.wiki button:hover {
+.wiki button:not(.primary):hover {
   background: var(--wiki-soft);
 }
 .wiki input:not([type='checkbox']),
@@ -27,7 +27,7 @@
   min-width: 0;
   max-width: 100%;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   padding: 9px 10px;
   color: inherit;
@@ -96,7 +96,7 @@
   margin-left: auto;
   background: var(--wiki-soft);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   padding: 4px 7px 4px 12px;
 }
 .wiki-search svg {
@@ -153,7 +153,7 @@
   line-height: 1.5;
   border: 0;
   width: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
 }
 .wiki-navigation svg {
@@ -231,7 +231,7 @@
   gap: 18px;
   padding: 21px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--color-surface-raised);
 }
 .wiki-cards svg {
@@ -301,7 +301,7 @@
 .wiki-notice {
   background: var(--color-warning-bg);
   padding: 12px 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-card);
   line-height: 1.6;
 }
 .wiki-notice a {
@@ -348,7 +348,7 @@
 .wiki-prose pre {
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   padding: 16px;
   overflow: auto;
   font-size: 12px;
@@ -358,7 +358,7 @@
   font-size: 0.85em;
   background: var(--color-surface-hover);
   padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .wiki-prose pre code {
   background: transparent;
@@ -472,11 +472,6 @@
   color: var(--color-text-muted);
   font-size: 11px;
 }
-.wiki .wiki-primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border-color: var(--color-accent);
-}
 .wiki-editor input,
 .wiki-editor textarea,
 .wiki-settings input:not([type='checkbox']),
@@ -559,7 +554,7 @@
 .wiki-loading {
   padding: 40px;
 }
-.wiki .wiki-mobile-nav,
+.wiki button.wiki-mobile-nav,
 .wiki-mobile-toc {
   display: none;
 }
@@ -596,7 +591,7 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-  .wiki .wiki-mobile-nav {
+  .wiki button.wiki-mobile-nav {
     display: inline-flex;
     border: 0;
     padding: 5px;
