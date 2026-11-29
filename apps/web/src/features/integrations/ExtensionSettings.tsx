@@ -17,11 +17,11 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
         </button>
       </header>
       <p>
-        Plugin installation and MCP connection setup are not available here. Registered manifests
-        use adapters already configured on a runner.
+        Register a plugin or MCP server that is already set up on a runner, so agents can use it.
+        Convoy doesn’t install them for you.
       </p>
       {message && <p role="status">{message}</p>}
-      {!extensions.length && <p>No MCP or runner extensions registered.</p>}
+      {!extensions.length && <p>No extensions yet.</p>}
       {extensions.map((extension) => (
         <details className="integration-card" key={`${extension.id}@${extension.revision}`}>
           <summary>
