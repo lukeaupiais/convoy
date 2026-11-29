@@ -80,7 +80,7 @@
 .runtime-page .workflow-studio .workflow-save-state.error,
 .runtime-page .workflow-studio .danger,
 .runtime-page .workflow-studio .workflow-validation-error {
-  color: #e09b87;
+  color: var(--color-danger);
 }
 .runtime-page .workflow-studio .workflow-definition-settings {
   border: 1px solid var(--color-border-strong);
