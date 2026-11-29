@@ -28,8 +28,6 @@
 }
 .board-studio .custom-card:hover {
   transform: none;
-  border-color: #a9bcae;
-  box-shadow: 0 3px 10px #2335260b;
 }
 .board-studio .custom-card:focus-within {
   outline: 2px solid var(--color-accent);
@@ -80,18 +78,6 @@
   gap: 4px;
   font-size: 10px;
 }
-.ticket-priority.priority-high {
-  color: #a76539;
-}
-.ticket-label {
-  border: 1px solid #e5e8e1;
-  background: #f5f6f2;
-  color: #687565;
-  border-radius: 0;
-  padding: 2px 6px;
-  font-size: 10px;
-  overflow-wrap: anywhere;
-}
 .ticket-assignee {
   display: inline-flex;
   align-items: center;
@@ -110,7 +96,7 @@
   font-size: 13px;
 }
 .board-list-row {
-  border-bottom: 1px solid #e7ebe3;
+  border-bottom: 1px solid var(--color-border);
   padding: 12px 4px;
 }
 .board-list-ticket > button {
@@ -118,7 +104,6 @@
   min-width: 0;
 }
 .board-list-row strong {
-  color: #35483b;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
