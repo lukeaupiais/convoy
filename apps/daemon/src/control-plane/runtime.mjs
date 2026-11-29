@@ -3368,9 +3368,11 @@ export async function createRuntime({
     async snapshot(id, client, authenticatedPrincipal = localPrincipal, options = {}) {
       await identity.assertPrincipalActive(authenticatedPrincipal);
       if (id !== undefined) {
-        const session = get(id);
-        if (!session.projectId) throw new Error('Not authorized.');
-        await requireProjectPermission(session.projectId, 'project.read', authenticatedPrincipal);
+        // A ticket that has never run has no session yet; its project still governs reads.
+        const ticket = /^\d+$/.test(String(id)) ? catalog.ticket(taskId(id)) : undefined;
+        const projectId = ticket && !workExecution.sessionFor(ticket) ? ticket.projectId : get(id).projectId;
+        if (!projectId) throw new Error('Not authorized.');
+        await requireProjectPermission(projectId, 'project.read', authenticatedPrincipal);
       }
       return snapshot(id, client, authenticatedPrincipal, options);
     },
