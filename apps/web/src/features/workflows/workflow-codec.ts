@@ -886,7 +886,7 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
       errors.push(`${node.name}: choose a published workflow to run.`);
     if (node.type === 'parallel') {
       if ((node.branches?.length ?? 0) < 2) errors.push(`${node.name}: add at least two branches.`);
-      if (!node.join) errors.push(`${node.name}: choose a join.`);
+      if (!node.join) errors.push(`${node.name}: choose when it finishes.`);
       if (!node.maxConcurrent || !node.deadlineMs)
         errors.push(`${node.name}: fill in concurrent branches and the time limit.`);
     }
@@ -895,7 +895,7 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
       (!node.maxItems || !node.maxConcurrent || !node.deadlineMs || !node.failurePolicy)
     )
       errors.push(
-        `${node.name}: fill in maximum items, concurrent items, the time limit and the failure policy.`,
+        `${node.name}: fill in maximum items, concurrent items, the time limit and what happens if an item fails.`,
       );
     if (node.type === 'check' && !node.checkCommand?.trim())
       errors.push(`${node.name}: check command is required.`);

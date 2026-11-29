@@ -1012,7 +1012,7 @@ test('new composite and action steps say in plain words what is missing', () => 
   for (const [type, pattern] of [
     ['action', /choose what to do/],
     ['child', /choose a published workflow to run/],
-    ['parallel', /add at least two branches.*choose a join.*concurrent branches/],
+    ['parallel', /add at least two branches.*choose when it finishes.*concurrent branches/],
     ['map', /published workflow.*maximum items/],
   ]) {
     const workflow = blankWorkflow();
