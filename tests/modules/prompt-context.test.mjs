@@ -24,6 +24,7 @@ test('instruction selection is deterministic, scoped and broad-to-narrow', () =>
       instruction('task', 'task', '4'),
       instruction('project', 'wrong project', 'two'),
       instruction('environment', 'remote', 'remote'),
+      instruction('environment', 'runner id', 'runner'),
       instruction('organization', 'org', 'org'),
       instruction('project', 'project', 'one'),
       instruction('user', 'user', 'user'),

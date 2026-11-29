@@ -56,7 +56,7 @@ export function createPromptContext({
       const environmentId = state.runners.find(
         (runner) => runner.id === session.runnerId,
       )?.environmentId;
-      return target === session.runnerId || target === environmentId;
+      return target === environmentId;
     }
     return false;
   }
