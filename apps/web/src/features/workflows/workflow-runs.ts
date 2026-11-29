@@ -66,6 +66,7 @@ export function workflowOverview(state: RuntimeState, projectId: string) {
       (!workflow.projectId || workflow.projectId === projectId) &&
       (!workflow.teamId || workflow.teamId === project.teamId),
   );
+  const published = new Set(definitions.keys());
   for (const { workflow } of drafts) {
     if (!definitions.has(workflow.id)) definitions.set(workflow.id, workflow);
   }
@@ -78,6 +79,7 @@ export function workflowOverview(state: RuntimeState, projectId: string) {
       return {
         workflow,
         draft: drafts.some((record) => record.workflow.id === workflow.id),
+        published: published.has(workflow.id),
         latestRun,
       };
     });

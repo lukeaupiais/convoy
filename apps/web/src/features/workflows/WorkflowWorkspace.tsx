@@ -154,7 +154,7 @@ export function WorkflowWorkspace({
               </p>
             ) : (
               <ul className="workflow-overview-list">
-                {rows.map(({ workflow, latestRun }) => (
+                {rows.map(({ workflow, latestRun, published }) => (
                   <li key={workflow.id}>
                     <button
                       className="workflow-overview-entry"
@@ -169,7 +169,11 @@ export function WorkflowWorkspace({
                       <span
                         className={`workflow-overview-status ${latestRun && ['failed', 'interrupted'].includes(latestRun.status) ? 'is-failed' : latestRun?.status === 'waiting_gate' ? 'is-waiting' : ''}`}
                       >
-                        {latestRun ? workflowRunLabel(latestRun) : 'No runs'}
+                        {latestRun
+                          ? workflowRunLabel(latestRun)
+                          : published
+                            ? 'No runs'
+                            : 'Not published yet'}
                       </span>
                       {latestRun && (
                         <time dateTime={latestRun.startedAt}>
