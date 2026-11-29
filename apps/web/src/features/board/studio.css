@@ -479,10 +479,18 @@
 }
 .board-template-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: end;
   gap: 9px;
   margin-top: 15px;
+}
+.board-settings-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }
 .board-template-row label {
   display: flex;
@@ -538,14 +546,8 @@
   .board-template-row {
     grid-template-columns: 1fr 1fr;
   }
-  .board-template-row span {
-    display: none;
-  }
   .board-template-row label {
     grid-column: 1/-1;
-  }
-  .board-template-row button:last-child {
-    grid-column: 2;
   }
   .board-ticket-list > button {
     grid-template-columns: 54px minmax(0, 1fr) 85px 18px;
