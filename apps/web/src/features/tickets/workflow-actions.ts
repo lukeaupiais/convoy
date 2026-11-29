@@ -20,8 +20,7 @@ export function ticketWorkflowActions(
     continueRun: () => act('continueWorkflow', { instance }),
     pause: () => act('pauseWorkflow'),
     cancel: () => {
-      if (!confirm('Cancel this workflow? Its worktree and conversation will be preserved.'))
-        return false;
+      if (!confirm('Cancel this run? Its copy of the code and its chat are kept.')) return false;
       return act('cancelWorkflow');
     },
     answerQuestion: (questionId, answer) => act('answerQuestion', { questionId, answer }),

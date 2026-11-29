@@ -132,10 +132,10 @@ export function SessionControls({
       !canAct ||
       !window.confirm(
         resolution === 'applied' && pendingEffect.operation === 'create_ticket'
-          ? 'Confirm that the effect was applied and select the existing created ticket.'
+          ? 'Confirm it happened, and that it created the ticket you chose?'
           : resolution === 'applied'
-            ? 'Confirm that the effect was applied.'
-            : 'Confirm that the effect was not applied. The workflow will be ready to continue; it will not retry automatically.',
+            ? 'Confirm it happened?'
+            : 'Confirm it didn’t happen? The run can then continue, and Convoy won’t try this step again on its own.',
       )
     )
       return;
@@ -412,18 +412,18 @@ export function SessionControls({
       )}
       {(pendingEffect || triggerFailures.length > 0) && (
         <details className="runtime-details workflow-recovery" open={openRecovery}>
-          <summary>A workflow needs your help to continue</summary>
+          <summary>A run needs your help to continue</summary>
           {pendingEffect &&
             (pendingEffect.status === 'blocked' ? (
               <div className="approval-card" role="status">
                 <strong>Blocked: {operationLabel(pendingEffect.operation)}</strong>
                 <p>
                   {pendingEffect.message ??
-                    'An earlier ticket reply needs sorting out before this workflow can continue.'}
+                    'An earlier ticket reply needs sorting out before this run can continue.'}
                 </p>
                 <p>
                   Check the earlier reply in the ticket’s Messages, then come back here and continue
-                  the workflow. This attempt didn’t send it.
+                  the run. This attempt didn’t send it.
                 </p>
                 {onOpenTicketMessages && (
                   <button className="secondary" onClick={onOpenTicketMessages}>
@@ -442,7 +442,7 @@ export function SessionControls({
                   <label>
                     The ticket it created
                     <Select
-                      aria-label="Existing ticket result"
+                      aria-label="The ticket it created"
                       value={recoveryTicketId}
                       onChange={(e) => setRecoveryTicketId(e.target.value)}
                     >
