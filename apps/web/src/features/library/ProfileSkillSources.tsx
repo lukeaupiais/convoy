@@ -181,7 +181,7 @@ export function ProfileSkillSources({
                       return;
                     }
                     if (!instance) {
-                      setError('Choose one runner and workspace before pinning.');
+                      setError('Choose one runner and workspace before keeping a saved version.');
                       return;
                     }
                     setBusy(true);
@@ -194,7 +194,8 @@ export function ProfileSkillSources({
                         workingDirectory: workingDirectory || undefined,
                       });
                       const snapshot = result[0];
-                      if (!snapshot) throw new Error('No snapshot captured.');
+                      if (!snapshot)
+                        throw new Error('Nothing has been saved for this skill source yet.');
                       setPins((current) => [...current, snapshot]);
                       onChange(
                         replaceSourceSelection(selections, source.id, selected, {

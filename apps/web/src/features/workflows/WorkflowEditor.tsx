@@ -1186,7 +1186,7 @@ export function WorkflowEditor({
                     typeof result.value !== 'object' ||
                     Array.isArray(result.value)
                   ) {
-                    setTerminalBindingsError('Enter a JSON object of terminal result bindings.');
+                    setTerminalBindingsError('Enter the results from each final step as a JSON object.');
                     return;
                   }
                   setTerminalBindingsError(null);

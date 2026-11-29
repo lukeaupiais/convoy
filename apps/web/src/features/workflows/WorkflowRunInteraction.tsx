@@ -310,7 +310,7 @@ function SubmissionCollections({
       const response = await fetch(
         `/api/context/${encodeURIComponent(sourceSessionId)}/${encodeURIComponent(selected.id)}`,
       );
-      if (!response.ok) throw new Error('Captured material could not be downloaded.');
+      if (!response.ok) throw new Error('Couldn’t download this file.');
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -359,7 +359,7 @@ function SubmissionCollections({
       },
     )
       .then(async (response) => {
-        if (!response.ok) throw new Error('Captured material is unavailable.');
+        if (!response.ok) throw new Error('This file isn’t available.');
         return response.text();
       })
       .then((text) => {
