@@ -1100,7 +1100,7 @@
   box-shadow: none;
 }
 .app .chat-workspace :is(.secondary, .attachment-toolbar button, .copy-message):hover {
-  background: #304a51;
+  background: var(--color-surface-selected);
 }
 .app .chat-workspace :is(.message-prose a, .workspace-terminal button) {
   color: var(--color-teal);
@@ -1169,26 +1169,6 @@
 .app .chat-workspace :is(.chat-empty h1) {
   font-size: clamp(22px, 2.5vw, 30px);
   letter-spacing: -0.3px;
-}
-
-body:has(.chat-workspace) .select-popover {
-  --ink: var(--color-text);
-  --muted: var(--color-text-muted);
-  --line: var(--color-border);
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0;
-  font-family: var(--font-sans);
-  box-shadow: var(--shadow-popover);
-}
-body:has(.chat-workspace) .select-options > button {
-  color: var(--color-text);
-  border-radius: 0;
-}
-body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='true']) {
-  background: #304a51;
-  color: var(--color-teal);
 }
 
 .app .chat-workspace :is(.conversation-state.is-live, .is-running .run-signal),
