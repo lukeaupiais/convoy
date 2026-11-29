@@ -108,24 +108,6 @@ function InstructionPublisher({
         <button className="primary" disabled={working}>
           Publish version
         </button>
-        <button
-          type="button"
-          className="secondary"
-          disabled={working}
-          onClick={() => {
-            try {
-              const previous = JSON.parse(localStorage.getItem('convoy.instructions.v1') ?? 'null');
-              if (!previous) throw new Error();
-              setName('AGENTS.md');
-              setScope('project');
-              setContent(previous);
-            } catch {
-              message('No previous browser instruction draft found.');
-            }
-          }}
-        >
-          Load previous browser AGENTS.md
-        </button>
       </form>
     </>
   );
