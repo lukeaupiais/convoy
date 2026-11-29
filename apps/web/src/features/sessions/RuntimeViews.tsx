@@ -12,6 +12,7 @@ import {
   requiredGateActivityTarget,
   workflowHumanTaskActions,
 } from '../workflows';
+import { Select } from '../../shared/ui/Select';
 
 export function SessionControls({
   session: s,
@@ -157,7 +158,7 @@ export function SessionControls({
     <div className={`session-configuration${settingsOnly ? '' : ' runtime-toolbar'}`}>
       <label>
         Runner
-        <select
+        <Select
           aria-label="Session runner"
           value={runnerId}
           disabled={!runtimeAvailable || busy || !!s.workspace}
@@ -169,11 +170,11 @@ export function SessionControls({
               {r.name} · {r.kind}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         Workflow
-        <select
+        <Select
           aria-label="Session workflow"
           disabled={
             !runtimeAvailable ||
@@ -188,7 +189,7 @@ export function SessionControls({
               {w.name} v{w.version}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {(runnerId || s.assignment?.runnerId || s.workspace) && (
         <details className="session-working-directory">
@@ -445,7 +446,7 @@ export function SessionControls({
                 {pendingEffect.operation === 'create_ticket' && (
                   <label>
                     Existing created ticket
-                    <select
+                    <Select
                       aria-label="Existing ticket result"
                       value={recoveryTicketId}
                       onChange={(e) => setRecoveryTicketId(e.target.value)}
@@ -456,7 +457,7 @@ export function SessionControls({
                           CVY-{ticket.id} · {ticket.title}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <div className="runtime-toolbar">
@@ -709,7 +710,7 @@ export function RuntimeSessions({
       <h1 className="sr-only">Live execution</h1>
       <div className="live-toolbar">
         {(state?.projects.length ?? 0) > 1 && (
-          <select
+          <Select
             aria-label="Filter Live by project"
             value={projectFilter}
             onChange={(event) => setProjectFilter(event.target.value)}
@@ -720,7 +721,7 @@ export function RuntimeSessions({
                 {project.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <button aria-pressed={showHistory} onClick={() => setShowHistory((value) => !value)}>
           {showHistory ? 'Current work' : 'History'}

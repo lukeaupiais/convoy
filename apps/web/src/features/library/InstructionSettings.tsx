@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../shared/api/runtime';
 import './capabilities.css';
+import { Select } from '../../shared/ui/Select';
 function InstructionPublisher({
   state,
   working,
@@ -49,7 +50,7 @@ function InstructionPublisher({
         </label>
         <label>
           Scope
-          <select
+          <Select
             name="scope"
             value={scope}
             onChange={(event) => {
@@ -63,7 +64,7 @@ function InstructionPublisher({
             <option value="skill">Reusable skill</option>
             <option value="environment">Environment</option>
             <option value="task">Task</option>
-          </select>
+          </Select>
         </label>
         <label>
           Target <small>{targetHelp}</small>

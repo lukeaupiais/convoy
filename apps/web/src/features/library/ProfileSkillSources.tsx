@@ -12,6 +12,7 @@ import {
   replaceSourceSelection,
 } from './skill-model';
 import { useSkillCatalogue } from './useSkillCatalogue';
+import { Select } from '../../shared/ui/Select';
 
 export function ProfileSkillSources({
   state,
@@ -55,7 +56,7 @@ export function ProfileSkillSources({
       {browsing && (
         <label>
           Runner
-          <select
+          <Select
             aria-label="Profile skill runner"
             value={runnerId}
             disabled={disabled || busy}
@@ -70,7 +71,7 @@ export function ProfileSkillSources({
                 {runner.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {browsing &&
@@ -81,7 +82,7 @@ export function ProfileSkillSources({
         ).size > 1 && (
           <label>
             Workspace
-            <select
+            <Select
               aria-label="Profile skill workspace"
               disabled={disabled || busy}
               value={workspaceId}
@@ -99,7 +100,7 @@ export function ProfileSkillSources({
                   {instance.path} {instance.repositoryRevision?.slice(0, 8)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       {browsing && (
@@ -168,7 +169,7 @@ export function ProfileSkillSources({
                   Revision ·{' '}
                   {selected?.mode === 'snapshot-pinned' ? 'Pinned snapshot' : 'Current source'}
                 </summary>
-                <select
+                <Select
                   aria-label={`Selection mode for ${source.name} ${source.id}`}
                   value={selected?.mode ?? 'source-current'}
                   disabled={!selected || disabled || busy}
@@ -214,7 +215,7 @@ export function ProfileSkillSources({
                 >
                   <option value="source-current">Current at session start</option>
                   <option value="snapshot-pinned">Pin captured snapshot</option>
-                </select>
+                </Select>
                 {selected?.mode === 'snapshot-pinned' && <code>{selected.digest}</code>}
               </details>
             </div>

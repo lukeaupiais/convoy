@@ -5,6 +5,7 @@ import {
   type KnowledgeSelection,
   type KnowledgePageSummary,
 } from '../../shared/api/runtime';
+import { Select } from '../../shared/ui/Select';
 
 export function KnowledgePicker({
   state,
@@ -69,7 +70,7 @@ export function KnowledgePicker({
         ))}
       <label>
         Entry page
-        <select
+        <Select
           value={value.entryPage ? `${value.entryPage.pageId}@${value.entryPage.version}` : ''}
           onChange={(e) => {
             const [pageId, version] = e.target.value.split('@');
@@ -96,7 +97,7 @@ export function KnowledgePicker({
               {p.title} · v{p.publishedVersion}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {error && <p role="alert">{error}</p>}
     </fieldset>

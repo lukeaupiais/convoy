@@ -10,6 +10,7 @@ import type {
 import { scopeLabel, sourceInstance, sourceQualifier } from './skill-model';
 import { useSkillCatalogue } from './useSkillCatalogue';
 import { SkillSaveRecovery } from './SkillSaveRecovery';
+import { Select } from '../../shared/ui/Select';
 
 const example =
   '---\nname: implementation-review\ndescription: Review an implementation against its acceptance criteria.\n---\n\nCheck the requested scope, inspect the changes, and report verification evidence and unresolved risks.\n';
@@ -315,7 +316,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <select
+            <Select
               aria-label="Skill scope"
               value={scope}
               onChange={(event) => setScope(event.target.value as SkillScope | '')}
@@ -326,8 +327,8 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                   {scopeLabel(value)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Skill runner"
               value={runnerId}
               onChange={(event) => setRunnerId(event.target.value)}
@@ -338,7 +339,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                   {runner.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <div className="skill-create-actions">
               <button
                 className="primary"
@@ -520,7 +521,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
             <div className="skill-destination">
               <label>
                 Save to
-                <select
+                <Select
                   aria-label="Skill destination"
                   required
                   value={draft.rootId}
@@ -535,7 +536,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                         value.runnerId}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Folder

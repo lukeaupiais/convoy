@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SkillDirectories } from './SkillDirectories';
 import { command, type RuntimeAction } from '../../shared/api/runtime';
 import type { Environment, RuntimeState } from '../../shared/api/runtime';
+import { Select } from '../../shared/ui/Select';
 const split = (v: FormDataEntryValue | null) =>
   String(v ?? '')
     .split(',')
@@ -104,14 +105,14 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </label>
           <label>
             Environment
-            <select name="environmentId" required>
+            <Select name="environmentId" required>
               <option value="">Select environment</option>
               {state.environments.map((e) => (
                 <option value={e.id} key={e.id}>
                   {e.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Repository absolute path
@@ -119,10 +120,10 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </label>
           <label>
             Execution access
-            <select name="accessMode" defaultValue="contained">
+            <Select name="accessMode" defaultValue="contained">
               <option value="contained">Contained workspace</option>
               <option value="trusted">Trusted host execution</option>
-            </select>
+            </Select>
           </label>
           <p className="muted">
             This is the runner's maximum authority. A trusted runner can still enforce sandboxed
@@ -196,10 +197,10 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             </label>
             <label>
               Execution access
-              <select name="accessMode" defaultValue={r.accessMode ?? 'contained'}>
+              <Select name="accessMode" defaultValue={r.accessMode ?? 'contained'}>
                 <option value="contained">Contained workspace</option>
                 <option value="trusted">Trusted host execution</option>
-              </select>
+              </Select>
             </label>
             {r.accessMode === 'trusted' && (
               <p className="muted">
@@ -334,10 +335,10 @@ function EnvironmentForm({
       </label>
       <label>
         Transport
-        <select value={kind} onChange={(e) => setKind(e.target.value)}>
+        <Select value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="ssh">SSH</option>
           <option value="local">Local</option>
-        </select>
+        </Select>
       </label>
       {kind === 'ssh' && (
         <label>

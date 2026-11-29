@@ -43,7 +43,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   const hiddenOlder = options.filter((o) => o.older).length - shown.filter((o) => o.older).length;
   const kind = /priority/i.test(label)
     ? 'priority'
-    : /agent/i.test(label)
+    : /^agents?$/i.test(label)
       ? 'agent'
       : /status|move (?:AG|CVY)-/i.test(label)
         ? 'status'
