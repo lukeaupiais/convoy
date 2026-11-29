@@ -395,7 +395,8 @@
   gap: 12px 16px;
 }
 .board-settings-grid > label,
-.board-filters > label {
+.board-filters > label,
+.board-integrations > label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -411,6 +412,9 @@
 .board-integrations details {
   display: grid;
   gap: 6px;
+}
+.board-integrations > button {
+  justify-self: start;
 }
 .board-integration-connection {
   display: flex;
