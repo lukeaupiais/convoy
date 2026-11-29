@@ -228,7 +228,6 @@ main {
   box-shadow: 0 12px 50px #1d273323;
 }
 .new-task h2 {
-  font: 500 20px/1.5 inherit;
   color: #465b78;
 }
 .new-task > label,
