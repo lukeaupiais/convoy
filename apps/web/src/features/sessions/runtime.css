@@ -89,20 +89,6 @@
   border-radius: 4px;
   white-space: nowrap;
 }
-.run-status.waiting_approval,
-.run-status.awaiting_review {
-  background: #fff5df;
-  color: #896724;
-}
-.run-status.failed,
-.run-status.interrupted {
-  background: #fceeed;
-  color: #a34f45;
-}
-.run-status.accepted {
-  background: #edf5ee;
-  color: #4b7858;
-}
 .runtime-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -158,14 +144,13 @@
 }
 .approval-card {
   padding: 14px;
-  border: 1px solid #eadbbd;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  background: #fffcf6;
   margin: 10px 0;
 }
 .approval-card p {
   font-size: 10px;
-  color: #857452;
+  color: var(--color-text-muted);
 }
 .session-chat .runtime-details {
   flex-shrink: 0;
@@ -254,10 +239,6 @@
 }
 .runtime-form fieldset label {
   margin: 6px 0;
-}
-.run-status.queued {
-  background: #f1f2fa;
-  color: #605783;
 }
 @media (max-width: 600px) {
   .breadcrumb select {

@@ -807,18 +807,9 @@
   max-width: calc(100% - 40px);
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid #dce7db;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
   font-size: 12px;
-  background: #f9fcf7;
-  color: #52745c;
-  box-shadow: 0 4px 14px #15361d08;
   pointer-events: none;
-}
-.workflow-message.is-error {
-  color: #a54e40;
-  border-color: #eac8c1;
-  background: #fff8f5;
 }
 .mobile-node-picker {
   display: none;

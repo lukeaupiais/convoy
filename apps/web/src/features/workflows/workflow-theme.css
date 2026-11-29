@@ -312,8 +312,8 @@
   box-shadow: none;
 }
 .runtime-page .workflow-studio .workflow-message.is-error {
-  color: #e09b87;
-  border-color: #e09b87;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 .runtime-page .workflow-studio .node-inspector fieldset {
   min-width: 0;
