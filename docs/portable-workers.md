@@ -6,7 +6,7 @@ to the selected SSH host.
 
 ## Connect
 
-In **Runners → Connect a remote workspace**, choose an existing SSH alias, an
+In **Settings → Environments → Repository runners → Connect a remote workspace**, choose an existing SSH alias, an
 absolute Git repository path, and allowed projects. Connect probes the host,
 copies/verifies the worker if necessary, and registers the environment/runner.
 Select that workspace in Chat, or use it in a placement pool.
