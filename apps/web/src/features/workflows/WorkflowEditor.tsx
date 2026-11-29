@@ -76,6 +76,7 @@ import { WorkflowCanvas } from './WorkflowCanvas';
 import { WorkflowStages } from './WorkflowStages';
 import './workflow.css';
 import './workflow-theme.css';
+import { Select } from '../../shared/ui/Select';
 
 const kindIcon: Record<NodeKind, typeof Zap> = {
   agent: Zap,
@@ -905,7 +906,7 @@ export function WorkflowEditor({
     <section className="workflow-studio" aria-label="Workflow studio">
       <header className="workflow-studio-heading">
         <div className="workflow-selector">
-          <select
+          <Select
             aria-label="Select workflow or draft"
             value={draft.id}
             onChange={(event) => load(event.target.value)}
@@ -918,7 +919,7 @@ export function WorkflowEditor({
                   {option.label}
                 </option>
               ))}
-          </select>
+          </Select>
           <button
             className="icon-button"
             aria-label="New workflow"
@@ -1033,7 +1034,7 @@ export function WorkflowEditor({
         <div className="workflow-definition-settings">
           <label>
             Verification runtime
-            <select
+            <Select
               value={
                 draft.runtime === null
                   ? 'disabled'
@@ -1063,7 +1064,7 @@ export function WorkflowEditor({
                   {d.name} · v{d.version}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {draft.runtime && (
             <label>
@@ -1205,7 +1206,7 @@ export function WorkflowEditor({
           </details>
           <label>
             Entry
-            <select
+            <Select
               value={draft.entryNode ?? ''}
               onChange={(event) =>
                 setDraft((current) => ({ ...current, entryNode: event.target.value }))
@@ -1217,7 +1218,7 @@ export function WorkflowEditor({
                   {node.name || 'Untitled'}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Revisions
@@ -1287,7 +1288,7 @@ export function WorkflowEditor({
           <div
             className={`workflow-canvas-shell ${selected || selectedEdge ? 'has-inspector' : ''}`}
           >
-            <select
+            <Select
               className="mobile-node-picker"
               aria-label={connecting ? 'Connect to node' : 'Inspect graph node'}
               value={selectedId ?? ''}
@@ -1312,7 +1313,7 @@ export function WorkflowEditor({
                   {node.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <div className={`node-palette ${paletteOpen ? 'open' : 'closed'}`}>
               <button
                 className="palette-toggle"
@@ -1701,7 +1702,7 @@ function NodeInspector({
           <summary>Agent settings</summary>
           <label>
             Model
-            <select
+            <Select
               value={node.model ?? ''}
               onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
             >
@@ -1711,11 +1712,11 @@ function NodeInspector({
                   {model.id}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Session
-            <select
+            <Select
               value={node.session?.mode ?? 'continue'}
               onChange={(event) =>
                 onPatch(node.id, {
@@ -1726,7 +1727,7 @@ function NodeInspector({
               <option value="continue">Continue current</option>
               <option value="new">Start named session</option>
               <option value="reuse">Reuse named session</option>
-            </select>
+            </Select>
           </label>
           {node.session?.mode === 'new' && (
             <label>
@@ -1764,7 +1765,7 @@ function NodeInspector({
           )}
           <label>
             Tool permissions
-            <select
+            <Select
               value={node.permissions ?? 'read-write'}
               onChange={(event) => onPatch(node.id, { permissions: event.target.value })}
             >
@@ -1772,11 +1773,11 @@ function NodeInspector({
               <option value="read">Read only</option>
               <option value="read-write">Read and write</option>
               <option value="full">Read, write and shell</option>
-            </select>
+            </Select>
           </label>
           <label>
             Reasoning effort
-            <select
+            <Select
               value={node.reasoningEffort ?? ''}
               onChange={(event) =>
                 onPatch(node.id, {
@@ -1789,7 +1790,7 @@ function NodeInspector({
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
-            </select>
+            </Select>
           </label>
           <label>
             Reserved finalization rounds
@@ -1970,7 +1971,7 @@ function NodeInspector({
             </label>
             <label>
               Advance
-              <select
+              <Select
                 value={node.advance ?? 'automatic'}
                 onChange={(event) =>
                   onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
@@ -1978,7 +1979,7 @@ function NodeInspector({
               >
                 <option value="automatic">Automatic</option>
                 <option value="manual">Manual</option>
-              </select>
+              </Select>
             </label>
           </div>
           <label>
@@ -2000,7 +2001,7 @@ function NodeInspector({
       {node.type !== 'agent' && node.type !== 'branch' && (
         <label>
           Advance
-          <select
+          <Select
             value={node.advance ?? 'automatic'}
             onChange={(event) =>
               onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
@@ -2008,7 +2009,7 @@ function NodeInspector({
           >
             <option value="automatic">Automatic</option>
             <option value="manual">Manual</option>
-          </select>
+          </Select>
         </label>
       )}
       {node.type === 'approval' && (
@@ -2045,7 +2046,7 @@ function NodeInspector({
               </label>
               <label>
                 Effect
-                <select
+                <Select
                   value={outcome.effect ?? ''}
                   onChange={(event) => {
                     const outcomes = humanTask.outcomes.map((item, itemIndex) =>
@@ -2063,7 +2064,7 @@ function NodeInspector({
                 >
                   <option value="">No effect authority</option>
                   <option value="approve_activity">Authorize prepared activity</option>
-                </select>
+                </Select>
               </label>
               {humanTask.outcomes.length > 2 && (
                 <button
@@ -2127,7 +2128,7 @@ function NodeInspector({
                 </label>
                 <label>
                   Type
-                  <select
+                  <Select
                     value={field.type}
                     onChange={(event) => {
                       const fields = [...(humanTask.form?.fields ?? [])];
@@ -2145,7 +2146,7 @@ function NodeInspector({
                     <option value="boolean">Boolean</option>
                     <option value="choice">Choice</option>
                     <option value="date">Date</option>
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Required
@@ -2225,7 +2226,7 @@ function NodeInspector({
           </details>
           <label>
             Reviewer permission
-            <select
+            <Select
               value={humanTask.reviewerPolicy?.permission ?? ''}
               onChange={(event) =>
                 patchTask({
@@ -2244,7 +2245,7 @@ function NodeInspector({
               <option value="">Default project execution permission</option>
               <option value="project.execute">Project execution</option>
               <option value="project.write">Project write</option>
-            </select>
+            </Select>
           </label>
           <label>
             Reviewer user IDs
@@ -2313,7 +2314,7 @@ function NodeInspector({
             <div className="workflow-presentation-binding" key={`${binding.source}-${index}`}>
               <label>
                 Material
-                <select
+                <Select
                   value={binding.source}
                   onChange={(event) => {
                     const source = event.target.value as PresentationBinding['source'];
@@ -2354,12 +2355,12 @@ function NodeInspector({
                   >
                     Captured artifacts
                   </option>
-                </select>
+                </Select>
               </label>
               {binding.source === 'detail' && (
                 <label>
                   Declared field
-                  <select
+                  <Select
                     value={binding.field ?? ''}
                     aria-label="Declared detail field"
                     onChange={(event) =>
@@ -2378,7 +2379,7 @@ function NodeInspector({
                           {field}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <label>
@@ -2464,7 +2465,7 @@ function NodeInspector({
           <summary>Event</summary>
           <label>
             Registered event
-            <select
+            <Select
               value={
                 selectedWaitEvent
                   ? `${selectedWaitEvent.id}@${selectedWaitEvent.revision}`
@@ -2491,7 +2492,7 @@ function NodeInspector({
                     {event} · legacy
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           {selectedWaitEvent && (
             <>
@@ -2539,7 +2540,7 @@ function NodeInspector({
                   <legend>Correlation</legend>
                   <label>
                     Event key
-                    <select
+                    <Select
                       value={currentWait?.correlation?.key ?? ''}
                       onChange={(event) =>
                         patchWait({
@@ -2557,11 +2558,11 @@ function NodeInspector({
                           {path}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Match from
-                    <select
+                    <Select
                       value={currentWait?.correlation?.from ?? ''}
                       onChange={(event) =>
                         patchWait({
@@ -2587,7 +2588,7 @@ function NodeInspector({
                             {currentWait.correlation.from} · unavailable
                           </option>
                         )}
-                    </select>
+                    </Select>
                   </label>
                 </fieldset>
               )}
@@ -2608,7 +2609,7 @@ function NodeInspector({
                     };
                     return (
                       <div className="workflow-compose-row" key={`${predicate.path}-${index}`}>
-                        <select
+                        <Select
                           aria-label="Condition field"
                           value={predicate.path}
                           onChange={(event) =>
@@ -2620,8 +2621,8 @@ function NodeInspector({
                               {item.path} · {item.type}
                             </option>
                           ))}
-                        </select>
-                        <select
+                        </Select>
+                        <Select
                           aria-label="Condition operator"
                           value={predicate.operator}
                           onChange={(event) =>
@@ -2641,10 +2642,10 @@ function NodeInspector({
                               <option value="lessThan">less than</option>
                             </>
                           )}
-                        </select>
+                        </Select>
                         {predicate.operator !== 'exists' &&
                           (field?.type === 'enum' ? (
-                            <select
+                            <Select
                               aria-label="Condition value"
                               value={String(predicate.value ?? '')}
                               onChange={(event) =>
@@ -2657,9 +2658,9 @@ function NodeInspector({
                                   {value}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           ) : field?.type === 'boolean' ? (
-                            <select
+                            <Select
                               aria-label="Condition value"
                               value={String(predicate.value ?? '')}
                               onChange={(event) =>
@@ -2675,7 +2676,7 @@ function NodeInspector({
                               <option value="">Choose value</option>
                               <option value="true">true</option>
                               <option value="false">false</option>
-                            </select>
+                            </Select>
                           ) : (
                             <input
                               aria-label="Condition value"
@@ -2747,7 +2748,7 @@ function NodeInspector({
               </label>
               <label>
                 Timeout outcome
-                <select
+                <Select
                   value={currentWait?.timeoutOutcome ?? ''}
                   onChange={(event) =>
                     patchWait({ ...currentWait!, timeoutOutcome: event.target.value || undefined })
@@ -2759,7 +2760,7 @@ function NodeInspector({
                       {outcome}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </>
           )}
@@ -2767,7 +2768,7 @@ function NodeInspector({
             <>
               <label>
                 Ticket
-                <select
+                <Select
                   value={currentWait?.ticketSource ?? ''}
                   onChange={(event) =>
                     onPatch(node.id, {
@@ -2781,7 +2782,7 @@ function NodeInspector({
                   <option value="">Choose ticket</option>
                   <option value="active_ticket">Active ticket</option>
                   <option value="related_ticket">Related ticket</option>
-                </select>
+                </Select>
               </label>
               {currentWait?.ticketSource === 'related_ticket' && (
                 <label>
@@ -2828,7 +2829,7 @@ function NodeInspector({
         />
       )}
       <div className="inspector-actions">
-        <select
+        <Select
           aria-label="Outcome to connect"
           defaultValue=""
           onChange={(event) => event.target.value && onConnect(node.id, event.target.value)}
@@ -2839,7 +2840,7 @@ function NodeInspector({
               {outcome}
             </option>
           ))}
-        </select>
+        </Select>
         <button
           className="icon-button danger"
           aria-label="Delete node"
@@ -2939,7 +2940,7 @@ function CompositionFields({
   const workflowSelect = (value: string, onChange: (value: string) => void, label: string) => (
     <label>
       {label}
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
+      <Select value={value} onChange={(event) => onChange(event.target.value)}>
         {!value && <option value="">Choose published workflow</option>}
         {value && !candidates.some((item) => `${item.id}@${item.version}` === value) && (
           <option value={value} disabled>
@@ -2957,7 +2958,7 @@ function CompositionFields({
               {item.name}
             </option>
           ))}
-      </select>
+      </Select>
     </label>
   );
   const patchBranch = (index: number, patch: Partial<NonNullable<GraphNode['branches']>[number]>) =>
@@ -3071,7 +3072,7 @@ function CompositionFields({
         <>
           <label>
             Join
-            <select
+            <Select
               value={node.join ?? ''}
               onChange={(event) =>
                 onPatch(node.id, { join: (event.target.value || undefined) as GraphNode['join'] })
@@ -3080,7 +3081,7 @@ function CompositionFields({
               <option value="">Choose join</option>
               <option value="all">All branches</option>
               <option value="first_success">First success</option>
-            </select>
+            </Select>
           </label>
           {(node.branches ?? []).map((branch, index) => {
             const selectedValue = `${branch.workflow.id}@${branch.workflow.version}`;
@@ -3151,7 +3152,7 @@ function CompositionFields({
           })}
           <label>
             Workflow for new branch
-            <select
+            <Select
               value={newBranchWorkflow}
               onChange={(event) => setNewBranchWorkflow(event.target.value)}
             >
@@ -3167,7 +3168,7 @@ function CompositionFields({
                     {item.name}
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           <button
             type="button"
@@ -3392,7 +3393,7 @@ function CompositionFields({
           </label>
           <label>
             Failure policy
-            <select
+            <Select
               value={node.failurePolicy ?? ''}
               onChange={(event) =>
                 onPatch(node.id, {
@@ -3403,7 +3404,7 @@ function CompositionFields({
               <option value="">Choose policy</option>
               <option value="fail_fast">Fail fast</option>
               <option value="collect_errors">Collect errors</option>
-            </select>
+            </Select>
           </label>
         </>
       )}
@@ -3531,7 +3532,7 @@ function ActionFields({
         <summary>Activity</summary>
         <label>
           Registered activity
-          <select
+          <Select
             value={node.activity ? `${node.activity.id}@${node.activity.revision}` : ''}
             onChange={(event) => setActivity(event.target.value)}
           >
@@ -3561,7 +3562,7 @@ function ActionFields({
                 </option>
               );
             })}
-          </select>
+          </Select>
         </label>
         {activityPinStale && (
           <p role="status">
@@ -3571,7 +3572,7 @@ function ActionFields({
         {activity && !activityPinStale && activity.resources.location === 'agent' && (
           <label>
             Model
-            <select
+            <Select
               value={node.model ?? ''}
               onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
             >
@@ -3586,13 +3587,13 @@ function ActionFields({
                   {model.id}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {permissionEditor && (
           <label>
             Tool permissions
-            <select
+            <Select
               value={permissionEditor.value}
               onChange={(event) => onPatch(node.id, { permissions: event.target.value })}
             >
@@ -3601,7 +3602,7 @@ function ActionFields({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {activity && !activityPinStale && (
@@ -3635,7 +3636,7 @@ function ActionFields({
   const projectField = (
     <label>
       Project
-      <select
+      <Select
         value={displayValue(input.projectId)}
         onChange={(event) => onPatchInput(node.id, 'projectId', event.target.value)}
       >
@@ -3645,7 +3646,7 @@ function ActionFields({
             {project.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
   const field = (key: string, label: string, placeholder = '') => {
@@ -3673,7 +3674,7 @@ function ActionFields({
       <summary>Action</summary>
       <label>
         Operation
-        <select
+        <Select
           value={operation}
           onChange={(event) => setOperation(event.target.value as ActionOperation)}
         >
@@ -3693,7 +3694,7 @@ function ActionFields({
           <option value="move_ticket">Move ticket</option>
           <option value="send_external_reply">Send approved external reply</option>
           <option value="set_external_status">Set external status</option>
-        </select>
+        </Select>
       </label>
       {operation === 'create_ticket' && (
         <>
@@ -3713,7 +3714,7 @@ function ActionFields({
           {field('kind', 'Relation kind', 'related')}
           <label>
             Board (optional)
-            <select
+            <Select
               value={displayValue(input.boardId)}
               onChange={(event) => onPatchInput(node.id, 'boardId', event.target.value)}
             >
@@ -3723,7 +3724,7 @@ function ActionFields({
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {field('status', 'Status (optional)')}
         </>
@@ -3746,13 +3747,13 @@ function ActionFields({
         <>
           <label>
             Ticket selector
-            <select
+            <Select
               value={displayValue(input.ticketSource ?? 'active_ticket')}
               onChange={(event) => onPatchInput(node.id, 'ticketSource', event.target.value)}
             >
               <option value="active_ticket">Active ticket</option>
               <option value="last_created">Last created ticket</option>
-            </select>
+            </Select>
           </label>
           {field('status', 'Status (optional)')}
           {field('title', 'Title (optional)')}
@@ -3765,17 +3766,17 @@ function ActionFields({
         <>
           <label>
             Ticket selector
-            <select
+            <Select
               value={displayValue(input.ticketSource ?? 'active_ticket')}
               onChange={(event) => onPatchInput(node.id, 'ticketSource', event.target.value)}
             >
               <option value="active_ticket">Active ticket</option>
               <option value="last_created">Last created ticket</option>
-            </select>
+            </Select>
           </label>
           <label>
             Board
-            <select
+            <Select
               value={displayValue(input.boardId)}
               onChange={(event) => onPatchInput(node.id, 'boardId', event.target.value)}
             >
@@ -3785,11 +3786,11 @@ function ActionFields({
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Column
-            <select
+            <Select
               value={displayValue((input.placement as { columnId?: string } | undefined)?.columnId)}
               onChange={(event) =>
                 onPatch(node.id, {
@@ -3803,7 +3804,7 @@ function ActionFields({
                   {column.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </>
       )}
@@ -3884,7 +3885,7 @@ function RegisteredActivityFields({
     const set = (next: unknown) => update(key, { literal: next });
     if (schema.enum)
       return (
-        <select
+        <Select
           aria-label={`${key} value`}
           value={activityEnumOptionIndex(schema.enum, value)}
           onChange={(event) => set(activityEnumValueAt(schema.enum ?? [], event.target.value))}
@@ -3899,23 +3900,23 @@ function RegisteredActivityFields({
                   : String(item)}
             </option>
           ))}
-        </select>
+        </Select>
       );
     if (schema.type === 'boolean')
       return (
-        <select
+        <Select
           value={String(Boolean(value))}
           onChange={(event) => set(event.target.value === 'true')}
         >
           <option value="true">True</option>
           <option value="false">False</option>
-        </select>
+        </Select>
       );
     if (schema.type === 'null')
       return (
-        <select aria-label={`${key} value`} value="null" onChange={() => set(null)}>
+        <Select aria-label={`${key} value`} value="null" onChange={() => set(null)}>
           <option value="null">Null</option>
-        </select>
+        </Select>
       );
     if (schema.type === 'number' || schema.type === 'integer')
       return (
@@ -3998,7 +3999,7 @@ function RegisteredActivityFields({
           <label key={key}>
             {key}
             {descriptor.inputSchema.required?.includes(key) ? ' · required' : ''}
-            <select
+            <Select
               aria-label={`${key} binding source`}
               value={activityBindingSelectionValue(binding)}
               onChange={(event) => {
@@ -4043,7 +4044,7 @@ function RegisteredActivityFields({
                   {source.label}
                 </option>
               ))}
-            </select>
+            </Select>
             {binding && 'literal' in binding && literal(key, schema, binding.literal)}
           </label>
         );
@@ -4078,7 +4079,7 @@ function EdgeInspector({
       </div>
       <label>
         From
-        <select
+        <Select
           value={edge.from}
           onChange={(event) => onPatch(edge.id, { from: event.target.value })}
         >
@@ -4087,17 +4088,17 @@ function EdgeInspector({
               {node.name || 'Untitled'}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         To
-        <select value={edge.to} onChange={(event) => onPatch(edge.id, { to: event.target.value })}>
+        <Select value={edge.to} onChange={(event) => onPatch(edge.id, { to: event.target.value })}>
           {graph.nodes.map((node) => (
             <option key={node.id} value={node.id}>
               {node.name || 'Untitled'}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         Outcome
@@ -4166,14 +4167,14 @@ function BranchFields({
     condition.valueType === 'null' ? (
       <code>null</code>
     ) : condition.valueType === 'boolean' ? (
-      <select
+      <Select
         value={condition.value === 'false' ? 'false' : condition.value === 'true' ? 'true' : ''}
         onChange={(event) => update({ value: event.target.value })}
       >
         <option value="">Choose value</option>
         <option value="true">true</option>
         <option value="false">false</option>
-      </select>
+      </Select>
     ) : (
       <input
         type={condition.valueType === 'number' ? 'number' : 'text'}
@@ -4187,7 +4188,7 @@ function BranchFields({
       <div className="inspector-two">
         <label>
           Source
-          <select
+          <Select
             value={condition.source}
             onChange={(event) => update({ source: event.target.value as ConditionSource })}
           >
@@ -4195,18 +4196,18 @@ function BranchFields({
             <option value="submission">Submission</option>
             <option value="actionResult">Action result</option>
             <option value="context">Context</option>
-          </select>
+          </Select>
         </label>
         <label>
           Operator
-          <select
+          <Select
             value={condition.operator}
             onChange={(event) => changeOperator(event.target.value as ConditionOperator)}
           >
             <option value="equals">Equals</option>
             <option value="notEquals">Does not equal</option>
             <option value="exists">Exists</option>
-          </select>
+          </Select>
         </label>
       </div>
       <label>
@@ -4220,19 +4221,19 @@ function BranchFields({
       {condition.operator === 'exists' ? (
         <label>
           Must exist
-          <select
+          <Select
             value={condition.value === 'false' ? 'false' : 'true'}
             onChange={(event) => update({ value: event.target.value, valueType: 'boolean' })}
           >
             <option value="true">Yes</option>
             <option value="false">No</option>
-          </select>
+          </Select>
         </label>
       ) : (
         <>
           <label>
             Value type
-            <select
+            <Select
               value={condition.valueType}
               onChange={(event) => changeValueType(event.target.value as ConditionValueType)}
             >
@@ -4240,7 +4241,7 @@ function BranchFields({
               <option value="number">Number</option>
               <option value="boolean">Boolean</option>
               <option value="null">Null</option>
-            </select>
+            </Select>
           </label>
           <label>Value{valueControl}</label>
         </>

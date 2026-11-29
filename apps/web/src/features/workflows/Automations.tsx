@@ -7,6 +7,7 @@ import {
 } from '../../shared/api/runtime';
 import { workflowSelectionOptions, publishedWorkflowsForProject } from './workflow-runs';
 import { parseActivityJsonEdit } from './workflow-authoring';
+import { Select } from '../../shared/ui/Select';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
 };
@@ -299,7 +300,7 @@ export function Automations({
           {!projectId && (
             <label>
               Project
-              <select
+              <Select
                 value={editing.projectId}
                 disabled={Boolean(projectId || editing.id)}
                 onChange={(e) => {
@@ -325,12 +326,12 @@ export function Automations({
                       {p.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           )}
           <label>
             When
-            <select
+            <Select
               value={editing.when.event}
               onChange={(e) => {
                 const selected = capabilities?.events.find((value) => value.id === e.target.value);
@@ -357,12 +358,12 @@ export function Automations({
                   {e.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {eventRevisions.length > 1 && (
             <label>
               Event revision
-              <select
+              <Select
                 value={selectedEventDescriptor?.revision ?? event?.revision ?? ''}
                 onChange={(e) => {
                   setJsonInputDrafts({});
@@ -384,7 +385,7 @@ export function Automations({
                       v{descriptor.revision}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           )}
           {event?.scope === 'resource' && (
@@ -443,7 +444,7 @@ export function Automations({
           {event?.scope === 'binding' && (
             <label>
               Source
-              <select
+              <Select
                 required
                 value={editing.when.bindingId ?? ''}
                 onChange={(e) =>
@@ -458,14 +459,14 @@ export function Automations({
                       {b.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           )}
           {event?.scope === 'board' && (
             <>
               <label>
                 Board
-                <select
+                <Select
                   value={editing.when.boardId ?? ''}
                   onChange={(e) =>
                     setEditing({
@@ -488,12 +489,12 @@ export function Automations({
                         {b.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               {editing.when.boardId && (
                 <label>
                   Column
-                  <select
+                  <Select
                     value={editing.when.columnId ?? ''}
                     onChange={(e) =>
                       setEditing({
@@ -510,7 +511,7 @@ export function Automations({
                           {c.name}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </label>
               )}
             </>
@@ -519,7 +520,7 @@ export function Automations({
             <div key={index}>
               <label>
                 If
-                <select
+                <Select
                   value={condition.field}
                   onChange={(e) =>
                     setEditing({
@@ -535,9 +536,9 @@ export function Automations({
                       <option key={field}>{field}</option>
                     ),
                   )}
-                </select>
+                </Select>
               </label>
-              <select
+              <Select
                 aria-label="Predicate"
                 value={condition.operator}
                 onChange={(e) =>
@@ -560,10 +561,10 @@ export function Automations({
                 <option value="exists">exists</option>
                 <option value="greaterThan">greater than</option>
                 <option value="lessThan">less than</option>
-              </select>
+              </Select>
               {condition.operator !== 'exists' &&
               eventPayload?.find((field) => field.path === condition.field)?.type === 'enum' ? (
-                <select
+                <Select
                   aria-label="Predicate value"
                   value={String(condition.value ?? '')}
                   onChange={(e) =>
@@ -581,11 +582,11 @@ export function Automations({
                     ?.values?.map((value) => (
                       <option key={value}>{value}</option>
                     ))}
-                </select>
+                </Select>
               ) : condition.operator !== 'exists' &&
                 eventPayload?.find((field) => field.path === condition.field)?.type ===
                   'boolean' ? (
-                <select
+                <Select
                   aria-label="Predicate value"
                   value={String(condition.value ?? '')}
                   onChange={(e) =>
@@ -600,7 +601,7 @@ export function Automations({
                   <option value="">Choose value</option>
                   <option value="true">true</option>
                   <option value="false">false</option>
-                </select>
+                </Select>
               ) : (
                 condition.operator !== 'exists' && (
                   <input
@@ -660,7 +661,7 @@ export function Automations({
           </button>
           <label>
             Then
-            <select
+            <Select
               required
               value={JSON.stringify([editing.then.workflowId, editing.then.workflowVersion])}
               onChange={(e) => {
@@ -687,7 +688,7 @@ export function Automations({
                   {w.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {selectedWorkflow?.runInputSchema &&
             Object.entries(selectedWorkflow.runInputSchema.properties ?? {}).map(
@@ -726,7 +727,7 @@ export function Automations({
                     <label>
                       {key}
                       {selectedWorkflow.runInputSchema?.required?.includes(key) ? ' *' : ''}
-                      <select
+                      <Select
                         value={source}
                         onChange={(e) => {
                           setJsonInputDrafts((current) => {
@@ -765,14 +766,14 @@ export function Automations({
                             Event · {field.path}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     {binding &&
                       'value' in binding &&
                       (schema.enum?.length ? (
                         <label>
                           Value
-                          <select
+                          <Select
                             value={JSON.stringify(binding.value)}
                             onChange={(e) =>
                               setBinding({
@@ -787,19 +788,19 @@ export function Automations({
                                 {String(value)}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                       ) : schema.type === 'boolean' ? (
                         <label>
                           Value
-                          <select
+                          <Select
                             required={selectedWorkflow.runInputSchema?.required?.includes(key)}
                             value={String(binding.value)}
                             onChange={(e) => setBinding({ value: e.target.value === 'true' })}
                           >
                             <option value="true">true</option>
                             <option value="false">false</option>
-                          </select>
+                          </Select>
                         </label>
                       ) : schema.type === 'object' || schema.type === 'array' ? (
                         <label>
@@ -831,7 +832,7 @@ export function Automations({
                       ) : schema.type === 'null' ? (
                         <label>
                           Value
-                          <select
+                          <Select
                             required={selectedWorkflow.runInputSchema?.required?.includes(key)}
                             value={String(binding.value === null)}
                             onChange={(e) =>
@@ -842,7 +843,7 @@ export function Automations({
                           >
                             <option value="false">Unset</option>
                             <option value="true">null</option>
-                          </select>
+                          </Select>
                         </label>
                       ) : (
                         <label>
@@ -883,7 +884,7 @@ export function Automations({
             )}
           <label>
             Concurrency
-            <select
+            <Select
               value={editing.concurrency?.policy ?? 'hold'}
               onChange={(e) =>
                 setEditing({
@@ -901,12 +902,12 @@ export function Automations({
               <option value="reject">Reject while active</option>
               <option value="hold">Hold while active</option>
               <option value="independent">Allow concurrent runs</option>
-            </select>
+            </Select>
           </label>
           {editing.concurrency?.policy === 'independent' && (
             <label>
               When full
-              <select
+              <Select
                 value={editing.concurrency.overflowPolicy ?? 'hold'}
                 onChange={(e) =>
                   setEditing({
@@ -920,7 +921,7 @@ export function Automations({
               >
                 <option value="hold">Hold for explicit retry</option>
                 <option value="reject">Record a conflict</option>
-              </select>
+              </Select>
             </label>
           )}
           <label>
@@ -991,7 +992,7 @@ export function Automations({
           {!projectId && (
             <label>
               Project
-              <select
+              <Select
                 value={scheduleDraft.projectId}
                 disabled={Boolean(projectId)}
                 onChange={(e) => {
@@ -1012,12 +1013,12 @@ export function Automations({
                       {value.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           )}
           <label>
             Workflow
-            <select
+            <Select
               required
               value={JSON.stringify([scheduleDraft.workflowId, scheduleDraft.workflowVersion])}
               onChange={(e) => {
@@ -1036,7 +1037,7 @@ export function Automations({
                   {w.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {selectedScheduleWorkflow?.runInputSchema &&
             Object.entries(selectedScheduleWorkflow.runInputSchema.properties ?? {}).map(
@@ -1066,7 +1067,7 @@ export function Automations({
                     {key}
                     {required ? ' *' : ''}
                     {schema.enum?.length ? (
-                      <select
+                      <Select
                         required={required}
                         value={present ? JSON.stringify(scheduleDraft.runInput[key]) : ''}
                         onChange={(e) =>
@@ -1085,9 +1086,9 @@ export function Automations({
                             {String(value)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     ) : schema.type === 'boolean' ? (
-                      <select
+                      <Select
                         required={required}
                         value={present ? String(scheduleDraft.runInput[key]) : ''}
                         onChange={(e) =>
@@ -1099,10 +1100,10 @@ export function Automations({
                         <option value="">Unset</option>
                         <option value="false">false</option>
                         <option value="true">true</option>
-                      </select>
+                      </Select>
                     ) : schema.type === 'object' || schema.type === 'array' ? (
                       <>
-                        <select
+                        <Select
                           required={required}
                           aria-label={`${key} value state`}
                           value={present ? 'configured' : ''}
@@ -1126,7 +1127,7 @@ export function Automations({
                         >
                           <option value="">Unset</option>
                           <option value="configured">Configured value</option>
-                        </select>
+                        </Select>
                         {present && (
                           <>
                             <textarea
@@ -1157,7 +1158,7 @@ export function Automations({
                         )}
                       </>
                     ) : schema.type === 'null' ? (
-                      <select
+                      <Select
                         required={required}
                         value={present ? 'null' : ''}
                         onChange={(e) =>
@@ -1166,7 +1167,7 @@ export function Automations({
                       >
                         <option value="">Unset</option>
                         <option value="null">null</option>
-                      </select>
+                      </Select>
                     ) : (
                       <input
                         required={required}
@@ -1202,7 +1203,7 @@ export function Automations({
             )}
           <label>
             Schedule
-            <select
+            <Select
               value={scheduleDraft.kind}
               onChange={(e) =>
                 setScheduleDraft({
@@ -1213,7 +1214,7 @@ export function Automations({
             >
               <option value="interval">Interval</option>
               <option value="calendar">Calendar</option>
-            </select>
+            </Select>
           </label>
           {scheduleDraft.kind === 'interval' ? (
             <label>
@@ -1235,7 +1236,7 @@ export function Automations({
             <>
               <label>
                 Frequency
-                <select
+                <Select
                   value={scheduleDraft.frequency}
                   onChange={(e) =>
                     setScheduleDraft({
@@ -1247,7 +1248,7 @@ export function Automations({
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>
                   <option value="monthly">Monthly</option>
-                </select>
+                </Select>
               </label>
               <label>
                 Local time
@@ -1272,7 +1273,7 @@ export function Automations({
               {scheduleDraft.frequency === 'weekly' && (
                 <label>
                   Day of week
-                  <select
+                  <Select
                     value={scheduleDraft.weekday}
                     onChange={(e) =>
                       setScheduleDraft({ ...scheduleDraft, weekday: Number(e.target.value) })
@@ -1291,7 +1292,7 @@ export function Automations({
                         {day}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               {scheduleDraft.frequency === 'monthly' && (
@@ -1315,7 +1316,7 @@ export function Automations({
           )}
           <label>
             Missed runs
-            <select
+            <Select
               value={scheduleDraft.missedPolicy}
               onChange={(e) =>
                 setScheduleDraft({
@@ -1327,7 +1328,7 @@ export function Automations({
               <option value="coalesce_once">Coalesce into one run</option>
               <option value="skip">Skip older slots</option>
               <option value="catchUp">Catch up in bounded batches</option>
-            </select>
+            </Select>
           </label>
           {scheduleDraft.missedPolicy === 'catchUp' && (
             <label>

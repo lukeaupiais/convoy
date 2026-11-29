@@ -22,6 +22,7 @@ import {
   workflowRunLabel,
 } from './workflow-runs';
 import './workflow-runs.css';
+import { Select } from '../../shared/ui/Select';
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -712,7 +713,7 @@ export function WorkflowRuns({
           {!projectId && (
             <label>
               Project
-              <select
+              <Select
                 value={selectedProjectId}
                 onChange={(event) => {
                   setSelectedProjectId(event.target.value);
@@ -725,13 +726,13 @@ export function WorkflowRuns({
                     {value.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           {!workflowId && (
             <label>
               Workflow
-              <select
+              <Select
                 value={selectedWorkflow}
                 disabled={!project || workflows.length === 0}
                 onChange={(event) => setSelectedWorkflow(event.target.value)}
@@ -745,7 +746,7 @@ export function WorkflowRuns({
                     {value.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           {selectedDefinition?.runInputSchema?.type === 'object' &&
@@ -755,7 +756,7 @@ export function WorkflowRuns({
                   {field}
                   {selectedDefinition.runInputSchema?.required?.includes(field) ? ' *' : ''}
                   {schema.enum ? (
-                    <select
+                    <Select
                       value={String(runInputValues[field] ?? '')}
                       onChange={(event) =>
                         setRunInputValues((value) => ({
@@ -770,7 +771,7 @@ export function WorkflowRuns({
                           {String(item)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   ) : schema.type === 'boolean' ? (
                     <input
                       type="checkbox"
