@@ -27,9 +27,7 @@ function InstructionPublisher({
           ? 'Uses the selected project'
           : scope === 'task'
             ? 'Ticket number'
-            : scope === 'environment'
-              ? 'Environment or runner ID'
-              : 'Reusable by name';
+            : 'Reusable by name';
   return (
     <>
       <form
@@ -63,18 +61,37 @@ function InstructionPublisher({
             <option value="project">Project</option>
             <option value="skill">Reusable skill</option>
             <option value="environment">Environment</option>
-            <option value="task">Task</option>
+            <option value="task">Ticket</option>
           </Select>
         </label>
-        <label>
-          Target <small>{targetHelp}</small>
-          <input
-            name="target"
-            value={target}
-            disabled={scope === 'project' || scope === 'skill'}
-            onChange={(event) => setTarget(event.target.value)}
-          />
-        </label>
+        {scope === 'environment' ? (
+          <label>
+            Applies to
+            {!state.environments.length && <small>Add an environment in Settings first</small>}
+            <Select
+              name="target"
+              value={target}
+              onChange={(event) => setTarget(event.target.value)}
+            >
+              <option value="">Choose an environment</option>
+              {state.environments.map((environment) => (
+                <option key={environment.id} value={environment.id}>
+                  {environment.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+        ) : (
+          <label>
+            Applies to <small>{targetHelp}</small>
+            <input
+              name="target"
+              value={target}
+              disabled={scope === 'project' || scope === 'skill'}
+              onChange={(event) => setTarget(event.target.value)}
+            />
+          </label>
+        )}
         <label className="wide">
           Content
           <textarea
@@ -105,7 +122,7 @@ function InstructionPublisher({
             }}
           />
         </label>
-        <button className="primary" disabled={working}>
+        <button className="primary" disabled={working || (scope === 'environment' && !target)}>
           Publish version
         </button>
       </form>
