@@ -35,6 +35,11 @@ body {
   font-size: var(--text-sm);
   line-height: 18px;
 }
+@media (max-width: 600px) {
+  .app :is(.primary, .secondary) {
+    min-height: 44px;
+  }
+}
 .app .primary {
   background: var(--color-accent);
   color: var(--color-on-accent);
