@@ -88,6 +88,15 @@ function TicketFiles({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<ContextFile | null>(null);
+  const previewOpener = useRef<HTMLElement | null>(null);
+  function openPreview(file: ContextFile) {
+    previewOpener.current = document.activeElement as HTMLElement | null;
+    setPreview(file);
+  }
+  function closePreview() {
+    setPreview(null);
+    requestAnimationFrame(() => previewOpener.current?.focus());
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(ticket.revision);
@@ -149,7 +158,7 @@ function TicketFiles({
       <div className="ticket-file-list">
         {files.map((file) => (
           <div className="ticket-file" key={file.id}>
-            <button type="button" onClick={() => setPreview(file)}>
+            <button type="button" onClick={() => openPreview(file)}>
               {file.mime.startsWith('image/') ? (
                 <img src={fileUrl(ticket.id, file)} alt="" />
               ) : (
@@ -200,7 +209,12 @@ function TicketFiles({
           aria-modal="true"
           aria-label={preview.name}
           onClick={(event) => {
-            if (event.target === event.currentTarget) setPreview(null);
+            if (event.target === event.currentTarget) closePreview();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            closePreview();
           }}
         >
           <section>
@@ -209,7 +223,7 @@ function TicketFiles({
               <a href={fileUrl(ticket.id, preview)} download={preview.name}>
                 Download
               </a>
-              <button aria-label="Close preview" onClick={() => setPreview(null)}>
+              <button aria-label="Close preview" autoFocus onClick={closePreview}>
                 <X size={15} />
               </button>
             </header>
