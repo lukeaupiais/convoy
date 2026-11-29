@@ -18,6 +18,12 @@
   background: var(--color-surface);
   line-height: 1.4;
 }
+@media (min-width: 801px) {
+  .wiki button:not(.primary) {
+    min-height: 34px;
+    padding-block: 0;
+  }
+}
 .wiki button:not(.primary):hover {
   background: var(--wiki-soft);
 }
