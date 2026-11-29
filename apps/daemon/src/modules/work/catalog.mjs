@@ -677,7 +677,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (old && c.organizationId && c.organizationId !== old.organizationId) throw new Error('A project cannot move between organizations.');
         const value = { ...(old ?? { id: randomUUID(), organizationId: c.organizationId ?? 'personal', ...(c.teamId ? { teamId: c.teamId } : {}), placement: { mode: 'none' }, executionProfile: 'ask' }), name: text(c.name, 'Project name', 100), description: text(c.description ?? '', 'Description', 4000, true), revision: (old?.revision ?? 0) + 1 };
         if (c.runtime !== undefined) { validateRuntimeSelection(value.id, c.runtime); value.runtime = structuredClone(c.runtime); }
-        if (old) Object.assign(old, value); else state.projects.push(value); await save(); return value;
+        if (old) Object.assign(old, value); else { state.projects.push(value); boards.addProjectBoard(value.id); }
+        await save(); return value;
       }
       if (c.action === 'createTicket') {
         const cached = existingWorkflowMutation(c); if (cached) return cached;

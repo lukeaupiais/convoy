@@ -1,6 +1,7 @@
 import { memo, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronsLeft, ChevronsRight, Flag, UserRound, Plus } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
+import { columnColor } from './column-colors';
 import { BoardAutomationInspector } from '../workflows/index';
 import type { Board, RuntimeState, Ticket, WorkflowReference } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
@@ -196,10 +197,7 @@ export const BoardView = memo(function BoardView({
                   className={collapsed(column.id) ? 'custom-column collapsed' : 'custom-column'}
                   style={
                     {
-                      '--column-color':
-                        column.color && CSS.supports('color', column.color)
-                          ? column.color
-                          : '#87d5cb',
+                      '--column-color': columnColor(column.color),
                     } as CSSProperties
                   }
                   key={column.id}
