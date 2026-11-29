@@ -204,3 +204,16 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* One field height on settings and workflow pages, matching the 34px buttons. Phones keep their larger touch sizes. */
+@media (min-width: 601px) {
+  .runtime-page
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+      select,
+      .select-trigger
+    ) {
+    height: 34px;
+    min-height: 34px;
+  }
+}
