@@ -163,8 +163,7 @@ export function ProfileSkillSources({
               )}
               <details>
                 <summary>
-                  Revision ·{' '}
-                  {selected?.mode === 'snapshot-pinned' ? 'Pinned snapshot' : 'Current source'}
+                  Version · {selected?.mode === 'snapshot-pinned' ? 'Saved version' : 'Latest'}
                 </summary>
                 <Select
                   aria-label={`Selection mode for ${source.name} ${source.id}`}
@@ -240,7 +239,7 @@ export function ProfileSkillSources({
                   selection.snapshotId)}
             </label>
             <small>
-              {selection.mode === 'source-current' ? 'Source unavailable' : 'Pinned snapshot'}
+              {selection.mode === 'source-current' ? 'Source unavailable' : 'Saved version'}
             </small>
           </div>
         ))}

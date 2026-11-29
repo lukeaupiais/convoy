@@ -89,7 +89,7 @@ const descriptions: Record<string, { title: string; brief: string; how: string }
   submit_step: {
     title: 'Submit a workflow step',
     brief: 'Report a step’s result for validation.',
-    how: 'Submits a summary and artifact paths. The workflow checks its requirements before advancing.',
+    how: 'Sends a summary and the paths of the files it made. The workflow checks its requirements before moving on.',
   },
   load_skill: {
     title: 'Load a skill',
