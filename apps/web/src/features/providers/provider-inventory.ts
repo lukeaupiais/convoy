@@ -52,24 +52,31 @@ export function modelRouteRows(routes: ModelRoute[], offerings: ModelOffering[])
   return routes.map((route) => ({
     id: route.id,
     name: route.name,
-    purposes: route.purposes.join(', ') || 'General',
+    purposes: `For ${route.purposes.join(', ') || 'any work'}`,
     state: route.state,
     stateLabel: sentence(route.state),
     candidates:
       route.candidates
         .map((candidate) => {
           const offering = offerings.find((value) => value.id === candidate.offeringId);
-          return offering
-            ? `${offering.displayName} (${offering.availability})`
-            : `${candidate.offeringId} (unavailable)`;
+          // Only an exception is worth reading on every row.
+          if (!offering) return `${candidate.offeringId} (unavailable)`;
+          return offering.availability === 'available'
+            ? offering.displayName
+            : `${offering.displayName} (${offering.availability})`;
         })
         .join(' → ') || 'No candidates',
-    fallback:
-      fallbackLabels[route.policy.fallback ?? 'never'] ??
-      sentence((route.policy.fallback ?? '').replaceAll('-', ' ')),
-    limit:
+    // The defaults (no fallback, no cost limit) are left out so rows stay short.
+    policy: [
+      route.policy.fallback && route.policy.fallback !== 'never'
+        ? (fallbackLabels[route.policy.fallback] ??
+          sentence(route.policy.fallback.replaceAll('-', ' ')))
+        : undefined,
       route.policy.maximumEstimatedCostUsdPerTurn !== undefined
         ? `Up to $${route.policy.maximumEstimatedCostUsdPerTurn} per turn (estimated)`
-        : 'No cost limit per turn',
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · '),
   }));
 }

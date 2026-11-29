@@ -311,11 +311,10 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
           <article className="runtime-row" key={route.id}>
             <div>
               <strong>{route.name}</strong>
-              <small>{route.purposes}</small>
-              <small>{route.candidates}</small>
               <small>
-                {route.fallback} · {route.limit}
+                {route.purposes} · {route.candidates}
               </small>
+              {route.policy && <small>{route.policy}</small>}
             </div>
             <span className={`run-status ${route.state}`}>{route.stateLabel}</span>
           </article>

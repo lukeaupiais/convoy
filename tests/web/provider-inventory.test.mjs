@@ -74,12 +74,30 @@ test('model route inventory summarizes fallback and candidate health without mut
     {
       id: 'route-1',
       name: 'Coding',
-      purposes: 'coding, review',
+      purposes: 'For coding, review',
       state: 'active',
       stateLabel: 'Active',
-      candidates: 'GPT (available) → Local (degraded)',
-      fallback: 'Falls back if a request can’t be sent',
-      limit: 'Up to $0.25 per turn (estimated)',
+      candidates: 'GPT → Local (degraded)',
+      policy: 'Falls back if a request can’t be sent · Up to $0.25 per turn (estimated)',
     },
   ]);
+});
+
+test('model routes with the default policy leave it out', () => {
+  const [row] = modelRouteRows(
+    [
+      {
+        id: 'route-2',
+        name: 'GPT',
+        purposes: [],
+        candidates: [{ connectionId: 'connection-1', offeringId: 'offering-1' }],
+        policy: {},
+        state: 'active',
+      },
+    ],
+    [{ id: 'offering-1', displayName: 'GPT', availability: 'available' }],
+  );
+  assert.equal(row.purposes, 'For any work');
+  assert.equal(row.candidates, 'GPT');
+  assert.equal(row.policy, '');
 });
