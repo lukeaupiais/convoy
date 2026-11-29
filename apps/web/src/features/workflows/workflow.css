@@ -312,6 +312,15 @@
   .workflow-stage-insert > button {
     opacity: 1;
   }
+  /* Keep the small + but give it a 44px touch area. */
+  .workflow-stage-insert > button {
+    position: relative;
+  }
+  .workflow-stage-insert > button::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
 }
 .workflow-studio {
   --wf-border: #dde4df;
