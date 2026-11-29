@@ -691,6 +691,12 @@ details.capability-editor:not([open]) {
   padding: 12px;
   border: 1px solid var(--line);
 }
+.skill-settings .library-toolbar {
+  justify-content: flex-start;
+}
+.skill-settings .skill-create-actions {
+  margin-left: auto;
+}
 .skill-settings .library-toolbar select {
   min-width: 0;
   max-width: 100%;
@@ -722,6 +728,7 @@ details.capability-editor:not([open]) {
   }
   .skill-settings .skill-create-actions {
     grid-column: 1 / -1;
+    margin-left: 0;
   }
 }
 .skill-file-actions {
