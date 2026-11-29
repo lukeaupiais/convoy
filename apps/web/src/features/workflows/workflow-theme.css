@@ -273,6 +273,9 @@
   .runtime-page .workflow-studio .workflow-mode {
     margin-right: auto;
   }
+  .runtime-page .workflow-studio .workflow-mode button {
+    min-height: 44px;
+  }
   .runtime-page .workflow-studio .workflow-toolbar {
     width: auto;
   }
