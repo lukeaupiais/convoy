@@ -65,18 +65,7 @@
   font-size: 11px;
   padding: 4px 9px;
 }
-.run-status.running {
-  background: #e2edda;
-  color: #3e6a31;
-}
-.run-status.waiting_approval,
-.run-status.awaiting_review {
-  background: #f5edda;
-  color: #856827;
-}
 .approval-card {
-  background: #fffaf0;
-  border-color: #e4d6b3;
   border-radius: 12px;
 }
 @media (prefers-reduced-motion: no-preference) {
