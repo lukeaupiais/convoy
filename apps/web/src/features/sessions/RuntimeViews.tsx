@@ -167,7 +167,7 @@ export function SessionControls({
           disabled={!runtimeAvailable || busy || !!s.workspace}
           onChange={(e) => setRunnerId(e.target.value)}
         >
-          <option value="">Use ticket / project placement</option>
+          <option value="">Same as the ticket or project</option>
           {state.runners.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name} · {r.kind}
