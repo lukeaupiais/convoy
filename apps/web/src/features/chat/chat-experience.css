@@ -519,7 +519,7 @@
 .app .chat-workspace .tool-card.tool-failed,
 .app .chat-workspace .tool-card.tool-denied,
 .app .chat-workspace .tool-card.tool-stopped {
-  border-color: var(--chat-ink);
+  border-color: var(--color-danger);
 }
 .app .chat-workspace .tool-card-title {
   display: flex;
@@ -1179,9 +1179,6 @@
 .app .chat-workspace .conversation-state.needs-attention {
   background: var(--color-accent);
   border-color: var(--color-accent);
-}
-.app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) {
-  border-color: var(--color-danger);
 }
 .app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) .tool-status {
   color: var(--color-danger);
