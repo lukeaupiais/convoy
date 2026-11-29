@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FolderOpen } from 'lucide-react';
 import { command, RuntimeApiError, type RuntimeState } from '../../shared/api/runtime';
 import type {
   SkillFile,
@@ -452,11 +453,17 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                       <span className="skill-scope">{scopeLabel(source.scope)}</span>
                     </button>
                     <details className="skill-actions">
-                      <summary aria-label={`Source for ${source.name}`}>•••</summary>
+                      <summary
+                        aria-label={`Where ${source.name} is saved`}
+                        title="Where it’s saved"
+                      >
+                        <FolderOpen size={16} aria-hidden="true" />
+                      </summary>
                       <div>
                         {source.instances.map((value) => (
                           <p key={value.id}>
-                            {value.path} · {value.state}
+                            {value.path}
+                            {value.state !== 'current' && ` · ${value.state}`}
                             {value.diagnostic && ` · ${value.diagnostic}`}
                           </p>
                         ))}
@@ -553,7 +560,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               <label>
                 Folder
                 <input
-                  aria-label="Skill folder name"
+                  placeholder="implementation-review"
                   required
                   pattern="[a-zA-Z0-9][a-zA-Z0-9._-]*"
                   value={draft.directory}
