@@ -736,6 +736,11 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   font-size: 20px;
   line-height: 1.3;
 }
+.ticket-detail .ticket-add-description {
+  /* Line the label up with the text around it. */
+  margin-left: -10px;
+  align-self: flex-start;
+}
 .ticket-add-field {
   margin-top: 12px;
   margin-left: -6px;
