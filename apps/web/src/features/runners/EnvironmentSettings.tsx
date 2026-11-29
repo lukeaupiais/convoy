@@ -113,6 +113,9 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
                 </option>
               ))}
             </Select>
+            {!state.environments.length && (
+              <span className="field-hint">Add an environment above first.</span>
+            )}
           </label>
           <label>
             Repository absolute path
@@ -272,6 +275,9 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
                   {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name}
                 </label>
               ))}
+              {!state.runners.length && (
+                <p className="field-hint">Register a runner first, then add it to a pool.</p>
+              )}
             </fieldset>
             <button className="primary" disabled={working}>
               Save pool
