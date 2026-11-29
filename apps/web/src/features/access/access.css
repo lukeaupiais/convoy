@@ -42,7 +42,7 @@
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-card);
-  box-shadow: 3px 3px #080f18;
+  box-shadow: var(--shadow-popover);
 }
 .active-context-grid {
   display: grid;

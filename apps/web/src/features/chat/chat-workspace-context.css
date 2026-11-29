@@ -9,7 +9,7 @@
   gap: 18px;
   max-height: calc(var(--viewport-height, 100dvh) - 32px);
   overflow: auto;
-  box-shadow: 3px 3px #080f18;
+  box-shadow: var(--shadow-popover);
 }
 .new-chat-dialog header {
   display: flex;

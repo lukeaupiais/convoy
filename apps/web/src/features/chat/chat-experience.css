@@ -784,7 +784,7 @@
 }
 .chat-options-dialog::backdrop,
 .change-review::backdrop {
-  background: #080f18b8;
+  background: var(--color-scrim);
   backdrop-filter: none;
 }
 .chat-options-dialog > header {
@@ -1180,7 +1180,7 @@ body:has(.chat-workspace) .select-popover {
   border: 1px solid var(--color-border-strong);
   border-radius: 0;
   font-family: var(--font-sans);
-  box-shadow: 3px 3px #080f18;
+  box-shadow: var(--shadow-popover);
 }
 body:has(.chat-workspace) .select-options > button {
   color: var(--color-text);

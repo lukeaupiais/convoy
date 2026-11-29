@@ -355,7 +355,7 @@
   display: grid;
   place-items: center;
   padding: 18px;
-  background: #080f18b8;
+  background: var(--color-scrim);
 }
 .ticket-file-preview > section {
   display: grid;
