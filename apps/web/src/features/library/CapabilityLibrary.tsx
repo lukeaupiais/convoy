@@ -83,7 +83,7 @@ export function ProfileOptions({
 }) {
   return (
     <>
-      <option value="" data-description="Use the agent's own tools and skills">
+      <option value="" data-description="Use the agent’s own tools and skills">
         {emptyLabel}
       </option>
       {latestVersionsFirst(state.capabilities?.profiles ?? []).map((p) => (
