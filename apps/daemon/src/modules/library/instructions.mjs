@@ -40,10 +40,9 @@ export function createInstructionLibrary({
       if (scope === 'task') parseSessionId(target);
       if (
         scope === 'environment' &&
-        !state.runners.some((runner) => runner.id === target) &&
         !state.environments.some((environment) => environment.id === target)
       )
-        throw new Error('Environment target must be an environment or legacy runner ID.');
+        throw new Error('Choose an environment for these instructions.');
 
       const previous = state.instructions.filter(
         (instruction) =>
