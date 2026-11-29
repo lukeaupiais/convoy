@@ -1561,7 +1561,7 @@ function NodeInspector({
   );
   const waitUpstreamIds = workflowUpstreamIds(workflow, node.id);
   const waitCorrelationSources = [
-    { value: 'activeTicketId', label: 'Active ticket ID', type: 'ticket-id', values: undefined },
+    { value: 'activeTicketId', label: 'This run’s ticket', type: 'ticket-id', values: undefined },
     ...(workflow.runInputSchema
       ? workflowSchemaPaths(workflow.runInputSchema).flatMap((path) => {
           const schema = workflowSchemaAtPath(workflow.runInputSchema, path);
@@ -2536,9 +2536,9 @@ function NodeInspector({
               )}
               {selectedWaitEvent.correlationPaths.length > 0 && (
                 <fieldset>
-                  <legend>Correlation</legend>
+                  <legend>Only the event for this run</legend>
                   <label>
-                    Event key
+                    Event field
                     <Select
                       value={currentWait?.correlation?.key ?? ''}
                       onChange={(event) =>
@@ -2551,7 +2551,7 @@ function NodeInspector({
                         })
                       }
                     >
-                      <option value="">Choose key</option>
+                      <option value="">Choose field</option>
                       {selectedWaitEvent.correlationPaths.map((path) => (
                         <option key={path} value={path}>
                           {path}
@@ -2560,7 +2560,7 @@ function NodeInspector({
                     </Select>
                   </label>
                   <label>
-                    Match from
+                    Must match
                     <Select
                       value={currentWait?.correlation?.from ?? ''}
                       onChange={(event) =>
@@ -2573,7 +2573,7 @@ function NodeInspector({
                         })
                       }
                     >
-                      <option value="">Choose source</option>
+                      <option value="">Choose value</option>
                       {compatibleCorrelationSources.map((source) => (
                         <option key={source.value} value={source.value}>
                           {source.label}
@@ -2730,7 +2730,7 @@ function NodeInspector({
                 </fieldset>
               )}
               <label>
-                Timeout in seconds
+                Stop waiting after (seconds)
                 <input
                   type="number"
                   min="1"
@@ -2746,7 +2746,7 @@ function NodeInspector({
                 />
               </label>
               <label>
-                Timeout outcome
+                Outcome when it stops waiting
                 <Select
                   value={currentWait?.timeoutOutcome ?? ''}
                   onChange={(event) =>
