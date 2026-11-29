@@ -22,10 +22,9 @@
 .board-studio .custom-card {
   padding: 0;
   gap: 0;
-  border: 1px solid #dfe5dc;
+  border: 1px solid var(--color-border);
   border-radius: 0;
   background: var(--surface);
-  box-shadow: 0 1px 2px #23352606;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
@@ -77,13 +76,11 @@
   font:
     11px ui-monospace,
     monospace;
-  color: #7a867d;
 }
 .ticket-priority {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #7d857d;
   font-size: 10px;
 }
 .ticket-priority.priority-high {

@@ -60,7 +60,6 @@ a {
 .sidebar {
   width: 232px;
   flex-shrink: 0;
-  background: #f8f9fb;
   border-right: 1px solid var(--line);
   padding: 30px 18px 0;
   display: flex;
@@ -82,7 +81,6 @@ a {
 .brand-mark {
   display: grid;
   place-items: center;
-  background: #7161d5;
   color: white;
   border-radius: 9px;
   width: 31px;
@@ -179,24 +177,22 @@ main {
   align-items: center;
   gap: 13px;
   font-size: 11px;
-  color: #92919c;
 }
 .breadcrumb strong {
   font-weight: 500;
-  color: #5b5b68;
 }
 .top-actions {
   display: flex;
   align-items: center;
   gap: 22px;
-  color: #92919d;
+  color: var(--color-text-muted);
 }
 h1 {
   font:
     750 31px/1.3 Manrope,
     sans-serif;
   letter-spacing: -1.1px;
-  color: #30313b;
+  color: var(--color-text);
   margin: 16px 0 9px;
 }
 .primary {
@@ -204,15 +200,10 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #7764cf;
   color: white;
   padding: 10px 14px;
   border-radius: 7px;
   font-size: 11px;
-  box-shadow: 0 2px 3px #57409c15;
-}
-.primary:hover {
-  background: #6855c1;
 }
 .project-tabs {
   margin: 0 36px;
@@ -231,7 +222,6 @@ h1 {
   align-items: center;
   gap: 7px;
   font-size: 11px;
-  color: #8d8b99;
   border-bottom: 2px solid transparent;
 }
 .project-tabs button.selected {
@@ -314,7 +304,6 @@ h1 {
 .task-id {
   font-size: 9px;
   letter-spacing: 0.35px;
-  color: #aaa2b1;
 }
 .priority {
   display: flex;
@@ -367,7 +356,7 @@ h1 {
   gap: 12px;
 }
 .secondary {
-  border: 1px solid #e5deed;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 9px 12px;
   display: flex;
@@ -375,11 +364,8 @@ h1 {
   justify-content: center;
   gap: 8px;
   font-size: 11px;
-  background: #fff;
-  color: #8b779e;
 }
 .muted {
-  color: #a294ad;
   font-size: 12px;
   line-height: 1.7;
 }
@@ -458,7 +444,6 @@ h1 {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: #29203650;
   backdrop-filter: blur(3px);
   z-index: 50;
   display: flex;
@@ -466,7 +451,6 @@ h1 {
 }
 .dialog {
   background: white;
-  box-shadow: -12px 0 50px #30213f16;
   max-height: 100dvh;
   overflow-y: auto;
 }
@@ -479,7 +463,6 @@ h1 {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 32px;
-  color: #a48cb5;
 }
 .detail-top .task-id {
   display: flex;
@@ -490,7 +473,6 @@ h1 {
   font:
     650 25px/1.45 Manrope,
     sans-serif;
-  color: #695476;
   margin: 17px 0;
 }
 .description {
