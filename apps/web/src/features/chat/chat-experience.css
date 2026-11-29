@@ -1,26 +1,26 @@
 /* Chat presentation owns the conversation surfaces; shared navigation owns the shell. */
 .app .chat-workspace {
   font-family: var(--font-sans);
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
-  --surface: #20313b;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface-raised);
   --surface-2: #293e47;
-  --paper: #15242e;
+  --paper: var(--color-canvas);
   --line: #384e58;
   --accent: #8db9ac;
   --raised: none;
   --inset: none;
-  --chat-bg: #15242e;
+  --chat-bg: var(--color-canvas);
   --chat-panel: #1a2c36;
-  --chat-card: #20313b;
-  --chat-ink: #e8e7df;
-  --chat-muted: #a6b6bb;
+  --chat-card: var(--color-surface-raised);
+  --chat-ink: var(--color-text);
+  --chat-muted: var(--color-text-muted);
   --chat-faint: #8b9fa6;
   --chat-line: #384e58;
   --chat-line-strong: #526872;
-  --chat-dark: #15242e;
+  --chat-dark: var(--color-canvas);
   --chat-accent: #8db9ac;
-  --chat-signal: #c7ac76;
+  --chat-signal: var(--color-accent);
   display: grid;
   grid-template-columns: clamp(220px, 21vw, 280px) minmax(0, 1fr);
   flex: 1;
@@ -1093,8 +1093,8 @@
 /* Solid controls and readable content across dialogs, menus, and attachments. */
 .app .chat-workspace :is(.select-trigger, input, textarea, .secondary),
 .new-chat-dialog :is(.select-trigger, input, textarea, .secondary) {
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border-color: #526872;
   border-radius: 0;
   box-shadow: none;
@@ -1106,31 +1106,31 @@
   color: #8db9ac;
 }
 .app .chat-workspace .message-prose :is(h3, strong) {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .app .chat-workspace .message-prose :is(code, .message-code) {
   color: #d3dcd8;
-  background: #15242e;
+  background: var(--color-canvas);
   border-color: #384e58;
   border-radius: 0;
 }
 .app .chat-workspace .message-code header {
   background: #293e47;
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .app .chat-workspace .message-code pre {
-  background: #15242e;
+  background: var(--color-canvas);
 }
 .app .chat-workspace :is(.attachment-chip, .chat-file, .chat-history-filter, .chat-context) {
-  background: #20313b;
-  color: #a6b6bb;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
   border-color: #384e58;
   border-radius: 0;
 }
 .app .chat-workspace :is(.chat-send, .primary) {
-  background: #c7ac76;
-  color: #15242e;
-  border-color: #c7ac76;
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  border-color: var(--color-accent);
   box-shadow: none;
 }
 .app .chat-workspace .chat-send:disabled {
@@ -1172,18 +1172,18 @@
 }
 
 body:has(.chat-workspace) .select-popover {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
   --line: #384e58;
-  color: #e8e7df;
-  background: #20313b;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
   border: 1px solid #526872;
   border-radius: 0;
   font-family: var(--font-sans);
   box-shadow: 3px 3px #080f18;
 }
 body:has(.chat-workspace) .select-options > button {
-  color: #e8e7df;
+  color: var(--color-text);
   border-radius: 0;
 }
 body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='true']) {
@@ -1197,8 +1197,8 @@ body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='tr
   border-color: #8db9ac;
 }
 .app .chat-workspace .conversation-state.needs-attention {
-  background: #c7ac76;
-  border-color: #c7ac76;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 .app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) {
   border-color: #946b61;
@@ -1228,7 +1228,7 @@ body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='tr
   display: none;
 }
 .app .chat-workspace .compact-run .run-primary strong {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;

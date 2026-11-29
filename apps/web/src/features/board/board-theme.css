@@ -72,17 +72,17 @@
 /* Board menus use the same palette, including selects rendered outside the board. */
 body:has(.board-studio) .select-popover {
   font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
   --line: #384e58;
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border: 1px solid #526872;
   border-radius: 0;
   box-shadow: 3px 3px #080f18;
 }
 body:has(.board-studio) .select-options > button {
-  color: #e8e7df;
+  color: var(--color-text);
   border-radius: 0;
 }
 body:has(.board-studio) .select-options > button:hover,
@@ -92,8 +92,8 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
 }
 .app:has(.board-studio) .board-switcher-menu,
 .app:has(.board-studio) .project-switcher-menu {
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border: 1px solid #526872;
   border-radius: 0;
   box-shadow: 3px 3px #080f18;
@@ -106,22 +106,22 @@ body:has(.board-studio) .select-options > button[aria-selected='true'] {
 /* Board configuration surfaces. Ticket dialogs own their theme separately. */
 .app:has(.board-studio) {
   font-family: var(--font-sans);
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
-  --surface: #20313b;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface-raised);
   --surface-2: #293e47;
   --line: #384e58;
   --line-strong: #526872;
 }
 body:has(.board-studio) :is(.board-settings, .board-workflow-popover, .board-workflow-drawer) {
   font-family: var(--font-sans);
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
-  --surface: #20313b;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface-raised);
   --surface-2: #293e47;
   --line: #384e58;
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border-color: #526872;
   border-radius: 0;
   box-shadow: 3px 3px #080f18;
@@ -129,8 +129,8 @@ body:has(.board-studio) :is(.board-settings, .board-workflow-popover, .board-wor
 body:has(.board-studio)
   :is(.board-settings, .board-switcher-menu, .project-switcher-menu)
   :is(input, textarea, select, .select-trigger) {
-  background: #15242e;
-  color: #e8e7df;
+  background: var(--color-canvas);
+  color: var(--color-text);
   border-color: #526872;
   border-radius: 0;
   box-shadow: none;
@@ -152,7 +152,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
 }
 
 .board-studio {
-  color: #e8e7df;
+  color: var(--color-text);
   padding-top: 22px;
   min-height: calc(100dvh - 58px);
 }
@@ -167,14 +167,14 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   margin-right: auto;
   width: min(320px, 100%);
   padding: 9px 12px;
-  background: #20313b;
-  color: #e8e7df;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
   border: 1px solid #384e58;
   border-radius: 0;
   box-shadow: none;
 }
 .board-studio .board-search::placeholder {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .board-studio .board-search:focus-visible {
   outline-color: #8db9ac;
@@ -202,14 +202,14 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   letter-spacing: 0.08em;
 }
 .board-studio .custom-board .custom-column > header > span:not(.column-swatch) {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
   font-size: 11px;
   background: transparent;
   border: 0;
   padding: 0;
 }
 .board-studio .custom-board .custom-column > header button {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .board-studio .custom-board .column-swatch {
   width: 6px;
@@ -231,7 +231,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   box-sizing: border-box;
   align-items: stretch;
   gap: 0;
-  background: #20313b;
+  background: var(--color-surface-raised);
   border: 1px solid #384e58;
   border-top: 2px solid #607f7b;
   border-radius: 0;
@@ -266,7 +266,7 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  color: #e8e7df;
+  color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -278,10 +278,10 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
     400 11px/1.5 'Liberation Mono',
     'Courier New',
     monospace;
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .board-studio .custom-board .ticket-priority {
-  color: #c7ac76;
+  color: var(--color-accent);
   font-size: 10px;
 }
 .board-studio .custom-board .ticket-priority.priority-high {
@@ -302,12 +302,12 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   font-size: 10px;
 }
 .board-studio .custom-board .ticket-card-meta {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .board-studio .custom-board .ticket-assignee svg {
   padding: 0;
   background: transparent;
-  color: #a6b6bb;
+  color: var(--color-text-muted);
   border: 0;
   box-shadow: none;
 }
@@ -321,33 +321,33 @@ body:has(.board-studio) :is(.modal-backdrop, .select-scrim) {
   color: #8db9ac;
 }
 .app:has(.board-studio) .board-studio .board-ticket-list {
-  background: #15242e;
+  background: var(--color-canvas);
   border-color: #384e58;
 }
 .board-studio .board-list-row {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
   border-color: #384e58;
 }
 .board-studio .board-list-ticket > button > span:first-child {
-  color: #c7ac76;
+  color: var(--color-accent);
 }
 .board-studio .board-list-row strong {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .board-studio .board-list-row:hover {
-  background: #20313b;
+  background: var(--color-surface-raised);
 }
 .board-studio .board-list-row .select-trigger {
-  background: #20313b;
+  background: var(--color-surface-raised);
   color: #d3dcd8;
   border-color: #384e58;
   box-shadow: none;
 }
 .board-studio .board-settings {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .board-studio .board-message {
-  color: #c7ac76;
+  color: var(--color-accent);
 }
 @media (max-width: 600px) {
   .board-studio {

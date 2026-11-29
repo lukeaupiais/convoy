@@ -137,16 +137,16 @@
 }
 
 .new-chat-dialog {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
-  --surface: #20313b;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface-raised);
   --line: #384e58;
   font-family: var(--font-sans);
   color: var(--ink);
 }
 .new-chat-dialog .primary {
-  background: #c7ac76;
-  color: #15242e;
-  border-color: #c7ac76;
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  border-color: var(--color-accent);
   box-shadow: none;
 }
