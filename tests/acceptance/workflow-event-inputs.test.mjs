@@ -277,3 +277,26 @@ test('schedule runInput constants are schema-checked and remain pinned to each i
   assert.equal(inputs.every(value => value.session === null), true);
   assert.equal((await f.runtime().snapshot(undefined, f.client)).sessions.length, 0);
 });
+
+test('a schedule revision without runInput keeps the previous input, so it can be turned off and on', async t => {
+  const descriptor = transformDescriptor('inventory.toggled-count',
+    object({ count: { type: 'number' } }), object({ count: { type: 'number' } }));
+  const f = await fixture(t, { events: [], activities: [{ descriptor, implementation: {
+    async prepare(input) { return structuredClone(input); },
+    async dispatch(_context, input) { return { state: 'completed', output: structuredClone(input) }; },
+  } }] });
+  const workflow = await f.act('saveWorkflow', { projectId: f.project.id, workflow: {
+    id: 'toggled-count', name: 'Toggled count',
+    runInputSchema: object({ count: { type: 'number' } }),
+    nodes: [{ id: 'count', kind: 'action', name: 'Capture count', activity: descriptor.ref,
+      bindings: { count: { from: { kind: 'run_input', path: ['count'] } } } }], edges: [],
+  } });
+  const base = { name: 'Toggled inventory count', projectId: f.project.id, workflowId: workflow.id,
+    workflowVersion: workflow.version, schedule: { kind: 'interval', everySeconds: 3600, anchorAt: '2026-01-01T00:00:00.000Z' }, missedFirePolicy: 'skip' };
+  const first = await f.act('saveWorkflowSchedule', { ...base, enabled: true, runInput: { count: 17 } });
+  const off = await f.act('saveWorkflowSchedule', { ...base, id: first.scheduleId, revision: first.revision, enabled: false });
+  await f.act('saveWorkflowSchedule', { ...base, id: first.scheduleId, revision: off.revision, enabled: true });
+  const revisions = (await f.state()).workflowSchedules.filter(value => value.id === first.scheduleId);
+  assert.deepEqual(revisions.map(value => [value.revision, value.enabled, value.runInput]),
+    [[1, false, { count: 17 }], [2, false, { count: 17 }], [3, true, { count: 17 }]]);
+});

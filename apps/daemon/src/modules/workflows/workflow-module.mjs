@@ -1718,7 +1718,11 @@ export function createWorkflows({
       if (previous && (previous.organizationId !== project.organizationId || previous.projectId !== project.id))
         throw new Error('Workflow schedule identity cannot move to another project.');
       const schedule = normalizeSchedule(input.schedule);
-      const runInput = resolveScheduleRunInput(input.runInput, workflow);
+      // A revision that leaves runInput out (such as turning a schedule off or
+      // on) keeps the previous revision's input for the same workflow version.
+      const keepInput = input.runInput === undefined && previous &&
+        previous.workflowId === workflow.id && previous.workflowVersion === (workflow.version ?? 1);
+      const runInput = keepInput ? structuredClone(previous.runInput) : resolveScheduleRunInput(input.runInput, workflow);
       const missedFirePolicy = validateMissedFirePolicy(input.missedFirePolicy);
       const principal = input.principal;
       if (!principal || !['user', 'workload'].includes(principal.kind)) throw new Error('Workflow schedule needs a governed principal.');
