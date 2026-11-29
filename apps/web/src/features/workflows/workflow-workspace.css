@@ -93,7 +93,6 @@
 }
 .workflow-overview-status {
   color: #a6b6bb;
-  text-transform: capitalize;
   font-size: 13px;
 }
 .workflow-overview-status.is-failed {

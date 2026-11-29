@@ -117,7 +117,7 @@ export function sessionReason(s: Session): string {
   if (s.queueReason) return s.queueReason;
   if (s.terminals?.some((t) => t.state === 'running'))
     return 'Native workspace terminal is running.';
-  if (s.flow?.status === 'waiting_gate') return 'Waiting for a human workflow decision.';
+  if (s.flow?.status === 'waiting_gate') return 'A workflow step is waiting for a decision.';
   if (s.status === 'awaiting_review')
     return sessionBucket(s) === 'attention'
       ? 'Execution finished. Review the result; it has not been accepted.'

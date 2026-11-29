@@ -76,7 +76,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       reason:
         uncertain?.message ??
         (run.status === 'waiting_gate'
-          ? 'Waiting for a human workflow decision.'
+          ? 'Open the run to make the decision.'
           : 'Open the run to inspect its current state.'),
       target: { kind: 'workflow', id: run.id },
     });
