@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import type { Placement, Project, RuntimeState, Ticket } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
+import { ListInput } from '../../shared/ui/ListInput';
 
 const runnerTools = [
   ['read_file', 'Read files'],
@@ -108,18 +109,15 @@ export function PlacementEditor({
         {['pinned', 'pool'].includes(value.mode) && (
           <>
             <label>
-              Required labels (comma-separated)
-              <input
-                value={(value.requiredTags ?? []).join(',')}
-                onChange={(e) =>
-                  patch({
-                    requiredTags: e.target.value
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  })
-                }
+              Runner labels
+              <ListInput
+                value={value.requiredTags ?? []}
+                placeholder="gpu, linux"
+                onChange={(requiredTags) => patch({ requiredTags })}
               />
+              <span className="field-hint">
+                Separate labels with commas. Only runners with every label are used.
+              </span>
             </label>
             <fieldset>
               <legend>Runner must have</legend>

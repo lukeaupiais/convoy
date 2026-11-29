@@ -77,6 +77,7 @@ import { WorkflowStages } from './WorkflowStages';
 import './workflow.css';
 import './workflow-theme.css';
 import { Select } from '../../shared/ui/Select';
+import { ListInput } from '../../shared/ui/ListInput';
 
 const kindIcon: Record<NodeKind, typeof Zap> = {
   agent: Zap,
@@ -1808,30 +1809,13 @@ function NodeInspector({
                 <strong>{outcome}</strong>
                 <label>
                   Required fields
-                  <input
-                    value={rule.fields.join(', ')}
-                    onBlur={(event) =>
+                  <ListInput
+                    value={rule.fields}
+                    onChange={(fields) =>
                       onPatch(node.id, {
                         submissionRequirements: {
                           ...node.submissionRequirements,
-                          [outcome]: {
-                            ...rule,
-                            fields: event.target.value
-                              .split(',')
-                              .map((v) => v.trim())
-                              .filter(Boolean),
-                          },
-                        },
-                      })
-                    }
-                    onChange={(event) =>
-                      onPatch(node.id, {
-                        submissionRequirements: {
-                          ...node.submissionRequirements,
-                          [outcome]: {
-                            ...rule,
-                            fields: event.target.value.split(',').map((v) => v.trim()),
-                          },
+                          [outcome]: { ...rule, fields },
                         },
                       })
                     }
@@ -1933,16 +1917,9 @@ function NodeInspector({
           </details>
           <label>
             Required summary headings
-            <input
-              value={(node.summaryHeadings ?? []).join(', ')}
-              onChange={(event) =>
-                onPatch(node.id, {
-                  summaryHeadings: event.target.value
-                    .split(',')
-                    .map((v) => v.trim())
-                    .filter(Boolean),
-                })
-              }
+            <ListInput
+              value={node.summaryHeadings ?? []}
+              onChange={(summaryHeadings) => onPatch(node.id, { summaryHeadings })}
             />
           </label>
           <div className="inspector-two">

@@ -1,4 +1,5 @@
 import { Select } from '../../shared/ui/Select';
+import { ListInput } from '../../shared/ui/ListInput';
 import { BoardAutomationInspector, ProjectRuns, type ProjectRunTarget } from '../workflows/index';
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -515,7 +516,7 @@ export function BoardStudio({
             </label>
             <label>
               Work type
-              <input value={(draft.filters.workTypes ?? []).join(', ')} placeholder="Type names, separated by commas" onChange={(event) => patch({ filters: { ...draft.filters, workTypes: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) } })} />
+              <ListInput value={draft.filters.workTypes ?? []} placeholder="Type names, separated by commas" onChange={(workTypes) => patch({ filters: { ...draft.filters, workTypes } })} />
             </label>
             <label>
               New ticket work type
@@ -532,74 +533,34 @@ export function BoardStudio({
             </label>
             <label>
               Status filter
-              <input
+              <ListInput
                 placeholder="Backlog, Ready"
-                value={(draft.filters.statuses ?? []).join(', ')}
-                onChange={(e) =>
-                  patch({
-                    filters: {
-                      ...draft.filters,
-                      statuses: e.target.value
-                        .split(',')
-                        .map((x) => x.trim())
-                        .filter(Boolean),
-                    },
-                  })
-                }
+                value={draft.filters.statuses ?? []}
+                onChange={(statuses) => patch({ filters: { ...draft.filters, statuses } })}
               />
             </label>
             <label>
               Labels
-              <input
+              <ListInput
                 placeholder="comma-separated"
-                value={(draft.filters.labels ?? []).join(', ')}
-                onChange={(e) =>
-                  patch({
-                    filters: {
-                      ...draft.filters,
-                      labels: e.target.value
-                        .split(',')
-                        .map((x) => x.trim())
-                        .filter(Boolean),
-                    },
-                  })
-                }
+                value={draft.filters.labels ?? []}
+                onChange={(labels) => patch({ filters: { ...draft.filters, labels } })}
               />
             </label>
             <label>
               Agents
-              <input
+              <ListInput
                 placeholder="comma-separated"
-                value={(draft.filters.agents ?? []).join(', ')}
-                onChange={(e) =>
-                  patch({
-                    filters: {
-                      ...draft.filters,
-                      agents: e.target.value
-                        .split(',')
-                        .map((x) => x.trim())
-                        .filter(Boolean),
-                    },
-                  })
-                }
+                value={draft.filters.agents ?? []}
+                onChange={(agents) => patch({ filters: { ...draft.filters, agents } })}
               />
             </label>
             <label>
               Priorities
-              <input
+              <ListInput
                 placeholder="Low, Medium, High"
-                value={(draft.filters.priorities ?? []).join(', ')}
-                onChange={(e) =>
-                  patch({
-                    filters: {
-                      ...draft.filters,
-                      priorities: e.target.value
-                        .split(',')
-                        .map((x) => x.trim())
-                        .filter(Boolean),
-                    },
-                  })
-                }
+                value={draft.filters.priorities ?? []}
+                onChange={(priorities) => patch({ filters: { ...draft.filters, priorities } })}
               />
             </label>
             <fieldset className="board-columns">
