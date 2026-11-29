@@ -15,6 +15,19 @@ type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revis
   id?: string;
 };
 
+function ruleInput(rule: AutomationRule): Input {
+  return {
+    id: rule.id,
+    name: rule.name,
+    projectId: rule.projectId,
+    when: structuredClone(rule.when),
+    if: structuredClone(rule.if),
+    then: structuredClone(rule.then),
+    concurrency: rule.concurrency ? structuredClone(rule.concurrency) : undefined,
+    enabled: rule.enabled,
+  };
+}
+
 /** What happens to a new run once the limit is reached. A limit with "independent" behaves the same. */
 function overflowPolicy(rule: Input): 'reject' | 'hold' {
   const concurrency = rule.concurrency;
@@ -149,16 +162,7 @@ export function Automations({
     setJsonInputErrors({});
     setEditing(
       rule
-        ? {
-            id: rule.id,
-            name: rule.name,
-            projectId: rule.projectId,
-            when: structuredClone(rule.when),
-            if: structuredClone(rule.if),
-            then: structuredClone(rule.then),
-            concurrency: rule.concurrency ? structuredClone(rule.concurrency) : undefined,
-            enabled: rule.enabled,
-          }
+        ? ruleInput(rule)
         : {
             name: '',
             projectId: projectId ?? state.projects[0]?.id ?? '',
@@ -318,6 +322,22 @@ export function Automations({
       setSaving(false);
     }
   }
+  async function toggleAutomation(rule: AutomationRule) {
+    setSaving(true);
+    setMessage('');
+    try {
+      await command('saveAutomation', {
+        organizationId:
+          state.projects.find((value) => value.id === rule.projectId)?.organizationId ?? 'personal',
+        rule: { ...ruleInput(rule), enabled: !rule.enabled },
+        revision: rule.revision,
+      });
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
   async function deleteAutomation() {
     if (!editing?.id || !window.confirm('Delete this automation? It won’t start any more runs.'))
       return;
@@ -423,9 +443,14 @@ export function Automations({
               {!rule.enabled && ' · Off'}
             </span>
           </div>
-          <button type="button" aria-label={`Edit ${rule.name}`} onClick={() => begin(rule)}>
-            Edit
-          </button>
+          <div className="automation-row-actions">
+            <button type="button" aria-label={`Edit ${rule.name}`} onClick={() => begin(rule)}>
+              Edit
+            </button>
+            <button type="button" disabled={saving} onClick={() => void toggleAutomation(rule)}>
+              {rule.enabled ? 'Turn off' : 'Turn on'}
+            </button>
+          </div>
         </div>
       ))}
       {editing && (
