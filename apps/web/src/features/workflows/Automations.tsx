@@ -1262,15 +1262,15 @@ export function Automations({
           </label>
           {scheduleDraft.kind === 'interval' ? (
             <label>
-              Run every (seconds)
+              Run every (minutes)
               <NumberInput
-                min={60}
-                max={31536000}
-                value={scheduleDraft.everySeconds}
-                onChange={(value) =>
+                min={1}
+                max={525600}
+                value={Math.round(scheduleDraft.everySeconds / 60)}
+                onChange={(minutes) =>
                   setScheduleDraft({
                     ...scheduleDraft,
-                    everySeconds: value,
+                    everySeconds: minutes * 60,
                   })
                 }
               />
