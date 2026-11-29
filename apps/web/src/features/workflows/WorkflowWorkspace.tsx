@@ -77,16 +77,7 @@ export function WorkflowWorkspace({
     <section className="workflow-workspace" aria-label="Workflow workspace">
       <div className="workflow-workspace-nav">
         {pane !== 'list' && (
-          <button
-            className="workflow-back"
-            type="button"
-            onClick={back}
-            aria-label={
-              (pane === 'editor' || pane === 'automations') && selectedId
-                ? '← Back to workflow'
-                : '← Back to workflows'
-            }
-          >
+          <button className="workflow-back" type="button" onClick={back}>
             <ArrowLeft size={16} aria-hidden="true" />
             <span>
               {(pane === 'editor' || pane === 'automations') && selectedId
