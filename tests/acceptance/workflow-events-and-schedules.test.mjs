@@ -802,6 +802,28 @@ test('a deleted schedule leaves the list, never fires and cannot be saved again'
   await assert.rejects(f.act('deleteWorkflowSchedule', { id: schedule.scheduleId, revision: deleted.revision }), /not found/i);
 });
 
+test('a deleted automation leaves the list and no longer starts runs', async t => {
+  const f = await fixture(t);
+  const workflow = await f.act('saveWorkflow', { projectId: f.project.id, workflow: {
+    id: 'deleted-automation-review', name: 'Deleted automation review',
+    nodes: [{ id: 'review', name: 'Review callback', kind: 'human', prompt: 'Review the callback.' }], edges: [],
+  } });
+  const rule = { name: 'Deleted callback review', projectId: f.project.id,
+    when: { event: callback.id, eventRevision: callback.revision }, if: [],
+    then: { action: 'start_workflow', workflowId: workflow.id, workflowVersion: workflow.version }, enabled: true };
+  const saved = await f.act('saveAutomation', { organizationId: 'personal', revision: 0, rule });
+  await assert.rejects(f.act('deleteAutomation', { id: saved.id, revision: saved.revision + 1 }), /changed/i);
+  const deleted = await f.act('deleteAutomation', { id: saved.id, revision: saved.revision });
+  assert.equal(deleted.revision, saved.revision + 1);
+  assert.equal((await f.snapshot()).automations.some(value => value.id === saved.id), false);
+  await f.act('submitWorkflowEvent', { descriptorId: callback.id, idempotencyKey: 'deleted-callback',
+    payload: { requestId: 'deleted-1', status: 'published' } });
+  assert.equal((await f.snapshot()).workflowRuns.length, 0);
+  await assert.rejects(f.act('saveAutomation', { organizationId: 'personal', revision: deleted.revision,
+    rule: { ...rule, id: saved.id } }), /deleted/i);
+  await assert.rejects(f.act('deleteAutomation', { id: saved.id, revision: deleted.revision }));
+});
+
 test('standalone adapter failures leave a truthful failed run and activity attempt', async t => {
   const failure = { ...inventory, ref: { id: 'inventory.failure', revision: 1 } };
   const f = await fixture(t, { workflowActivities: [{ descriptor: failure, implementation: {

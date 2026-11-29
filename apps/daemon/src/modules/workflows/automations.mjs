@@ -134,7 +134,7 @@ export function createAutomations({ state, save, capabilities, eventDescriptors 
   return {
     validate,
     snapshot(scope) {
-      return state.automations.filter(rule => (!scope?.organizationId || rule.organizationId === scope.organizationId) &&
+      return state.automations.filter(rule => !rule.deleted && (!scope?.organizationId || rule.organizationId === scope.organizationId) &&
         (!scope?.projectIds || scope.projectIds.includes(rule.projectId)));
     },
     async save(command, principal) {
@@ -143,6 +143,7 @@ export function createAutomations({ state, save, capabilities, eventDescriptors 
       const id = input.id ?? randomUUID();
       if (!idPattern.test(id)) throw new Error('Invalid automation ID.');
       const previous = state.automations.find(rule => rule.id === id);
+      if (previous?.deleted) throw new Error('Automation was deleted.');
       if (previous && previous.projectId !== input.projectId) throw new Error('Automation project cannot change.');
       if ((command.revision ?? 0) !== (previous?.revision ?? 0)) throw new Error('Automation changed. Reload before saving.');
       const project = state.projects.find(value => value.id === input.projectId);
@@ -160,6 +161,14 @@ export function createAutomations({ state, save, capabilities, eventDescriptors 
         ...(input.concurrency ? { concurrency: structuredClone(input.concurrency) } : {}),
         enabled: Boolean(input.enabled), principal: actor, revision: (previous?.revision ?? 0) + 1 };
       if (previous) Object.assign(previous, rule); else state.automations.push(rule);
+      await save(); return structuredClone(rule);
+    },
+    // Deleting keeps the rule's row, marked deleted and off, so decisions that name it still resolve.
+    async remove(command) {
+      const rule = state.automations.find(value => value.id === command.id);
+      if (!rule || rule.deleted) throw new Error('Automation was not found.');
+      if (rule.revision !== command.revision) throw new Error('Automation changed. Reload before saving.');
+      Object.assign(rule, { enabled: false, deleted: true, revision: rule.revision + 1 });
       await save(); return structuredClone(rule);
     },
     matches(rule, fact) {

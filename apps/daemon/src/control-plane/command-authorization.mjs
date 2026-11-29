@@ -394,6 +394,12 @@ export function createCommandAuthorization({
       await projectId(existing?.projectId ?? command.rule?.projectId, 'project.manage', command, actor);
       return;
     }
+    if (command.action === 'deleteAutomation') {
+      const existing = state.automations?.find((value) => value.id === command.id && !value.deleted);
+      if (!existing) denied();
+      await projectId(existing.projectId, 'project.manage', command, actor);
+      return;
+    }
     if (command.action === 'removeApprovalRule') {
       const rule = state.approvalRules.find((candidate) => candidate.id === command.ruleId);
       if (!rule) denied();

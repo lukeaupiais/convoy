@@ -648,6 +648,7 @@ export type RuntimeCommandInputMap = {
     > & { id?: string };
     revision: number;
   };
+  deleteAutomation: { id: string; revision: number };
   sendMessage: SessionTarget &
     RequestIdentity & {
       text: string;
