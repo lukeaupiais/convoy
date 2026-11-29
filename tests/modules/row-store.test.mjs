@@ -68,3 +68,24 @@ test('each workflow schedule revision persists under its own key', async () => {
   const reopened = await createRowStore(driver, { workflowSchedules: [] });
   assert.deepEqual(reopened.data, store.data);
 });
+
+test('tool policies persist under their organization, project and tool', async () => {
+  const rows = new Map();
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  };
+  const store = await createRowStore(driver, { toolPolicies: [] });
+  store.data.toolPolicies.push(
+    { organizationId: 'personal', toolId: 'convoy.read_file', enabled: false },
+    { organizationId: 'personal', projectId: 'inventory', toolId: 'convoy.read_file', enabled: true },
+    { organizationId: 'personal', toolId: 'convoy.create_ticket', enabled: false },
+  );
+  await store.save();
+  const reopened = await createRowStore(driver, { toolPolicies: [] });
+  assert.deepEqual(reopened.data, store.data);
+});

@@ -8,6 +8,8 @@ const identity = (bucket, key) => JSON.stringify([bucket, key]);
 
 function itemKey(name, item) {
   if (name === 'disabledTools') return item;
+  // One policy per tool in each organization and project.
+  if (name === 'toolPolicies') return JSON.stringify([item?.organizationId, item?.projectId ?? null, item?.toolId]);
   if (name === 'runtimeDefinitions') {
     if (!item?.id || !item.projectId || !Number.isInteger(item.version) || item.version < 1)
       throw new Error('Runtime definitions need valid project and revision identities.');
