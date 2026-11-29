@@ -195,6 +195,30 @@ export function Automations({
       setSaving(false);
     }
   }
+  async function toggleSchedule(
+    schedule: NonNullable<RuntimeState['workflowSchedules']>['items'][number],
+  ) {
+    setSaving(true);
+    setMessage('');
+    try {
+      // runInput is left out, so the schedule keeps the input it already has.
+      await command('saveWorkflowSchedule', {
+        id: schedule.id,
+        revision: schedule.revision,
+        name: schedule.name,
+        projectId: schedule.projectId,
+        workflowId: schedule.workflowId,
+        workflowVersion: schedule.workflowVersion,
+        schedule: schedule.schedule,
+        missedFirePolicy: schedule.missedFirePolicy,
+        enabled: !schedule.enabled,
+      });
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
+  }
   async function save() {
     if (!editing || !project || !event) return;
     setSaving(true);
@@ -266,8 +290,16 @@ export function Automations({
           <strong>{schedule.name}</strong>
           <span>
             {' '}
-            · {schedule.enabled ? `Next ${formatDateTime(schedule.nextFireAt)}` : 'Disabled'}
-          </span>
+            · {schedule.enabled ? `Next ${formatDateTime(schedule.nextFireAt)}` : 'Off'}
+          </span>{' '}
+          <button
+            type="button"
+            className="secondary"
+            disabled={saving}
+            onClick={() => void toggleSchedule(schedule)}
+          >
+            {schedule.enabled ? 'Turn off' : 'Turn on'}
+          </button>
         </div>
       ))}
       {rules.map((rule) => (
