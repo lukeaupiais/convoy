@@ -19,6 +19,7 @@ import './studio.css';
 import './board-overrides.css';
 import './tickets.css';
 import './board-theme.css';
+import { columnColor } from './column-colors';
 
 type Props = {
   state: RuntimeState;
@@ -35,13 +36,13 @@ type Props = {
 };
 const starter: Board = {
   id: 'new-board',
-  name: 'Untitled board',
+  name: 'New board',
   description: '',
   projectIds: [],
   columns: [
-    { id: 'column-1', name: 'Inbox', color: '#648d7d' },
-    { id: 'column-2', name: 'Doing', color: '#b18d63' },
-    { id: 'column-3', name: 'Complete', color: '#8d91af' },
+    { id: 'column-1', name: 'Backlog', value: 'Backlog', color: 'slate' },
+    { id: 'column-2', name: 'In progress', value: 'In progress', color: 'teal' },
+    { id: 'column-3', name: 'Done', value: 'Done', color: 'violet' },
   ],
   revision: 0,
   swimlanes: { mode: 'none' },
@@ -618,7 +619,7 @@ export function BoardStudio({
                   <input
                     aria-label={`Column ${i + 1} color`}
                     type="color"
-                    value={c.color.startsWith('#') ? c.color : '#648d7d'}
+                    value={columnColor(c.color)}
                     onChange={(e) => patchColumn(c.id, { color: e.target.value })}
                   />
                   <input

@@ -56,6 +56,12 @@ test('Work owns project and ticket commands while exposing completed mutations t
     title: 'Modular command routing',
   });
 
+  const projectBoards = state.boards.filter((board) => board.projectIds.includes(project.id));
+  assert.equal(projectBoards.length, 1, 'a new project starts with its own board');
+  assert.deepEqual(
+    projectBoards[0].columns.map((column) => column.value),
+    ['Backlog', 'Ready', 'In progress', 'In review', 'Done'],
+  );
   assert.equal(work.id, 'work');
   assert(work.commands.includes('createTicket'));
   assert.equal(work.catalog.ticket(ticket.id).title, 'Modular command routing');

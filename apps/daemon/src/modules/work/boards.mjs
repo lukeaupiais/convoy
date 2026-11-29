@@ -311,6 +311,12 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
       });
     },
     board, template, visibleTickets, computedPlacement, validateTicketUpdate, validateNewTicket, validateTicketBatch,
+    /** A new project starts with its own board, using the standard ticket statuses. */
+    addProjectBoard(projectId) {
+      const value = { ...defaultBoard([]), id: `board-${randomUUID()}`, description: '', projectIds: [projectId] };
+      state.boards.push(value);
+      return value;
+    },
     assertTicketVisible(boardId, value) {
       if (!isVisible(board(boardId), value)) throw new Error('Ticket is excluded by this board’s membership filters.');
     },
