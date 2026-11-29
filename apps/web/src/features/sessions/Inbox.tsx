@@ -50,7 +50,11 @@ export function InboxPage({
         </div>
       </header>
       {inbox.disconnected || inbox.loading ? (
-        <p role="status">{inbox.disconnected ? 'Unable to refresh the Inbox.' : 'Loading…'}</p>
+        <p role="status">
+          {inbox.disconnected
+            ? 'Couldn’t refresh the Inbox. Check that Convoy is running.'
+            : 'Loading…'}
+        </p>
       ) : (
         !shown.length && <p>Nothing needs you right now.</p>
       )}

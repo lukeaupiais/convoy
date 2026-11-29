@@ -555,7 +555,7 @@ export function WorkflowRuns({
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Unable to read this document.'));
+        reader.onerror = () => reject(new Error('Couldn’t read this file.'));
         reader.onload = () => resolve(String(reader.result ?? ''));
         reader.readAsDataURL(file);
       });
