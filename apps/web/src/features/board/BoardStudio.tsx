@@ -327,6 +327,9 @@ export function BoardStudio({
           headerTarget,
         )}
       <div className="board-studio-header">
+        <h1 className="sr-only">
+          {projectName(projectId)} {view}
+        </h1>
         <nav className="project-tabs" aria-label="Project views">
           <button aria-current={view === 'board' ? 'page' : undefined} onClick={() => setView('board')}>
             Board

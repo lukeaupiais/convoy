@@ -66,7 +66,7 @@ export function TicketTimeline({
     entry.actor.kind === 'user' && entry.actor.id === state.currentUser?.id;
   return (
     <section className="ticket-timeline" aria-label="Activity">
-      <h3 className="sr-only">Activity</h3>
+      <h2 className="sr-only">Activity</h2>
       {firstSequence > 1 && (
         <button
           type="button"

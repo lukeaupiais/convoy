@@ -30,7 +30,7 @@ export function SettingsPage({
   const { state, isStale } = runtime;
   return (
     <section className="runtime-page">
-      {view !== 'Workflows' && <h1 className="sr-only">{view}</h1>}
+      <h1 className="sr-only">{view}</h1>
       {view === 'Workflows' && state && workflowReference && (
           <WorkflowReferenceView
             state={state}

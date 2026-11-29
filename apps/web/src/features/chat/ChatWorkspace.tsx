@@ -34,7 +34,7 @@ export function ChatWorkspace({
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
   return (
     <section className="chat-workspace" aria-label="Chat">
-      <aside className="conversation-list">
+      <div className="conversation-list">
         <div className="conversation-heading">Conversations</div>
         <div className="conversation-search">
           <Search size={14} />
@@ -109,11 +109,11 @@ export function ChatWorkspace({
               <p className="conversation-no-results">No conversations found.</p>
             )}
         </div>
-      </aside>
+      </div>
       <div className="conversation-main">
         {!current ? (
           <div className="chat-empty">
-            <h3>{selectedId ? 'Opening conversation…' : 'What shall we work on?'}</h3>
+            <h1>{selectedId ? 'Opening conversation…' : 'What shall we work on?'}</h1>
             {!selectedId && (
               <>
                 <button className="secondary" onClick={create}>
