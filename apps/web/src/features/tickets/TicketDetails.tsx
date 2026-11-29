@@ -1748,7 +1748,7 @@ export function TicketDetails({
             </fieldset>
           </details>
           <details className="runtime-details">
-            <summary>Execution environment</summary>
+            <summary>What agents can do and where they run</summary>
             <ExecutionProfileEditor state={state} target={ticket} ticket />
             <PlacementEditor state={state} target={ticket} ticket />
           </details>

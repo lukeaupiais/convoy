@@ -1864,7 +1864,7 @@ export function WorkflowRunDetails({
             {submission.verification.sourceCommit}
           </p>
           {submission.verification.availability === 'unavailable' && (
-            <p>Runtime unavailable. The captured material contains source inspection only.</p>
+            <p>The checks couldn’t run, so this only covers a read of the code.</p>
           )}
           {submission.verification.receipts.map((receipt) => (
             <details key={receipt.commandId}>
@@ -1901,7 +1901,7 @@ export function WorkflowRunDetails({
         </section>
       )}
       <section>
-        <h3>Recent execution events</h3>
+        <h3>Recent activity</h3>
         {session.events
           .slice(-20)
           .reverse()

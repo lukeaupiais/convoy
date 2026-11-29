@@ -1706,7 +1706,7 @@ function NodeInspector({
               value={node.model ?? ''}
               onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
             >
-              <option value="">Session default</option>
+              <option value="">Default model</option>
               {state.models.map((model) => (
                 <option key={model.id} value={model.id}>
                   {model.id}
@@ -1715,7 +1715,7 @@ function NodeInspector({
             </Select>
           </label>
           <label>
-            Session
+            Chat
             <Select
               value={node.session?.mode ?? 'continue'}
               onChange={(event) =>
@@ -1724,14 +1724,14 @@ function NodeInspector({
                 })
               }
             >
-              <option value="continue">Continue current</option>
-              <option value="new">Start named session</option>
-              <option value="reuse">Reuse named session</option>
+              <option value="continue">Continue the current chat</option>
+              <option value="new">Start a new named chat</option>
+              <option value="reuse">Pick up a named chat</option>
             </Select>
           </label>
           {node.session?.mode === 'new' && (
             <label>
-              New session name
+              New chat name
               <input
                 value={node.session.name ?? ''}
                 onChange={(event) =>
@@ -1748,7 +1748,7 @@ function NodeInspector({
           )}
           {node.session?.mode === 'reuse' && (
             <label>
-              Reuse session name
+              Chat name
               <input
                 value={node.session.target ?? ''}
                 onChange={(event) =>
@@ -3582,7 +3582,7 @@ function ActionFields({
               value={node.model ?? ''}
               onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
             >
-              <option value="">Session default</option>
+              <option value="">Default model</option>
               {node.model && !models.some((model) => model.id === node.model) && (
                 <option value={node.model} disabled>
                   {node.model} · unavailable
