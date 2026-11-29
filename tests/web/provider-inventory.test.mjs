@@ -40,6 +40,7 @@ test('provider inventory exposes governed metadata without secret references', (
       owner: 'Organization',
       endpoint: 'https://api.openai.com · us',
       state: 'ready',
+      stateLabel: 'Ready',
       offeringSummary: '1 model · 1 available',
       governance: '4 concurrent · $250 monthly budget',
       lastProbeAt: '2026-09-20T12:00:00.000Z',
@@ -75,9 +76,10 @@ test('model route inventory summarizes fallback and candidate health without mut
       name: 'Coding',
       purposes: 'coding, review',
       state: 'active',
-      candidates: 'GPT (available) -> Local (degraded)',
-      fallback: 'not sent',
-      limit: '$0.25 maximum estimated cost per turn',
+      stateLabel: 'Active',
+      candidates: 'GPT (available) → Local (degraded)',
+      fallback: 'Falls back if a request can’t be sent',
+      limit: 'Up to $0.25 per turn (estimated)',
     },
   ]);
 });
