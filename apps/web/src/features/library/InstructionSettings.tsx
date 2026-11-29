@@ -199,7 +199,7 @@ export function InstructionSettings({
         />
       </div>
       <button type="button" className="secondary" onClick={() => setOtherScopes((value) => !value)}>
-        {otherScopes ? 'Project instructions' : 'Other scopes'}
+        {otherScopes ? 'Project instructions' : 'Shared instructions'}
       </button>
     </section>
   );

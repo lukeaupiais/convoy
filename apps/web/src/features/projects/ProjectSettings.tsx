@@ -5,6 +5,7 @@ import { PlacementEditor } from './PlacementEditor';
 import { ExecutionProfileEditor } from './ExecutionProfileEditor';
 import './ticket-fields.css';
 import './project-settings.css';
+import { Select } from '../../shared/ui/Select';
 import { InstructionSettings, ProjectAgentProfile } from '../library';
 export function ProjectSettings({
   state,
@@ -55,12 +56,12 @@ export function ProjectSettings({
           <textarea name="description" defaultValue={project.description} />
         </label>
         <label>
-          Default verification runtime
-          <select
+          Verification runtime
+          <Select
             name="runtime"
             defaultValue={project.runtime ? `${project.runtime.id}@${project.runtime.version}` : ''}
           >
-            <option value="">Disabled</option>
+            <option value="">None</option>
             {(state.runtimeDefinitions ?? [])
               .filter((d) => d.projectId === project.id)
               .map((d) => (
@@ -68,9 +69,9 @@ export function ProjectSettings({
                   {d.name} · v{d.version}
                 </option>
               ))}
-          </select>
+          </Select>
         </label>
-        <button className="primary">Save project</button>
+        <button className="primary wide">Save project</button>
       </form>
       {message && <p role="status">{message}</p>}
       <details>

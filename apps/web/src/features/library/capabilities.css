@@ -515,6 +515,9 @@ details.capability-editor:not([open]) {
 .runtime-page .instruction-settings {
   margin: 24px 0;
 }
+.runtime-page .instruction-settings > .secondary:last-child {
+  justify-self: start;
+}
 .profile-tool-details {
   font-size: 12px;
   color: #a6b6bb;

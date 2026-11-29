@@ -369,11 +369,11 @@ export function TicketExecution({
               Capabilities ·{' '}
               {effectiveProfile
                 ? `${effectiveProfile.name} v${effectiveProfile.version}`
-                : 'Legacy defaults'}
+                : 'Agent defaults'}
             </summary>
             {profileError && <p role="alert">{profileError}</p>}
             {!!missingSkills.length && !profileError && (
-              <p>Skills unavailable with legacy defaults: {missingSkills.join(', ')}</p>
+              <p>Skills unavailable with agent defaults: {missingSkills.join(', ')}</p>
             )}
             {effectiveProfile && (
               <>
