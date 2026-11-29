@@ -144,7 +144,7 @@
   letter-spacing: 0;
 }
 .app .brand-mark {
-  color: #8db9ac;
+  color: var(--color-teal);
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -170,9 +170,9 @@
   background: #233a43;
 }
 .app .app-navigation nav button[aria-current='page'] {
-  color: #8db9ac;
+  color: var(--color-teal);
   background: #233a43;
-  box-shadow: inset 2px 0 #8db9ac;
+  box-shadow: inset 2px 0 var(--color-teal);
 }
 .app .navigation-bottom {
   border-top: 1px solid #30444d;

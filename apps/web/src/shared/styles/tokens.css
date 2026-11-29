@@ -16,6 +16,9 @@
   --color-accent-hover: #d6bd8a;
   --color-on-accent: #18252e;
   --color-info: #6fb6a8;
+  /* The light teal used for links, selection and hover in tickets, chat and workflows. */
+  --color-teal: #8db9ac;
+  --color-teal-hover: #a5ccbf;
   --color-success: #7cc49a;
   --color-warning: #d9b36c;
   --color-danger: #e07a6a;

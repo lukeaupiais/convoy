@@ -7,7 +7,7 @@
   --surface-2: var(--color-surface-hover);
   --paper: var(--color-canvas);
   --line: var(--color-border);
-  --accent: #8db9ac;
+  --accent: var(--color-teal);
   --raised: none;
   --inset: none;
   --chat-bg: var(--color-canvas);
@@ -19,7 +19,7 @@
   --chat-line: var(--color-border);
   --chat-line-strong: var(--color-border-strong);
   --chat-dark: var(--color-canvas);
-  --chat-accent: #8db9ac;
+  --chat-accent: var(--color-teal);
   --chat-signal: var(--color-accent);
   display: grid;
   grid-template-columns: clamp(220px, 21vw, 280px) minmax(0, 1fr);
@@ -1103,7 +1103,7 @@
   background: #304a51;
 }
 .app .chat-workspace :is(.message-prose a, .workspace-terminal button) {
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 .app .chat-workspace .message-prose :is(h3, strong) {
   color: var(--color-text);
@@ -1156,12 +1156,12 @@
   color: #e1b4a6;
 }
 .app .chat-workspace .chat-composer:focus-within {
-  border-color: #8db9ac;
+  border-color: var(--color-teal);
 }
 .app .chat-workspace .conversation-items > button.selected {
   background: var(--color-surface-hover);
   border-color: var(--color-border);
-  box-shadow: inset 2px 0 #8db9ac;
+  box-shadow: inset 2px 0 var(--color-teal);
 }
 .app .chat-workspace .conversation-main {
   background-image: none;
@@ -1188,13 +1188,13 @@ body:has(.chat-workspace) .select-options > button {
 }
 body:has(.chat-workspace) .select-options > button:is(:hover, [aria-selected='true']) {
   background: #304a51;
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 
 .app .chat-workspace :is(.conversation-state.is-live, .is-running .run-signal),
 .app .chat-workspace .tool-group.is-live::before {
-  background: #8db9ac;
-  border-color: #8db9ac;
+  background: var(--color-teal);
+  border-color: var(--color-teal);
 }
 .app .chat-workspace .conversation-state.needs-attention {
   background: var(--color-accent);

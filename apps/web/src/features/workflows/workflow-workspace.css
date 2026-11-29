@@ -372,7 +372,7 @@
   color: var(--color-accent);
 }
 .workflow-run-state.is-completed {
-  color: #8fb8aa;
+  color: var(--color-teal);
 }
 .workflow-run-destination {
   display: inline-flex;

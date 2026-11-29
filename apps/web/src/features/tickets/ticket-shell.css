@@ -223,9 +223,9 @@
 .new-task.dialog {
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
-  --accent: #8db9ac;
-  --accent-hover: #a5ccbf;
-  --sea: #8db9ac;
+  --accent: var(--color-teal);
+  --accent-hover: var(--color-teal-hover);
+  --sea: var(--color-teal);
   --paper: var(--color-canvas);
   --surface: var(--color-surface-raised);
   --surface-2: var(--color-surface-hover);
@@ -275,16 +275,16 @@ body:has(.new-task.dialog) .select-options > button {
 }
 body:has(.new-task.dialog) .select-options > button:is(:hover, [aria-selected='true']) {
   background: #304a51;
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 
 /* Ticket reading surface. The shell, controls, and portalled selects share tokens. */
 body .detail.task-detail.ticket-detail {
   --ink: var(--color-text);
   --muted: #b2c1c5;
-  --accent: #8db9ac;
-  --accent-hover: #a5ccbf;
-  --sea: #8db9ac;
+  --accent: var(--color-teal);
+  --accent-hover: var(--color-teal-hover);
+  --sea: var(--color-teal);
   --paper: var(--color-canvas);
   --surface: var(--color-surface-raised);
   --surface-2: var(--color-surface-hover);
@@ -401,7 +401,7 @@ body:has(.ticket-detail) .select-options > button {
 }
 body:has(.ticket-detail) .select-options > button:is(:hover, [aria-selected='true']) {
   background: var(--color-surface-hover);
-  color: #8db9ac;
+  color: var(--color-teal);
 }
 @media (max-width: 600px) {
   body .detail.task-detail.ticket-detail {
