@@ -144,7 +144,7 @@ export function SessionControls({
       pendingEffect.operation === 'create_ticket' &&
       !recoveryTicketId
     ) {
-      setError('Select the existing ticket created by this effect.');
+      setError('Choose the ticket this step already created.');
       return;
     }
     const reconciled = await act('reconcileWorkflowEffect', {

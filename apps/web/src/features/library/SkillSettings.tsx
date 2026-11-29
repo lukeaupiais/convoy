@@ -565,7 +565,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               onResolved={() => {
                 setUncertain(false);
                 setDraft({ ...draft, requestId: crypto.randomUUID() });
-                setError('Save checked. Reload the skill before saving again.');
+                setError('Checked the earlier save. Reload the skill before saving again.');
                 void refresh().catch((e) => setError(e.message));
               }}
             />

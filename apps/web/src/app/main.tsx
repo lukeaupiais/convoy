@@ -426,7 +426,7 @@ function App() {
   async function copyCommand() {
     try {
       await copyText(`npm run attach -- CVY-${selected} --read-only`);
-      setToast('Native attach command copied · run from the Convoy directory');
+      setToast('Terminal command copied. Run it from the Convoy folder.');
     } catch {
       setToast('Clipboard unavailable.');
     }

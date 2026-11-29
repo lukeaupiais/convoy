@@ -184,7 +184,7 @@ export function ProfileSkillSources({
                       return;
                     }
                     if (!instance) {
-                      setError('Choose an unambiguous runner and workspace before pinning.');
+                      setError('Choose one runner and workspace before pinning.');
                       return;
                     }
                     setBusy(true);
