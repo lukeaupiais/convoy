@@ -486,7 +486,7 @@ function SubmissionCollections({
                   Open current revision
                 </button>
               ) : (
-                <span>Current activity has no captured files or references.</span>
+                <span>This step has no files or references yet.</span>
               )}
             </p>
           )}
@@ -1635,7 +1635,9 @@ export function WorkflowRunInteraction({
                       </button>
                     ) : actions.requiresActivityReservation &&
                       !activeReservation ? null : approvalMaterialRequired && !submission ? (
-                      <p role="alert">Reviewed material is unavailable. Refresh before deciding.</p>
+                      <p role="alert">
+                        The files to review aren’t available. Refresh before you decide.
+                      </p>
                     ) : (
                       <p role="alert">No supported approval outcome is configured.</p>
                     )}
@@ -1850,9 +1852,9 @@ export function WorkflowRunDetails({
       )}
       {submission?.verification && (
         <section>
-          <h3>Verification</h3>
+          <h3>Checks</h3>
           <p>
-            Generation {submission.verification.generation} · source{' '}
+            Round {submission.verification.generation} · code at{' '}
             {submission.verification.sourceCommit}
           </p>
           {submission.verification.availability === 'unavailable' && (
@@ -1861,11 +1863,14 @@ export function WorkflowRunDetails({
           {submission.verification.receipts.map((receipt) => (
             <details key={receipt.commandId}>
               <summary>
-                {receipt.command} · exit {receipt.code ?? 'unknown'}
+                {receipt.command} ·{' '}
+                {receipt.code === 0
+                  ? 'Passed'
+                  : receipt.code == null
+                    ? 'Result unknown'
+                    : `Failed (exit ${receipt.code})`}
               </summary>
-              {receipt.outputTruncated && (
-                <p>Output truncated · retained output hash {receipt.outputDigest}</p>
-              )}
+              {receipt.outputTruncated && <p>Only part of the output is shown.</p>}
               <pre>{receipt.output}</pre>
             </details>
           ))}
@@ -1873,19 +1878,20 @@ export function WorkflowRunDetails({
       )}
       {submission?.investigation && (
         <section>
-          <h3>Investigation</h3>
+          <h3>Open questions</h3>
           {submission.investigation.questions.map((question, index) => (
             <div key={index}>
               <strong>{question.question}</strong>
               <p>
-                {question.status} · {question.material ? 'Material' : 'Nonmaterial'} ·{' '}
-                {question.internallyAnswerable ? 'Internally answerable' : 'External input needed'}
+                {question.status} ·{' '}
+                {question.material ? 'Affects the result' : 'Doesn’t affect the result'} ·{' '}
+                {question.internallyAnswerable ? 'Can be answered here' : 'Needs outside input'}
               </p>
               <p>{question.resolution || question.nextAction}</p>
               {question.evidence && (
                 <>
                   <p>{question.evidence.establishes}</p>
-                  <p>Unverified: {question.evidence.unverified}</p>
+                  <p>Not yet checked: {question.evidence.unverified}</p>
                 </>
               )}
             </div>
