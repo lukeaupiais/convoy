@@ -3051,16 +3051,16 @@ function CompositionFields({
             />
           </label>
           <label>
-            Time limit (milliseconds)
+            Time limit (seconds)
             <input
               type="number"
               min="1"
-              max="2592000000"
+              max="2592000"
               step="1"
-              value={node.deadlineMs ?? ''}
+              value={node.deadlineMs ? node.deadlineMs / 1000 : ''}
               onChange={(event) =>
                 onPatch(node.id, {
-                  deadlineMs: event.target.value ? Number(event.target.value) : undefined,
+                  deadlineMs: event.target.value ? Number(event.target.value) * 1000 : undefined,
                 })
               }
             />
@@ -3070,16 +3070,16 @@ function CompositionFields({
       {node.type === 'parallel' && (
         <>
           <label>
-            Join
+            Finishes
             <Select
               value={node.join ?? ''}
               onChange={(event) =>
                 onPatch(node.id, { join: (event.target.value || undefined) as GraphNode['join'] })
               }
             >
-              <option value="">Choose join</option>
-              <option value="all">All branches</option>
-              <option value="first_success">First success</option>
+              <option value="">Choose when it finishes</option>
+              <option value="all">When all branches finish</option>
+              <option value="first_success">When one branch succeeds</option>
             </Select>
           </label>
           {(node.branches ?? []).map((branch, index) => {
@@ -3241,16 +3241,16 @@ function CompositionFields({
             />
           </label>
           <label>
-            Time limit (milliseconds)
+            Time limit (seconds)
             <input
               type="number"
               min="1"
-              max="2592000000"
+              max="2592000"
               step="1"
-              value={node.deadlineMs ?? ''}
+              value={node.deadlineMs ? node.deadlineMs / 1000 : ''}
               onChange={(event) =>
                 onPatch(node.id, {
-                  deadlineMs: event.target.value ? Number(event.target.value) : undefined,
+                  deadlineMs: event.target.value ? Number(event.target.value) * 1000 : undefined,
                 })
               }
             />
@@ -3376,22 +3376,22 @@ function CompositionFields({
             />
           </label>
           <label>
-            Time limit (milliseconds)
+            Time limit (seconds)
             <input
               type="number"
               min="1"
-              max="2592000000"
+              max="2592000"
               step="1"
-              value={node.deadlineMs ?? ''}
+              value={node.deadlineMs ? node.deadlineMs / 1000 : ''}
               onChange={(event) =>
                 onPatch(node.id, {
-                  deadlineMs: event.target.value ? Number(event.target.value) : undefined,
+                  deadlineMs: event.target.value ? Number(event.target.value) * 1000 : undefined,
                 })
               }
             />
           </label>
           <label>
-            Failure policy
+            If an item fails
             <Select
               value={node.failurePolicy ?? ''}
               onChange={(event) =>
@@ -3401,8 +3401,8 @@ function CompositionFields({
               }
             >
               <option value="">Choose policy</option>
-              <option value="fail_fast">Fail fast</option>
-              <option value="collect_errors">Collect errors</option>
+              <option value="fail_fast">Stop at the first failure</option>
+              <option value="collect_errors">Finish all items and list failures</option>
             </Select>
           </label>
         </>
