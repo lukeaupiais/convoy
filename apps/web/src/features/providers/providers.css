@@ -1,5 +1,12 @@
+/* Same reading width as the Environments settings, so status badges sit near the names they describe. */
+.provider-settings {
+  max-width: 900px;
+}
 .provider-settings > h2 {
   margin-top: 28px;
+}
+.provider-settings > h2:first-of-type {
+  margin-top: 0;
 }
 .provider-row {
   flex-wrap: wrap;
