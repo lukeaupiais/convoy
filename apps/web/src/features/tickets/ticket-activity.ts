@@ -17,6 +17,13 @@ function refName(ref: string | undefined, names: Names) {
   return activityActorName({ kind: 'user', id }, names);
 }
 
+/** The same name as the object of a sentence: "you", or "yourself" when the viewer acted on themselves. */
+function objectName(ref: string | undefined, who: string, names: Names) {
+  const name = refName(ref, names);
+  if (name !== 'You') return name;
+  return who === 'You' ? 'yourself' : 'you';
+}
+
 const runStates: Record<string, string> = {
   started: 'started',
   running: 'is running',
@@ -34,13 +41,13 @@ export function activitySentence(entry: TicketActivityEntry, names: Names) {
       return `${who} created this ticket`;
     case 'fieldChanged': {
       if (entry.data.field === 'assignee') {
-        const to = refName(entry.data.to, names);
+        const to = objectName(entry.data.to, who, names);
         return to
           ? `${who} assigned this to ${to}`
-          : `${who} unassigned ${refName(entry.data.from, names)}`;
+          : `${who} unassigned ${objectName(entry.data.from, who, names)}`;
       }
       if (entry.data.field === 'reviewerId') {
-        const to = refName(entry.data.to, names);
+        const to = objectName(entry.data.to, who, names);
         return to ? `${who} asked ${to} to review` : `${who} removed the reviewer`;
       }
       const field = entry.data.field === 'agent' ? 'agent' : entry.data.field;

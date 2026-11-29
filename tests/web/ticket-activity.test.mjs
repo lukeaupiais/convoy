@@ -62,3 +62,11 @@ test('assignee and reviewer changes read as handoffs', () => {
   assert.equal(handoff('reviewerId', '', 'sam'), 'You asked Sam to review');
   assert.equal(handoff('reviewerId', 'sam', ''), 'You removed the reviewer');
 });
+
+test('the viewer as the object of a handoff reads as you or yourself', () => {
+  const handoff = (actor, field, to) =>
+    activitySentence({ kind: 'fieldChanged', data: { field, to }, actor: by(actor) }, names);
+  assert.equal(handoff('luke', 'assignee', 'user:luke'), 'You assigned this to yourself');
+  assert.equal(handoff('sam', 'assignee', 'user:luke'), 'Sam assigned this to you');
+  assert.equal(handoff('sam', 'reviewerId', 'luke'), 'Sam asked you to review');
+});
