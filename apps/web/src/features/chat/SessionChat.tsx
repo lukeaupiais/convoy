@@ -675,7 +675,8 @@ export function SessionChat({
           </div>
         )}
         {state && !state.auth.connected && (
-          <div className="chat-connection-action">
+          <div className="chat-connection-action" role="status">
+            <span>Connect a model provider to send messages.</span>
             <button type="button" className="secondary" onClick={openProviders}>
               Connect a provider
             </button>
