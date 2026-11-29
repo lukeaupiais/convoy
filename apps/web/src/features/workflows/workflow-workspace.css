@@ -181,6 +181,11 @@
 .workflow-automations-pane .automation-row > div {
   min-width: 0;
 }
+.workflow-automations-pane .automation-row > .automation-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
 .workflow-automations-pane .automation-row span {
   display: block;
   margin-top: 6px;
