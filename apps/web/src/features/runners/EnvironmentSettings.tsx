@@ -126,8 +126,8 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             </Select>
           </label>
           <p className="muted">
-            This is the runner's maximum authority. A trusted runner can still enforce sandboxed
-            project profiles; host profiles are eligible only on trusted runners.
+            The most this runner allows. A trusted runner can still keep work contained; only
+            trusted runners can take “Full computer access” work.
           </p>
           <fieldset>
             <legend>Allowed projects</legend>
@@ -209,8 +209,8 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             </label>
             {r.accessMode === 'trusted' && (
               <p className="muted">
-                Host-access profiles may use this runner's filesystem and network. Sandboxed
-                profiles continue to use containment.
+                “Full computer access” permissions can use this runner's files and network. Other
+                permissions stay contained.
               </p>
             )}
             <label>

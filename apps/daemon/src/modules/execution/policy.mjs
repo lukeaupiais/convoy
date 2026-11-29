@@ -14,35 +14,35 @@ const PROFILE_IDS = [
 ];
 
 const profiles = {
-  verify: profile('verify', 'Disposable verification', 'workspace', 'read-only', 'private',
+  verify: profile('verify', 'Run checks in a throwaway copy', 'workspace', 'read-only', 'private',
     { edits: 'allow', commands: 'allow', otherMutations: 'deny' }, 'none'),
   inspect: profile(
     'inspect',
-    'Inspect · read-only shell',
+    'Read and run read-only commands',
     'workspace',
     'read-only',
     'none',
     { edits: 'deny', commands: 'allow', otherMutations: 'deny' },
     'none',
   ),
-  plan: profile('plan', 'Plan / inspect', 'workspace', 'read-only', 'none', {
+  plan: profile('plan', 'Read only', 'workspace', 'read-only', 'none', {
     edits: 'deny',
     commands: 'deny',
     otherMutations: 'deny',
   }),
-  ask: profile('ask', 'Sandboxed · ask', 'workspace', 'read-write', 'none', {
+  ask: profile('ask', 'Ask before changes', 'workspace', 'read-write', 'none', {
     edits: 'ask',
     commands: 'ask',
     otherMutations: 'ask',
   }),
-  edit: profile('edit', 'Sandboxed · accept edits', 'workspace', 'read-write', 'none', {
+  edit: profile('edit', 'Edit freely, ask before commands', 'workspace', 'read-write', 'none', {
     edits: 'allow',
     commands: 'ask',
     otherMutations: 'ask',
   }),
   auto: profile(
     'auto',
-    'Sandboxed · automatic policy review',
+    'Edit and run, checked automatically',
     'workspace',
     'read-write',
     'none',
@@ -55,7 +55,7 @@ const profiles = {
   ),
   'dont-ask': profile(
     'dont-ask',
-    'Sandboxed · deny prompts',
+    'Never ask, skip what needs approval',
     'workspace',
     'read-write',
     'none',
@@ -66,14 +66,14 @@ const profiles = {
     },
     'none',
   ),
-  'full-access-ask': profile('full-access-ask', 'Host access · ask', 'host', 'host', 'host', {
+  'full-access-ask': profile('full-access-ask', 'Full computer access, ask first', 'host', 'host', 'host', {
     edits: 'ask',
     commands: 'ask',
     otherMutations: 'ask',
   }),
   'full-access': profile(
     'full-access',
-    'Host access · no prompts',
+    'Full computer access, never ask',
     'host',
     'host',
     'host',
@@ -82,7 +82,7 @@ const profiles = {
   ),
   deny: profile(
     'deny',
-    'Execution denied',
+    'Can’t run anything',
     'none',
     'none',
     'none',
