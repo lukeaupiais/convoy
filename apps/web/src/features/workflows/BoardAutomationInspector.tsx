@@ -289,7 +289,7 @@ export function BoardAutomationInspector({
               <p role="status">Unavailable.</p>
             ) : (
               <>
-                {!hasRows && <p>{columnId ? 'No automations.' : 'No automations.'}</p>}
+                {!hasRows && <p>No automations yet.</p>}
                 <section>
                   {sections
                     .filter((group) => !group.project && !group.unresolved)
