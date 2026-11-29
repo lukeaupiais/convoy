@@ -118,13 +118,16 @@ test('reference-only output exposes a bounded collection without dumping excerpt
   });
   assert.match(html, /References · 120/);
   assert.match(html, /aria-label="Open references, 120 references"/);
-  assert.doesNotMatch(html, /Captured excerpt|region-119|Captured files|Details ·|<dialog/);
+  assert.doesNotMatch(
+    html,
+    /Captured excerpt|region-119|workflow-inspector-title|Details ·|<dialog/,
+  );
 });
 
 test('empty collections are omitted and bound fields without labels use readable names', () => {
   assert.doesNotMatch(
     render({ nodeId: 'observe', summary: 'Waiting', artifacts: [], references: [] }),
-    /Details ·|References ·|Captured files/,
+    /Details ·|References ·|workflow-inspector-title/,
   );
   const html = render(
     { nodeId: 'observe', summary: 'Result', artifacts: [], details: { quantity: '24' } },
@@ -175,7 +178,10 @@ test('secondary analysis opens independently without execution metadata in the t
     });
     assert.match(html, /<small>Current step<\/small>/);
     assert.match(html, /<h2>Observe result<\/h2>/);
-    assert.match(html, /<details class="workflow-supporting-summary workflow-output-disclosure"><summary>Analysis<\/summary>/);
+    assert.match(
+      html,
+      /<details class="workflow-supporting-summary workflow-output-disclosure"><summary>Analysis<\/summary>/,
+    );
     assert.ok(html.indexOf('Material to review') < html.indexOf('<summary>Analysis</summary>'));
     assert.doesNotMatch(html, /Produced by|Submission revision|<summary>Details<\/summary>/);
     assert.ok(!html.includes(producer));
@@ -428,7 +434,6 @@ test('session details collapse ordinary metadata but open for unresolved outcome
     }
   }
 });
-
 
 test('existing prose labels are scannable without rewriting output or guessing customer sections', () => {
   for (const label of ['Measured samples', 'Editorial decision']) {

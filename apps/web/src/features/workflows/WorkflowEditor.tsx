@@ -3693,7 +3693,7 @@ function ActionFields({
             'set_external_status',
             'send_external_reply',
           ].includes(operation) && <option value={operation}>Unsupported: {operation}</option>}
-          <option value="inspect_changes">Inspect changes</option>
+          <option value="inspect_changes">Review changes</option>
           <option value="create_ticket">Create ticket</option>
           <option value="create_related_ticket">Create related ticket</option>
           <option value="update_ticket">Update ticket</option>
@@ -3746,7 +3746,7 @@ function ActionFields({
         <>
           {field('connectionId', 'Connection')}
           {field('status', 'Source status')}
-          {field('evidenceReply', 'Reply evidence')}
+          {field('evidenceReply', 'Supporting reply')}
         </>
       )}
       {operation === 'update_ticket' && (
@@ -4199,7 +4199,7 @@ function BranchFields({
             onChange={(event) => update({ source: event.target.value as ConditionSource })}
           >
             <option value="ticket">Ticket</option>
-            <option value="submission">Submission</option>
+            <option value="submission">Step result</option>
             <option value="actionResult">Action result</option>
             <option value="context">Context</option>
           </Select>

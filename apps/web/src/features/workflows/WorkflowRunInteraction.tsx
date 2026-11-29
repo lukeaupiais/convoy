@@ -445,11 +445,11 @@ function SubmissionCollections({
           <header>
             <div>
               <small>
-                {inspectedSubmission.step ?? 'Captured output'} · revision{' '}
+                {inspectedSubmission.step ?? 'Step output'} · version{' '}
                 {inspectedSubmission.revision ?? 'unknown'}
               </small>
               <h2 id="workflow-inspector-title">
-                {referenceIndex === null ? (label ?? 'Captured files') : 'References'}
+                {referenceIndex === null ? (label ?? 'Files') : 'References'}
               </h2>
             </div>
             <button

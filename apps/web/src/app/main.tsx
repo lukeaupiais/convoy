@@ -379,7 +379,7 @@ function App() {
   const runLabel = !currentExecution
     ? 'Start workflow'
     : currentFlowStatus === 'waiting_gate'
-      ? 'Review submission'
+      ? 'Review result'
       : currentFlowStatus === 'completed'
         ? 'View workflow'
         : currentFlowStatus === 'failed' ||
