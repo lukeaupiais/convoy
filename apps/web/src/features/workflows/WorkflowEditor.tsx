@@ -2954,7 +2954,7 @@ function CompositionFields({
             : 'Map items'}
       </summary>
       {node.type !== 'parallel' &&
-        workflowSelect(workflowValue, selectWorkflow, 'Exact workflow revision')}
+        workflowSelect(workflowValue, selectWorkflow, 'Workflow version')}
       {node.type === 'child' && (
         <>
           <CompositionJsonField
@@ -3086,7 +3086,7 @@ function CompositionFields({
                         }),
                       );
                   },
-                  'Exact workflow revision',
+                  'Workflow version',
                 )}
                 <CompositionJsonField
                   nodeId={node.id}
@@ -3387,7 +3387,7 @@ function CompositionFields({
       {(node.type === 'child' || node.type === 'map') &&
         node.workflow &&
         !candidates.some((item) => `${item.id}@${item.version}` === workflowValue) && (
-          <span role="status">The pinned child revision is unavailable in this project.</span>
+          <span role="status">That workflow version isn’t available in this project.</span>
         )}
       {node.compensations !== undefined && (
         <CompositionJsonField
@@ -3951,7 +3951,7 @@ function RegisteredActivityFields({
   };
   return (
     <div className="workflow-activity-fields">
-      {!descriptor.available && <p>This pinned activity revision is unavailable.</p>}
+      {!descriptor.available && <p>This version of the activity isn’t available.</p>}
       {(descriptor.presentation.description ||
         descriptor.effect ||
         descriptor.resources.location) && (
