@@ -54,15 +54,6 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.board-picker .select-trigger {
-  font-family: Georgia, serif;
-  font-size: 27px;
-  letter-spacing: -0.8px;
-  padding-left: 0;
-}
-.board-picker .select-control {
-  max-width: 330px;
-}
 .ticket-property-grid .select-control {
   width: 100%;
 }
@@ -170,19 +161,17 @@
   color: var(--color-text-muted);
 }
 .picker-status {
-  fill: #b9c2ae;
+  color: var(--color-text-subtle);
+  fill: currentColor;
 }
 .picker-status.status-in-progress {
-  fill: #d2aa59;
-  color: #a3833e;
+  color: var(--color-warning);
 }
 .picker-status.status-in-review {
-  fill: #b4a0c5;
-  color: #9074a5;
+  color: var(--color-info);
 }
 .picker-status.status-done {
-  fill: #709d72;
-  color: #578359;
+  color: var(--color-success);
 }
 .select-scrim {
   display: none;
@@ -220,8 +209,5 @@
   .select-control .select-trigger {
     min-height: 44px;
     font-size: 14px;
-  }
-  .board-picker .select-trigger {
-    font-size: 25px;
   }
 }
