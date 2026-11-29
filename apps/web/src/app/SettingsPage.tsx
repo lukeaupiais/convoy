@@ -6,7 +6,7 @@ import type { WorkflowReference } from '../shared/api/runtime';
 import { ProviderSettings } from '../features/providers';
 import { IntegrationSettings } from '../features/integrations';
 
-type SettingsView = 'Providers' | 'Integrations' | 'Runners' | 'Workflows' | 'Agents';
+type SettingsView = 'Providers' | 'Integrations' | 'Environments' | 'Workflows' | 'Agents';
 
 export function SettingsPage({
   runtime,
@@ -32,14 +32,14 @@ export function SettingsPage({
     <section className="runtime-page">
       <h1 className="sr-only">{view}</h1>
       {view === 'Workflows' && state && workflowReference && (
-          <WorkflowReferenceView
-            state={state}
-            reference={workflowReference}
-            onBack={() => onCloseReference?.()}
-          />
+        <WorkflowReferenceView
+          state={state}
+          reference={workflowReference}
+          onBack={() => onCloseReference?.()}
+        />
       )}
       <fieldset disabled={isStale} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
-        {view === 'Runners' && state && <EnvironmentSettings state={state} />}{' '}
+        {view === 'Environments' && state && <EnvironmentSettings state={state} />}{' '}
         {view === 'Providers' && state && <ProviderSettings state={state} />}{' '}
         {view === 'Integrations' && state && <IntegrationSettings state={state} />}{' '}
         {view === 'Workflows' && state && !workflowReference && (

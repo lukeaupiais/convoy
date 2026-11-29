@@ -454,7 +454,6 @@ function App() {
       {
         'Project board': 'Board',
         'Project settings': 'Project',
-        Runners: 'Environments',
       } as Record<string, string>
     )[page] ?? page;
   const placementBoard = newTaskPlacement
@@ -733,7 +732,7 @@ function App() {
             onWorkflowRunChange={setWorkflowRunId}
           />
         )}
-        {page === 'Runners' && <SettingsPage key="runner-settings" view="Runners" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
+        {page === 'Environments' && <SettingsPage key="environment-settings" view="Environments" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
         {page === 'Providers' && <SettingsPage key="provider-settings" view="Providers" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
         {page === 'Integrations' && <SettingsPage key="integration-settings" view="Integrations" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
         {page === 'Wiki' && liveRuntime && (
