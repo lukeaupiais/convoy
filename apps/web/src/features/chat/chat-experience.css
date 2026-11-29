@@ -1143,9 +1143,9 @@
   border-color: #9a855e;
 }
 .app .chat-workspace :is(.chat-error, .chat-execution-error) {
-  color: #e1b4a6;
-  background: #3c2f32;
-  border-color: #946b61;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
 }
 .app .chat-workspace .tool-diff .diff-add {
   background: #284539;
@@ -1181,10 +1181,10 @@
   border-color: var(--color-accent);
 }
 .app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) {
-  border-color: #946b61;
+  border-color: var(--color-danger);
 }
 .app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) .tool-status {
-  color: #e1b4a6;
+  color: var(--color-danger);
 }
 
 /* A single conversation header; workspace and execution facts live in settings. */
