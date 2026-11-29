@@ -76,7 +76,7 @@
 .integration-card-body {
   gap: 7px;
   margin: 7px 0 0 17px;
-  color: #747d78;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 .integration-inline-action {
@@ -136,7 +136,7 @@
 .integration-card-message,
 .integration-message {
   margin: 10px 0 0;
-  color: #56615b;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 .integration-add {
