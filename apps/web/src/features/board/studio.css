@@ -364,13 +364,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 16px;
 }
-.board-settings-grid > label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--color-text-muted);
-  font-size: 11px;
-}
 .board-settings-grid input,
 .board-settings-grid select {
   border: 1px solid var(--color-border);
@@ -392,6 +385,20 @@
   color: var(--color-text-muted);
   font-size: 11px;
   padding: 0 4px;
+}
+.board-filters {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.board-settings-grid > label,
+.board-filters > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 11px;
 }
 .board-integrations {
   grid-column: 1 / -1;
@@ -520,7 +527,8 @@
     font-size: 18px;
     max-width: 220px;
   }
-  .board-settings-grid {
+  .board-settings-grid,
+  .board-filters {
     grid-template-columns: 1fr;
   }
   .board-settings-grid fieldset,
