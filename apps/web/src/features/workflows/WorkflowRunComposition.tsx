@@ -198,7 +198,10 @@ function resultValueSummary(value: unknown) {
   if (value === null) return 'null';
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
     return String(value);
-  if (Array.isArray(value)) return `${value.length} items`;
-  if (value && typeof value === 'object') return `${Object.keys(value).length} fields`;
+  if (Array.isArray(value)) return `${value.length} ${value.length === 1 ? 'item' : 'items'}`;
+  if (value && typeof value === 'object') {
+    const count = Object.keys(value).length;
+    return `${count} ${count === 1 ? 'field' : 'fields'}`;
+  }
   return '—';
 }

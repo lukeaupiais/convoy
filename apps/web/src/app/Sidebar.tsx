@@ -128,7 +128,9 @@ export function Sidebar({
       <nav aria-label="Main navigation">
         <button
           title="Inbox"
-          aria-label={inboxCount ? `Inbox, ${inboxCount} items` : 'Inbox'}
+          aria-label={
+            inboxCount ? `Inbox, ${inboxCount} ${inboxCount === 1 ? 'item' : 'items'}` : 'Inbox'
+          }
           aria-current={page === 'Inbox' ? 'page' : undefined}
           onClick={() => navigate('Inbox')}
         >
