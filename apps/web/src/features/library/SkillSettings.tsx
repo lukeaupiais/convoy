@@ -490,11 +490,19 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                 ))}
           </div>
           {loading && <p role="status">Loading skills…</p>}
-          {!loading && !catalogue.sources.length && !stored.length && <p>No skills yet.</p>}
-          {!roots.length && !loading && (
-            <p className="muted">
-              Register a writable skill directory in Environments to create or import skills.
+          {!loading && !catalogue.sources.length && !stored.length ? (
+            <p>
+              No skills yet.
+              {!roots.length &&
+                ' Register a writable skill directory in Environments to create or import skills.'}
             </p>
+          ) : (
+            !roots.length &&
+            !loading && (
+              <p className="muted">
+                Register a writable skill directory in Environments to create or import skills.
+              </p>
+            )
           )}
         </>
       ) : (
