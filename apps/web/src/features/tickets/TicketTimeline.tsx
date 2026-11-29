@@ -109,9 +109,10 @@ export function TicketTimeline({
                     <button
                       type="button"
                       disabled={busy || !runtimeAvailable}
-                      onClick={() =>
-                        void run(() => command('deleteTicketComment', { entryId: entry.id }))
-                      }
+                      onClick={() => {
+                        if (!window.confirm('Delete this comment?')) return;
+                        void run(() => command('deleteTicketComment', { entryId: entry.id }));
+                      }}
                     >
                       Delete
                     </button>
