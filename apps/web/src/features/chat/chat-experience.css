@@ -15,7 +15,7 @@
   --chat-card: var(--color-surface-raised);
   --chat-ink: var(--color-text);
   --chat-muted: var(--color-text-muted);
-  --chat-faint: #8b9fa6;
+  --chat-faint: var(--color-text-subtle);
   --chat-line: var(--color-border);
   --chat-line-strong: var(--color-border-strong);
   --chat-dark: var(--color-canvas);
@@ -346,7 +346,7 @@
   overflow: auto;
   padding: 26px max(20px, calc((100% - 780px) / 2)) 30px;
   overscroll-behavior: contain;
-  scrollbar-color: #81928d transparent;
+  scrollbar-color: var(--color-text-subtle) transparent;
 }
 .app .chat-workspace .chat-empty {
   display: flex;
@@ -1135,7 +1135,7 @@
 }
 .app .chat-workspace .chat-send:disabled {
   background: var(--color-surface-hover);
-  color: #8b9fa6;
+  color: var(--color-text-subtle);
   border-color: var(--color-border);
 }
 .app .chat-workspace :is(.tool-approval, .inline-question) {
@@ -1322,7 +1322,7 @@
   padding: 6px;
   background: var(--chat-card);
   border: 1px solid var(--chat-line-strong);
-  box-shadow: 3px 3px 0 #0c1820;
+  box-shadow: var(--shadow-popover);
 }
 .app .chat-workspace .attachment-menu .composer-popover-panel button {
   display: flex;
