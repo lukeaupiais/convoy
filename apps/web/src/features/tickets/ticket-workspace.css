@@ -800,6 +800,7 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 .ticket-comment-box textarea {
   width: 100%;
   min-height: 72px;
+  padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 .ticket-comment-box > div {

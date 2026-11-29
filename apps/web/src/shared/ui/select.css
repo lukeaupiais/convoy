@@ -65,7 +65,7 @@
 .ticket-property-grid .select-control {
   width: 100%;
 }
-.ticket-property-grid .select-trigger {
+.ticket-property-grid :is(.select-trigger, input) {
   min-height: 40px;
 }
 .select-popover {
