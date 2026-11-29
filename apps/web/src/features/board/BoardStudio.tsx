@@ -600,7 +600,12 @@ export function BoardStudio({
             <fieldset className="card-field-picker">
               <legend>Card fields</legend>
               <div className="card-field-options">
-                {['title', 'priority', 'agent'].map((field) => (
+                {(
+                  [
+                    ['priority', 'Priority'],
+                    ['agent', 'Assignee'],
+                  ] as const
+                ).map(([field, label]) => (
                   <label key={field}>
                     <input
                       type="checkbox"
@@ -613,7 +618,7 @@ export function BoardStudio({
                         })
                       }
                     />
-                    {field === 'title' ? 'Title' : field[0].toUpperCase() + field.slice(1)}
+                    {label}
                   </label>
                 ))}
                 {draft.cardFields
