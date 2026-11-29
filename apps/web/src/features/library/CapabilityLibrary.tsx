@@ -163,7 +163,7 @@ export function SessionCapabilities({
           Apply profile
         </button>
       </div>
-      {!canControl && <p className="muted">Claim session control to change its profile.</p>}
+      {!canControl && <p className="muted">Take control of this chat to change its profile.</p>}
       {error && <p role="alert">{error}</p>}
       <details>
         <summary>

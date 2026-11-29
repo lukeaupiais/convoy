@@ -213,8 +213,8 @@ export function ProfileSkillSources({
                     }
                   }}
                 >
-                  <option value="source-current">Current at session start</option>
-                  <option value="snapshot-pinned">Pin captured snapshot</option>
+                  <option value="source-current">Latest when the chat starts</option>
+                  <option value="snapshot-pinned">Keep the saved version</option>
                 </Select>
                 {selected?.mode === 'snapshot-pinned' && <code>{selected.digest}</code>}
               </details>
