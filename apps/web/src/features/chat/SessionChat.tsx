@@ -470,7 +470,7 @@ export function SessionChat({
         {!session?.events.some((e) => e.type === 'user') && (
           <div className="chat-empty">
             <AgentMark id={taskId} />
-            <h3>What’s on your mind?</h3>
+            <h2>What’s on your mind?</h2>
           </div>
         )}
         {timeline.map((item) => {
