@@ -746,7 +746,6 @@ export function BoardStudio({
                 ))}
               </Select>
             </label>
-            <span />
             <button
               className="secondary"
               disabled={saving || !runtimeAvailable || !templateId}
@@ -759,6 +758,8 @@ export function BoardStudio({
             <button className="secondary" disabled={saving || !runtimeAvailable} onClick={() => void save(true)}>
               Save as template
             </button>
+          </div>
+          <div className="board-settings-actions">
             <button
               className="secondary"
               disabled={saving || !runtimeAvailable || draft.id !== board.id}
