@@ -469,7 +469,11 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                 </article>
               ))}
             {!latestProfiles.some((p) => matches(p.name, p.id)) && (
-              <p>{query ? 'No matching profiles.' : 'No profiles yet.'}</p>
+              <p>
+                {query
+                  ? 'No matching profiles.'
+                  : 'No profiles yet. Use New profile to set how an agent works.'}
+              </p>
             )}
           </div>
           {state.approvalRules.length > 0 && !profileEditorOpen && (

@@ -168,7 +168,12 @@ export function InstructionSettings({
       </header>
       {message && <p role="status">{message}</p>}
       <div hidden={open} className="capability-cards">
-        {!items.length && <p>No {otherScopes ? 'shared' : 'project'} instructions yet.</p>}
+        {!items.length && (
+          <p>
+            No {otherScopes ? 'shared' : 'project'} instructions yet. Use New instruction to add
+            one.
+          </p>
+        )}
         {[...items].reverse().map((item) => (
           <details key={item.id}>
             <summary>
