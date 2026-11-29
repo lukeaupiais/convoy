@@ -1796,7 +1796,7 @@ export function WorkflowRunDetails({
     [];
   if (!flow) return null;
   return (
-    <section className="workflow-run-details" aria-label="Execution details">
+    <section className="workflow-run-details" aria-label="Run details">
       {node?.prompt && (
         <section>
           <h3>Activity instructions</h3>

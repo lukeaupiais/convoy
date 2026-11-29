@@ -331,7 +331,7 @@ test('ticket recovery leads with controls and keeps technical evidence collapsed
         );
         assert.ok(html.indexOf('Continue workflow') >= 0);
         assert.ok(html.indexOf('Continue workflow') < html.indexOf('Technical evidence'));
-        assert.match(html, /<details class="execution-evidence"><summary>Execution details/);
+        assert.match(html, /<details class="execution-evidence"><summary>Run details/);
         assert.equal(
           /<button class="primary" disabled="">Continue workflow/.test(html),
           !runtimeAvailable || uncertain,

@@ -238,7 +238,7 @@ export function TicketExecution({
                   </details>
                 )}
                 <details className="execution-evidence">
-                  <summary>Execution details</summary>
+                  <summary>Run details</summary>
                   <WorkflowRunDetails
                     session={session}
                     working={working || !runtimeAvailable}

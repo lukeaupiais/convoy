@@ -612,7 +612,7 @@ export function SessionControls({
       )}
       {!interactionOnly && showWorkflowInteraction && s.flow && (
         <details className="runtime-details" open={openRecovery}>
-          <summary>Execution details</summary>
+          <summary>Run details</summary>
           {s.flow.instance &&
             ['paused', 'interrupted', 'failed', 'awaiting_submission'].includes(s.flow.status) && (
               <button
