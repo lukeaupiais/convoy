@@ -1033,6 +1033,15 @@ export function WorkflowEditor({
       {settingsOpen && (
         <div className="workflow-definition-settings">
           <label>
+            Name
+            <input
+              value={draft.name}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, name: event.target.value }))
+              }
+            />
+          </label>
+          <label>
             Check environment
             <Select
               value={
@@ -1067,7 +1076,7 @@ export function WorkflowEditor({
             </Select>
           </label>
           {draft.runtime && (
-            <label>
+            <label className="default-check">
               <input
                 type="checkbox"
                 checked={draft.runtime.required}
@@ -1080,11 +1089,11 @@ export function WorkflowEditor({
                   }))
                 }
               />
-              Require runtime availability
+              Don’t run without this check environment
             </label>
           )}
           <label>
-            Capability profile
+            What agents can do
             <ProfilePicker
               state={state}
               value={
@@ -1092,7 +1101,7 @@ export function WorkflowEditor({
                   ? `${draft.capabilityProfile.id}@${draft.capabilityProfile.version}`
                   : ''
               }
-              emptyLabel="Session / project default"
+              emptyLabel="Project default"
               onChange={(value) =>
                 setDraft((current) => ({
                   ...current,
@@ -1102,16 +1111,7 @@ export function WorkflowEditor({
             />
           </label>
           <label>
-            Name
-            <input
-              value={draft.name}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, name: event.target.value }))
-              }
-            />
-          </label>
-          <label>
-            Run input schema
+            Run inputs (JSON schema)
             <textarea
               aria-label="Run input schema"
               value={runInputSchemaText}
@@ -1139,7 +1139,7 @@ export function WorkflowEditor({
           <details>
             <summary>Workflow results</summary>
             <label>
-              Result schema
+              Results (JSON schema)
               <textarea
                 aria-label="Workflow result schema"
                 value={resultSchemaText}
@@ -1171,7 +1171,7 @@ export function WorkflowEditor({
               )}
             </label>
             <label>
-              Results by terminal node
+              Results from each final step
               <textarea
                 aria-label="Terminal result bindings"
                 value={terminalBindingsText}
@@ -1205,14 +1205,14 @@ export function WorkflowEditor({
             </label>
           </details>
           <label>
-            Entry
+            First step
             <Select
               value={draft.entryNode ?? ''}
               onChange={(event) =>
                 setDraft((current) => ({ ...current, entryNode: event.target.value }))
               }
             >
-              <option value="">Choose entry</option>
+              <option value="">Choose the first step</option>
               {draft.nodes.map((node) => (
                 <option key={node.id} value={node.id}>
                   {node.name || 'Untitled'}
@@ -1221,7 +1221,7 @@ export function WorkflowEditor({
             </Select>
           </label>
           <label>
-            Revisions
+            Most rounds of changes
             <input
               type="number"
               min="0"

@@ -279,7 +279,7 @@ export function WorkflowCanvas({
               <div className="graph-node-head">
                 <Icon size={15} />
                 <span>{kindLabels[node.type]}</span>
-                {graph.entryNode === node.id && <em>Entry</em>}
+                {graph.entryNode === node.id && <em>Start</em>}
               </div>
               <strong>{node.name || 'Untitled node'}</strong>
               {node.type === 'check' && <small>{node.checkCommand || 'Choose a command'}</small>}
