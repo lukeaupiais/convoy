@@ -1,36 +1,36 @@
 /* Project settings uses the same dark settings surface as the other settings pages. */
 .runtime-page.project-settings-page {
-  --ink: #e8e7df;
-  --muted: #a6b6bb;
-  --surface: #18252e;
-  --surface-2: #20313b;
-  --line: #344b57;
-  --accent: #c7ac76;
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface);
+  --surface-2: var(--color-surface-raised);
+  --line: var(--color-border);
+  --accent: var(--color-accent);
   color-scheme: dark;
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .app .runtime-page.project-settings-page :is(h1, h2, h3, h4, label, summary, strong) {
-  color: #e8e7df;
+  color: var(--color-text);
 }
 .app .runtime-page.project-settings-page p {
-  color: #a6b6bb;
+  color: var(--color-text-muted);
 }
 .app .runtime-page.project-settings-page :is(input, select, textarea):not([type='checkbox']) {
-  background: #18252e;
-  color: #e8e7df;
-  border: 1px solid #526b72;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   box-shadow: none;
 }
 .runtime-page.project-settings-page :is(.primary, .secondary) {
-  color: #e8e7df;
-  background: #20313b;
-  border: 1px solid #526b72;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   box-shadow: none;
 }
 .runtime-page.project-settings-page .primary {
-  color: #18252e;
-  background: #c7ac76;
-  border-color: #c7ac76;
+  color: var(--color-surface);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
