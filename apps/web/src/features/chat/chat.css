@@ -199,7 +199,7 @@
 }
 .chat-error {
   font-size: 12px;
-  color: #a33929;
+  color: var(--color-danger);
   padding: 8px 0;
   line-height: 1.5;
 }
