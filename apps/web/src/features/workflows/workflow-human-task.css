@@ -43,7 +43,7 @@
 
 .workflow-human-review-values dt,
 .workflow-human-prepared dt {
-  color: var(--muted, #777);
+  color: var(--color-text-muted);
 }
 
 .workflow-human-review-values dd,
