@@ -35,7 +35,8 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       {state.environments.map((e) => (
         <details key={e.id} className="runtime-details">
           <summary>
-            {e.name} · {e.kind} · {e.load}/{e.maxConcurrent} occupied{!e.enabled && ' · disabled'}
+            {e.name} · {e.kind === 'ssh' ? 'SSH' : 'Local'} · {e.load} of {e.maxConcurrent} running
+            {!e.enabled && ' · not accepting work'}
           </summary>
           <EnvironmentForm key={e.revision} value={e} act={act} working={working} />
           <small>Environment ID: {e.id}</small>
@@ -150,8 +151,14 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       {state.runners.map((r) => (
         <details key={r.id} className="runtime-details">
           <summary>
-            {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name} · {r.load}/
-            {r.maxConcurrent} occupied · {r.online ? 'online' : 'offline'}
+            {[
+              r.name,
+              state.environments.find((e) => e.id === r.environmentId)?.name,
+              `${r.load} of ${r.maxConcurrent} running`,
+              r.online ? 'online' : 'offline',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </summary>
           <p>
             {r.repository} ·{' '}
@@ -188,7 +195,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               <input name="name" defaultValue={r.name} required />
             </label>
             <label>
-              Concurrent executions
+              Most runs at once
               <input
                 name="capacity"
                 type="number"
@@ -216,7 +223,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             )}
             <label>
               <input name="enabled" type="checkbox" defaultChecked={r.enabled} />
-              Allow new assignments
+              Accept new work
             </label>
             <fieldset>
               <legend>Allowed projects</legend>
@@ -261,7 +268,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               <input name="name" required defaultValue={p?.name} />
             </label>
             <fieldset>
-              <legend>Eligible runners (listed in priority order)</legend>
+              <legend>Runners (tried in this order)</legend>
               {state.runners.map((r) => (
                 <label key={r.id}>
                   <input
@@ -344,7 +351,7 @@ function EnvironmentForm({
         <input name="name" required defaultValue={value?.name} />
       </label>
       <label>
-        Transport
+        Connects by
         <Select value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="ssh">SSH</option>
           <option value="local">Local</option>
@@ -357,7 +364,7 @@ function EnvironmentForm({
         </label>
       )}
       <label>
-        Concurrent executions
+        Most runs at once
         <input
           name="capacity"
           type="number"
@@ -372,7 +379,7 @@ function EnvironmentForm({
       </label>
       <label>
         <input name="enabled" type="checkbox" defaultChecked={value?.enabled ?? true} />
-        Allow new assignments
+        Accept new work
       </label>
       <button className="primary" disabled={working}>
         {value ? 'Save environment' : 'Create environment'}
