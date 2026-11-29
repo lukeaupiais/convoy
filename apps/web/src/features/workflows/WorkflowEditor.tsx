@@ -2045,7 +2045,7 @@ function NodeInspector({
                 />
               </label>
               <label>
-                Effect
+                When chosen
                 <Select
                   value={outcome.effect ?? ''}
                   onChange={(event) => {
@@ -2062,8 +2062,8 @@ function NodeInspector({
                     patchTask({ ...humanTask, outcomes });
                   }}
                 >
-                  <option value="">No effect authority</option>
-                  <option value="approve_activity">Authorize prepared activity</option>
+                  <option value="">Records the decision only</option>
+                  <option value="approve_activity">Also lets the waiting step run</option>
                 </Select>
               </label>
               {humanTask.outcomes.length > 2 && (
@@ -2837,7 +2837,7 @@ function NodeInspector({
           <option value="">Connect…</option>
           {outcomesFor(node).map((outcome) => (
             <option key={outcome} value={outcome}>
-              {outcome}
+              {outcome.replaceAll('_', ' ')}
             </option>
           ))}
         </Select>

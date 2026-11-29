@@ -288,7 +288,7 @@ export function WorkflowCanvas({
                   {outcomesFor(node).map((outcome) => (
                     <button
                       key={outcome}
-                      aria-label={`Connect ${outcome} from ${node.name}`}
+                      aria-label={`Connect ${outcome.replaceAll('_', ' ')} from ${node.name}`}
                       onClick={(event) => {
                         event.stopPropagation();
                         onBeginConnection(node.id, outcome);
