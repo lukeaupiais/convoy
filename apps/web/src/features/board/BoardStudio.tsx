@@ -143,7 +143,8 @@ export function BoardStudio({
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   const [message, setMessage] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<'' | 'board' | 'template' | 'other'>('');
+  const saving = pending !== '';
   const [templateId, setTemplateId] = useState('');
   const organizationId = state.projects.find((project) => project.id === projectId)?.organizationId;
   const connections = (state.ticketConnections ?? []).filter((value) => value.organizationId === organizationId);
@@ -163,7 +164,7 @@ export function BoardStudio({
   }
   async function save(asTemplate = false) {
     if (!runtimeAvailable) return;
-    setSaving(true);
+    setPending(asTemplate ? 'template' : 'board');
     setMessage('');
     try {
       await command(asTemplate ? 'saveBoardTemplate' : 'saveBoard', {
@@ -177,19 +178,19 @@ export function BoardStudio({
     } catch (e) {
       setMessage(`${asTemplate ? 'Template' : 'Board'} was not saved: ${errorMessage(e)}`);
     } finally {
-      setSaving(false);
+      setPending('');
     }
   }
   async function deleteBoard() {
     if (!runtimeAvailable) return;
-    setSaving(true);
+    setPending('other');
     try {
       await command('deleteBoard', { id: board.id, revision: board.revision });
       setMessage('Board deleted.');
     } catch (e) {
       setMessage(`Board was not deleted: ${errorMessage(e)}`);
     } finally {
-      setSaving(false);
+      setPending('');
     }
   }
   async function deleteTemplate() {
@@ -199,7 +200,7 @@ export function BoardStudio({
       setMessage('Template was not found.');
       return;
     }
-    setSaving(true);
+    setPending('other');
     try {
       await command('deleteBoardTemplate', { id: templateId, revision: template.revision });
       setTemplateId('');
@@ -207,7 +208,7 @@ export function BoardStudio({
     } catch (e) {
       setMessage(`Template was not deleted: ${errorMessage(e)}`);
     } finally {
-      setSaving(false);
+      setPending('');
     }
   }
   const move = useCallback(async (board: Board, ticket: Ticket, columnId: string) => {
@@ -380,12 +381,12 @@ export function BoardStudio({
           {syncSource && syncBinding && (
             <button className="secondary" disabled={saving || !runtimeAvailable} onClick={async () => {
               if (!runtimeAvailable) return;
-              setSaving(true);
+              setPending('other');
               try {
                 const response = await command('syncTicketImportBinding', { id: syncBinding.id, limit: 100 });
                 setMessage(`Synced ${syncSource.name}: ${response.result.imported} new, ${response.result.updated} updated${response.result.complete ? '.' : '; more pages remain.'}`);
               } catch (error) { setMessage(`Sync failed: ${errorMessage(error)}`); }
-              finally { setSaving(false); }
+              finally { setPending(''); }
             }}>Sync {syncSource.name}</button>
           )}
         </div>
@@ -711,14 +712,14 @@ export function BoardStudio({
                     {value.name}{!value.enabled && ' · Disabled'}
                   </label>
                   <button className="secondary" type="button" disabled={saving || !value.enabled} onClick={async () => {
-                    setSaving(true);
+                    setPending('other');
                     try {
                       const response = await command('previewExternalTickets', { connectionId: value.id, projectId, limit: 10 });
                       setMessage(`Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`);
                     } catch (error) {
                       setMessage(`Preview failed: ${errorMessage(error)}`);
                     } finally {
-                      setSaving(false);
+                      setPending('');
                     }
                   }}>Preview</button>
                 </div>
@@ -764,7 +765,7 @@ export function BoardStudio({
               Delete template
             </button>
             <button className="secondary" disabled={saving || !runtimeAvailable} onClick={() => void save(true)}>
-              Save as template
+              {pending === 'template' ? 'Saving…' : 'Save as template'}
             </button>
           </div>
           <div className="board-settings-actions">
@@ -782,7 +783,7 @@ export function BoardStudio({
               disabled={saving || !runtimeAvailable || !draft.name.trim()}
               onClick={() => void save()}
             >
-              {saving ? 'Saving…' : 'Save board'}
+              {pending === 'board' ? 'Saving…' : 'Save board'}
             </button>
           </div>
         </div>
