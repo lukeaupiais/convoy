@@ -718,7 +718,7 @@ export function Automations({
                 </Select>
               </label>
               <Select
-                aria-label="Predicate"
+                aria-label="Condition"
                 value={condition.operator}
                 onChange={(e) =>
                   setEditing({
@@ -735,16 +735,16 @@ export function Automations({
                   })
                 }
               >
-                <option value="equals">equals</option>
-                <option value="notEquals">does not equal</option>
-                <option value="exists">exists</option>
-                <option value="greaterThan">greater than</option>
-                <option value="lessThan">less than</option>
+                <option value="equals">Equals</option>
+                <option value="notEquals">Does not equal</option>
+                <option value="exists">Exists</option>
+                <option value="greaterThan">Greater than</option>
+                <option value="lessThan">Less than</option>
               </Select>
               {condition.operator !== 'exists' &&
               eventPayload?.find((field) => field.path === condition.field)?.type === 'enum' ? (
                 <Select
-                  aria-label="Predicate value"
+                  aria-label="Condition value"
                   value={String(condition.value ?? '')}
                   onChange={(e) =>
                     setEditing({
@@ -766,7 +766,7 @@ export function Automations({
                 eventPayload?.find((field) => field.path === condition.field)?.type ===
                   'boolean' ? (
                 <Select
-                  aria-label="Predicate value"
+                  aria-label="Condition value"
                   value={String(condition.value ?? '')}
                   onChange={(e) =>
                     setEditing({
@@ -778,13 +778,13 @@ export function Automations({
                   }
                 >
                   <option value="">Choose value</option>
-                  <option value="true">true</option>
-                  <option value="false">false</option>
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
                 </Select>
               ) : (
                 condition.operator !== 'exists' && (
                   <input
-                    aria-label="Predicate value"
+                    aria-label="Condition value"
                     value={condition.value === undefined ? '' : String(condition.value)}
                     inputMode={
                       eventPayload?.find((field) => field.path === condition.field)?.type ===
@@ -977,8 +977,8 @@ export function Automations({
                             value={String(binding.value)}
                             onChange={(e) => setBinding({ value: e.target.value === 'true' })}
                           >
-                            <option value="true">true</option>
-                            <option value="false">false</option>
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
                           </Select>
                         </label>
                       ) : schema.type === 'object' || schema.type === 'array' ? (
@@ -1276,8 +1276,8 @@ export function Automations({
                         }
                       >
                         <option value="">Not set</option>
-                        <option value="false">false</option>
-                        <option value="true">true</option>
+                        <option value="false">No</option>
+                        <option value="true">Yes</option>
                       </Select>
                     ) : schema.type === 'object' || schema.type === 'array' ? (
                       <>

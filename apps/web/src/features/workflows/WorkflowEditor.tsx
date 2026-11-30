@@ -2628,13 +2628,13 @@ function NodeInspector({
                             })
                           }
                         >
-                          <option value="exists">exists</option>
-                          <option value="equals">equals</option>
-                          <option value="notEquals">does not equal</option>
+                          <option value="exists">Exists</option>
+                          <option value="equals">Equals</option>
+                          <option value="notEquals">Does not equal</option>
                           {field?.type === 'number' && (
                             <>
-                              <option value="greaterThan">greater than</option>
-                              <option value="lessThan">less than</option>
+                              <option value="greaterThan">Greater than</option>
+                              <option value="lessThan">Less than</option>
                             </>
                           )}
                         </Select>
