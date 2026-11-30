@@ -281,7 +281,7 @@ export function TicketExecution({
               <ProfilePicker
                 state={state}
                 value={profile}
-                emptyLabel="Workflow / session / project default"
+                emptyLabel="Default"
                 onChange={setProfile}
                 disabled={working || pendingRequest || !runtimeAvailable}
               />
@@ -396,11 +396,13 @@ export function TicketExecution({
           </details>
           <p className="execution-note">
             {target === 'new'
-              ? 'Uses the ticket description as context. Prior conversation history and worktrees are not copied.'
+              ? 'Starts a new chat with the ticket description as context. Earlier chats and their copies of the code aren’t carried over.'
               : 'Keeps this chat’s context and its copy of the code.'}
           </p>
           {!state.auth.connected && (
-            <p role="status">Connect your provider account in Chat before starting.</p>
+            <p className="execution-provider" role="status">
+              <a href="#/settings/providers">Connect a model provider</a> before starting.
+            </p>
           )}
           <button
             className="primary"
