@@ -45,6 +45,9 @@ function CodeBlock({ text, language }: { text: string; language?: string }) {
       <pre>
         <code>{text}</code>
       </pre>
+      <span className="sr-only" role="status">
+        {copied && 'Code copied'}
+      </span>
       {error && <small role="status">{error}</small>}
     </div>
   );
