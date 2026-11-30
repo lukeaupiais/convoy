@@ -359,6 +359,7 @@ export function BoardStudio({
             <button
               className="icon-button"
               aria-label="Configure board"
+              aria-expanded={editing}
               disabled={editing && draft.id !== board.id}
               onClick={() => {
                 setDraft(board);
