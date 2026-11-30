@@ -6,7 +6,7 @@ import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '.
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfirmHost } from '../shared/ui/ConfirmDialog';
-import { ArrowLeft, Check, Copy, Menu as MenuIcon, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, CircleAlert, Copy, Menu as MenuIcon, Plus, X } from 'lucide-react';
 import '../shared/styles/tokens.css';
 import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
@@ -147,7 +147,7 @@ function App() {
     if (liveRuntime?.activeContext?.projectId !== target.id && !runtimeStale)
       void command('selectActiveContext', {
         context: { organizationId: target.organizationId, projectId: target.id },
-      }).catch((e) => setToast(errorMessage(e)));
+      }).catch((e) => setToast(errorMessage(e), true));
   }
   const initialProjectShown = useRef(false);
   useEffect(() => {
@@ -218,7 +218,9 @@ function App() {
     ticketId: number;
     revision: number;
   } | null>(null);
-  const [toast, setToast] = useState('');
+  // A short message at the foot of the page; a failure shows as an alert, not a tick.
+  const [toast, setToastValue] = useState<{ text: string; error: boolean } | null>(null);
+  const setToast = (text: string, error = false) => setToastValue(text ? { text, error } : null);
   async function selectContext(context: ContextRef) {
     if (runtimeStale) return;
     if (!canLeaveAgents()) return;
@@ -228,7 +230,7 @@ function App() {
       setProjectId(context.projectId);
       if (page === 'Wiki') window.location.hash = wikiHref({ projectId: context.projectId });
     } catch (error) {
-      setToast(errorMessage(error, 'Context selection failed.'));
+      setToast(errorMessage(error, 'Context selection failed.'), true);
     }
   }
   const [mobile, setMobile] = useState(false);
@@ -416,7 +418,7 @@ function App() {
       setChatConversationId(value.result.id);
       navigate('Chat');
     } catch (e) {
-      setToast(errorMessage(e));
+      setToast(errorMessage(e), true);
     }
   }
   function newChat() {
@@ -433,7 +435,7 @@ function App() {
       await copyText(`npm run attach -- CVY-${selected} --read-only`);
       setToast('Terminal command copied. Run it from the Convoy folder.');
     } catch {
-      setToast('Clipboard unavailable.');
+      setToast('Clipboard unavailable.', true);
     }
   }
   const pageTitle =
@@ -686,7 +688,7 @@ function App() {
                     });
                     setToast('Project created.');
                   } catch (e) {
-                    setToast(errorMessage(e));
+                    setToast(errorMessage(e), true);
                   }
                 }}
               >
@@ -1029,6 +1031,7 @@ function App() {
                       setNewTask(null);
                       setToast(
                         `Ticket CVY-${createdTicket.id} was created, but couldn’t be put in that column: ${errorMessage(placementError)}`,
+                        true,
                       );
                       return;
                     }
@@ -1041,7 +1044,7 @@ function App() {
                       : 'Ticket saved for all clients.',
                   );
                 } catch (e) {
-                  setToast(errorMessage(e));
+                  setToast(errorMessage(e), true);
                 } finally {
                   setSaving(false);
                 }
@@ -1173,9 +1176,13 @@ function App() {
         </div>
       )}
       {toast && (
-        <div role="status" className="toast">
-          <Check size={16} />
-          {toast}
+        <div role={toast.error ? 'alert' : 'status'} className="toast">
+          {toast.error ? (
+            <CircleAlert size={16} aria-hidden="true" />
+          ) : (
+            <Check size={16} aria-hidden="true" />
+          )}
+          {toast.text}
           {pendingPlacement && (
             <button
               className="secondary"
@@ -1192,7 +1199,9 @@ function App() {
                     setPendingPlacement(null);
                     setToast('Ticket moved.');
                   })
-                  .catch((error) => setToast(`Couldn’t move the ticket: ${errorMessage(error)}`));
+                  .catch((error) =>
+                    setToast(`Couldn’t move the ticket: ${errorMessage(error)}`, true),
+                  );
               }}
             >
               Try again
