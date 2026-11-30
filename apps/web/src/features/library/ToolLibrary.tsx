@@ -94,12 +94,12 @@ const descriptions: Record<string, { title: string; brief: string; how: string }
   load_skill: {
     title: 'Load a skill',
     brief: 'Bring a selected skill’s instructions into context.',
-    how: 'Loads the pinned revision on demand. It does not grant extra permissions.',
+    how: 'Loads the chosen version of the skill when needed. It doesn’t grant extra permissions.',
   },
   read_skill_resource: {
     title: 'Read a skill resource',
     brief: 'Read a reference bundled with a skill.',
-    how: 'Reads a text file from an activated, pinned skill. Script files are shown as text, not executed.',
+    how: 'Reads a text file from a skill that’s already loaded. Script files are shown as text, not run.',
   },
 };
 
