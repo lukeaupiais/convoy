@@ -35,7 +35,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     );
     setSelected(el.value);
     const labelCopy = el.labels?.[0]?.cloneNode(true) as HTMLElement | undefined;
-    labelCopy?.querySelectorAll('.select-control').forEach((node) => node.remove());
+    labelCopy?.querySelectorAll('.select-control, .field-hint').forEach((node) => node.remove());
     setLabel(props['aria-label'] ?? labelCopy?.textContent?.trim() ?? props.name ?? 'Select');
   }, [props.children, props.value, props.defaultValue, props['aria-label'], props.name]);
   const current = options.find((o) => o.value === selected);
@@ -172,7 +172,8 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
         className="select-trigger"
         ref={trigger}
         disabled={props.disabled}
-        aria-label={label}
+        // A popup button doesn't announce its value, so the name carries it.
+        aria-label={`${label}: ${current?.label || 'Choose…'}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

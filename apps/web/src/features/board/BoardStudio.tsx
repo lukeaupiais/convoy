@@ -267,7 +267,9 @@ export function BoardStudio({
                   setBoardMenuOpen(event.currentTarget.open);
               }}
             >
-              <summary aria-label="Choose board">
+              <summary
+                aria-label={`Board: ${editing && draft.id === boardId ? draft.name : board.name}`}
+              >
                 {editing && draft.id === boardId ? draft.name : board.name}{' '}
                 <span aria-hidden="true">⌄</span>
               </summary>

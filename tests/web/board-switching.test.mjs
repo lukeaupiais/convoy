@@ -96,7 +96,7 @@ test('selecting an already loaded board paints in one commit without synchronizi
   option.props.onClick();
   rendered = hooks.render(BoardStudio, input);
   assert.equal(rendered.commits, 1, 'Board switching must not render the entire card tree twice');
-  const summary = find(rendered.tree, node => node.props?.['aria-label'] === 'Choose board');
+  const summary = find(rendered.tree, node => node.props?.['aria-label'] === 'Board: Suppliers');
   assert.equal(summary.props.children[0], 'Suppliers');
   const updates = hooks.updates;
   find(rendered.tree, node => node.props?.className === 'board-switcher').props.onToggle({ currentTarget: { open: false } });
