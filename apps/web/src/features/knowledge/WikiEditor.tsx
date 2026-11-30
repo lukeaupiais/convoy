@@ -239,7 +239,11 @@ export function WikiEditor({
             placeholder="Not specified"
             value={draft.language === unspecifiedLanguage ? '' : draft.language}
             onChange={(e) =>
-              setDraft({ ...draft, language: e.target.value.trim() || unspecifiedLanguage })
+              setDraft({
+                ...draft,
+                // Keep spaces as typed ("Brazilian Portuguese"); a blank field means none.
+                language: e.target.value.trim() ? e.target.value : unspecifiedLanguage,
+              })
             }
           />
         </label>
