@@ -79,6 +79,10 @@ export function CollectionSettings({
         {!!pages.length && (
           <>
             <h2>Pages</h2>
+            <p className="muted">
+              Ticked pages show under Start here, up to 20. Only published pages can be ticked. Use
+              the arrows to set the page order.
+            </p>
             <ol className="wiki-order">
               {order.map((id, index) => {
                 const p = pages.find((p) => p.id === id)!;
@@ -137,7 +141,7 @@ export function CollectionSettings({
           </>
         )}
         <button className="primary" disabled={busy}>
-          Save collection
+          {busy ? 'Saving…' : 'Save collection'}
         </button>
       </form>
       {collection && (
