@@ -20,7 +20,8 @@ const compiled = ts
   .transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   })
-  .outputText.replace("'../../shared/lib/tool-names'", `'${toolNames}'`);
+  .outputText.replace("'../../shared/lib/tool-names'", `'${toolNames}'`)
+  .replace("'../../shared/lib/number'", `'${libUrl(await libJs('number'))}'`);
 const { buildTimeline, lineDiff, toolGroupLabel, toolLabel } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
 );

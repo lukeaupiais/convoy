@@ -1,5 +1,6 @@
 import type { Session } from '../../shared/api/runtime';
 import { toolName } from '../../shared/lib/tool-names';
+import { countLabel } from '../../shared/lib/number';
 export type ActivityEvent = Session['events'][number];
 export type ToolActivity = {
   key: string;
@@ -136,7 +137,7 @@ export function toolLabel(t: ToolActivity) {
     t.args.path ?? t.args.command ?? t.args.title ?? t.args.name ?? t.args.query ?? t.args.pattern;
   const detail =
     t.tool === 'apply_patch' && typeof rawDetail === 'string' && Array.isArray(t.args.edits)
-      ? `${rawDetail} · ${t.args.edits.length} ${t.args.edits.length === 1 ? 'edit' : 'edits'}`
+      ? `${rawDetail} · ${countLabel(t.args.edits.length, 'edit')}`
       : t.tool === 'search_files' && typeof rawDetail === 'string'
         ? `“${rawDetail}”`
         : rawDetail;
@@ -158,7 +159,7 @@ export function toolGroupLabel(tools: ToolActivity[]) {
   const failed = tools.filter((tool) =>
     ['failed', 'denied', 'stopped'].includes(tool.status),
   ).length;
-  return `${tools.length} ${tools.length === 1 ? 'operation' : 'operations'}${failed ? ` · ${failed} ${failed === 1 ? 'needs' : 'need'} attention` : ' completed'}`;
+  return `${countLabel(tools.length, 'operation')}${failed ? ` · ${failed} ${failed === 1 ? 'needs' : 'need'} attention` : ' completed'}`;
 }
 export function lineDiff(before: string, after: string) {
   const a = before.split('\n'),

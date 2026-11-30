@@ -28,7 +28,9 @@ const toolNames = libUrl(
   (await libJs('tool-names')).replace("'./humanize'", `'${libUrl(await libJs('humanize'))}'`),
 );
 const activity = dataUrl(
-  (await compile('activity.ts')).replace("'../../shared/lib/tool-names'", `'${toolNames}'`),
+  (await compile('activity.ts'))
+    .replace("'../../shared/lib/tool-names'", `'${toolNames}'`)
+    .replace("'../../shared/lib/number'", `'${libUrl(await libJs('number'))}'`),
 );
 const runtime = dataUrl(
   'export const owns = () => true; export const command = () => { throw new Error("Unexpected command"); };',
