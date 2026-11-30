@@ -36,7 +36,7 @@ import './workflow-run-interaction.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
-import { fileSize } from '../../shared/lib/number';
+import { countLabel, fileSize } from '../../shared/lib/number';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -409,7 +409,7 @@ function SubmissionCollections({
               type="button"
               className="workflow-inspector-open secondary"
               ref={opener}
-              aria-label={`Open ${label ?? 'captured files'} collection, ${rowArtifacts.length} ${rowArtifacts.length === 1 ? 'item' : 'items'}`}
+              aria-label={`Open ${label ?? 'captured files'} collection, ${countLabel(rowArtifacts.length, 'item')}`}
               onClick={(event) => {
                 opener.current = event.currentTarget;
                 setReferenceIndex(null);
@@ -428,7 +428,7 @@ function SubmissionCollections({
           <button
             type="button"
             className="workflow-reference-open workflow-inspector-open secondary"
-            aria-label={`Open references, ${rowReferences.length} ${rowReferences.length === 1 ? 'reference' : 'references'}`}
+            aria-label={`Open references, ${countLabel(rowReferences.length, 'reference')}`}
             onClick={(event) => {
               opener.current = event.currentTarget;
               setReferenceIndex(0);

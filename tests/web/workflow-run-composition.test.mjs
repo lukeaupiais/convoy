@@ -22,6 +22,7 @@ const stubs = {
   '../../shared/lib/time': 'export const formatDateTime = (value) => value;',
   '../../shared/lib/humanize': await sharedLib('humanize'),
   '../../shared/lib/display-value': await sharedLib('display-value'),
+  '../../shared/lib/number': await sharedLib('number'),
   './workflow-interaction':
     "export const workflowStatusLabel = (s) => ({ running: 'Running', completed: 'Done', failed: 'Failed' })[s] ?? s;",
   './workflow-codec':
