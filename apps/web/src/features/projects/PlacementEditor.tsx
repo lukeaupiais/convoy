@@ -163,7 +163,7 @@ export function PlacementEditor({
       </div>
       <div className="runtime-toolbar">
         <button className="secondary" disabled={working} onClick={save}>
-          Save
+          {working ? 'Saving…' : 'Save'}
         </button>
         <button
           className="secondary"
