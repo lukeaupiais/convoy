@@ -58,7 +58,7 @@ export function PlacementEditor({
             onChange={(e) => patch({ mode: e.target.value as Placement['mode'] })}
           >
             {ticket && <option value="inherit">Project default</option>}
-            <option value="none">Nowhere (text replies only)</option>
+            <option value="none">Text replies only</option>
             <option value="pinned">A specific runner</option>
             <option value="pool">Any runner in a pool</option>
           </Select>
