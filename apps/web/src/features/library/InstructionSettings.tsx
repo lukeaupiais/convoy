@@ -3,14 +3,7 @@ import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../s
 import './capabilities.css';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
-const scopeLabel: Record<RuntimeCommandInputMap['publishInstruction']['scope'], string> = {
-  organization: 'Organization',
-  user: 'User',
-  project: 'Project',
-  skill: 'Reusable skill',
-  environment: 'Environment',
-  task: 'Ticket',
-};
+import { instructionScopeLabel } from '../../shared/lib/instruction-scope';
 function InstructionPublisher({
   state,
   working,
@@ -204,7 +197,7 @@ export function InstructionSettings({
             <summary>
               <strong>{item.name}</strong>
               <span className="library-description">
-                {scopeLabel[item.scope] ?? item.scope}
+                {instructionScopeLabel[item.scope] ?? item.scope}
                 {item.scope === 'task'
                   ? ` #${item.target}`
                   : item.scope === 'environment'

@@ -14,6 +14,7 @@ import {
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
 import { assignmentStateLabel } from '../../shared/lib/assignment';
+import { instructionScopeLabel } from '../../shared/lib/instruction-scope';
 
 /** `create_ticket` → "Create ticket". */
 const operationLabel = (operation: string) =>
@@ -171,7 +172,7 @@ export function SessionControls({
           <option value="">Same as the ticket or project</option>
           {state.runners.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.name} · {r.kind}
+              {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name ?? r.kind}
             </option>
           ))}
         </Select>
@@ -262,15 +263,15 @@ export function SessionControls({
         {!settingsOnly && configuration}
         <p>
           A run keeps the instructions it started with. Apply to pick up newly published ones. They
-          combine in this order: organization, user, project, skills, environment, task.
+          combine in this order: organization, user, project, reusable skill, environment, ticket.
         </p>
         {s.instructions.map((i) => (
           <details key={i.id}>
             <summary>
-              {i.scope} · {i.name} v{i.version}
+              {instructionScopeLabel[i.scope as keyof typeof instructionScopeLabel] ?? i.scope} ·{' '}
+              {i.name} v{i.version}
             </summary>
             <pre>{i.content}</pre>
-            <small>sha256:{i.hash}</small>
           </details>
         ))}
         {s.provenance && (
