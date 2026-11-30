@@ -98,7 +98,7 @@ function App() {
     page === 'Project board' ? detailTicketId : undefined,
     page === 'Project board' ? detailTicketId === undefined : 'attention',
   );
-  const inbox = useInbox(liveRuntime, runtimeStale, page === 'Project board');
+  const inbox = useInbox(liveRuntime, !!runtimeError, page === 'Project board');
   useEffect(() => {
     setDetailTicketId(selected ?? undefined);
   }, [selected]);
