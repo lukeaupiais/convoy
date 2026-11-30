@@ -1,6 +1,7 @@
 import type { WorkflowRun } from '../../shared/api/runtime';
 import './workflow-runs.css';
 import { formatDateTime } from '../../shared/lib/time';
+import { humanize } from '../../shared/lib/humanize';
 import { workflowStatusLabel } from './workflow-interaction';
 import { kindLabels } from './workflow-codec';
 
@@ -175,7 +176,7 @@ export function WorkflowRunResultPanel({
           <dl>
             {Object.entries(loaded.result).map(([key, value]) => (
               <div key={key}>
-                <dt>{key}</dt>
+                <dt>{humanize(key)}</dt>
                 <dd>{resultValueSummary(value)}</dd>
               </div>
             ))}

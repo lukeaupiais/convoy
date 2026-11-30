@@ -11,6 +11,7 @@ import { Select } from '../../shared/ui/Select';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { humanize } from '../../shared/lib/humanize';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
 };
@@ -712,7 +713,9 @@ export function Automations({
                 >
                   {(eventPayload?.map((field) => field.path) ?? event?.fields ?? []).map(
                     (field) => (
-                      <option key={field}>{field}</option>
+                      <option key={field} value={field}>
+                        {humanize(field)}
+                      </option>
                     ),
                   )}
                 </Select>
@@ -904,7 +907,7 @@ export function Automations({
                 return (
                   <fieldset key={key}>
                     <label>
-                      {key}
+                      {humanize(key)}
                       {selectedWorkflow.runInputSchema?.required?.includes(key) ? ' *' : ''}
                       <Select
                         value={source}
@@ -942,7 +945,7 @@ export function Automations({
                         <option value="constant">Configured value</option>
                         {eventFields.map((field) => (
                           <option key={field.path} value={`event:${field.path}`}>
-                            Event · {field.path}
+                            Event · {humanize(field.path)}
                           </option>
                         ))}
                       </Select>
@@ -1242,8 +1245,8 @@ export function Automations({
                 };
                 return (
                   <label key={key}>
-                    {key}
-                    {required ? ' *' : ''}
+                    {humanize(key)}
+                    {required ? ' · required' : ''}
                     {schema.enum?.length ? (
                       <Select
                         required={required}
