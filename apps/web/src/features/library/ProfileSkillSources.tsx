@@ -15,6 +15,15 @@ import { useSkillCatalogue } from './useSkillCatalogue';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
 
+/** How a skill's copy on the chosen runner reads when it can't be used. */
+const instanceStates: Record<string, string> = {
+  missing: 'Not found',
+  unreadable: 'Can’t be read',
+  unstable: 'Changing right now',
+  invalid: 'Not a valid skill',
+  denied: 'No access',
+};
+
 export function ProfileSkillSources({
   state,
   selections,
@@ -159,7 +168,9 @@ export function ProfileSkillSources({
               {instance?.state !== 'current' && (
                 <small role="status">
                   {instance?.diagnostic ??
-                    (instance ? instance.state : 'Choose a runner and workspace')}
+                    (instance
+                      ? (instanceStates[instance.state] ?? instance.state)
+                      : 'Choose a runner and workspace')}
                 </small>
               )}
               <details>
@@ -167,7 +178,7 @@ export function ProfileSkillSources({
                   Version · {selected?.mode === 'snapshot-pinned' ? 'Saved version' : 'Latest'}
                 </summary>
                 <Select
-                  aria-label={`Selection mode for ${source.name} ${source.id}`}
+                  aria-label={`Version of ${source.name}`}
                   value={selected?.mode ?? 'source-current'}
                   disabled={!selected || disabled || busy}
                   onChange={async (event) => {
