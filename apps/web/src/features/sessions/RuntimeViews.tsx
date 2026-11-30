@@ -13,6 +13,7 @@ import {
   workflowStepKindLabels,
 } from '../workflows';
 import { Select } from '../../shared/ui/Select';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { errorMessage } from '../../shared/lib/error';
 import { assignmentStateLabel } from '../../shared/lib/assignment';
 import { instructionScopeLabel } from '../../shared/lib/instruction-scope';
@@ -134,13 +135,17 @@ export function SessionControls({
       !pendingEffect ||
       !s.flow ||
       !canAct ||
-      !window.confirm(
+      !(await confirmAction(
         resolution === 'applied' && pendingEffect.operation === 'create_ticket'
           ? 'Confirm it happened, and that it created the ticket you chose?'
           : resolution === 'applied'
             ? 'Confirm it happened?'
             : 'Confirm it didn’t happen? The run can then continue, and Convoy won’t try this step again on its own.',
-      )
+        {
+          confirmLabel: resolution === 'applied' ? 'It happened' : 'It didn’t happen',
+          danger: false,
+        },
+      ))
     )
       return;
     if (
@@ -402,10 +407,11 @@ export function SessionControls({
           <button
             className="secondary"
             disabled={!canAct || working || busy || !runtimeAvailable}
-            onClick={() => {
+            onClick={async () => {
               if (
-                window.confirm(
+                await confirmAction(
                   'Have you checked on that computer that the earlier work stopped, and looked at what it did?',
+                  { confirmLabel: 'It stopped', danger: false },
                 )
               )
                 void act('reconcileAssignment', {
@@ -502,8 +508,13 @@ export function SessionControls({
               <button
                 className="secondary"
                 disabled={!canAct || working || busy || !runtimeAvailable}
-                onClick={() => {
-                  if (window.confirm('Try this automation again?'))
+                onClick={async () => {
+                  if (
+                    await confirmAction('Try this automation again?', {
+                      confirmLabel: 'Try again',
+                      danger: false,
+                    })
+                  )
                     void act('retryAutomationDecision', {
                       taskId: failure.ticketId,
                       triggerKey: failure.triggerKey,

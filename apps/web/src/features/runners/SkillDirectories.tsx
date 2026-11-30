@@ -9,6 +9,7 @@ import type { SkillCatalogue, SkillScope, SkillRoot } from '../../../../../packa
 import './skill-directories.css';
 import { SkillSaveRecovery } from '../library';
 import { Select } from '../../shared/ui/Select';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { errorMessage } from '../../shared/lib/error';
 
 export function SkillDirectories({ state }: { state: RuntimeState }) {
@@ -259,12 +260,13 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
                         root.trusted ||
-                        confirm(
+                        (await confirmAction(
                           `Trust the reviewed instructions and resources in ${root.path} for ${root.executionIdentity}?`,
-                        )
+                          { confirmLabel: 'Trust', danger: false },
+                        ))
                       )
                         void updatePolicy(root, { trusted: !root.trusted });
                     }}
@@ -275,12 +277,13 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
                         !root.readable ||
-                        confirm(
+                        (await confirmAction(
                           'Stop reading from this directory? Agents won’t be able to save new versions from it or use the ones already saved.',
-                        )
+                          { confirmLabel: 'Disable reads' },
+                        ))
                       )
                         void updatePolicy(root, { readable: !root.readable });
                     }}
@@ -305,7 +308,10 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 disabled={busy}
                 onClick={async () => {
                   if (
-                    !confirm('Remove this skill directory? Its files and saved versions are kept.')
+                    !(await confirmAction(
+                      'Remove this skill directory? Its files and saved versions are kept.',
+                      { confirmLabel: 'Remove' },
+                    ))
                   )
                     return;
                   setPending('other');
