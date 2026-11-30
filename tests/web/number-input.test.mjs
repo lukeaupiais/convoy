@@ -10,7 +10,7 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { parseWhole, clampWhole, countLabel } = await import(
+const { parseWhole, clampWhole, countLabel, fileSize } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
@@ -34,4 +34,10 @@ test('counts use the singular for one', () => {
   assert.equal(countLabel(0, 'tool'), '0 tools');
   assert.equal(countLabel(2, 'match', 'matches'), '2 matches');
   assert.equal(countLabel(1204, 'character'), `${(1204).toLocaleString()} characters`);
+});
+
+test('file sizes read in bytes, kilobytes or megabytes', () => {
+  assert.equal(fileSize(512), '512 B');
+  assert.equal(fileSize(2048), '2 KB');
+  assert.equal(fileSize(1.5 * 1024 * 1024), '1.5 MB');
 });

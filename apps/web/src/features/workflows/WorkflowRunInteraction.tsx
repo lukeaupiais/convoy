@@ -36,6 +36,7 @@ import './workflow-run-interaction.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
+import { fileSize } from '../../shared/lib/number';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -602,7 +603,7 @@ function SubmissionCollections({
                       </div>
                       <div>
                         <dt>Size</dt>
-                        <dd>{selected.size ?? 0} bytes</dd>
+                        <dd>{fileSize(selected.size ?? 0)}</dd>
                       </div>
                       {selected.hash && (
                         <div>

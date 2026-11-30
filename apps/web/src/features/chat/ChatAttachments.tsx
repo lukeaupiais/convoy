@@ -4,15 +4,10 @@ import { command, type ContextFile } from '../../shared/api/runtime';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { WorkflowArtifactContent } from '../workflows';
 import { errorMessage } from '../../shared/lib/error';
+import { fileSize } from '../../shared/lib/number';
 
 const url = (sessionId: string, file: ContextFile) =>
   `/api/context/${encodeURIComponent(sessionId)}/${file.id}`;
-const size = (bytes: number) =>
-  bytes < 1024
-    ? `${bytes} B`
-    : bytes < 1024 * 1024
-      ? `${Math.ceil(bytes / 1024)} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const previewKind = (file: ContextFile) => {
   const mime = file.mime.split(';')[0].trim().toLowerCase();
   if (mime === 'text/markdown' || (!mime && /\.md(?:own)?$/i.test(file.name))) return 'markdown';
@@ -83,7 +78,7 @@ export function AttachmentList({
                 <strong>{f.source ? `@${f.source.path}` : f.name}</strong>
                 <small>
                   {f.source ? 'Copy of workspace file · ' : ''}
-                  {size(f.size)}
+                  {fileSize(f.size)}
                 </small>
               </span>
             </button>
@@ -146,7 +141,7 @@ export function AttachmentList({
             <div>
               <p>This file type can’t be previewed.</p>
               <p>
-                {preview.mime || 'Unknown file type'} · {size(preview.size)}
+                {preview.mime || 'Unknown file type'} · {fileSize(preview.size)}
               </p>
             </div>
           )}

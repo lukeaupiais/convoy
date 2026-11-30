@@ -15,6 +15,12 @@ const imports = {
   '../../shared/ui/useDetailsPopover': stub('export const useDetailsPopover = () => ({});'),
   '../workflows': stub('export const WorkflowArtifactContent = () => null;'),
   '../../shared/lib/error': stub('export const errorMessage = (error) => error.message;'),
+  '../../shared/lib/number': stub(
+    ts.transpileModule(
+      await readFile(new URL('../../apps/web/src/shared/lib/number.ts', import.meta.url), 'utf8'),
+      { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+    ).outputText,
+  ),
 };
 const js = ts
   .transpileModule(source, {
