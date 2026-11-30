@@ -13,7 +13,8 @@ export function SkillSaveRecovery({
   onResolved: () => void;
   onError: (message: string) => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<'' | 'check' | 'keep'>('');
+  const busy = pending !== '';
   const [inspection, setInspection] = useState<{
     requestId?: string;
     digest: string | null;
@@ -27,7 +28,7 @@ export function SkillSaveRecovery({
         className="secondary"
         disabled={disabled || busy}
         onClick={async () => {
-          setBusy(true);
+          setPending('check');
           try {
             const { result } = await command('inspectSkillMutation', target);
             setInspection({
@@ -39,11 +40,11 @@ export function SkillSaveRecovery({
           } catch (e) {
             onError(errorMessage(e));
           } finally {
-            setBusy(false);
+            setPending('');
           }
         }}
       >
-        Check save
+        {pending === 'check' ? 'Checking…' : 'Check save'}
       </button>
       {inspection?.requestId && (
         <button
@@ -51,7 +52,7 @@ export function SkillSaveRecovery({
           className="secondary"
           disabled={disabled || busy}
           onClick={async () => {
-            setBusy(true);
+            setPending('keep');
             try {
               await command('reconcileSkillMutation', {
                 ...target,
@@ -62,11 +63,11 @@ export function SkillSaveRecovery({
             } catch (e) {
               onError(errorMessage(e));
             } finally {
-              setBusy(false);
+              setPending('');
             }
           }}
         >
-          Keep what’s there now
+          {pending === 'keep' ? 'Keeping…' : 'Keep what’s there now'}
         </button>
       )}
       {inspection?.diagnostic && <span>{inspection.diagnostic}</span>}
