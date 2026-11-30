@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../shared/api/runtime';
 import './capabilities.css';
 import { Select } from '../../shared/ui/Select';
@@ -139,6 +139,20 @@ export function InstructionSettings({
   projectId: string;
 }) {
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
+  // Opening moves focus into the form; closing it brings focus back to New instruction.
+  useEffect(() => {
+    if (open) {
+      opened.current = true;
+      editor.current
+        ?.querySelector<HTMLElement>('input, textarea, button:not(.secondary)')
+        ?.focus();
+    } else if (opened.current) {
+      opener.current?.focus();
+    }
+  }, [open]);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
   const [otherScopes, setOtherScopes] = useState(false);
@@ -162,7 +176,7 @@ export function InstructionSettings({
     <section className="capability-library instruction-settings" aria-label="Instructions">
       <header className="library-toolbar">
         <h2>Instructions</h2>
-        <button type="button" className="primary" onClick={() => setOpen(true)}>
+        <button ref={opener} type="button" className="primary" onClick={() => setOpen(true)}>
           New instruction
         </button>
       </header>
@@ -190,7 +204,7 @@ export function InstructionSettings({
           </details>
         ))}
       </div>
-      <div className="capability-editor" hidden={!open}>
+      <div ref={editor} className="capability-editor" hidden={!open}>
         <header className="library-editor-heading">
           <strong>New instruction</strong>
           <button type="button" className="secondary" onClick={() => setOpen(false)}>
