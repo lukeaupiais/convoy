@@ -50,7 +50,7 @@ test('provider administration is visible only to an active organization owner or
   assert.deepEqual(admin.owners, [
     { value: 'organization:org-1', label: 'Organization · Acme' },
     { value: 'team:team-1', label: 'Team · Platform' },
-    { value: 'user:user-1', label: 'Personal · user-1' },
+    { value: 'user:user-1', label: 'Personal' },
   ]);
   assert.equal(viewer.canManage, false);
   assert.match(viewer.permissionMessage, /organization owner or admin/i);

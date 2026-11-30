@@ -314,7 +314,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               <input name="monthlyBudgetUsd" type="number" min="0" step="0.01" />
             </label>
             <label>
-              Maximum concurrency
+              Most requests at once
               <input name="maximumConcurrency" type="number" min="1" step="1" />
             </label>
             <button className="primary" disabled={busy}>
@@ -357,7 +357,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                 <input name="routeName" required placeholder="Coding" />
               </label>
               <label>
-                Purposes
+                Purposes <span className="field-hint">comma separated</span>
                 <input name="purposes" placeholder="coding, review" />
               </label>
               <label className="wide">

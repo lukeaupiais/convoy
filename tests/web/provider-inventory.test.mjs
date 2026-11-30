@@ -42,7 +42,7 @@ test('provider inventory exposes governed metadata without secret references', (
       state: 'ready',
       stateLabel: 'Ready',
       offeringSummary: '1 model',
-      governance: '4 concurrent · $250 monthly budget',
+      governance: 'up to 4 requests at once · $250 monthly budget',
       lastProbeAt: '2026-09-20T12:00:00.000Z',
     },
   ]);
@@ -123,4 +123,21 @@ test('model routes with the default policy leave it out', () => {
   assert.equal(row.purposes, 'For any work');
   assert.equal(row.candidates, 'GPT');
   assert.equal(row.policy, '');
+});
+
+test('a route model that no longer exists reads as unavailable, not by its id', () => {
+  const [row] = modelRouteRows(
+    [
+      {
+        id: 'route-3',
+        name: 'Review',
+        purposes: ['review'],
+        candidates: [{ connectionId: 'connection-1', offeringId: 'offering-gone' }],
+        policy: {},
+        state: 'active',
+      },
+    ],
+    [],
+  );
+  assert.equal(row.candidates, 'Unavailable model');
 });

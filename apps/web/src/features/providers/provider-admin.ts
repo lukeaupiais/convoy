@@ -32,14 +32,14 @@ export function providerAdministrationModel(
   if (organizationId) {
     owners.push({
       value: `organization:${organizationId}`,
-      label: `Organization · ${organization?.displayName ?? organizationId}`,
+      label: `Organization · ${organization?.displayName ?? 'Unavailable organization'}`,
     });
     for (const team of state.teams ?? []) {
       if (team.organizationId === organizationId && team.state === 'active') {
         owners.push({ value: `team:${team.id}`, label: `Team · ${team.displayName}` });
       }
     }
-    if (userId) owners.push({ value: `user:${userId}`, label: `Personal · ${userId}` });
+    if (userId) owners.push({ value: `user:${userId}`, label: 'Personal' });
   }
 
   return {
