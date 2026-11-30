@@ -27,11 +27,13 @@ function ConnectionActions({
   connection,
   organizationId,
   disabled,
+  testing,
   run,
 }: {
   connection: ProviderConnection;
   organizationId: string;
   disabled: boolean;
+  testing: boolean;
   run: <
     Action extends
       | 'probeProviderConnection'
@@ -58,7 +60,7 @@ function ConnectionActions({
         disabled={disabled || connection.state === 'revoked'}
         onClick={() => void run('probeProviderConnection', identity, 'Connection tested.')}
       >
-        Test connection
+        {testing ? 'Testing…' : 'Test connection'}
       </button>
       <form
         onSubmit={(event) => {
@@ -131,7 +133,9 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
     [state.providerConnections, state.modelOfferings],
   );
   const credential = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  // The running action and its connection, so only that button says it is working.
+  const [pending, setPending] = useState('');
+  const busy = pending !== '';
   const [notice, setNotice] = useState<Notice>();
 
   async function run<Action extends keyof RuntimeCommandInputMap>(
@@ -139,7 +143,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
     input: RuntimeCommandInputMap[Action],
     success: string,
   ) {
-    setBusy(true);
+    setPending(`${action}:${'connectionId' in input ? input.connectionId : ''}`);
     setNotice(undefined);
     try {
       await command(action, input);
@@ -147,7 +151,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
     } catch (caught) {
       setNotice({ kind: 'alert', text: publicError(caught) });
     } finally {
-      setBusy(false);
+      setPending('');
     }
   }
 
@@ -249,6 +253,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                   connection={record}
                   organizationId={administration.organizationId}
                   disabled={busy}
+                  testing={pending === `probeProviderConnection:${record.id}`}
                   run={run}
                 />
               )}
@@ -302,7 +307,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               <input name="maximumConcurrency" type="number" min="1" step="1" />
             </label>
             <button className="primary" disabled={busy}>
-              Add connection
+              {pending === 'createProviderConnection:' ? 'Adding…' : 'Add connection'}
             </button>
           </form>
         </details>
@@ -373,7 +378,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                 <input name="costLimit" type="number" min="0" step="0.0001" />
               </label>
               <button className="primary" disabled={busy}>
-                Add route
+                {pending === 'createModelRoute:' ? 'Adding…' : 'Add route'}
               </button>
             </form>
           ) : (
