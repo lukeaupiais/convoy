@@ -31,7 +31,7 @@ export function createWorkExecution({ state, jobs }) {
     assertEditable(ticket, queuedPlacement = false) {
       const session = sessionFor(ticket);
       if (session && (jobs.has(session.id) || !(queuedPlacement && session.status === 'queued') && (session.queuedInput || session.flow && !['completed', 'cancelled'].includes(session.flow.status)))) {
-        throw new Error('Cancel or finish execution before changing task instructions or placement.');
+        throw new Error('Finish or stop the current run before changing its instructions or where it runs.');
       }
     },
     isBusy(ticket) {

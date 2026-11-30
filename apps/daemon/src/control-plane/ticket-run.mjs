@@ -33,7 +33,7 @@ export function createTicketRun({
       || session.pendingMessages?.length
       || workflows.active(session)
       || session.assignment?.state === 'uncertain') {
-      throw new Error('Finish, cancel, or reconcile the existing execution first.');
+      throw new Error('Finish or stop the current run, or confirm what happened to it, first.');
     }
     if (session.interruption?.needsReview) {
       throw new Error('Review and resume the interrupted execution before starting a new run.');
