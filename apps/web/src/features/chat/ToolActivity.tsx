@@ -212,7 +212,7 @@ function ToolCard({
         <div className="command-live">
           <div>
             <small>
-              {execution.lifetime === 'session' ? 'Session · ' : ''}
+              {execution.lifetime === 'session' ? 'Background · ' : ''}
               {Math.max(0, Math.floor((clock - execution.startedAt) / 1000))}s
               {execution.state === 'stopping' ? ' · stopping…' : ''}
             </small>
