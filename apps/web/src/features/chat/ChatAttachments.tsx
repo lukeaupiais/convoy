@@ -72,7 +72,7 @@ export function AttachmentList({
             <button
               type="button"
               onClick={() => setPreview(f)}
-              title={f.source ? `${f.source.path} · copied from ${f.source.runnerId}` : f.name}
+              title={f.source ? `Copy of ${f.source.path} from the workspace` : f.name}
             >
               {f.mime.startsWith('image/') ? (
                 <img src={url(sessionId, f)} alt="" />
@@ -123,11 +123,7 @@ export function AttachmentList({
               <X size={18} />
             </button>
           </header>
-          {preview.source && (
-            <p>
-              Copy of {preview.source.path}, taken from {preview.source.runnerId}
-            </p>
-          )}
+          {preview.source && <p>Copy of {preview.source.path} from the workspace</p>}
           {error ? (
             <p role="alert">{error}</p>
           ) : preview.mime.startsWith('image/') ? (
@@ -154,7 +150,6 @@ export function AttachmentList({
               </p>
             </div>
           )}
-          <small>SHA-256 {preview.hash}</small>
         </dialog>
       )}
     </>
