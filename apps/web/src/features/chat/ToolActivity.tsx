@@ -19,6 +19,7 @@ import { lineDiff, toolGroupLabel, toolLabel, type ToolActivity } from './activi
 import './tool-activity.css';
 import { errorMessage } from '../../shared/lib/error';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
+import { countLabel } from '../../shared/lib/number';
 
 const readable = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value, null, 2);
@@ -102,10 +103,9 @@ function ToolIcon({ tool }: { tool: string }) {
 function resultSummary(output: Record<string, unknown> | undefined) {
   if (!output) return '';
   if (typeof output.code === 'number') return `Exit ${output.code}`;
-  if (typeof output.replacements === 'number')
-    return `${output.replacements} ${output.replacements === 1 ? 'edit' : 'edits'}`;
-  if (Array.isArray(output.hits)) return `${output.hits.length} matches`;
-  if (typeof output.text === 'string') return `${output.text.length.toLocaleString()} characters`;
+  if (typeof output.replacements === 'number') return countLabel(output.replacements, 'edit');
+  if (Array.isArray(output.hits)) return countLabel(output.hits.length, 'match', 'matches');
+  if (typeof output.text === 'string') return countLabel(output.text.length, 'character');
   if (typeof output.path === 'string') return 'Saved';
   return '';
 }

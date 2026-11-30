@@ -27,6 +27,7 @@ import { SkillSettings } from './SkillSettings';
 import { ProfileSkillSources } from './ProfileSkillSources';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
+import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 export type {
@@ -76,7 +77,6 @@ export function ProfilePicker({
     </Select>
   );
 }
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 /** Profile choices with the default first, each profile's latest version next, and older versions behind "Show older versions". */
 export function ProfileOptions({
   state,
@@ -94,7 +94,7 @@ export function ProfileOptions({
         <option
           key={key(p)}
           value={key(p)}
-          data-description={`${count(p.skills.length, 'skill')} · ${count(p.tools.length, 'tool')}`}
+          data-description={`${countLabel(p.skills.length, 'skill')} · ${countLabel(p.tools.length, 'tool')}`}
           data-older={p.older ? '' : undefined}
         >
           {p.name} · v{p.version}
@@ -460,9 +460,10 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                   <button type="button" className="profile-row-open" onClick={() => editProfile(p)}>
                     <strong>{p.name}</strong>
                     <span className="library-description">
-                      {p.tools.length} tools · {p.skills.length + (p.skillSelections?.length ?? 0)}{' '}
-                      skills
-                      {p.extensions.length > 0 && ` · ${p.extensions.length} extensions`}
+                      {countLabel(p.tools.length, 'tool')} ·{' '}
+                      {countLabel(p.skills.length + (p.skillSelections?.length ?? 0), 'skill')}
+                      {p.extensions.length > 0 &&
+                        ` · ${countLabel(p.extensions.length, 'extension')}`}
                     </span>
                   </button>
                   <Menu label={`Actions for ${p.name}`} className="profile-row-menu">
