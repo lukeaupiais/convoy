@@ -257,6 +257,24 @@ export function TicketDetails({
   onOpenWorkflowRun?: (runId: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  // Edit properties swaps the ticket for a form: focus its first property, and return to
+  // Edit properties when the form closes.
+  const editForm = useRef<HTMLFormElement>(null);
+  const editOpened = useRef(false);
+  useEffect(() => {
+    if (editing) {
+      editOpened.current = true;
+      editForm.current
+        ?.querySelector<HTMLElement>(
+          '.ticket-property-grid :is(button, input, select, textarea):not([tabindex="-1"])',
+        )
+        ?.focus();
+    } else if (editOpened.current) {
+      editOpened.current = false;
+      if (document.activeElement === document.body)
+        document.querySelector<HTMLElement>('.ticket-edit-properties')?.focus();
+    }
+  }, [editing]);
   const [activePanel, setActivePanel] = useState<'overview' | 'workflow'>('overview');
   const [recovering, setRecovering] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
@@ -1577,7 +1595,15 @@ export function TicketDetails({
     );
   return (
     <form
+      ref={editForm}
       className="runtime-form ticket-edit-form"
+      onKeyDown={(event) => {
+        // Escape cancels the edit instead of closing the whole ticket.
+        if (event.key !== 'Escape' || event.defaultPrevented || saving) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setEditing(false);
+      }}
       onSubmit={async (event) => {
         event.preventDefault();
         if (saving || !runtimeAvailable) return;
