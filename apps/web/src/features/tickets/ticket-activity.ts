@@ -2,11 +2,12 @@ import type { TicketActivityEntry } from '../../shared/api/runtime';
 
 type Names = { currentUserId?: string; userName?: (id: string) => string | undefined };
 
-/** Who did it, as the timeline shows them: "You" for the viewer. */
+/** Who did it, as the timeline shows them: "You" for the viewer, an agent by its name. */
 export function activityActorName(actor: TicketActivityEntry['actor'], names: Names) {
   if (actor.kind === 'system') return 'Convoy';
-  if (actor.kind === 'user' && actor.id === names.currentUserId) return 'You';
-  return (actor.kind === 'user' && names.userName?.(actor.id)) || actor.id;
+  if (actor.kind !== 'user') return actor.id;
+  if (actor.id === names.currentUserId) return 'You';
+  return names.userName?.(actor.id) ?? 'Unavailable person';
 }
 
 /** A person or agent written as `user:<id>` or `agent:<name>` in activity, by name. */
@@ -50,7 +51,7 @@ export function activitySentence(entry: TicketActivityEntry, names: Names) {
         const to = objectName(entry.data.to, who, names);
         return to ? `${who} asked ${to} to review` : `${who} removed the reviewer`;
       }
-      const field = entry.data.field === 'agent' ? 'agent' : entry.data.field;
+      const { field } = entry.data;
       return entry.data.from === undefined && entry.data.to === undefined
         ? `${who} changed the ${field}`
         : `${who} changed the ${field} from ${entry.data.from || 'none'} to ${entry.data.to || 'none'}`;
