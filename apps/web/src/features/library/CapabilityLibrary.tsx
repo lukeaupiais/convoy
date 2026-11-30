@@ -107,6 +107,14 @@ export function profileRef(state: RuntimeState, value: string) {
   return p ? { id: p.id, version: p.version } : null;
 }
 
+const guidanceStatus = {
+  disabled: 'Off',
+  pending: 'Not loaded yet',
+  loaded: 'Loaded',
+  missing: 'Not found',
+  error: 'Couldn’t load',
+} as const;
+
 export function SessionCapabilities({
   state,
   session: s,
@@ -170,27 +178,20 @@ export function SessionCapabilities({
       {error && <p role="alert">{error}</p>}
       <details>
         <summary>
-          Workspace guidance ·{' '}
-          {s.workspaceGuidance?.status ??
-            (s.capabilityProfile?.loadWorkspaceAgentsMd ? 'pending' : 'disabled')}
+          Workspace AGENTS.md ·{' '}
+          {
+            guidanceStatus[
+              s.workspaceGuidance?.status ??
+                (s.capabilityProfile?.loadWorkspaceAgentsMd ? 'pending' : 'disabled')
+            ]
+          }
         </summary>
-        {s.workspaceGuidance?.hash && (
-          <p>
-            <code>{s.workspaceGuidance.hash}</code>
-          </p>
-        )}
-        {s.workspaceGuidance?.source && (
-          <p>
-            {s.workspaceGuidance.source.kind}
-            {s.workspaceGuidance.source.repository && ` · ${s.workspaceGuidance.source.repository}`}
-          </p>
+        {s.workspaceGuidance?.source?.repository && (
+          <p>From {s.workspaceGuidance.source.repository}</p>
         )}
         {s.workspaceGuidance?.error && <p role="alert">{s.workspaceGuidance.error}</p>}
         {s.workspaceGuidance?.status === 'missing' && (
-          <p>
-            AGENTS.md is absent in this workspace. Add it through authorized workspace setup, or
-            create a new workspace with local guidance enabled.
-          </p>
+          <p>This workspace has no AGENTS.md. Add one to the repository, then select Refresh.</p>
         )}
         <button
           className="secondary"
@@ -221,7 +222,14 @@ export function SessionCapabilities({
           Refresh
         </button>
       </details>
-      <p>Execution · {s.executionGrant?.profileId ?? s.executionProfile ?? 'inherit'}</p>
+      <p>
+        Permissions ·{' '}
+        {(() => {
+          const id = s.executionGrant?.profileId ?? s.executionProfile;
+          if (!id || id === 'inherit') return 'Project default';
+          return state.executionProfiles.find((profile) => profile.id === id)?.name ?? id;
+        })()}
+      </p>
       <div className="capability-list">
         {s.effectiveCapabilities?.tools.map((t) => (
           <div key={t.id}>
@@ -252,7 +260,7 @@ export function SessionCapabilities({
                       instance.digest !== k.hash,
                   ) && (
                   <small role="status">
-                    Source changed · This session keeps its captured files
+                    Source changed · This chat keeps the files it started with
                   </small>
                 )}
             </div>
