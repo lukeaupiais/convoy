@@ -18,7 +18,18 @@ async function compile(file) {
     },
   ).outputText;
 }
-const activity = dataUrl(await compile('activity.ts'));
+const libJs = async (name) =>
+  ts.transpileModule(
+    await readFile(new URL(`../../apps/web/src/shared/lib/${name}.ts`, import.meta.url), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+const libUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+const toolNames = libUrl(
+  (await libJs('tool-names')).replace("'./humanize'", `'${libUrl(await libJs('humanize'))}'`),
+);
+const activity = dataUrl(
+  (await compile('activity.ts')).replace("'../../shared/lib/tool-names'", `'${toolNames}'`),
+);
 const runtime = dataUrl(
   'export const owns = () => true; export const command = () => { throw new Error("Unexpected command"); };',
 );

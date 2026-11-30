@@ -7,10 +7,21 @@ const source = await readFile(
   new URL('../../apps/web/src/features/chat/activity.ts', import.meta.url),
   'utf8',
 );
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { buildTimeline, lineDiff, toolGroupLabel } = await import(
+const libJs = async (name) =>
+  ts.transpileModule(
+    await readFile(new URL(`../../apps/web/src/shared/lib/${name}.ts`, import.meta.url), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+const libUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+const toolNames = libUrl(
+  (await libJs('tool-names')).replace("'./humanize'", `'${libUrl(await libJs('humanize'))}'`),
+);
+const compiled = ts
+  .transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  })
+  .outputText.replace("'../../shared/lib/tool-names'", `'${toolNames}'`);
+const { buildTimeline, lineDiff, toolGroupLabel, toolLabel } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
 );
 const e = (seq, type, rest = {}) => ({ seq, type, at: 'now', agentSessionId: 'main', ...rest });
@@ -120,4 +131,12 @@ test('operation summaries foreground active approvals and compact completed work
     ]),
     '2 operations · 1 needs attention',
   );
+});
+
+test('tool names come from the shared list, with a readable fallback', () => {
+  const name = (tool) => toolLabel({ tool, args: {} }).name;
+  assert.equal(name('release_assignment'), 'Release ticket');
+  assert.equal(name('stop_command'), 'Stop command');
+  assert.equal(name('remember_context'), 'Remember context');
+  assert.equal(name('github_create_issue'), 'Github create issue');
 });
