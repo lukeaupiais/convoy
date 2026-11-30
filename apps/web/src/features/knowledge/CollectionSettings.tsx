@@ -147,7 +147,7 @@ export function CollectionSettings({
       </form>
       {collection && (
         <details className="wiki-metadata">
-          <summary>Archive</summary>
+          <summary>{collection.state === 'active' ? 'Archive' : 'Restore'}</summary>
           <button
             disabled={busy}
             onClick={async () => {
