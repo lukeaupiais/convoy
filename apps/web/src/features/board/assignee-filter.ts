@@ -28,9 +28,8 @@ export function assigneeLabel(
   if (!assignee) return 'Unassigned';
   if (assignee.kind === 'agent') return assignee.name;
   return (
-    members.find(
-      (member) => member.userId === assignee.id && member.projectId === ticket.projectId,
-    )?.displayName ?? assignee.id
+    members.find((member) => member.userId === assignee.id && member.projectId === ticket.projectId)
+      ?.displayName ?? assignee.id
   );
 }
 

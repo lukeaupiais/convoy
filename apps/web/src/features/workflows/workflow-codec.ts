@@ -657,7 +657,8 @@ export function backendNode(node: GraphNode): WorkflowStep {
     result.session = session ?? { mode: 'continue' };
     result.permissions = node.permissions;
     result.maxRounds = node.maxRounds;
-    if (node.executionTimeoutSeconds !== undefined) result.executionTimeoutSeconds = node.executionTimeoutSeconds;
+    if (node.executionTimeoutSeconds !== undefined)
+      result.executionTimeoutSeconds = node.executionTimeoutSeconds;
     if (node.finalizationRounds !== undefined) result.finalizationRounds = node.finalizationRounds;
     if (node.reasoningEffort) result.reasoningEffort = node.reasoningEffort;
     if (node.submissionRequirements) result.submissionRequirements = node.submissionRequirements;
@@ -845,9 +846,11 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
     errors.push('Every step needs a name.');
   const seen = new Set<string>();
   for (const edge of workflow.edges) {
-    if (!ids.has(edge.from) || !ids.has(edge.to)) errors.push('Every route must connect two steps.');
+    if (!ids.has(edge.from) || !ids.has(edge.to))
+      errors.push('Every route must connect two steps.');
     const key = `${edge.from}:${edge.outcome}`;
-    if (seen.has(key)) errors.push(`${nameOf(edge.from)} sends ${edge.outcome} to more than one step.`);
+    if (seen.has(key))
+      errors.push(`${nameOf(edge.from)} sends ${edge.outcome} to more than one step.`);
     seen.add(key);
     if (!edge.outcome.trim()) errors.push('Every route needs an outcome.');
   }
@@ -899,7 +902,8 @@ export function validateWorkflow(workflow: GraphWorkflow): string[] {
       );
     if (node.type === 'check' && !node.checkCommand?.trim())
       errors.push(`${node.name}: fill in the command to run.`);
-    if (node.type === 'wait' && !node.waitFor) errors.push(`${node.name}: choose an event to wait for.`);
+    if (node.type === 'wait' && !node.waitFor)
+      errors.push(`${node.name}: choose an event to wait for.`);
     const bindings = node.presentationBindings ?? [];
     if (bindings.length && node.type !== 'agent')
       errors.push(`${node.name}: only agent steps can show items from their result.`);

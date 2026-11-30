@@ -4,11 +4,7 @@ export type PrincipalRef =
   | { kind: 'workload'; workloadIdentityId: string };
 
 export type AuthenticationMethod =
-  | 'local-bootstrap'
-  | 'oidc-pkce'
-  | 'device-code'
-  | 'saml'
-  | 'workload-identity';
+  'local-bootstrap' | 'oidc-pkce' | 'device-code' | 'saml' | 'workload-identity';
 
 export type Deployment = {
   id: string;

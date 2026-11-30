@@ -184,10 +184,16 @@ export type TicketActivityEntry = {
   actor: { kind: 'user' | 'service' | 'agent'; id: string } | { kind: 'system' };
 } & (
   | { kind: 'created'; data: { origin: string } }
-  | { kind: 'comment'; data: { body: string; editedAt?: string } | { deleted: true; deletedAt: string } }
+  | {
+      kind: 'comment';
+      data: { body: string; editedAt?: string } | { deleted: true; deletedAt: string };
+    }
   | { kind: 'fieldChanged'; data: { field: string; from?: string; to?: string } }
   | { kind: 'moved'; data: { boardId: string; from: string | null; to: string | null } }
-  | { kind: 'relationChanged'; data: { ticketId: number; kind: string; change: 'linked' | 'unlinked' } }
+  | {
+      kind: 'relationChanged';
+      data: { ticketId: number; kind: string; change: 'linked' | 'unlinked' };
+    }
   | {
       kind: 'run';
       data: {

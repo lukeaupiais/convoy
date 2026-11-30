@@ -136,11 +136,7 @@ export type ProviderGrant = {
 };
 
 export type ProviderOutcomeState =
-  | 'not-sent'
-  | 'rejected'
-  | 'interrupted-known'
-  | 'uncertain'
-  | 'completed';
+  'not-sent' | 'rejected' | 'interrupted-known' | 'uncertain' | 'completed';
 
 export type ProviderOutcome = {
   id: string;

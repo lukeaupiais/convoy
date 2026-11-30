@@ -297,7 +297,10 @@ export function BoardAutomationInspector({
                       <WorkflowGroup
                         key={group.id}
                         group={group}
-                        expanded={sections.filter((value) => !value.project && !value.unresolved).length === 1}
+                        expanded={
+                          sections.filter((value) => !value.project && !value.unresolved).length ===
+                          1
+                        }
                         board={board}
                         projects={projects}
                         onOpen={(reference) => {
@@ -315,7 +318,10 @@ export function BoardAutomationInspector({
                           <WorkflowGroup
                             key={group.id}
                             group={group}
-                            expanded={sections.filter((value) => value.project && !value.unresolved).length === 1}
+                            expanded={
+                              sections.filter((value) => value.project && !value.unresolved)
+                                .length === 1
+                            }
                             board={board}
                             projects={projects}
                             onOpen={(reference) => {
@@ -329,13 +335,21 @@ export function BoardAutomationInspector({
                   {sections.some((group) => group.unresolved) && (
                     <details className="board-workflow-projects">
                       <summary>No fixed column</summary>
-                      {sections.filter((group) => group.unresolved).map((group) => (
-                        <WorkflowGroup key={group.id} group={group} expanded={false}
-                          board={board} projects={projects} onOpen={(reference) => {
-                            setOpen(false);
-                            onOpen(reference);
-                          }} />
-                      ))}
+                      {sections
+                        .filter((group) => group.unresolved)
+                        .map((group) => (
+                          <WorkflowGroup
+                            key={group.id}
+                            group={group}
+                            expanded={false}
+                            board={board}
+                            projects={projects}
+                            onOpen={(reference) => {
+                              setOpen(false);
+                              onOpen(reference);
+                            }}
+                          />
+                        ))}
                     </details>
                   )}
                 </section>

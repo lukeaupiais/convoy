@@ -58,15 +58,27 @@ export async function command<Action extends RuntimeAction>(
     const sessionId = target.sessionId ?? target.taskId;
     if (sessionId !== undefined) {
       const generation = contextGeneration;
-      const snapshot = await api<RuntimeState>(`/api/runtime/${encodeURIComponent(String(sessionId))}`);
-      const session = snapshot.sessions.find(value => String(value.id) === String(sessionId));
+      const snapshot = await api<RuntimeState>(
+        `/api/runtime/${encodeURIComponent(String(sessionId))}`,
+      );
+      const session = snapshot.sessions.find((value) => String(value.id) === String(sessionId));
       if (session?.workflowRunId) {
-        const run = (await command('getWorkflowRun', { workflowRunId: session.workflowRunId })).result;
-        if (generation !== contextGeneration) throw new RuntimeApiError('You switched project or team while this was loading. Try again.');
-        if (run.independent && !(run.lease?.ownedByCurrentCaller && run.lease.expiresAt > Date.now()))
+        const run = (await command('getWorkflowRun', { workflowRunId: session.workflowRunId }))
+          .result;
+        if (generation !== contextGeneration)
+          throw new RuntimeApiError(
+            'You switched project or team while this was loading. Try again.',
+          );
+        if (
+          run.independent &&
+          !(run.lease?.ownedByCurrentCaller && run.lease.expiresAt > Date.now())
+        )
           await command('claimWorkflowRun', { workflowRunId: run.id, label: target.label });
       }
-      if (generation !== contextGeneration) throw new RuntimeApiError('You switched project or team while this was loading. Try again.');
+      if (generation !== contextGeneration)
+        throw new RuntimeApiError(
+          'You switched project or team while this was loading. Try again.',
+        );
     }
   }
   const fileMutation = [
@@ -109,7 +121,11 @@ export async function command<Action extends RuntimeAction>(
   return result;
 }
 
-export function useRuntime(taskId?: number | string, overview: boolean | 'attention' = false, enabled = true) {
+export function useRuntime(
+  taskId?: number | string,
+  overview: boolean | 'attention' = false,
+  enabled = true,
+) {
   const [state, setState] = useState<RuntimeState | null>(null);
   const [loadedScope, setLoadedScope] = useState('');
   const [error, setError] = useState('');
