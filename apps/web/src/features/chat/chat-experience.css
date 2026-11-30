@@ -370,9 +370,6 @@
   gap: 0;
   padding: 9px 0 23px;
 }
-.app .chat-workspace .chat-message-avatar {
-  display: none;
-}
 .app .chat-workspace .chat-message-body {
   flex: 1;
   min-width: 0;
