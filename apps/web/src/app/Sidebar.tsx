@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ConvoyMark } from '../shared/ui/ConvoyMark';
 import { isSettingsPage } from './settings-pages';
+import { countLabel } from '../shared/lib/number';
 type Props = {
   page: string;
   navigate: (page: string) => void;
@@ -128,9 +129,7 @@ export function Sidebar({
       <nav aria-label="Main navigation">
         <button
           title="Inbox"
-          aria-label={
-            inboxCount ? `Inbox, ${inboxCount} ${inboxCount === 1 ? 'item' : 'items'}` : 'Inbox'
-          }
+          aria-label={inboxCount ? `Inbox, ${countLabel(inboxCount, 'item')}` : 'Inbox'}
           aria-current={page === 'Inbox' ? 'page' : undefined}
           onClick={() => navigate('Inbox')}
         >

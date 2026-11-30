@@ -7,9 +7,18 @@ const source = await readFile(
   new URL('../../apps/web/src/features/providers/provider-inventory.ts', import.meta.url),
   'utf8',
 );
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext },
-}).outputText;
+const number = ts.transpileModule(
+  await readFile(new URL('../../apps/web/src/shared/lib/number.ts', import.meta.url), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.ESNext } },
+).outputText;
+const js = ts
+  .transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext },
+  })
+  .outputText.replace(
+    "'../../shared/lib/number'",
+    `'data:text/javascript;base64,${Buffer.from(number).toString('base64')}'`,
+  );
 const { providerConnectionRows, modelRouteRows } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );

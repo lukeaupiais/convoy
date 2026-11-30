@@ -1,4 +1,5 @@
 import type { ModelOffering, ModelRoute, ProviderConnection } from '../../shared/api/runtime';
+import { countLabel } from '../../shared/lib/number';
 
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -42,7 +43,7 @@ export function providerConnectionRows(
       state: connection.state,
       stateLabel: sentence(connection.state),
       // Defaults (provider's own endpoint, every model available, no limits) are left out.
-      offeringSummary: `${models.length} ${models.length === 1 ? 'model' : 'models'}${available === models.length ? '' : ` · ${available} available`}`,
+      offeringSummary: `${countLabel(models.length, 'model')}${available === models.length ? '' : ` · ${available} available`}`,
       governance: limits.join(' · '),
       lastProbeAt: connection.lastProbeAt,
     };
