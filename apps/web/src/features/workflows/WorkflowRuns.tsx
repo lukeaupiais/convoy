@@ -27,6 +27,7 @@ import './workflow-runs.css';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
+import { confirmCancelRun } from './cancel-run';
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -909,7 +910,9 @@ export function WorkflowRuns({
                     type="button"
                     className="secondary"
                     disabled={!canAct}
-                    onClick={() => void runCommand('cancelWorkflowRun')}
+                    onClick={async () => {
+                      if (await confirmCancelRun()) void runCommand('cancelWorkflowRun');
+                    }}
                   >
                     Cancel run
                   </button>

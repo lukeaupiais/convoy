@@ -4,6 +4,7 @@ import './confirm-dialog.css';
 type ConfirmRequest = {
   message: string;
   confirmLabel: string;
+  cancelLabel: string;
   danger: boolean;
   resolve: (confirmed: boolean) => void;
 };
@@ -16,11 +17,15 @@ let showRequest: ((request: ConfirmRequest) => void) | null = null;
  */
 export function confirmAction(
   message: string,
-  { confirmLabel = 'Confirm', danger = true }: { confirmLabel?: string; danger?: boolean } = {},
+  {
+    confirmLabel = 'Confirm',
+    cancelLabel = 'Cancel',
+    danger = true,
+  }: { confirmLabel?: string; cancelLabel?: string; danger?: boolean } = {},
 ): Promise<boolean> {
   if (!showRequest) return Promise.resolve(window.confirm(message));
   const show = showRequest;
-  return new Promise((resolve) => show({ message, confirmLabel, danger, resolve }));
+  return new Promise((resolve) => show({ message, confirmLabel, cancelLabel, danger, resolve }));
 }
 
 /** Mounted once at the app root; shows one confirmation at a time. */
@@ -70,7 +75,7 @@ export function ConfirmHost() {
               autoFocus={request.danger}
               onClick={() => finish(false)}
             >
-              Cancel
+              {request.cancelLabel}
             </button>
             <button
               type="submit"

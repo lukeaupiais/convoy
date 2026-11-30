@@ -1,5 +1,5 @@
 import type { RuntimeAction, Session } from '../../shared/api/runtime';
-import type { WorkflowInteractionActions } from '../workflows';
+import { confirmCancelRun, type WorkflowInteractionActions } from '../workflows';
 
 type Act = (action: RuntimeAction, input?: object) => void | Promise<void>;
 
@@ -19,9 +19,9 @@ export function ticketWorkflowActions(
       options.requestChanges ?? ((feedback) => act('requestChanges', { instance, feedback })),
     continueRun: () => act('continueWorkflow', { instance }),
     pause: () => act('pauseWorkflow'),
-    cancel: () => {
-      if (!confirm('Cancel this run? Its copy of the code and its chat are kept.')) return false;
-      return act('cancelWorkflow');
+    cancel: async () => {
+      if (!(await confirmCancelRun())) return false;
+      await act('cancelWorkflow');
     },
     answerQuestion: (questionId, answer) => act('answerQuestion', { questionId, answer }),
     decideTool: (approvalId, allow) => act('decide', { approvalId, allow }),
