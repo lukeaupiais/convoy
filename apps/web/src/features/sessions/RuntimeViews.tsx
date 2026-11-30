@@ -540,6 +540,9 @@ export function SessionControls({
       {showWorkflowInteraction && s.flow ? (
         <WorkflowRunInteraction
           session={s}
+          workflowLabel={(workflowId) =>
+            state.workflows.find((value) => value.id === workflowId)?.name
+          }
           activityReservation={preparedActivityReservation}
           working={working || !canAct || !runtimeAvailable}
           onOpenWorkflowRun={onOpenWorkflowRun}

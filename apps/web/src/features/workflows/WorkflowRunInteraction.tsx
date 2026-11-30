@@ -631,6 +631,7 @@ export function WorkflowRunInteraction({
   onOpenWorkflowRun,
   actionError,
   showHistory = false,
+  workflowLabel,
 }: {
   session: Session;
   working?: boolean;
@@ -640,6 +641,7 @@ export function WorkflowRunInteraction({
   onOpenWorkflowRun?: (runId: string) => void;
   actionError?: string;
   showHistory?: boolean;
+  workflowLabel?: (workflowId: string) => string | undefined;
 }) {
   const flow = session.flow;
   const nodes = session.workflow?.nodes ?? session.workflow?.steps ?? [];
@@ -1509,6 +1511,7 @@ export function WorkflowRunInteraction({
             selectedRunId={currentHumanRun.id}
             onOpenRun={onOpenWorkflowRun}
             onPage={setCompositionOffset}
+            workflowLabel={workflowLabel}
             nodeLabel={(nodeId) =>
               session.workflow?.nodes?.find((item) => item.id === nodeId)?.name ?? 'Step'
             }

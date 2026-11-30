@@ -12,13 +12,16 @@ export function WorkflowRunComposition({
   onOpenRun,
   onPage,
   nodeLabel,
+  workflowLabel,
 }: {
   run: WorkflowRun;
   selectedRunId?: string;
   onOpenRun?: (runId: string) => void;
   onPage?: (offset: number) => void;
   nodeLabel?: (nodeId: string) => string;
+  workflowLabel?: (workflowId: string) => string | undefined;
 }) {
+  const workflowName = (workflowId: string) => workflowLabel?.(workflowId) ?? 'Workflow';
   const compositions = run.compositions ?? [];
   const total = run.compositionAttemptsTotal ?? compositions.length;
   if (!compositions.length) return null;
@@ -64,23 +67,31 @@ export function WorkflowRunComposition({
               Deadline {formatDateTime(composition.deadlineAt)}
             </time>
           )}
-          {composition.winnerSlotId && <span>Winner · {composition.winnerSlotId}</span>}
+          {composition.winnerSlotId && (
+            <span>
+              First to succeed ·{' '}
+              {workflowName(
+                composition.slots.find((slot) => slot.slotId === composition.winnerSlotId)
+                  ?.workflowId ?? '',
+              )}
+            </span>
+          )}
           {composition.forwardOutcome && (
             <span>
-              Forward {composition.forwardOutcome.status.replaceAll('_', ' ')}
+              Passed to this run · {workflowStatusLabel(composition.forwardOutcome.status)}
               {composition.forwardOutcome.message ? ` · ${composition.forwardOutcome.message}` : ''}
             </span>
           )}
           {composition.compensationStatus && (
-            <span>Compensation · {composition.compensationStatus.replaceAll('_', ' ')}</span>
+            <span>Compensation · {workflowStatusLabel(composition.compensationStatus)}</span>
           )}
           <ul>
             {composition.slots.map((slot) => (
               <li key={slot.runId}>
                 <div>
-                  <strong>{slot.workflowId}</strong>
+                  <strong>{workflowName(slot.workflowId)}</strong>
                   <span>
-                    {slot.status.replaceAll('_', ' ')}
+                    {workflowStatusLabel(slot.status)}
                     {slot.message ? ` · ${slot.message}` : ''}
                   </span>
                 </div>
@@ -96,14 +107,6 @@ export function WorkflowRunComposition({
                 ) : !slot.childRunCreated ? (
                   <span role="status">Run not created</span>
                 ) : null}
-                {(slot.inputDigest || slot.outputDigest || slot.effectKey) && (
-                  <details>
-                    <summary>Run details</summary>
-                    {slot.inputDigest && <div>Input {slot.inputDigest}</div>}
-                    {slot.outputDigest && <div>Output {slot.outputDigest}</div>}
-                    {slot.effectKey && <div>Effect {slot.effectKey}</div>}
-                  </details>
-                )}
               </li>
             ))}
           </ul>
@@ -112,11 +115,10 @@ export function WorkflowRunComposition({
               {composition.compensations?.map((slot) => (
                 <li key={`${slot.id}:${slot.runId}`}>
                   <div>
-                    <strong>
-                      {slot.id} · {slot.workflowId}
-                    </strong>
+                    <strong>{workflowName(slot.workflowId)}</strong>
                     <span>
-                      {slot.trigger} · {slot.status.replaceAll('_', ' ')}
+                      {slot.trigger === 'failure' ? 'After a failure' : 'After cancelling'} ·{' '}
+                      {workflowStatusLabel(slot.status)}
                       {slot.message ? ` · ${slot.message}` : ''}
                     </span>
                   </div>
@@ -185,7 +187,6 @@ export function WorkflowRunResultPanel({
           <details>
             <summary>Result details</summary>
             <pre>{JSON.stringify(loaded.result, null, 2)}</pre>
-            <small>{loaded.resultDigest}</small>
           </details>
         </>
       )}

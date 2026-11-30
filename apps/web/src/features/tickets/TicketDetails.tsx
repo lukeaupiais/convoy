@@ -1038,6 +1038,9 @@ export function TicketDetails({
                           showHistory
                           key={session.id}
                           session={session}
+                          workflowLabel={(workflowId) =>
+                            state.workflows.find((value) => value.id === workflowId)?.name
+                          }
                           activityReservation={preparedActivityReservation}
                           working={workflowWorking || !runtimeAvailable}
                           actionError={workflowError}
