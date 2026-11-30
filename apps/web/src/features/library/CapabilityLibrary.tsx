@@ -227,7 +227,10 @@ export function SessionCapabilities({
         {(() => {
           const id = s.executionGrant?.profileId ?? s.executionProfile;
           if (!id || id === 'inherit') return 'Project default';
-          return state.executionProfiles.find((profile) => profile.id === id)?.name ?? id;
+          return (
+            state.executionProfiles.find((profile) => profile.id === id)?.name ??
+            'Unavailable profile'
+          );
         })()}
       </p>
       <div className="capability-list">
