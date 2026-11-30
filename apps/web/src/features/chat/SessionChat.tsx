@@ -23,6 +23,7 @@ import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
 import { ChangeReview } from './ChangeReview';
 import { errorMessage } from '../../shared/lib/error';
+import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
@@ -112,7 +113,7 @@ export function SessionChat({
   );
   const [model, setModel] = useState('gpt-5.6-sol');
   const [error, setError] = useState('');
-  const [copiedSeq, setCopiedSeq] = useState<number>();
+  const [copiedSeq, setCopiedSeq] = useTransient<number>();
   const [submitting, setSubmitting] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);

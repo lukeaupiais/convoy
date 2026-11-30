@@ -15,6 +15,7 @@ const stubs = {
   './chat-workspace-context.css': '',
   '../../shared/ui/useDetailsPopover': 'export const useDetailsPopover = () => null;',
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
+  '../../shared/ui/useTransient': `import { useState } from '${import.meta.resolve('react')}'; export const useTransient = () => useState();`,
 };
 const js = ts
   .transpileModule(
