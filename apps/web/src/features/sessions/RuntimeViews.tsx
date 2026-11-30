@@ -224,19 +224,19 @@ export function SessionControls({
         }
         title={
           settingsOnly && s.flow && !['completed', 'cancelled'].includes(s.flow.status)
-            ? 'Configuration is locked while this workflow is active'
+            ? 'Settings can’t change while this workflow is running'
             : undefined
         }
         onClick={() => act('configure', { runnerId, workflow, workingDirectory })}
       >
-        {settingsOnly ? 'Apply' : 'Apply configuration'}
+        {settingsOnly ? 'Apply' : 'Apply settings'}
       </button>
     </div>
   );
   const inspection = (
     <>
       <fieldset className="session-capabilities-readonly" disabled={!runtimeAvailable}>
-        <legend className="sr-only">Session capabilities</legend>
+        <legend className="sr-only">Agent capabilities</legend>
         <SessionCapabilities
           state={state}
           session={s}
@@ -375,7 +375,9 @@ export function SessionControls({
           {error}
         </p>
       )}
-      {!runtimeAvailable && <p role="status">Reconnect to refresh before changing this session.</p>}
+      {!runtimeAvailable && (
+        <p role="status">Reconnect to Convoy before changing these settings.</p>
+      )}
       {s.queueReason && <p role="status">Queued: {s.queueReason}</p>}
       {!compact && s.assignment && (
         <p className="muted">
