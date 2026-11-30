@@ -18,7 +18,7 @@ test('attention statuses sort into Reviews, Decisions and Failures', () => {
   assert.equal(inboxCategory('Review needed'), 'review');
   assert.equal(inboxCategory('Decision needed'), 'decision');
   assert.equal(inboxCategory('Answer needed'), 'decision');
-  assert.equal(inboxCategory('Permission needed'), 'decision');
+  assert.equal(inboxCategory('Approval needed'), 'decision');
   for (const status of [
     'Inspect failure',
     'Workflow start failed',

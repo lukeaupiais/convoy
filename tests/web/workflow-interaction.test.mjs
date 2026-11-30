@@ -466,7 +466,7 @@ test('required workflow attention takes precedence over running and preserves th
       pending: { id: 'tool-1', tool: 'read' },
       flow: { status: 'running' },
     }),
-    'Permission needed',
+    'Approval needed',
   );
   assert.equal(
     workflowAttentionLabel({

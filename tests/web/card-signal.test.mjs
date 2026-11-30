@@ -21,7 +21,7 @@ test('a card asks for the person only when its run waits on them', () => {
   });
   assert.equal(cardSignal({ executionStatus: 'awaiting_review' }).text, 'Needs your review');
   assert.equal(cardSignal({ executionStatus: 'waiting_question' }).text, 'Needs your answer');
-  assert.equal(cardSignal({ executionStatus: 'waiting_approval' }).text, 'Needs your permission');
+  assert.equal(cardSignal({ executionStatus: 'waiting_approval' }).text, 'Needs your approval');
 });
 
 test('failures show as a single danger signal', () => {

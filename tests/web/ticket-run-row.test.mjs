@@ -20,7 +20,7 @@ test('a run waiting on a person carries the one primary action', () => {
     action: 'Review changes',
   });
   assert.equal(ticketRunRow('Answer needed', 'running').action, 'Answer question');
-  assert.equal(ticketRunRow('Permission needed', 'running').action, 'Review request');
+  assert.equal(ticketRunRow('Approval needed', 'running').action, 'Review request');
   assert.equal(ticketRunRow('Recovery needed', 'running').action, 'Recover run');
 });
 

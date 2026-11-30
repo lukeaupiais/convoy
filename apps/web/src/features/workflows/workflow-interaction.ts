@@ -88,7 +88,7 @@ export function workflowFieldLabel(field: string, label?: string) {
 /** Required input and recovery state take precedence over execution progress. */
 export function workflowAttentionLabel(session: Session) {
   if (session.pendingQuestion) return 'Answer needed';
-  if (session.pending) return 'Permission needed';
+  if (session.pending) return 'Approval needed';
   if (workflowNeedsRecovery(session)) return 'Recovery needed';
   if (session.flow?.status === 'waiting_gate') return 'Decision needed';
   return undefined;
