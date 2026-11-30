@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  Check,
   Search,
   Plus,
   PanelLeft,
@@ -66,6 +67,12 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     [showArchived, setShowArchived] = useState(false);
   const [refresh, setRefresh] = useState(0),
     [revision, setRevision] = useState(1);
+  const [linkCopied, setLinkCopied] = useState(false);
+  useEffect(() => {
+    if (!linkCopied) return;
+    const timer = setTimeout(() => setLinkCopied(false), 3500);
+    return () => clearTimeout(timer);
+  }, [linkCopied]);
   const generation = useRef(0);
   const drawerToggle = useRef<HTMLButtonElement>(null);
   // Editors and settings replace the page, so focus goes back to whatever opened them.
@@ -318,6 +325,12 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
           </button>
         )}
       </header>
+      {linkCopied && (
+        <div role="status" className="toast">
+          <Check size={16} />
+          Link copied.
+        </div>
+      )}
       {error && (
         <p className="wiki-error" role="alert">
           {error}
@@ -539,6 +552,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                                 window.location.href,
                               ).href,
                             );
+                            setLinkCopied(true);
                           })
                         }
                       >
