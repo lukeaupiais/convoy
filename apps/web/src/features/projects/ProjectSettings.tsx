@@ -18,6 +18,11 @@ export function ProjectSettings({
   onManageAgents?: () => void;
 }) {
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [runtimeMessage, setRuntimeMessage] = useState('');
+  const [runtimeError, setRuntimeError] = useState('');
+  const [publishing, setPublishing] = useState(false);
   const [runtimeDraft, setRuntimeDraft] = useState('');
   const [revision, setRevision] = useState(project.revision);
   return (
@@ -28,6 +33,9 @@ export function ProjectSettings({
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
+          setSaving(true);
+          setMessage('');
+          setError('');
           try {
             const response = await command('saveProject', {
               id: project.id,
@@ -43,8 +51,10 @@ export function ProjectSettings({
             });
             setRevision(response.result.revision);
             setMessage('Project saved.');
-          } catch (e) {
-            setMessage(errorMessage(e));
+          } catch (caught) {
+            setError(errorMessage(caught));
+          } finally {
+            setSaving(false);
           }
         }}
       >
@@ -72,17 +82,29 @@ export function ProjectSettings({
               ))}
           </Select>
         </label>
-        <button className="primary wide">Save project</button>
+        <button className="primary wide" disabled={saving}>
+          {saving ? 'Saving…' : 'Save project'}
+        </button>
+        {message && <p role="status">{message}</p>}
+        {error && <p role="alert">{error}</p>}
       </form>
-      {message && <p role="status">{message}</p>}
       <details>
         <summary>Add a check environment</summary>
         <form
           className="runtime-form"
           onSubmit={async (event) => {
             event.preventDefault();
+            let definition: RuntimeDefinitionInput;
             try {
-              const definition = JSON.parse(runtimeDraft) as RuntimeDefinitionInput;
+              definition = JSON.parse(runtimeDraft);
+            } catch (caught) {
+              setRuntimeError(`The definition isn’t valid JSON. ${errorMessage(caught)}`);
+              return;
+            }
+            setPublishing(true);
+            setRuntimeMessage('');
+            setRuntimeError('');
+            try {
               const baseVersion = Math.max(
                 0,
                 ...(state.runtimeDefinitions ?? [])
@@ -94,9 +116,13 @@ export function ProjectSettings({
                 definition,
                 baseVersion,
               });
-              setMessage('Check environment saved. Choose it above to use it for future runs.');
-            } catch (error) {
-              setMessage(errorMessage(error));
+              setRuntimeMessage(
+                'Check environment saved. Choose it above to use it for future runs.',
+              );
+            } catch (caught) {
+              setRuntimeError(errorMessage(caught));
+            } finally {
+              setPublishing(false);
             }
           }}
         >
@@ -108,9 +134,11 @@ export function ProjectSettings({
               required
             />
           </label>
-          <button type="submit" className="primary">
-            Save check environment
+          <button type="submit" className="primary" disabled={publishing}>
+            {publishing ? 'Saving…' : 'Save check environment'}
           </button>
+          {runtimeMessage && <p role="status">{runtimeMessage}</p>}
+          {runtimeError && <p role="alert">{runtimeError}</p>}
         </form>
       </details>
       <ProjectAgentProfile state={state} projectId={project.id} onManage={onManageAgents} />
