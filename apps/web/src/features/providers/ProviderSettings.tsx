@@ -229,10 +229,14 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               <div>
                 <strong>{connection.name}</strong>
                 <small>
-                  {connection.owner} · {connection.endpoint}
-                </small>
-                <small>
-                  {connection.offeringSummary} · {connection.governance}
+                  {[
+                    connection.owner,
+                    connection.endpoint,
+                    connection.offeringSummary,
+                    connection.governance,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </small>
                 {connection.lastProbeAt && (
                   <small>Last tested {formatDateTime(connection.lastProbeAt)}</small>

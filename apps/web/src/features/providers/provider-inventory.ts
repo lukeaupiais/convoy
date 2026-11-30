@@ -38,11 +38,12 @@ export function providerConnectionRows(
       owner: ownerLabel(connection.owner),
       endpoint: connection.endpoint
         ? [connection.endpoint.origin, connection.endpoint.region].filter(Boolean).join(' · ')
-        : 'Provider default',
+        : '',
       state: connection.state,
       stateLabel: sentence(connection.state),
-      offeringSummary: `${models.length} ${models.length === 1 ? 'model' : 'models'} · ${available} available`,
-      governance: limits.join(' · ') || 'No limits',
+      // Defaults (provider's own endpoint, every model available, no limits) are left out.
+      offeringSummary: `${models.length} ${models.length === 1 ? 'model' : 'models'}${available === models.length ? '' : ` · ${available} available`}`,
+      governance: limits.join(' · '),
       lastProbeAt: connection.lastProbeAt,
     };
   });
