@@ -445,7 +445,8 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     className="skill-root-diagnostic"
                     key={`${root.id}:${diagnostic.runnerId}:${diagnostic.workspaceId}`}
                   >
-                    {scopeLabel(root.scope)} · {root.path}: {diagnostic.message ?? diagnostic.state}
+                    {scopeLabel(root.scope)} · {root.path}:{' '}
+                    {diagnostic.message ?? skillInstanceStateLabel(diagnostic.state)}
                   </p>
                 )),
             )}
@@ -474,7 +475,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                         )}
                         {instance && instance.state !== 'current' && (
                           <small role="status">
-                            {instance.diagnostic ?? scopeLabel(instance.state)}
+                            {instance.diagnostic ?? skillInstanceStateLabel(instance.state)}
                           </small>
                         )}
                       </span>
@@ -846,7 +847,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     <div>
                       <dt>Availability</dt>
                       <dd>
-                        {observed?.state ?? draft.instance.state}
+                        {skillInstanceStateLabel(observed?.state ?? draft.instance.state)}
                         {observed?.diagnostic && ` · ${observed.diagnostic}`}
                       </dd>
                     </div>
