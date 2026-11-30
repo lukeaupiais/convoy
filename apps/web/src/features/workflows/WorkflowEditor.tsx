@@ -3890,6 +3890,7 @@ function RegisteredActivityFields({
     if (schema.type === 'boolean')
       return (
         <Select
+          aria-label={`${key} value`}
           value={String(Boolean(value))}
           onChange={(event) => set(event.target.value === 'true')}
         >
@@ -3907,6 +3908,7 @@ function RegisteredActivityFields({
       return (
         <input
           type="number"
+          aria-label={`${key} value`}
           value={typeof value === 'number' ? value : ''}
           min={schema.minimum}
           max={schema.maximum}
@@ -3948,6 +3950,7 @@ function RegisteredActivityFields({
     }
     return (
       <input
+        aria-label={`${key} value`}
         value={typeof value === 'string' ? value : ''}
         maxLength={schema.maxLength}
         onChange={(event) => set(event.target.value)}
