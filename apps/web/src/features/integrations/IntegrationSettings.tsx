@@ -10,6 +10,7 @@ import { ExtensionSettings } from './ExtensionSettings';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 const starterManifest = `{
@@ -238,9 +239,7 @@ function ConnectionCard({
       <div className="integration-card-body">
         <span>{linked} linked</span>
         <span>·</span>
-        <span>
-          {boards} {boards === 1 ? 'board' : 'boards'}
-        </span>
+        <span>{countLabel(boards, 'board')}</span>
         {!connection.enabled && (
           <button
             className="integration-inline-action"
