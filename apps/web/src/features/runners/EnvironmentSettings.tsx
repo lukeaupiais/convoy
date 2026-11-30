@@ -11,6 +11,17 @@ const split = (v: FormDataEntryValue | null) =>
     .map((s) => s.trim())
     .filter(Boolean);
 type ActInput = { id?: string; runnerId?: string; [field: string]: unknown };
+/** What a runner may touch, in the same words wherever it is chosen or shown. */
+const accessModeLabels = {
+  contained: 'Stay in the workspace',
+  trusted: 'Full computer access',
+} as const;
+const accessModeOptions = Object.entries(accessModeLabels).map(([value, label]) => (
+  <option key={value} value={value}>
+    {label}
+  </option>
+));
+
 export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -120,8 +131,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           <label>
             What agents can do here
             <Select name="accessMode" defaultValue="contained">
-              <option value="contained">Stay in the workspace</option>
-              <option value="trusted">Full computer access</option>
+              {accessModeOptions}
             </Select>
             <span className="field-hint">
               The most this runner allows. Only runners with full computer access can take work that
@@ -202,9 +212,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               .join(' · ')}
           </summary>
           <p>
-            {r.repository} ·{' '}
-            {r.accessMode === 'trusted' ? 'Trusted host execution' : 'Contained workspace'} ·{' '}
-            {r.capabilities.tools.join(', ')}
+            {r.repository} · {accessModeLabels[r.accessMode]} · {r.capabilities.tools.join(', ')}
           </p>
           <p>Last checked {formatDateTime(r.checkedAt)}</p>
           <button
@@ -252,8 +260,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             <label>
               What agents can do here
               <Select name="accessMode" defaultValue={r.accessMode ?? 'contained'}>
-                <option value="contained">Stay in the workspace</option>
-                <option value="trusted">Full computer access</option>
+                {accessModeOptions}
               </Select>
             </label>
             {r.accessMode === 'trusted' && (
@@ -295,7 +302,11 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       )}
       {[undefined, ...state.runnerPools].map((p) => (
         <details key={p?.id ?? 'new'} className="runtime-details">
-          <summary>{p ? `${p.name} · ${p.runnerIds.length} runners` : 'Add pool'}</summary>
+          <summary>
+            {p
+              ? `${p.name} · ${p.runnerIds.length} ${p.runnerIds.length === 1 ? 'runner' : 'runners'}`
+              : 'Add pool'}
+          </summary>
           <form
             className="runtime-form"
             onSubmit={(e) => {
