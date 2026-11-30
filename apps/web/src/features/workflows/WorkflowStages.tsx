@@ -99,7 +99,11 @@ export function WorkflowStages({
                   </span>
                 )}
                 <span className="workflow-flow-node" aria-hidden="true" />
-                <button className="workflow-stage-main" onClick={() => onSelect(node.id)}>
+                <button
+                  className="workflow-stage-main"
+                  aria-pressed={selectedId === node.id}
+                  onClick={() => onSelect(node.id)}
+                >
                   <strong>{node.name || 'Untitled stage'}</strong>
                   {output && <span>{output}</span>}
                 </button>

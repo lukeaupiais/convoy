@@ -166,8 +166,7 @@
   flex-shrink: 0;
   color: var(--color-text-subtle);
 }
-.wiki-navigation > a[aria-current='page'],
-.wiki-navigation > a.is-active {
+.wiki-navigation > a[aria-current='page'] {
   background: var(--color-surface-hover);
   color: var(--color-accent);
   font-weight: 550;
