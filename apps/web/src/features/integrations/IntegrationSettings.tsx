@@ -73,6 +73,7 @@ function ConnectionCard({
   const [editing, setEditing] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const binding = state.ticketImportBindings?.find((value) => value.connectionId === connection.id);
   const projects = state.projects.filter(
     (value) => value.organizationId === connection.organizationId,
@@ -101,6 +102,7 @@ function ConnectionCard({
   async function save(enabled = connection.enabled) {
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       const common = {
         id: connection.id,
@@ -125,8 +127,8 @@ function ConnectionCard({
         });
       setEditing(false);
       setMessage('Connection saved.');
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -134,6 +136,7 @@ function ConnectionCard({
   async function probe() {
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       const response = await command('probeTicketConnection', { id: connection.id });
       setMessage(
@@ -141,8 +144,8 @@ function ConnectionCard({
           ? `Connected to ${response.result.sourceName}. Sample: ${response.result.sample.remoteKey} · ${response.result.sample.title}`
           : `Connected to ${response.result.sourceName}.`,
       );
-    } catch (error) {
-      setMessage(`Connection check failed: ${errorMessage(error)}`);
+    } catch (caught) {
+      setError(`Connection check failed: ${errorMessage(caught)}`);
     } finally {
       setWorking(false);
     }
@@ -151,10 +154,11 @@ function ConnectionCard({
     if (!window.confirm(`Delete ${connection.name}?`)) return;
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       await command('deleteTicketConnection', { id: connection.id, revision: connection.revision });
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -162,6 +166,7 @@ function ConnectionCard({
   async function saveBinding(enabled = binding?.enabled ?? true) {
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       await command('saveTicketImportBinding', {
         ...(binding ? { id: binding.id, revision: binding.revision } : {}),
@@ -172,8 +177,8 @@ function ConnectionCard({
         enabled,
       });
       setMessage('Import settings saved.');
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -182,13 +187,14 @@ function ConnectionCard({
     if (!binding) return;
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       const response = await command('syncTicketImportBinding', { id: binding.id, limit: 100 });
       setMessage(
         `Synced ${response.result.imported} new and ${response.result.updated} updated tickets${response.result.complete ? '.' : '; more pages remain.'}`,
       );
-    } catch (error) {
-      setMessage(`Sync failed: ${errorMessage(error)}`);
+    } catch (caught) {
+      setError(`Sync failed: ${errorMessage(caught)}`);
     } finally {
       setWorking(false);
     }
@@ -400,6 +406,11 @@ function ConnectionCard({
           {message}
         </p>
       )}
+      {error && (
+        <p role="alert" className="integration-card-message">
+          {error}
+        </p>
+      )}
     </article>
   );
 }
@@ -417,10 +428,12 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
   const [manifestText, setManifestText] = useState(starterManifest);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   async function addLinear() {
     if (!organizationId) return;
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       await command('saveTicketConnection', {
         organizationId,
@@ -432,8 +445,8 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
       setLinearName('');
       setTeamId('');
       setMessage('Linear connection saved.');
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -442,6 +455,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
     if (!organizationId) return;
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       await command('saveTicketConnection', {
         organizationId,
@@ -451,8 +465,8 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
       });
       setCustomName('');
       setMessage('Custom ticket source saved. Test it before importing tickets.');
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -562,6 +576,11 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
         {message && (
           <p role="status" className="integration-message">
             {message}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="integration-message">
+            {error}
           </p>
         )}
       </div>
