@@ -1220,7 +1220,9 @@ export function TicketDetails({
                       >
                         <strong>CVY-{other.id}</strong>
                         <span>{other.title}</span>
-                        <small>{other.status}</small>
+                        <small>
+                          {ticketStatusPlacement(other, state.boards)?.column.name ?? other.status}
+                        </small>
                       </button>
                       <details className="ticket-link-management">
                         <summary>Manage link</summary>
