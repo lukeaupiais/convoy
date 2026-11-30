@@ -233,41 +233,12 @@ h1 {
   margin: 17px 0;
 }
 .terminal-preview {
-  border: 1px solid #e8deef;
-  background: #fcfafd;
-  border-radius: 9px;
   padding: 19px;
   margin-top: 28px;
 }
-.terminal-preview > div {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: #9c80b2;
-  font-size: 12px;
-}
-.terminal-preview strong {
-  font-weight: 550;
-}
-.terminal-preview p {
-  font-size: 11px;
-  line-height: 1.8;
-  color: #ae96bb;
-}
 .terminal-preview code {
   display: block;
-  background: #f1eaf7;
-  padding: 13px 10px;
-  border-radius: 5px;
-  color: #a180b4;
-  font-size: 11px;
   margin: 15px 0;
-}
-.terminal-preview small {
-  display: block;
-  color: #b09bc1;
-  font-size: 9px;
-  margin-top: 13px;
 }
 .new-task {
   width: 500px;

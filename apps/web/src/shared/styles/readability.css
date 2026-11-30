@@ -1,7 +1,4 @@
 /* Keep the quiet palette without sacrificing essential content contrast. */
-.terminal-preview code {
-  color: #79518d;
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
