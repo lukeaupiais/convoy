@@ -5,13 +5,13 @@ import { inboxAction, inboxCategory, inboxDetail, inboxFilters, type InboxCatego
 import './inbox.css';
 
 /** Attention items for the Inbox and its sidebar count; pages without attention data load it separately. */
-export function useInbox(state: RuntimeState | null, unavailable: boolean, loadGlobal: boolean) {
+export function useInbox(state: RuntimeState | null, failed: boolean, loadGlobal: boolean) {
   const global = useRuntime(undefined, 'attention', loadGlobal);
   const current = loadGlobal ? global.state : state;
   return {
     items: current ? attentionItems(current) : [],
     loading: !current,
-    disconnected: loadGlobal ? !!global.error : unavailable,
+    disconnected: loadGlobal ? !!global.error : failed,
   };
 }
 
