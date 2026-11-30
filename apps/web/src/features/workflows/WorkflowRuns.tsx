@@ -24,6 +24,7 @@ import {
 import { formatDateTime } from '../../shared/lib/time';
 import './workflow-runs.css';
 import { Select } from '../../shared/ui/Select';
+import { errorMessage } from '../../shared/lib/error';
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -221,7 +222,7 @@ export function WorkflowRuns({
           setTerminalResult(null);
           setTerminalResultError('');
           setTerminalResultBusy(false);
-          setRefreshError(caught instanceof Error ? caught.message : String(caught));
+          setRefreshError(errorMessage(caught));
         }
       } finally {
         if (current) timer = window.setTimeout(() => void refresh(), 15000);
@@ -250,7 +251,7 @@ export function WorkflowRuns({
       closeStart();
       setRefreshKey((value) => value + 1);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -281,7 +282,7 @@ export function WorkflowRuns({
       }
       setRefreshKey((value) => value + 1);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -316,7 +317,7 @@ export function WorkflowRuns({
       try {
         await command('releaseWorkflowRun', { workflowRunId: previous.id });
       } catch (caught) {
-        setActionError(caught instanceof Error ? caught.message : String(caught));
+        setActionError(errorMessage(caught));
       }
     }
   }
@@ -334,7 +335,7 @@ export function WorkflowRuns({
         return;
       void command('claimWorkflowRun', { workflowRunId: run.id, label: run.lease.label }).catch(
         (caught) => {
-          setActionError(caught instanceof Error ? caught.message : String(caught));
+          setActionError(errorMessage(caught));
         },
       );
     }, 45000);
@@ -473,7 +474,7 @@ export function WorkflowRuns({
         humanContextRef.current === contextKey &&
         detailRef.current?.id === runId
       ) {
-        setTerminalResultError(caught instanceof Error ? caught.message : String(caught));
+        setTerminalResultError(errorMessage(caught));
       }
     } finally {
       if (generation === terminalResultGeneration.current) setTerminalResultBusy(false);
@@ -537,7 +538,7 @@ export function WorkflowRuns({
       }
       setRefreshKey((value) => value + 1);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -590,7 +591,7 @@ export function WorkflowRuns({
       }
       setRefreshKey((value) => value + 1);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -632,7 +633,7 @@ export function WorkflowRuns({
         setHumanReviewContext(contextKey);
       }
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -672,7 +673,7 @@ export function WorkflowRuns({
       setHumanOutcomeContext('');
       setRefreshKey((value) => value + 1);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -698,7 +699,7 @@ export function WorkflowRuns({
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : String(caught));
+      setActionError(errorMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -999,7 +1000,7 @@ export function WorkflowRuns({
                           });
                           setRefreshKey((value) => value + 1);
                         } catch (caught) {
-                          setActionError(caught instanceof Error ? caught.message : String(caught));
+                          setActionError(errorMessage(caught));
                         } finally {
                           setBusy(false);
                         }
@@ -1026,7 +1027,7 @@ export function WorkflowRuns({
                           });
                           setRefreshKey((value) => value + 1);
                         } catch (caught) {
-                          setActionError(caught instanceof Error ? caught.message : String(caught));
+                          setActionError(errorMessage(caught));
                         } finally {
                           setBusy(false);
                         }

@@ -15,11 +15,12 @@ import { modelRouteRows, providerConnectionRows } from './provider-inventory';
 import './providers.css';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
+import { errorMessage } from '../../shared/lib/error';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
 function publicError(caught: unknown) {
-  return caught instanceof Error ? caught.message : 'The provider operation failed.';
+  return errorMessage(caught, 'The provider operation failed.');
 }
 
 function ConnectionActions({

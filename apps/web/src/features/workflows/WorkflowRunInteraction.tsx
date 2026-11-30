@@ -844,7 +844,7 @@ export function WorkflowRunInteraction({
           workflowResultGeneration.current += 1;
           setWorkflowResult(null);
           setWorkflowResultError('');
-          setWorkflowRunReadError(caught instanceof Error ? caught.message : String(caught));
+          setWorkflowRunReadError(errorMessage(caught));
         }
       } finally {
         inFlight = false;
@@ -911,7 +911,7 @@ export function WorkflowRunInteraction({
         workflowRunContext.current === contextKey &&
         workflowRunRef.current?.id === runId
       )
-        setWorkflowResultError(caught instanceof Error ? caught.message : String(caught));
+        setWorkflowResultError(errorMessage(caught));
     } finally {
       if (generation === workflowResultGeneration.current) setWorkflowResultBusy(false);
     }

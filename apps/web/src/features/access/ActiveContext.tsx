@@ -16,6 +16,7 @@ import {
 import './access.css';
 import { Select } from '../../shared/ui/Select';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
+import { errorMessage } from '../../shared/lib/error';
 
 function InvitationAdministration({
   state,
@@ -79,7 +80,7 @@ function InvitationAdministration({
     } catch (caught) {
       setMessage({
         error: true,
-        text: caught instanceof Error ? caught.message : 'Invitation could not be created.',
+        text: errorMessage(caught, 'Invitation could not be created.'),
       });
     } finally {
       setBusy(false);
@@ -227,7 +228,7 @@ function InvitationAdministration({
                 .catch((caught) =>
                   setMessage({
                     error: true,
-                    text: caught instanceof Error ? caught.message : 'Team could not be created.',
+                    text: errorMessage(caught, 'Team could not be created.'),
                   }),
                 )
                 .finally(() => setBusy(false));
