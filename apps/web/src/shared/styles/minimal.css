@@ -125,22 +125,6 @@ main {
   margin: 15px 0;
   line-height: 1.5;
 }
-.terminal-preview {
-  border-color: #dfe8f5;
-  background: #fbfcfe;
-  border-radius: 6px;
-}
-.terminal-preview > div {
-  color: #7b9ac4;
-}
-.terminal-preview p,
-.terminal-preview small {
-  color: #94aaca;
-}
-.terminal-preview code {
-  background: #f0f5fc;
-  color: #819fc8;
-}
 .new-task {
   border-radius: 8px;
   box-shadow: 0 12px 50px #1d273323;
