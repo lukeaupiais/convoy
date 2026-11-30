@@ -97,7 +97,8 @@ test('real terminal frames the composer, formats Markdown, and preserves a wrapp
   await tmux('send-keys', '-t', 'preview', '-l', 'Next draft');
   await until(screen, text => text.includes('❯ Next draft'));
   await writeFile(confirmed, 'confirmed');
-  const delivered = await until(screen, text => !text.includes('sending') && text.includes('❯ Next draft'));
+  // Wait for the whole frame: tmux can capture the redrawn prompt before the status line below it.
+  const delivered = await until(screen, text => !text.includes('sending') && text.includes('❯ Next draft') && text.includes('generating response'));
   assert.equal((delivered.match(/Keep this long draft/g) ?? []).length, 1, 'confirmation must not duplicate the local message');
   assert.match(delivered, /generating response/);
   await tmux('send-keys', '-t', 'preview', '-l', '\x1b[13;2uSecond line');
