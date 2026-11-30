@@ -124,7 +124,7 @@ function InstructionPublisher({
           />
         </label>
         <button className="primary" disabled={working || (scope === 'environment' && !target)}>
-          Publish version
+          {working ? 'Publishing…' : 'Publish version'}
         </button>
       </form>
     </>
