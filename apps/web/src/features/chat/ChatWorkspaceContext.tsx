@@ -246,18 +246,16 @@ export function ChatWorkspaceContext({
           <p role="status">
             {uncertain ? session.assignment?.message : session.queueReason}{' '}
             {uncertain
-              ? 'Check that computer, then confirm in Session controls that the work stopped.'
+              ? 'Check that computer, then use Confirm the earlier work stopped in Chat settings.'
               : 'Queued work retries automatically. Check repository health in Environments, or stop the queued message.'}
           </p>
         )}
         {session.status === 'failed' && !session.workspace && !uncertain && (
-          <p>
-            Workspace or execution failed. Inspect the error below; use Resume after resolving it.
-          </p>
+          <p>The chat couldn’t start its work. Check the error below, then choose Resume.</p>
         )}
         <div className="workspace-terminal">
           <Terminal size={14} />
-          <span>Chat REPL</span>
+          <span>Chat from a terminal</span>
           <code>{attach}</code>
           <button
             type="button"
