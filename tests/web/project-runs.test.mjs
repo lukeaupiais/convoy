@@ -96,3 +96,55 @@ test('a ticket run opens its ticket; a standalone run opens the run', () => {
   });
   assert.deepEqual(rows[0].ticket, { id: 16, title: 'Fix the login' });
 });
+
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const tsx = ts
+  .transpileModule(
+    await readFile(
+      new URL('../../apps/web/src/features/workflows/ProjectRuns.tsx', import.meta.url),
+      'utf8',
+    ),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    },
+  )
+  .outputText.replace(/import ['"]\.\/project-runs\.css['"];\n/, '')
+  .replace(/from ['"]\.\/project-runs['"]/, `from '${url(compiled)}'`)
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/time['"]/,
+    `from '${url('export const formatDateTime = (at) => at;')}'`,
+  )
+  .replace(
+    /from ['"](react\/jsx-runtime|react)['"]/g,
+    (_, name) => `from '${import.meta.resolve(name)}'`,
+  );
+const { ProjectRuns } = await import(url(tsx));
+const render = (runs) =>
+  renderToStaticMarkup(
+    createElement(ProjectRuns, { state: state(runs), projectId: 'p', onOpen() {} }),
+  );
+
+test('the Runs tab says how to start a run when there are none', () => {
+  assert.match(render([]), /No runs in this project yet\. Open a ticket and choose Start workflow/);
+});
+
+test('the Runs tab names its groups by whether anything needs you', () => {
+  const onlyOthers = render([run('done', 'completed')]);
+  assert.match(onlyOthers, /<h2>Runs <span>1<\/span><\/h2>/);
+  assert.doesNotMatch(onlyOthers, /Needs you|Other runs/);
+  const both = render([
+    run('done', 'completed', { independent: false, activeTicketId: 16 }),
+    run('gate', 'waiting_gate'),
+  ]);
+  assert.match(
+    both,
+    /<h2>Needs you <span>1<\/span><\/h2>[\s\S]*<h2>Other runs <span>1<\/span><\/h2>/,
+  );
+  assert.match(both, /CVY-16 Fix the login/);
+  assert.match(both, /No ticket/);
+});
