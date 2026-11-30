@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { command, type KnowledgePage, type KnowledgePageSummary } from '../../shared/api/runtime';
 import { WikiMarkdown } from './WikiMarkdown';
 import { errorMessage } from '../../shared/lib/error';
+import { ListInput } from '../../shared/ui/ListInput';
+
+/** The language code a page has until someone names one. */
+export const unspecifiedLanguage = 'und';
 
 export function WikiEditor({
   initial,
@@ -20,7 +24,13 @@ export function WikiEditor({
 }) {
   const [page, setPage] = useState(initial);
   const [draft, setDraft] = useState(
-    initial?.draft ?? { title: '', body: '', aliases: [], language: 'und', applicability: '' },
+    initial?.draft ?? {
+      title: '',
+      body: '',
+      aliases: [],
+      language: unspecifiedLanguage,
+      applicability: '',
+    },
   );
   const [preview, setPreview] = useState(false),
     [busy, setBusy] = useState(false),
@@ -84,6 +94,12 @@ export function WikiEditor({
       setBusy(false);
     }
   }
+  const linkable = pages.filter(
+    (p) =>
+      p.state === 'active' &&
+      p.publishedVersion &&
+      p.title.toLowerCase().includes(linkQuery.trim().toLowerCase()),
+  );
   function insertLink(p: KnowledgePageSummary) {
     const input = editor.current,
       start = input?.selectionStart ?? draft.body.length,
@@ -178,18 +194,16 @@ export function WikiEditor({
             onChange={(e) => setLinkQuery(e.target.value)}
           />
           <div className="wiki-link-options">
-            {pages
-              .filter(
-                (p) =>
-                  p.state === 'active' &&
-                  p.publishedVersion &&
-                  p.title.toLowerCase().includes(linkQuery.toLowerCase()),
-              )
-              .map((p) => (
-                <button key={p.id} onClick={() => insertLink(p)}>
-                  {p.title}
-                </button>
-              ))}
+            {linkable.map((p) => (
+              <button key={p.id} onClick={() => insertLink(p)}>
+                {p.title}
+              </button>
+            ))}
+            {!linkable.length && (
+              <p className="muted">
+                {linkQuery.trim() ? 'No published pages match.' : 'No published pages yet.'}
+              </p>
+            )}
           </div>
         </details>
       </div>
@@ -212,19 +226,21 @@ export function WikiEditor({
         <summary>Page details</summary>
         <label>
           Aliases
-          <input
-            value={draft.aliases.join(', ')}
-            onChange={(e) =>
-              setDraft({ ...draft, aliases: e.target.value.split(',').map((v) => v.trim()) })
-            }
+          <ListInput
+            value={draft.aliases}
+            onChange={(aliases) => setDraft({ ...draft, aliases })}
+            placeholder="Other names, separated by commas"
           />
         </label>
         <label>
           Language
           <input
             maxLength={30}
-            value={draft.language}
-            onChange={(e) => setDraft({ ...draft, language: e.target.value })}
+            placeholder="Not specified"
+            value={draft.language === unspecifiedLanguage ? '' : draft.language}
+            onChange={(e) =>
+              setDraft({ ...draft, language: e.target.value.trim() || unspecifiedLanguage })
+            }
           />
         </label>
         <label>
