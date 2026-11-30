@@ -1,6 +1,7 @@
 import { CheckCircle2, FileDiff, RefreshCw, X, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { Session } from '../../shared/api/runtime';
+import { countLabel } from '../../shared/lib/number';
 
 function changedFiles(review: Session['review']) {
   if (!review) return [];
@@ -48,9 +49,7 @@ export function ChangeReview({
           <div>
             <h2>Review changes</h2>
             <small>
-              {files.length
-                ? `${files.length} changed ${files.length === 1 ? 'file' : 'files'}`
-                : 'No changed files'}
+              {files.length ? countLabel(files.length, 'changed file') : 'No changed files'}
             </small>
           </div>
         </div>

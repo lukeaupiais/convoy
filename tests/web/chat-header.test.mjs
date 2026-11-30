@@ -24,6 +24,10 @@ const compiled = ts
   .replace(
     /from "(react(?:\/jsx-runtime)?|lucide-react)"/g,
     (_, name) => `from '${import.meta.resolve(name)}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/number['"]/,
+    `from 'data:text/javascript;base64,${Buffer.from('export const countLabel = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;').toString('base64')}'`,
   );
 const { AgentRunBar } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
