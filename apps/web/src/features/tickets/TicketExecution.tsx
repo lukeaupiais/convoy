@@ -17,6 +17,13 @@ import { WorkflowRecoveryNotice, WorkflowRunDetails } from '../workflows';
 import { errorMessage } from '../../shared/lib/error';
 import { assignmentStateLabel } from '../../shared/lib/assignment';
 
+const checkEnvironmentStates: Record<string, string> = {
+  running: 'Running',
+  stopping: 'Stopping',
+  sealed: 'Saved for review',
+  destroyed: 'Removed',
+};
+
 export function TicketExecution({
   state,
   ticket,
@@ -214,7 +221,11 @@ export function TicketExecution({
               <>
                 {session.verificationRuntime && (
                   <details>
-                    <summary>Check environment · {session.verificationRuntime.state}</summary>
+                    <summary>
+                      Check environment ·{' '}
+                      {checkEnvironmentStates[session.verificationRuntime.state] ??
+                        session.verificationRuntime.state}
+                    </summary>
                     {session.verificationRuntime.setupError && (
                       <p>{session.verificationRuntime.setupError}</p>
                     )}
