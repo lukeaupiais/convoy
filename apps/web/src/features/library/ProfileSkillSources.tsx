@@ -217,7 +217,6 @@ export function ProfileSkillSources({
                   <option value="source-current">Latest when the chat starts</option>
                   <option value="snapshot-pinned">Keep the saved version</option>
                 </Select>
-                {selected?.mode === 'snapshot-pinned' && <code>{selected.digest}</code>}
               </details>
             </div>
           );
@@ -237,13 +236,14 @@ export function ProfileSkillSources({
                 disabled={disabled || busy}
                 onChange={() => onChange(selections.filter((value) => value !== selection))}
               />
-              {selection.mode === 'source-current'
-                ? selection.sourceId
-                : (snapshots.find((snapshot) => snapshot.id === selection.snapshotId)?.name ??
-                  selection.snapshotId)}
+              {(selection.mode === 'snapshot-pinned' &&
+                snapshots.find((snapshot) => snapshot.id === selection.snapshotId)?.name) ||
+                'Unavailable skill'}
             </label>
-            <small>
-              {selection.mode === 'source-current' ? 'Source unavailable' : 'Saved version'}
+            <small role="status">
+              {selection.mode === 'source-current'
+                ? 'No longer found. Untick to remove it.'
+                : 'Saved version'}
             </small>
           </div>
         ))}
