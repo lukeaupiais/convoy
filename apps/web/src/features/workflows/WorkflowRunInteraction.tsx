@@ -1774,6 +1774,32 @@ export function WorkflowActivityHistory({ session }: { session: Session }) {
   );
 }
 
+/** Plain names for the session events that carry text, shown in a run's recent activity. */
+const activityLabels: Record<string, string> = {
+  user: 'Message',
+  assistant: 'Agent',
+  assistant_interrupted: 'Agent stopped',
+  message_queued: 'Message queued',
+  message_removed: 'Message removed',
+  context_checkpoint: 'Progress noted',
+  context_compacted: 'Conversation shortened',
+  completion_continued: 'Sent back to the agent',
+  delegation_result: 'Delegated work finished',
+  step_submitted: 'Step submitted',
+  submission_rejected: 'Submission not accepted',
+  workflow_action_waiting: 'Waiting',
+  execution_interrupted: 'Interrupted',
+  execution_preflight_failed: 'Couldn’t start',
+  placement_error: 'Couldn’t find a runner',
+  placement_uncertain: 'Runner not confirmed',
+  identity_authority_revoked: 'Access withdrawn',
+  terminal_lost: 'Terminal lost',
+  ticket_run_failed: 'Ticket run failed',
+  workflow_error: 'Workflow error',
+  workflow_failed: 'Workflow failed',
+  workflow_trigger_failed: 'Workflow didn’t start',
+};
+
 export function WorkflowRunDetails({
   session,
   working = false,
@@ -1902,7 +1928,7 @@ export function WorkflowRunDetails({
           .reverse()
           .map((event) => (
             <div key={event.seq}>
-              <small>{humanize(event.type)}</small>
+              <small>{activityLabels[event.type] ?? humanize(event.type)}</small>
               <p>{event.message ?? event.summary ?? event.text}</p>
             </div>
           ))}
