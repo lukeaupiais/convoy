@@ -16,6 +16,9 @@ const imports = {
   '../../shared/lib/time': stub('export const formatDateTime = () => "Nov 30, 2026, 3:00 PM";'),
   '../../shared/lib/error': stub('export const errorMessage = (error) => error.message;'),
   '../../shared/ui/ConfirmDialog': stub('export const confirmAction = async () => true;'),
+  '../../shared/lib/number': stub(
+    'export const countLabel = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;',
+  ),
 };
 const source = await readFile(
   new URL('../../apps/web/src/features/integrations/IntegrationSettings.tsx', import.meta.url),

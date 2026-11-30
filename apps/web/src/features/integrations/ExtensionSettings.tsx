@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
+import { countLabel } from '../../shared/lib/number';
 
 export function ExtensionSettings({ state }: { state: RuntimeState }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +43,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
         <details className="integration-card" key={`${extension.id}@${extension.revision}`}>
           <summary>
             <strong>{extension.id}</strong> · {extension.kind === 'mcp' ? 'MCP server' : 'Plugin'} ·{' '}
-            {extension.tools.length} {extension.tools.length === 1 ? 'tool' : 'tools'}
+            {countLabel(extension.tools.length, 'tool')}
           </summary>
           <p>
             Version {extension.revision} · Runs with {extension.execution.adapter}

@@ -9,6 +9,8 @@ const url = (code) => `data:text/javascript;base64,${Buffer.from(code).toString(
 const stubs = {
   '../../shared/api/runtime': 'export const command = async () => ({ result: {} });',
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
+  '../../shared/lib/number':
+    'export const countLabel = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;',
 };
 const js = ts
   .transpileModule(
