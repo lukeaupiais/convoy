@@ -668,10 +668,6 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                     <dd>{reading.applicability || 'Not specified'}</dd>
                     <dt>Language</dt>
                     <dd>{reading.language}</dd>
-                    <dt>Page ID</dt>
-                    <dd>{reading.pageId}</dd>
-                    <dt>Content hash</dt>
-                    <dd>{reading.hash}</dd>
                   </dl>
                 </details>
               </article>

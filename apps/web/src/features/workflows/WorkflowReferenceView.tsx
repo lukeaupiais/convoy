@@ -37,7 +37,7 @@ export function WorkflowReferenceView({
     <section className="workflow-reference">
       <header>
         <h2 ref={heading} tabIndex={-1}>
-          {workflow?.name ?? 'Workflow unavailable'}
+          {workflow?.name ?? 'Unavailable workflow'}
         </h2>
         <button type="button" onClick={onBack}>
           Workflows
@@ -79,7 +79,7 @@ export function WorkflowReferenceView({
                       (value) =>
                         value.id === rule.then.workflowId &&
                         value.version === rule.then.workflowVersion,
-                    )?.name ?? 'Workflow unavailable'}
+                    )?.name ?? 'Unavailable workflow'}
                   </p>
                   {(rule.then.workflowId !== workflow.id ||
                     rule.then.workflowVersion !== workflow.version) && (
