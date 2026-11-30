@@ -1069,7 +1069,10 @@ export function TicketDetails({
                             ]),
                             prepareActivityApproval: approvalTargetNodeId
                               ? async () => {
-                                  if (!session) throw new Error('Workflow session is unavailable.');
+                                  if (!session)
+                                    throw new Error(
+                                      'This ticket’s run isn’t available. Refresh and try again.',
+                                    );
                                   if (!runtimeAvailable)
                                     throw new Error(
                                       'Reconnect to refresh before preparing approval.',
