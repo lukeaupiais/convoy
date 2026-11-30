@@ -5,32 +5,38 @@ import { errorMessage } from '../../shared/lib/error';
 export function AuthControls({ state }: { state: RuntimeState }) {
   const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
+  const device = state.auth.device;
+  const signingIn = ['starting', 'waiting'].includes(device.state);
   async function act(action: 'login' | 'disconnect') {
+    const cancelling = action === 'disconnect' && signingIn;
     setWorking(true);
     setError('');
     try {
       await api(`/api/auth/${action}`, {});
     } catch (caught) {
-      setError(errorMessage(caught));
+      // Cancelling a sign-in stops it but answers with a busy error; there is nothing to report.
+      if (!cancelling) setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
   }
-  const device = state.auth.device;
   return (
     <details className="runtime-details">
       <summary>Codex subscription · {state.auth.connected ? 'connected' : 'not connected'}</summary>
       <div className="runtime-toolbar">
-        <button
-          className="secondary"
-          disabled={working || ['starting', 'waiting'].includes(device.state)}
-          onClick={() => act('login')}
-        >
-          Sign in
-        </button>
-        <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
-          Disconnect
-        </button>
+        {state.auth.connected ? (
+          <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
+            Disconnect
+          </button>
+        ) : signingIn ? (
+          <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
+            Cancel sign-in
+          </button>
+        ) : (
+          <button className="secondary" disabled={working} onClick={() => act('login')}>
+            Sign in
+          </button>
+        )}
       </div>
       <p>
         Convoy signs in for you and keeps the credential private on this machine. You don&apos;t
