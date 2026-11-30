@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   command,
   type RuntimeState,
@@ -27,6 +27,16 @@ export function TicketTimeline({
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [older, setOlder] = useState<TicketActivityEntry[]>([]);
+  const timeline = useRef<HTMLElement>(null);
+  const editedId = useRef<string | null>(null);
+  // When an edit ends, focus goes back to that comment's Edit button.
+  useEffect(() => {
+    if (editing || !editedId.current) return;
+    timeline.current
+      ?.querySelector<HTMLButtonElement>(`[data-edit-comment="${editedId.current}"]`)
+      ?.focus();
+    editedId.current = null;
+  }, [editing]);
   const latest = (state.ticketActivity ?? []).filter((entry) => entry.ticketId === ticket.id);
   // Older pages are loaded on request; the snapshot's copy of an entry always wins.
   const entries = [
@@ -63,10 +73,17 @@ export function TicketTimeline({
       setRequestId(newId());
     }
   }
+  async function saveEdit() {
+    if (!editing?.body.trim()) return;
+    const saved = await run(() =>
+      command('editTicketComment', { entryId: editing.id, body: editing.body }),
+    );
+    if (saved) setEditing(null);
+  }
   const mine = (entry: TicketActivityEntry) =>
     entry.actor.kind === 'user' && entry.actor.id === state.currentUser?.id;
   return (
-    <section className="ticket-timeline" aria-label="Activity">
+    <section ref={timeline} className="ticket-timeline" aria-label="Activity">
       <h2 className="sr-only">Activity</h2>
       {firstSequence > 1 && (
         <button
@@ -100,10 +117,13 @@ export function TicketTimeline({
                   <span className="ticket-timeline-actions">
                     <button
                       type="button"
+                      data-edit-comment={entry.id}
                       disabled={busy || !runtimeAvailable}
-                      onClick={() =>
-                        'body' in entry.data && setEditing({ id: entry.id, body: entry.data.body })
-                      }
+                      onClick={() => {
+                        if (!('body' in entry.data)) return;
+                        editedId.current = entry.id;
+                        setEditing({ id: entry.id, body: entry.data.body });
+                      }}
                     >
                       Edit
                     </button>
@@ -129,6 +149,17 @@ export function TicketTimeline({
                     autoFocus
                     value={editing.body}
                     onChange={(event) => setEditing({ id: entry.id, body: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        // Escape cancels the edit instead of closing the whole ticket.
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setEditing(null);
+                      } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                        event.preventDefault();
+                        void saveEdit();
+                      }
+                    }}
                   />
                   <div>
                     <button type="button" className="secondary" onClick={() => setEditing(null)}>
@@ -138,12 +169,7 @@ export function TicketTimeline({
                       type="button"
                       className="primary"
                       disabled={busy || !editing.body.trim()}
-                      onClick={async () => {
-                        const saved = await run(() =>
-                          command('editTicketComment', { entryId: entry.id, body: editing.body }),
-                        );
-                        if (saved) setEditing(null);
-                      }}
+                      onClick={() => void saveEdit()}
                     >
                       Save
                     </button>
