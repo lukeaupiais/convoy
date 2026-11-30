@@ -261,7 +261,6 @@ body .detail.task-detail.ticket-detail {
   font-family: var(--font-sans);
   border: 1px solid var(--color-border-strong);
   border-radius: 8px;
-  box-shadow: 0 24px 90px #080f1866;
   scrollbar-color: var(--color-border-strong) var(--surface);
 }
 body .ticket-detail .detail-top {
