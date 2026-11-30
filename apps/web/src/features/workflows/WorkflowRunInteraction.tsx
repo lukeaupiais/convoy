@@ -163,11 +163,18 @@ export function WorkflowArtifactContent({
   text: string;
   sectionLabels?: boolean;
 }) {
+  const blocks = artifactMarkdownBlocks(text);
+  // Headings count from the document's shallowest one, so a description that
+  // starts at "####" still nests under the page's own headings without gaps.
+  const top = Math.min(
+    ...blocks.flatMap((block) => (block.kind === 'heading' ? [block.level] : [])),
+  );
   return (
     <article className="workflow-markdown artifact-markdown">
-      {artifactMarkdownBlocks(text).map((block, index) => {
+      {blocks.map((block, index) => {
         if (block.kind === 'heading') {
-          const Heading = block.level <= 1 ? 'h2' : block.level === 2 ? 'h3' : 'h4';
+          const depth = block.level - top;
+          const Heading = depth <= 0 ? 'h2' : depth === 1 ? 'h3' : 'h4';
           return (
             <Heading key={index}>
               <InlineMarkdown text={block.text} />
