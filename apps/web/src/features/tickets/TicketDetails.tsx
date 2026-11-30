@@ -882,8 +882,8 @@ export function TicketDetails({
                       <div className="ticket-reply-composer">
                         <p className="ticket-reply-destination">
                           {canReply
-                            ? `Sending through ${selectedThreadConnection?.name ?? selectedThreadConnectionIdForView}${(selectedThreadSource?.remoteKey ?? selectedThreadSource?.remoteId) ? ` · ${selectedThreadSource?.remoteKey ?? selectedThreadSource?.remoteId}` : ''}`
-                            : `Connection unavailable · ${selectedThreadConnection?.name ?? selectedThreadSource?.remoteKey ?? selectedThreadSource?.remoteId ?? selectedThreadConnectionIdForView}`}
+                            ? `Sending through ${selectedThreadConnection?.name ?? 'Unavailable connection'}${(selectedThreadSource?.remoteKey ?? selectedThreadSource?.remoteId) ? ` · ${selectedThreadSource?.remoteKey ?? selectedThreadSource?.remoteId}` : ''}`
+                            : `Connection unavailable${(selectedThreadConnection?.name ?? selectedThreadSource?.remoteKey) ? ` · ${selectedThreadConnection?.name ?? selectedThreadSource?.remoteKey}` : ''}`}
                         </p>
                         <textarea
                           aria-label="Reply"

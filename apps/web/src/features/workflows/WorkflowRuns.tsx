@@ -1081,7 +1081,7 @@ export function WorkflowRuns({
                 selectedRunId={selectedRunId}
                 onOpenRun={(runId) => (onOpenRun ? onOpenRun(runId) : void selectRun(runId))}
                 nodeLabel={(nodeId) =>
-                  workflow?.nodes.find((node) => node.id === nodeId)?.name ?? 'Activity'
+                  workflow?.nodes.find((node) => node.id === nodeId)?.name ?? 'Step'
                 }
                 workflowLabel={(workflowId) =>
                   state.workflows.find((value) => value.id === workflowId)?.name

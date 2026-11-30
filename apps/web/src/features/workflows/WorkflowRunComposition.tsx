@@ -18,7 +18,7 @@ export function WorkflowRunComposition({
   selectedRunId?: string;
   onOpenRun?: (runId: string) => void;
   onPage?: (offset: number) => void;
-  nodeLabel?: (nodeId: string) => string;
+  nodeLabel: (nodeId: string) => string;
   workflowLabel?: (workflowId: string) => string | undefined;
 }) {
   const workflowName = (workflowId: string) => workflowLabel?.(workflowId) ?? 'Workflow';
@@ -57,7 +57,7 @@ export function WorkflowRunComposition({
       {compositions.map((composition) => (
         <article key={`${composition.nodeId}:${composition.instance}`}>
           <header>
-            <strong>{nodeLabel?.(composition.nodeId) ?? composition.nodeId}</strong>
+            <strong>{nodeLabel(composition.nodeId)}</strong>
             <span>
               {kindLabels[composition.kind]} · {workflowStatusLabel(composition.status)}
             </span>
