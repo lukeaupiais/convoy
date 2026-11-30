@@ -61,7 +61,7 @@ export function createConversations({ state, catalog, save, event, makeSession, 
       if (c.action === 'rememberContext') { const summary = text(c.summary, 'Context summary', 12000); s.workingContext = summary; event(s, 'context_checkpoint', { summary }); await save(); return { saved: true }; }
       if (c.action === 'releaseTicket') {
         if (!fromAgent) idle(s);
-        else if (s.flow && !['completed', 'cancelled'].includes(s.flow.status) || s.assignment?.state === 'uncertain') throw new Error('Finish the workflow or reconcile uncertain execution before releasing.');
+        else if (s.flow && !['completed', 'cancelled'].includes(s.flow.status) || s.assignment?.state === 'uncertain') throw new Error('Finish the workflow, or confirm what happened to the last run, before releasing.');
         const t = ticket(s.activeTicketId);
         // Assignment ownership is independent of board placement and ticket status.
         t.revision++;

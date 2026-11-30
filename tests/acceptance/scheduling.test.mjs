@@ -213,7 +213,7 @@ test('project restrictions and capability labels fail closed; policy edits can r
       });
       return true;
     } catch (e) {
-      if (!/Cancel or finish/.test(e.message)) throw e;
+      if (!/Finish or stop the current run before/.test(e.message)) throw e;
     }
   });
   await until(() => f.releases.length === 1);

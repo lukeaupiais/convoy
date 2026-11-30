@@ -1110,7 +1110,7 @@ export async function createRuntime({
         activeTerminal(session) ||
         session.commands?.some((c) => ['running', 'stopping'].includes(c.state))
       )
-        throw new Error('Finish or reconcile execution before refreshing guidance.');
+        throw new Error('Finish the current run, or confirm what happened to it, before refreshing guidance.');
       if (!session.capabilityProfile?.loadWorkspaceAgentsMd || !session.workspace)
         throw new Error('Enable workspace guidance and assign a workspace first.');
       if (command.captureId !== (session.workspaceGuidance?.id ?? null))
@@ -3168,7 +3168,7 @@ export async function createRuntime({
             session.pendingMessages?.length ||
             session.assignment?.state === 'uncertain'
           )
-            throw new Error('Finish, cancel, or reconcile execution before changing profile.');
+            throw new Error('Finish or stop the current run, or confirm what happened to it, before changing the agent profile.');
         },
       });
     if (action === 'release') {
