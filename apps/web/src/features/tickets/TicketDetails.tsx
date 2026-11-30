@@ -1745,7 +1745,7 @@ export function TicketDetails({
           <details className="ticket-extra-fields">
             <summary>Custom fields</summary>
             <fieldset className="ticket-custom-fields">
-              <legend>Custom fields</legend>
+              <legend className="sr-only">Custom fields</legend>
               {Object.entries(customFields).map(([key, value]) => (
                 <div className="ticket-custom-field" key={key}>
                   <input aria-label={`Custom field ${key} name`} value={key} readOnly />
