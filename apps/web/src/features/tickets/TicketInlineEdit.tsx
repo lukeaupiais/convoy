@@ -122,6 +122,7 @@ export function InlineTicketDescription({
           <button
             type="button"
             className={!preview ? 'selected' : ''}
+            aria-pressed={!preview}
             onClick={() => setPreview(false)}
           >
             Write
@@ -129,6 +130,7 @@ export function InlineTicketDescription({
           <button
             type="button"
             className={preview ? 'selected' : ''}
+            aria-pressed={preview}
             onClick={() => setPreview(true)}
           >
             Preview
