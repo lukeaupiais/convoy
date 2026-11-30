@@ -227,7 +227,7 @@ item.
 
 ### Header
 
-- Conversation menu (⋯): Settings; open a related ticket.
+- Chat menu (⋯): Settings; open a related ticket.
 - Review changes: when the session has a workspace with changes and the agent
   isn't running.
 - Stop: while the agent runs.

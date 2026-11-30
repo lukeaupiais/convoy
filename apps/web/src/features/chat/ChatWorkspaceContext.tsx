@@ -157,7 +157,7 @@ export function NewChatDialog({
           )}
           <p className="muted">
             {workspace === 'none' || (workspace === 'inherit' && project?.placement.mode === 'none')
-              ? 'Just a conversation. No ticket required.'
+              ? 'Just a chat. No ticket required.'
               : 'An isolated workspace is prepared with your first message.'}
           </p>
           {project && !repositories.length && (

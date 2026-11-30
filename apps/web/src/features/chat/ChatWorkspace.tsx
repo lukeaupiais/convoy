@@ -35,11 +35,11 @@ export function ChatWorkspace({
   return (
     <section className="chat-workspace" aria-label="Chat">
       <div className="conversation-list">
-        <div className="conversation-heading">Conversations</div>
+        <div className="conversation-heading">Chats</div>
         <div className="conversation-search">
           <Search size={14} />
           <input
-            aria-label="Search conversations"
+            aria-label="Search chats"
             placeholder="Search chats…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -105,14 +105,14 @@ export function ChatWorkspace({
             ))}
           {query &&
             !conversations.some((c) => c.title.toLowerCase().includes(query.toLowerCase())) && (
-              <p className="conversation-no-results">No conversations found.</p>
+              <p className="conversation-no-results">No chats found.</p>
             )}
         </div>
       </div>
       <div className="conversation-main">
         {!current ? (
           <div className="chat-empty">
-            <h1>{selectedId ? 'Opening conversation…' : 'What shall we work on?'}</h1>
+            <h1>{selectedId ? 'Opening chat…' : 'What shall we work on?'}</h1>
             {!selectedId && (
               <>
                 <button className="secondary" onClick={create}>
@@ -129,7 +129,7 @@ export function ChatWorkspace({
               </div>
               <div className="mobile-conversation-select">
                 <Select
-                  aria-label="Select conversation"
+                  aria-label="Select chat"
                   value={current.id}
                   onChange={(e) => select(e.target.value)}
                 >
@@ -143,7 +143,7 @@ export function ChatWorkspace({
               <div className="conversation-run-controls" ref={setHeaderTarget} />
               <Menu
                 key={current.id}
-                label="Conversation menu"
+                label="Chat menu"
                 className="conversation-menu"
                 trigger={<MoreHorizontal size={18} aria-hidden="true" />}
               >

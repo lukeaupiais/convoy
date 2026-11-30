@@ -325,7 +325,7 @@ export function SessionChat({
     </div>
   );
   return (
-    <section className="session-chat" aria-label="Conversation">
+    <section className="session-chat" aria-label="Chat">
       {headerTarget ? createPortal(headerControls, headerTarget) : headerControls}
       <dialog
         ref={optionsDialog}
@@ -447,7 +447,7 @@ export function SessionChat({
         className="chat-transcript"
         ref={scroll}
         role="log"
-        aria-label="Conversation messages"
+        aria-label="Chat messages"
         aria-live="polite"
         aria-relevant="additions"
         onScroll={(e) => {
