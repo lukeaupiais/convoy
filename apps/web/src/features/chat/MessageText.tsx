@@ -49,7 +49,7 @@ function CodeBlock({ text, language }: { text: string; language?: string }) {
       <span className="sr-only" role="status">
         {copied && 'Code copied'}
       </span>
-      {error && <small role="status">{error}</small>}
+      {error && <small role="alert">{error}</small>}
     </div>
   );
 }

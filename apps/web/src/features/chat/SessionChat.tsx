@@ -810,7 +810,7 @@ export function SessionChat({
         </AttachmentComposer>
         {storageError && (
           <div className="chat-disclaimer" role="status">
-            Browser storage unavailable; drafts may not persist.
+            This browser can’t save drafts, so an unsent message is lost if you leave.
           </div>
         )}
       </div>

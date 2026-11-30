@@ -796,7 +796,7 @@ function App() {
           />
         )}
         {page === 'Wiki' && liveRuntime && (
-          <React.Suspense fallback={<p>Loading wiki…</p>}>
+          <React.Suspense fallback={<p role="status">Loading wiki…</p>}>
             <Wiki key={project?.id ?? 'wiki'} state={liveRuntime} projectId={project?.id} />
           </React.Suspense>
         )}
