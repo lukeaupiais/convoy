@@ -12,6 +12,7 @@ import { NumberInput } from '../../shared/ui/NumberInput';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 type Input = Omit<AutomationRule, 'id' | 'organizationId' | 'principal' | 'revision'> & {
   id?: string;
 };
@@ -231,7 +232,13 @@ export function Automations({
   }
   async function deleteSchedule() {
     const saved = scheduleDraft?.saved;
-    if (!saved || !window.confirm('Delete this schedule? It won’t start any more runs.')) return;
+    if (
+      !saved ||
+      !(await confirmAction('Delete this schedule? It won’t start any more runs.', {
+        confirmLabel: 'Delete',
+      }))
+    )
+      return;
     setSaving(true);
     setMessage('');
     try {
@@ -340,7 +347,12 @@ export function Automations({
     }
   }
   async function deleteAutomation() {
-    if (!editing?.id || !window.confirm('Delete this automation? It won’t start any more runs.'))
+    if (
+      !editing?.id ||
+      !(await confirmAction('Delete this automation? It won’t start any more runs.', {
+        confirmLabel: 'Delete',
+      }))
+    )
       return;
     setSaving(true);
     setMessage('');

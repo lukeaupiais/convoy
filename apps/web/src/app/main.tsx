@@ -5,6 +5,7 @@ import { isSettingsPage, settingsPages } from './settings-pages';
 import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ConfirmHost } from '../shared/ui/ConfirmDialog';
 import { ArrowLeft, Check, Copy, Menu as MenuIcon, Plus, X } from 'lucide-react';
 import '../shared/styles/tokens.css';
 import '../shared/styles/styles.css';
@@ -1205,5 +1206,6 @@ function App() {
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
+    <ConfirmHost />
   </React.StrictMode>,
 );

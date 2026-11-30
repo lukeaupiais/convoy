@@ -9,6 +9,7 @@ import { newId } from '../../shared/lib/browser';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import { activityActorName, activitySentence, relativeTime } from './ticket-activity';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 /** The ticket's activity, oldest first, ending in a comment box. */
 export function TicketTimeline({
@@ -136,8 +137,11 @@ export function TicketTimeline({
                     <button
                       type="button"
                       disabled={busy || !runtimeAvailable}
-                      onClick={() => {
-                        if (!window.confirm('Delete this comment?')) return;
+                      onClick={async () => {
+                        if (
+                          !(await confirmAction('Delete this comment?', { confirmLabel: 'Delete' }))
+                        )
+                          return;
                         void run(() => command('deleteTicketComment', { entryId: entry.id }));
                       }}
                     >

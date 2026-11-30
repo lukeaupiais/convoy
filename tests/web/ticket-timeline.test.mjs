@@ -29,6 +29,7 @@ const stubs = {
     await transpile('../../apps/web/src/features/tickets/ticket-activity.ts'),
   ),
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
+  '../../shared/ui/ConfirmDialog': 'export const confirmAction = async () => true;',
 };
 const js = (await transpile('../../apps/web/src/features/tickets/TicketTimeline.tsx')).replace(
   /from ['"](\.\.?\/[^'"]+)['"]/g,

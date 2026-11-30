@@ -10,6 +10,7 @@ import { ExtensionSettings } from './ExtensionSettings';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 const starterManifest = `{
   "apiVersion": "convoy.dev/v1alpha1",
@@ -153,7 +154,7 @@ function ConnectionCard({
     }
   }
   async function remove() {
-    if (!window.confirm(`Delete ${connection.name}?`)) return;
+    if (!(await confirmAction(`Delete ${connection.name}?`, { confirmLabel: 'Delete' }))) return;
     setPending('other');
     setMessage('');
     setError('');
