@@ -609,7 +609,7 @@ test('a workflow-approved waiting activity confirms under the original reservati
   const prepared = await f.act('prepareWorkflowActivity', { workflowRunId, gateInstance: gate.instance, targetNodeId: 'authorize' });
   await f.act('decideWorkflowRun', { workflowRunId, instance: gate.instance, decision: 'approve',
     activityReservationId: prepared.id, activityReservationDigest: prepared.digest });
-  const waiting = await waitFor(() => f.read(workflowRunId), run => run.attempt?.status === 'waiting', 'approved dispatch did not enter waiting confirmation');
+  const waiting = await waitFor(() => f.read(workflowRunId), run => run.attempt?.status === 'waiting' && run.status !== 'running', 'approved dispatch did not enter waiting confirmation');
   assert.equal(waiting.status, 'paused');
   assert.equal(dispatches, 1);
   assert.equal(confirmations, 0);
@@ -677,7 +677,7 @@ test('a required activity retry reuses its exact human approval only after adapt
   const prepared = await f.act('prepareWorkflowActivity', { workflowRunId, gateInstance: gate.instance, targetNodeId: 'authorize' });
   await f.act('decideWorkflowRun', { workflowRunId, instance: gate.instance, decision: 'approve',
     activityReservationId: prepared.id, activityReservationDigest: prepared.digest });
-  const uncertain = await waitFor(() => f.read(workflowRunId), run => run.attempt?.status === 'uncertain', 'pre-effect failure did not remain uncertain');
+  const uncertain = await waitFor(() => f.read(workflowRunId), run => run.attempt?.status === 'uncertain' && run.status !== 'running', 'pre-effect failure did not remain uncertain');
   assert.equal(uncertain.status, 'failed');
   assert.equal(dispatches, 1);
   assert.equal(applies, 0);
