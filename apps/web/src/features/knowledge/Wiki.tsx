@@ -68,6 +68,13 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     [revision, setRevision] = useState(1);
   const generation = useRef(0);
   const drawerToggle = useRef<HTMLButtonElement>(null);
+  // Editors and settings replace the page, so focus goes back to whatever opened them.
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (mode !== 'read') return;
+    const target = opener.current;
+    if (target?.isConnected && document.activeElement === document.body) target.focus();
+  }, [mode]);
   // On phones the page list is a drawer; Escape closes it and returns focus to its toggle.
   useEffect(() => {
     if (!drawer) return;
@@ -244,7 +251,13 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     .map((id) => pages.find((p) => p.id === id && p.state === 'active' && p.publishedVersion))
     .filter((p): p is KnowledgePageSummary => !!p);
   return (
-    <section className="wiki" aria-label="Project wiki">
+    <section
+      className="wiki"
+      aria-label="Project wiki"
+      onFocusCapture={(event) => {
+        if (mode === 'read') opener.current = event.target as HTMLElement;
+      }}
+    >
       <header className="wiki-topbar">
         <button
           ref={drawerToggle}
