@@ -76,7 +76,7 @@ test('an external reply has durable identity and uncertain outcomes require reco
   await assert.rejects(send('reply-1', 'Changed text'), /different reply/);
   await assert.rejects(send('uncertain', 'A second reply'), /transport lost/);
   assert.equal(state.ticketReplies.find(value => value.id === 'uncertain').status, 'outcome-unknown');
-  await assert.rejects(send('uncertain', 'A second reply'), /reconciliation/);
+  await assert.rejects(send('uncertain', 'A second reply'), /Check whether the earlier/);
   assert.equal(sends, 2);
   const reconciled = await catalog.command({ action: 'reconcileExternalTicketReply', requestId: 'uncertain', remoteId: 'reply-2' });
   assert.equal(reconciled.status, 'queued');
@@ -169,7 +169,7 @@ test('uncertain publish is retained and cannot be retried until reconciled', asy
   const ticket = await catalog.command({ action: 'createTicket', requestId: 'local-2', boardId: board.id, projectId: 'alpha', title: 'Local' });
   const pending = await catalog.command({ action: 'publishTicket', requestId: 'publish-2', ticketId: ticket.id, revision: ticket.revision, connectionId: source.id });
   assert.equal(pending.externalPublish.state, 'outcome-unknown');
-  await assert.rejects(catalog.command({ action: 'publishTicket', requestId: 'retry-2', ticketId: ticket.id, revision: pending.revision, connectionId: source.id }), /reconciliation/);
+  await assert.rejects(catalog.command({ action: 'publishTicket', requestId: 'retry-2', ticketId: ticket.id, revision: pending.revision, connectionId: source.id }), /Check whether the earlier/);
   assert.equal(calls, 1);
   await catalog.command({ action: 'reconcileTicketPublish', ticketId: ticket.id, revision: pending.revision, confirmNotCreated: true });
   assert.equal(ticket.externalPublish, undefined);
