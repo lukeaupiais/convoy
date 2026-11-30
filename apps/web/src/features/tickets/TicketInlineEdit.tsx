@@ -10,6 +10,18 @@ function useInlineDraft(ticket: Ticket, field: InlineTextField, save: Save) {
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
+  // The editor replaces its button, so when editing ends focus goes back to the button
+  // (or to the one that replaces it, such as Edit description after Add description).
+  const trigger = useRef<HTMLButtonElement>(null);
+  const editing = draft !== null;
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing) wasEditing.current = true;
+    else if (wasEditing.current) {
+      wasEditing.current = false;
+      if (document.activeElement === document.body) trigger.current?.focus();
+    }
+  }, [editing]);
   useEffect(() => setDraft(null), [ticket.id]);
   async function commit() {
     if (draft === null || inFlight.current) return;
@@ -27,7 +39,7 @@ function useInlineDraft(ticket: Ticket, field: InlineTextField, save: Save) {
     event.stopPropagation();
     setDraft(null);
   };
-  return { draft, setDraft, saving, commit, cancel };
+  return { draft, setDraft, saving, commit, cancel, trigger };
 }
 
 export function InlineTicketTitle({
@@ -39,7 +51,11 @@ export function InlineTicketTitle({
   editable: boolean;
   save: Save;
 }) {
-  const { draft, setDraft, saving, commit, cancel } = useInlineDraft(ticket, 'title', save);
+  const { draft, setDraft, saving, commit, cancel, trigger } = useInlineDraft(
+    ticket,
+    'title',
+    save,
+  );
   return (
     <h1 id={`ticket-title-${ticket.id}`}>
       {draft !== null ? (
@@ -63,6 +79,7 @@ export function InlineTicketTitle({
         />
       ) : editable ? (
         <button
+          ref={trigger}
           type="button"
           className="ticket-inline-title"
           title="Edit title"
@@ -88,7 +105,11 @@ export function InlineTicketDescription({
   save: Save;
   children: ReactNode;
 }) {
-  const { draft, setDraft, saving, commit, cancel } = useInlineDraft(ticket, 'description', save);
+  const { draft, setDraft, saving, commit, cancel, trigger } = useInlineDraft(
+    ticket,
+    'description',
+    save,
+  );
   const [preview, setPreview] = useState(false);
   const open = () => {
     setPreview(false);
@@ -144,7 +165,12 @@ export function InlineTicketDescription({
     );
   if (!ticket.description)
     return editable ? (
-      <button type="button" className="ticket-text-action ticket-add-description" onClick={open}>
+      <button
+        ref={trigger}
+        type="button"
+        className="ticket-text-action ticket-add-description"
+        onClick={open}
+      >
         Add description
       </button>
     ) : (
@@ -163,6 +189,7 @@ export function InlineTicketDescription({
     >
       {children}
       <button
+        ref={trigger}
         type="button"
         className="ticket-icon-action ticket-inline-edit"
         aria-label="Edit description"
