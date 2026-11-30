@@ -599,7 +599,7 @@ test('activity history is a concise projection of configured names, outcomes, an
   };
   assert.deepEqual(workflowActivityHistory(session), [
     { nodeName: 'Prepare draft', outcome: 'success', at: '2026-09-30T12:00:00.000Z' },
-    { nodeName: 'removed-node', outcome: 'failed', at: undefined },
+    { nodeName: 'Step', outcome: 'failed', at: undefined },
   ]);
   assert.deepEqual(workflowActivityHistory({ flow: { history: [] } }), []);
 });

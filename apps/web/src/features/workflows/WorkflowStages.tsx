@@ -140,7 +140,7 @@ export function WorkflowStages({
                           <CornerDownRight size={12} />
                         )}
                         {(positionById.get(route.to) ?? 0) <= index ? 'Return to' : 'Continue at'}{' '}
-                        {byId.get(route.to)?.name ?? route.to}
+                        {byId.get(route.to)?.name ?? 'Step'}
                       </strong>
                     </div>
                   ))}
