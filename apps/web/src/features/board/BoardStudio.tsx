@@ -793,7 +793,7 @@ export function BoardStudio({
                       (value) => value.enabled && value.id === draft.creationPolicy?.connectionId,
                     ) && (
                       <option value={`connection:${draft.creationPolicy.connectionId}`} disabled>
-                        Connection unavailable
+                        Unavailable connection
                       </option>
                     )}
                   {(draft.destinationConnectionIds?.length ?? 0) > 0 && (

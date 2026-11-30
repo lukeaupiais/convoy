@@ -104,5 +104,5 @@ test('automation conditions read as sentences', () => {
 });
 
 test('a missing workflow says so', () => {
-  assert.match(render({ workflowVersion: 9 }), /Workflow unavailable/);
+  assert.match(render({ workflowVersion: 9 }), /Unavailable workflow/);
 });
