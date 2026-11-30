@@ -451,6 +451,9 @@
   .workflow-runs-layout.is-list .workflow-run-list strong {
     grid-column: 1 / -1;
   }
+}
+/* Matches the one-column run layout in workflow-runs.css. */
+@media (max-width: 700px) {
   .workflow-workspace .workflow-run-detail {
     border-left: 0;
     border-bottom: 1px solid var(--color-border);
