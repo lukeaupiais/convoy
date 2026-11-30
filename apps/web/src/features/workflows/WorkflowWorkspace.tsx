@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { Menu } from '../../shared/ui/Menu';
@@ -46,6 +46,22 @@ export function WorkflowWorkspace({
     setStartOpen(false);
   }, [pane, selectedId]);
   const selected = rows.find((row) => row.workflow.id === selectedId);
+  // Each pane replaces the last one. When the control that had focus goes with it, focus Back,
+  // or on the list the workflow that was just open (else New workflow).
+  const workspace = useRef<HTMLElement>(null);
+  const lastWorkflow = useRef<string | undefined>(undefined);
+  if (selectedId) lastWorkflow.current = selectedId;
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const root = workspace.current;
+    const target =
+      pane === 'list'
+        ? (root?.querySelector<HTMLElement>(
+            `[data-workflow-id="${CSS.escape(lastWorkflow.current ?? '')}"]`,
+          ) ?? root?.querySelector<HTMLElement>('.workflow-create'))
+        : root?.querySelector<HTMLElement>('.workflow-back');
+    target?.focus();
+  }, [pane]);
   const workflowChanged = useCallback((id: string) => {
     setEditor((previous) => (previous && previous.id !== id ? { ...previous, id } : previous));
     setSelectedId(id);
@@ -74,7 +90,7 @@ export function WorkflowWorkspace({
   }
 
   return (
-    <section className="workflow-workspace" aria-label="Workflow workspace">
+    <section ref={workspace} className="workflow-workspace" aria-label="Workflow workspace">
       <div className="workflow-workspace-nav">
         {pane !== 'list' && (
           <button className="workflow-back" type="button" onClick={back}>
@@ -156,6 +172,7 @@ export function WorkflowWorkspace({
                   <li key={workflow.id}>
                     <button
                       className="workflow-overview-entry"
+                      data-workflow-id={workflow.id}
                       type="button"
                       onClick={() => {
                         setSelectedId(workflow.id);
