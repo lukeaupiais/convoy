@@ -53,6 +53,15 @@ const starterManifest = `{
   }
 }`;
 
+/** Reads a typed manifest, explaining a JSON mistake instead of showing the parser's error alone. */
+function parseManifest(text: string): TicketSourceManifest {
+  try {
+    return JSON.parse(text) as TicketSourceManifest;
+  } catch (error) {
+    throw new Error(`The source manifest isn’t valid JSON. ${errorMessage(error)}`);
+  }
+}
+
 const label = (connection: TicketConnection) =>
   `${connection.provider === 'linear' ? 'Linear' : 'Custom HTTP'} · ${connection.name}`;
 
@@ -126,7 +135,7 @@ function ConnectionCard({
         await command('saveTicketConnection', {
           ...common,
           provider: 'custom-http',
-          manifest: JSON.parse(manifestText) as TicketSourceManifest,
+          manifest: parseManifest(manifestText),
         });
       setEditing(false);
       setMessage('Connection saved.');
@@ -466,7 +475,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
         organizationId,
         provider: 'custom-http',
         name: customName.trim(),
-        manifest: JSON.parse(manifestText) as TicketSourceManifest,
+        manifest: parseManifest(manifestText),
       });
       setCustomName('');
       setMessage('Custom ticket source saved. Test it before importing tickets.');
