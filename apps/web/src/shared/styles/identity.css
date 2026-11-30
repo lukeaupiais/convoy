@@ -19,6 +19,10 @@ body {
   background: var(--color-selection);
   color: var(--color-on-accent);
 }
+/* Secondary text is one size, not the browser's relative "smaller" (which gave 9-10.8px). */
+small {
+  font-size: var(--text-xs);
+}
 .app :is(button, input, textarea, select, summary) {
   border-radius: 0;
 }
