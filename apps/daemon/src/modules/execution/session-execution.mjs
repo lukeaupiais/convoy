@@ -344,7 +344,7 @@ export function createSessionExecution({
         const runner = runnerFor(session);
         const access = executionAccess(session, runner);
         if (!access.grant.envelope.process.terminal)
-          throw new Error(`Execution profile ${access.grant.profileId} does not permit terminals.`);
+          throw new Error('These permissions don’t allow opening a terminal.');
         if (!runner.capabilities?.terminal)
           throw new Error(
             'Native terminal unavailable on this runner. Bubblewrap and tmux are required.',
