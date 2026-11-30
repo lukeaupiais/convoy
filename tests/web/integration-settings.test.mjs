@@ -88,4 +88,5 @@ test('a Linear connection shows its name and leaves out other organizations', ()
   assert.match(html, /Product team/);
   assert.doesNotMatch(html, /Someone else/);
   assert.doesNotMatch(html, /No ticket sources yet/);
+  assert.match(html, /aria-expanded="false"[^>]*>Edit</);
 });
