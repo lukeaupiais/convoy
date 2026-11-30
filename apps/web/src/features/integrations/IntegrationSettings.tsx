@@ -245,7 +245,8 @@ function ConnectionCard({
           <>
             <span>
               Import to{' '}
-              {projects.find((value) => value.id === binding.projectId)?.name ?? binding.projectId}{' '}
+              {projects.find((value) => value.id === binding.projectId)?.name ??
+                'Unavailable project'}{' '}
               · {binding.workType}
             </span>
             <label>

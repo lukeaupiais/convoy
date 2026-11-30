@@ -869,7 +869,7 @@ export function WorkflowRuns({
                   {!projectId && (
                     <small>
                       {state.projects.find((value) => value.id === run.projectId)?.name ??
-                        run.projectId}
+                        'Unavailable project'}
                     </small>
                   )}
                 </button>
@@ -1049,7 +1049,7 @@ export function WorkflowRuns({
                   <dt>Project</dt>
                   <dd>
                     {state.projects.find((value) => value.id === currentDetail.projectId)?.name ??
-                      currentDetail.projectId}
+                      'Unavailable project'}
                   </dd>
                 </div>
                 {currentDetail.attempt && (

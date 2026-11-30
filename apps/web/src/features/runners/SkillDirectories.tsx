@@ -209,6 +209,11 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           </div>
         )}
       <div className="skill-directory-list">
+        {!catalogue.roots.length && (
+          <p className="muted">
+            No skill directories yet. Add one to load skills from a folder on a runner.
+          </p>
+        )}
         {catalogue.roots.map((root) => (
           <details key={root.id} className="runtime-details">
             <summary>
@@ -219,7 +224,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 <dt>Runner</dt>
                 <dd>
                   {state.runners.find((runner) => runner.id === root.runnerId)?.name ??
-                    root.runnerId}
+                    'Unavailable runner'}
                 </dd>
               </div>
               <div>
@@ -241,7 +246,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                   <dt>Project</dt>
                   <dd>
                     {state.projects.find((project) => project.id === root.projectId)?.name ??
-                      root.projectId}
+                      'Unavailable project'}
                   </dd>
                 </div>
               )}
@@ -390,7 +395,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 .map((root) => (
                   <option key={root.id} value={root.id}>
                     {state.runners.find((runner) => runner.id === root.runnerId)?.name ??
-                      root.runnerId}{' '}
+                      'Unavailable runner'}{' '}
                     · {root.path}
                   </option>
                 ))}
