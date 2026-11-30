@@ -484,7 +484,6 @@ export function SessionChat({
           const e = item.event;
           return ['user', 'assistant', 'assistant_interrupted'].includes(e.type) ? (
             <article className={`chat-message message-${e.type}`} key={e.seq}>
-              <div className="chat-message-avatar">{e.type === 'user' ? 'You' : 'A'}</div>
               <div className="chat-message-body">
                 <div className="chat-message-meta">
                   {e.type === 'assistant' && <AgentMark id={e.agentSessionId ?? taskId} />}
