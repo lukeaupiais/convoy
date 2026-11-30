@@ -10,7 +10,7 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { parseWhole, clampWhole } = await import(
+const { parseWhole, clampWhole, countLabel } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
@@ -27,4 +27,11 @@ test('leaving the field brings the value into range', () => {
   assert.equal(clampWhole('9000', 60, 600), 600);
   assert.equal(clampWhole('', 1, 100), 1);
   assert.equal(clampWhole('12', 1, 28), 12);
+});
+
+test('counts use the singular for one', () => {
+  assert.equal(countLabel(1, 'tool'), '1 tool');
+  assert.equal(countLabel(0, 'tool'), '0 tools');
+  assert.equal(countLabel(2, 'match', 'matches'), '2 matches');
+  assert.equal(countLabel(1204, 'character'), `${(1204).toLocaleString()} characters`);
 });

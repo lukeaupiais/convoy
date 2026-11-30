@@ -10,3 +10,7 @@ export function clampWhole(text: string, min: number, max: number): number {
   const value = Math.round(Number(text));
   return Number.isFinite(value) && text.trim() ? Math.max(min, Math.min(max, value)) : min;
 }
+
+/** A count with its noun, singular for one: "1 tool", "3 tools", "1,204 characters". */
+export const countLabel = (n: number, noun: string, plural = `${noun}s`) =>
+  `${n.toLocaleString()} ${n === 1 ? noun : plural}`;
