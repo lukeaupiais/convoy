@@ -995,6 +995,7 @@ export function WorkflowEditor({
                 <button onClick={copyToCurrentProject}>Copy to this project</button>
               )}
             <button
+              aria-expanded={settingsOpen}
               onClick={() => {
                 setSettingsOpen((value) => !value);
               }}

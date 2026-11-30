@@ -133,6 +133,7 @@ export function WorkflowWorkspace({
             className="primary workflow-create"
             type="button"
             disabled={!canStart}
+            aria-expanded={startOpen}
             onClick={() => setStartOpen((value) => !value)}
           >
             Run workflow
