@@ -3,6 +3,7 @@ import './workflow-runs.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { humanize } from '../../shared/lib/humanize';
 import { scalarLabel } from '../../shared/lib/display-value';
+import { countLabel } from '../../shared/lib/number';
 import { workflowStatusLabel } from './workflow-interaction';
 import { kindLabels } from './workflow-codec';
 
@@ -202,10 +203,10 @@ function resultValueSummary(value: unknown) {
     typeof value === 'boolean'
   )
     return scalarLabel(value);
-  if (Array.isArray(value)) return `${value.length} ${value.length === 1 ? 'item' : 'items'}`;
+  if (Array.isArray(value)) return countLabel(value.length, 'item');
   if (value && typeof value === 'object') {
     const count = Object.keys(value).length;
-    return `${count} ${count === 1 ? 'field' : 'fields'}`;
+    return countLabel(count, 'field');
   }
   return '—';
 }
