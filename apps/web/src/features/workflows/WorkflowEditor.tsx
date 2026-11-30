@@ -78,6 +78,7 @@ import { WorkflowStages } from './WorkflowStages';
 import './workflow.css';
 import './workflow-theme.css';
 import { Select } from '../../shared/ui/Select';
+import { reviewerChoices } from './reviewer-choices';
 import { ListInput } from '../../shared/ui/ListInput';
 import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
@@ -1534,6 +1535,12 @@ function NodeInspector({
   onClose: () => void;
 }) {
   const headings = node.artifact?.headings.join('\n') ?? '';
+  const reviewerIds = node.humanTask?.reviewerPolicy?.userIds ?? [];
+  const reviewers = reviewerChoices(
+    state.projectMembers ?? [],
+    state.activeContext?.projectId,
+    reviewerIds,
+  );
   const humanTask = node.humanTask ?? {
     outcomes: [
       {
@@ -2241,27 +2248,35 @@ function NodeInspector({
               <option value="project.write">People who can edit the project</option>
             </Select>
           </label>
-          <label>
-            Reviewer user IDs
-            <input
-              value={(humanTask.reviewerPolicy?.userIds ?? []).join(', ')}
-              onChange={(event) => {
-                const userIds = event.target.value
-                  .split(',')
-                  .map((value) => value.trim())
-                  .filter(Boolean);
-                patchTask({
-                  ...humanTask,
-                  reviewerPolicy: {
-                    ...(humanTask.reviewerPolicy?.permission
-                      ? { permission: humanTask.reviewerPolicy.permission }
-                      : {}),
-                    ...(userIds.length ? { userIds } : {}),
-                  },
-                });
-              }}
-            />
-          </label>
+          <fieldset className="workflow-reviewers">
+            <legend>Only these people (optional)</legend>
+            {!reviewers.length && (
+              <p className="muted">No one in this project to choose from yet.</p>
+            )}
+            {reviewers.map((choice) => (
+              <label key={choice.userId}>
+                <input
+                  type="checkbox"
+                  checked={reviewerIds.includes(choice.userId)}
+                  onChange={(event) => {
+                    const userIds = event.target.checked
+                      ? [...reviewerIds, choice.userId]
+                      : reviewerIds.filter((id) => id !== choice.userId);
+                    patchTask({
+                      ...humanTask,
+                      reviewerPolicy: {
+                        ...(humanTask.reviewerPolicy?.permission
+                          ? { permission: humanTask.reviewerPolicy.permission }
+                          : {}),
+                        ...(userIds.length ? { userIds } : {}),
+                      },
+                    });
+                  }}
+                />
+                {choice.displayName}
+              </label>
+            ))}
+          </fieldset>
           <label>
             Deadline (minutes)
             <input
