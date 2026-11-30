@@ -27,6 +27,7 @@ export function TicketTimeline({
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [older, setOlder] = useState<TicketActivityEntry[]>([]);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const timeline = useRef<HTMLElement>(null);
   const editedId = useRef<string | null>(null);
   // When an edit ends, focus goes back to that comment's Edit button.
@@ -90,17 +91,18 @@ export function TicketTimeline({
           type="button"
           className="ticket-text-action"
           disabled={busy || !runtimeAvailable}
-          onClick={() =>
+          onClick={() => {
+            setLoadingOlder(true);
             void run(async () => {
               const page = await command('readTicketActivity', {
                 ticketId: ticket.id,
                 beforeSequence: firstSequence,
               });
               setOlder((current) => [...page.result.entries, ...current]);
-            })
-          }
+            }).finally(() => setLoadingOlder(false));
+          }}
         >
-          Show older activity
+          {loadingOlder ? 'Loading older activity…' : 'Show older activity'}
         </button>
       )}
       <ol>
