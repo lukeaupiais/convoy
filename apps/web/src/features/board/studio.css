@@ -143,12 +143,12 @@
   align-items: center;
   gap: 9px;
   font-size: 12px;
-  color: #68766b;
+  color: var(--color-text-muted);
   margin: 0 0 9px;
 }
 .board-lane-title span {
-  color: #9aa399;
-  font-size: 10px;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
 }
 .board-columns {
   display: grid;
@@ -245,21 +245,6 @@
   border-top: 1px solid var(--line);
   margin-top: 4px;
 }
-.board-ticket-list > button {
-  display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) 150px 22px;
-  gap: 12px;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  padding: 14px 7px;
-  border-bottom: 1px solid var(--line);
-  color: #778277;
-  font-size: 11px;
-}
-.board-ticket-list > button:hover {
-  background: #f1f3eb;
-}
 .board-list-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 110px 64px;
@@ -282,7 +267,7 @@
   align-items: center;
   text-align: left;
   min-width: 0;
-  color: #778277;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 .board-list-ticket > button strong {
@@ -299,10 +284,9 @@
 }
 .board-settings {
   margin: -3px 0 24px;
-  border: 1px solid #dce3d7;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 17px;
-  background: #f4f6ee;
 }
 .board-settings-heading {
   display: flex;
@@ -479,7 +463,6 @@
 }
 .board-message {
   margin: 13px 0 0;
-  color: #5f7f68;
   font-size: 11px;
 }
 @media (max-width: 900px) {
@@ -514,10 +497,6 @@
   }
   .board-template-row label {
     grid-column: 1/-1;
-  }
-  .board-ticket-list > button {
-    grid-template-columns: 54px minmax(0, 1fr) 85px 18px;
-    gap: 7px;
   }
 }
 @media (max-width: 800px) {
