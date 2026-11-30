@@ -47,3 +47,14 @@
     width: 100%;
   }
 }
+
+/* Shown under the page header until Convoy sends its first state. */
+.page-loading {
+  margin: 0;
+  padding: var(--space-5) 26px;
+}
+@media (max-width: 600px) {
+  .page-loading {
+    padding-inline: 18px;
+  }
+}
