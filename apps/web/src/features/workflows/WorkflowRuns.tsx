@@ -1080,6 +1080,9 @@ export function WorkflowRuns({
                 nodeLabel={(nodeId) =>
                   workflow?.nodes.find((node) => node.id === nodeId)?.name ?? 'Activity'
                 }
+                workflowLabel={(workflowId) =>
+                  state.workflows.find((value) => value.id === workflowId)?.name
+                }
                 onPage={(offset) => {
                   compositionPageGeneration.current += 1;
                   setCompositionOffset(offset);
