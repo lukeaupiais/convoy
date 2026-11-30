@@ -454,6 +454,22 @@ function App() {
     });
     return () => cancelAnimationFrame(frame);
   }, [page, workflowRunId, chatConversationId]);
+  // Switching between a ticket's details and its workflow replaces what was focused: land on
+  // the button that switches back (Ticket), or on the workflow button when returning.
+  const shownTicketView = useRef(ticketView);
+  useEffect(() => {
+    if (shownTicketView.current === ticketView) return;
+    shownTicketView.current = ticketView;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      document
+        .querySelector<HTMLElement>(
+          ticketView === 'details' ? '.ticket-context-action' : '.ticket-back',
+        )
+        ?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ticketView]);
   // Name the tab after what is open, so tabs and history entries can be told apart.
   useEffect(() => {
     document.title = current
