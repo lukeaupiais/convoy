@@ -143,9 +143,9 @@ export function NewChatDialog({
                 onChange={(e) => setWorkspace(e.target.value)}
               >
                 <option value="inherit">
-                  Project default{project.placement.mode === 'none' ? ' · discussion only' : ''}
+                  Project default{project.placement.mode === 'none' ? ' · text replies only' : ''}
                 </option>
-                <option value="none">Discussion only</option>
+                <option value="none">Text replies only</option>
                 {repositories.map((r) => (
                   <option key={r.id} value={r.id}>
                     {state.environments.find((e) => e.id === r.environmentId)?.name} · {r.name}
@@ -216,7 +216,7 @@ export function ChatWorkspaceContext({
             ? 'Run failed · see details'
             : policy && policy.mode !== 'none'
               ? 'Workspace on first message'
-              : 'Discussion only';
+              : 'Text replies only';
   const attach = `npm run attach -- ${session.id}`;
   const terminal = `npm run terminal -- ${session.id}`;
   const liveTerminal = session.terminals?.find((item) => item.state === 'running');

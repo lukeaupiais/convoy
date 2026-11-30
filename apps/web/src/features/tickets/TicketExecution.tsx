@@ -89,7 +89,7 @@ export function TicketExecution({
   ].filter((name) => !effectiveProfile?.skills.some((skill) => skill.name === name));
   const profileError =
     effectiveRef && !effectiveProfile
-      ? 'Profile revision is unavailable.'
+      ? 'This profile version isn’t available.'
       : (effectiveProfile || chosenWorkflow?.capabilityProfile) && missingSkills.length
         ? `Missing skills: ${missingSkills.join(', ')}`
         : '';
@@ -332,7 +332,7 @@ export function TicketExecution({
                 <option value="inherit">
                   {fixed ? 'Keep the current copy of the code' : 'Ticket or project default'}
                 </option>
-                <option value="none">Text only · no filesystem</option>
+                <option value="none">Text replies only</option>
                 {state.runnerPools.map((p) => (
                   <option key={p.id} value={`pool:${p.id}`}>
                     Pool · {p.name}
