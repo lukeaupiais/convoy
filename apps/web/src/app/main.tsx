@@ -439,6 +439,21 @@ function App() {
         'Project settings': 'Project',
       } as Record<string, string>
     )[page] ?? page;
+  // Opening a page from inside another (an Inbox item, a run) removes the control that was
+  // used, which drops focus to the body. Put it on the main region, as the skip link does.
+  const shownPage = useRef('');
+  useEffect(() => {
+    const key = [page, workflowRunId, chatConversationId].join(' ');
+    const first = !shownPage.current;
+    if (shownPage.current === key) return;
+    shownPage.current = key;
+    if (first) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page, workflowRunId, chatConversationId]);
   // Name the tab after what is open, so tabs and history entries can be told apart.
   useEffect(() => {
     document.title = current
