@@ -3,19 +3,19 @@ import { ListInput } from '../../shared/ui/ListInput';
 import { BoardAutomationInspector, ProjectRuns, type ProjectRunTarget } from '../workflows/index';
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  GripVertical,
-  Plus,
-  Settings2,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { GripVertical, Plus, Settings2, Trash2, X } from 'lucide-react';
 import { assigneeFilters, matchesAssignee, type AssigneeFilter } from './assignee-filter';
 import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
 import { sourceOwnsBoardField } from './board-fields';
-import type { Board, BoardColumn as Column, RuntimeState, Ticket, WorkflowReference } from '../../shared/api/runtime';
+import type {
+  Board,
+  BoardColumn as Column,
+  RuntimeState,
+  Ticket,
+  WorkflowReference,
+} from '../../shared/api/runtime';
 import './studio.css';
 import './board-overrides.css';
 import './tickets.css';
@@ -81,18 +81,28 @@ export function BoardStudio({
   const [boardId, setBoardId] = useState(available[0].id);
   const [recentBoards, setRecentBoards] = useState([boardId]);
   const authoritativeBoard = available.find((b) => b.id === boardId) ?? available[0];
-  const moveScope = JSON.stringify([projectId, state.deployment?.id, state.currentUser?.id, state.activeContext]);
+  const moveScope = JSON.stringify([
+    projectId,
+    state.deployment?.id,
+    state.currentUser?.id,
+    state.activeContext,
+  ]);
   const moves = useMemo(() => new BoardMoves(), [moveScope]);
   const currentMoves = useRef<BoardMoves | null>(moves);
   currentMoves.current = moves;
   const viewActions = useRef({ state, projectName, onSelectTicket, onNewTicket, onOpenWorkflow });
   viewActions.current = { state, projectName, onSelectTicket, onNewTicket, onOpenWorkflow };
-  const stableActions = useMemo(() => ({
-    projectName: (id?: string) => viewActions.current.projectName(id),
-    onSelectTicket: (id: number) => viewActions.current.onSelectTicket(id),
-    onNewTicket: (boardId: string, columnId: string) => viewActions.current.onNewTicket(boardId, columnId),
-    onOpenWorkflow: (reference: WorkflowReference) => viewActions.current.onOpenWorkflow(reference),
-  }), []);
+  const stableActions = useMemo(
+    () => ({
+      projectName: (id?: string) => viewActions.current.projectName(id),
+      onSelectTicket: (id: number) => viewActions.current.onSelectTicket(id),
+      onNewTicket: (boardId: string, columnId: string) =>
+        viewActions.current.onNewTicket(boardId, columnId),
+      onOpenWorkflow: (reference: WorkflowReference) =>
+        viewActions.current.onOpenWorkflow(reference),
+    }),
+    [],
+  );
   const moveAvailable = useRef(runtimeAvailable);
   moveAvailable.current = runtimeAvailable;
   useEffect(() => {
@@ -104,10 +114,10 @@ export function BoardStudio({
   }, [moves]);
   const [moveRevision, renderMoves] = useState(0);
   useEffect(() => {
-    if (!runtimeAvailable && moves.cancelQueued()) renderMoves(value => value + 1);
+    if (!runtimeAvailable && moves.cancelQueued()) renderMoves((value) => value + 1);
   }, [runtimeAvailable, moves]);
   useEffect(() => {
-    if (moves.reconcile(authoritativeTickets)) renderMoves(value => value + 1);
+    if (moves.reconcile(authoritativeTickets)) renderMoves((value) => value + 1);
   }, [moves, authoritativeTickets]);
   const { board, tickets } = useMemo(
     () => moves.project(authoritativeBoard, authoritativeTickets),
@@ -147,10 +157,18 @@ export function BoardStudio({
   const saving = pending !== '';
   const [templateId, setTemplateId] = useState('');
   const organizationId = state.projects.find((project) => project.id === projectId)?.organizationId;
-  const connections = (state.ticketConnections ?? []).filter((value) => value.organizationId === organizationId);
-  const syncBinding = board.filters.importBindingIds?.length === 1
-    ? state.ticketImportBindings?.find((value) => value.id === board.filters.importBindingIds?.[0] && value.enabled) : undefined;
-  const syncSource = connections.find((value) => value.id === syncBinding?.connectionId && value.enabled);
+  const connections = (state.ticketConnections ?? []).filter(
+    (value) => value.organizationId === organizationId,
+  );
+  const syncBinding =
+    board.filters.importBindingIds?.length === 1
+      ? state.ticketImportBindings?.find(
+          (value) => value.id === board.filters.importBindingIds?.[0] && value.enabled,
+        )
+      : undefined;
+  const syncSource = connections.find(
+    (value) => value.id === syncBinding?.connectionId && value.enabled,
+  );
   function patch(p: Partial<Board>) {
     setDraft((d) => ({ ...d, ...p }));
   }
@@ -211,38 +229,47 @@ export function BoardStudio({
       setPending('');
     }
   }
-  const move = useCallback(async (board: Board, ticket: Ticket, columnId: string) => {
-    if (!moveAvailable.current || sourceOwnsBoardField(board, ticket, viewActions.current.state)) return;
-    const pending = moves.start(board, ticket, columnId);
-    if (!pending) return;
-    setMessage('');
-    renderMoves(value => value + 1);
-    if (!moves.canSend(pending)) return;
-    let active: typeof pending | undefined = pending;
-    try {
-      while (active) {
-        if (currentMoves.current !== moves || !moveAvailable.current) {
-          moves.reject(active);
-          break;
+  const move = useCallback(
+    async (board: Board, ticket: Ticket, columnId: string) => {
+      if (!moveAvailable.current || sourceOwnsBoardField(board, ticket, viewActions.current.state))
+        return;
+      const pending = moves.start(board, ticket, columnId);
+      if (!pending) return;
+      setMessage('');
+      renderMoves((value) => value + 1);
+      if (!moves.canSend(pending)) return;
+      let active: typeof pending | undefined = pending;
+      try {
+        while (active) {
+          if (currentMoves.current !== moves || !moveAvailable.current) {
+            moves.reject(active);
+            break;
+          }
+          const response = await command('setBoardPlacement', {
+            boardId: active.boardId,
+            ticketId: active.ticketId,
+            revision: active.expectedRevision,
+            placement: { columnId: active.columnId },
+          });
+          if (!Number.isSafeInteger(response.result?.revision))
+            throw new Error(
+              'Couldn’t confirm that the move was saved. Refresh the board before moving this ticket again.',
+            );
+          active = moves.accept(active, response.result.revision);
+          if (currentMoves.current === moves) renderMoves((value) => value + 1);
         }
-        const response = await command('setBoardPlacement', {
-          boardId: active.boardId,
-          ticketId: active.ticketId,
-          revision: active.expectedRevision,
-          placement: { columnId: active.columnId },
-        });
-        if (!Number.isSafeInteger(response.result?.revision)) throw new Error('Couldn’t confirm that the move was saved. Refresh the board before moving this ticket again.');
-        active = moves.accept(active, response.result.revision);
-        if (currentMoves.current === moves) renderMoves(value => value + 1);
+      } catch (e) {
+        if (active) moves.reject(active);
+        if (currentMoves.current === moves)
+          setMessage(
+            `Couldn’t confirm the move: ${errorMessage(e)} Refresh to see where the ticket is before trying again.`,
+          );
+      } finally {
+        if (currentMoves.current === moves) renderMoves((value) => value + 1);
       }
-    } catch (e) {
-      if (active) moves.reject(active);
-      if (currentMoves.current === moves)
-        setMessage(`Couldn’t confirm the move: ${errorMessage(e)} Refresh to see where the ticket is before trying again.`);
-    } finally {
-      if (currentMoves.current === moves) renderMoves(value => value + 1);
-    }
-  }, [moves]);
+    },
+    [moves],
+  );
   function newBoard() {
     const value = {
       ...starter,
@@ -294,7 +321,9 @@ export function BoardStudio({
                           key={value.id}
                           onClick={() => {
                             setBoardId(value.id);
-                            setRecentBoards(ids => [value.id, ...ids.filter(id => id !== value.id)].slice(0, 3));
+                            setRecentBoards((ids) =>
+                              [value.id, ...ids.filter((id) => id !== value.id)].slice(0, 3),
+                            );
                             setBoardMenuOpen(false);
                             setBoardQuery('');
                             setEditing(false);
@@ -341,13 +370,22 @@ export function BoardStudio({
           {projectName(projectId)} {view}
         </h1>
         <nav className="project-tabs" aria-label="Project views">
-          <button aria-current={view === 'board' ? 'page' : undefined} onClick={() => setView('board')}>
+          <button
+            aria-current={view === 'board' ? 'page' : undefined}
+            onClick={() => setView('board')}
+          >
             Board
           </button>
-          <button aria-current={view === 'list' ? 'page' : undefined} onClick={() => setView('list')}>
+          <button
+            aria-current={view === 'list' ? 'page' : undefined}
+            onClick={() => setView('list')}
+          >
             List
           </button>
-          <button aria-current={view === 'runs' ? 'page' : undefined} onClick={() => setView('runs')}>
+          <button
+            aria-current={view === 'runs' ? 'page' : undefined}
+            onClick={() => setView('runs')}
+          >
             Runs
           </button>
         </nav>
@@ -379,15 +417,29 @@ export function BoardStudio({
             ))}
           </Select>
           {syncSource && syncBinding && (
-            <button className="secondary" disabled={saving || !runtimeAvailable} onClick={async () => {
-              if (!runtimeAvailable) return;
-              setPending('other');
-              try {
-                const response = await command('syncTicketImportBinding', { id: syncBinding.id, limit: 100 });
-                setMessage(`Synced ${syncSource.name}: ${response.result.imported} new, ${response.result.updated} updated${response.result.complete ? '.' : '; more pages remain.'}`);
-              } catch (error) { setMessage(`Sync failed: ${errorMessage(error)}`); }
-              finally { setPending(''); }
-            }}>Sync {syncSource.name}</button>
+            <button
+              className="secondary"
+              disabled={saving || !runtimeAvailable}
+              onClick={async () => {
+                if (!runtimeAvailable) return;
+                setPending('other');
+                try {
+                  const response = await command('syncTicketImportBinding', {
+                    id: syncBinding.id,
+                    limit: 100,
+                  });
+                  setMessage(
+                    `Synced ${syncSource.name}: ${response.result.imported} new, ${response.result.updated} updated${response.result.complete ? '.' : '; more pages remain.'}`,
+                  );
+                } catch (error) {
+                  setMessage(`Sync failed: ${errorMessage(error)}`);
+                } finally {
+                  setPending('');
+                }
+              }}
+            >
+              Sync {syncSource.name}
+            </button>
           )}
         </div>
       </div>
@@ -455,15 +507,28 @@ export function BoardStudio({
             )}
             <label>
               New ticket work type
-              <input value={draft.creationWorkType ?? 'task'} onChange={(event) => patch({ creationWorkType: event.target.value })} />
+              <input
+                value={draft.creationWorkType ?? 'task'}
+                onChange={(event) => patch({ creationWorkType: event.target.value })}
+              />
             </label>
             <fieldset className="board-filters">
               <legend>Show only tickets that match</legend>
               <label>
                 Ticket source
-                <Select value={draft.filters.origins?.length === 1 ? draft.filters.origins[0] : ''}
-                  onChange={(event) => patch({ filters: { ...draft.filters, origins: event.target.value
-                    ? [event.target.value as NonNullable<Ticket['origin']>] : undefined } })}>
+                <Select
+                  value={draft.filters.origins?.length === 1 ? draft.filters.origins[0] : ''}
+                  onChange={(event) =>
+                    patch({
+                      filters: {
+                        ...draft.filters,
+                        origins: event.target.value
+                          ? [event.target.value as NonNullable<Ticket['origin']>]
+                          : undefined,
+                      },
+                    })
+                  }
+                >
                   <option value="">All tickets</option>
                   <option value="external">Imported tickets</option>
                   <option value="convoy">Convoy tickets</option>
@@ -473,7 +538,11 @@ export function BoardStudio({
               </label>
               <label>
                 Work type
-                <ListInput value={draft.filters.workTypes ?? []} placeholder="task, bug" onChange={(workTypes) => patch({ filters: { ...draft.filters, workTypes } })} />
+                <ListInput
+                  value={draft.filters.workTypes ?? []}
+                  placeholder="task, bug"
+                  onChange={(workTypes) => patch({ filters: { ...draft.filters, workTypes } })}
+                />
               </label>
               <label>
                 Text in the title or description
@@ -524,7 +593,9 @@ export function BoardStudio({
                 <span>Name</span>
                 <span className="is-fixed" style={{ width: 28 }} />
                 <span>Status</span>
-                <span className="is-fixed" style={{ width: 62 }}>Max tickets</span>
+                <span className="is-fixed" style={{ width: 62 }}>
+                  Max tickets
+                </span>
                 <span className="is-fixed" style={{ width: 92 }} />
               </div>
               {draft.columns.map((c, i) => (
@@ -677,54 +748,124 @@ export function BoardStudio({
               <legend>Integrations</legend>
               <label>
                 Show imported tickets from
-                <Select value={draft.filters.importBindingIds?.[0] ?? ''} onChange={(event) => patch({ filters: { ...draft.filters, importBindingIds: event.target.value ? [event.target.value] : undefined } })}>
+                <Select
+                  value={draft.filters.importBindingIds?.[0] ?? ''}
+                  onChange={(event) =>
+                    patch({
+                      filters: {
+                        ...draft.filters,
+                        importBindingIds: event.target.value ? [event.target.value] : undefined,
+                      },
+                    })
+                  }
+                >
                   <option value="">Every connection</option>
-                  {(state.ticketImportBindings ?? []).filter((value) => draft.projectIds.includes(value.projectId)).map((value) =>
-                    <option key={value.id} value={value.id}>{value.name}</option>)}
+                  {(state.ticketImportBindings ?? [])
+                    .filter((value) => draft.projectIds.includes(value.projectId))
+                    .map((value) => (
+                      <option key={value.id} value={value.id}>
+                        {value.name}
+                      </option>
+                    ))}
                 </Select>
               </label>
               <label>
                 Create new tickets in
                 <Select
-                  value={draft.creationPolicy?.mode === 'connection' ? `connection:${draft.creationPolicy.connectionId}` : draft.creationPolicy?.mode ?? 'convoy'}
+                  value={
+                    draft.creationPolicy?.mode === 'connection'
+                      ? `connection:${draft.creationPolicy.connectionId}`
+                      : (draft.creationPolicy?.mode ?? 'convoy')
+                  }
                   onChange={(event) => {
                     const value = event.target.value;
-                    patch({ creationPolicy: value.startsWith('connection:')
-                      ? { mode: 'connection', connectionId: value.slice(11) }
-                      : { mode: value as 'convoy' | 'ask' } });
+                    patch({
+                      creationPolicy: value.startsWith('connection:')
+                        ? { mode: 'connection', connectionId: value.slice(11) }
+                        : { mode: value as 'convoy' | 'ask' },
+                    });
                   }}
                 >
                   <option value="convoy">Convoy</option>
-                  {draft.creationPolicy?.mode === 'connection' && !connections.some((value) => value.enabled && value.id === draft.creationPolicy?.connectionId) &&
-                    <option value={`connection:${draft.creationPolicy.connectionId}`} disabled>Connection unavailable</option>}
-                  {(draft.destinationConnectionIds?.length ?? 0) > 0 && <option value="ask">Ask each time</option>}
-                  {connections.filter((value) => value.enabled && value.capabilities?.create !== false && draft.destinationConnectionIds?.includes(value.id)).map((value) => <option key={value.id} value={`connection:${value.id}`}>Create in {value.name}</option>)}
+                  {draft.creationPolicy?.mode === 'connection' &&
+                    !connections.some(
+                      (value) => value.enabled && value.id === draft.creationPolicy?.connectionId,
+                    ) && (
+                      <option value={`connection:${draft.creationPolicy.connectionId}`} disabled>
+                        Connection unavailable
+                      </option>
+                    )}
+                  {(draft.destinationConnectionIds?.length ?? 0) > 0 && (
+                    <option value="ask">Ask each time</option>
+                  )}
+                  {connections
+                    .filter(
+                      (value) =>
+                        value.enabled &&
+                        value.capabilities?.create !== false &&
+                        draft.destinationConnectionIds?.includes(value.id),
+                    )
+                    .map((value) => (
+                      <option key={value.id} value={`connection:${value.id}`}>
+                        Create in {value.name}
+                      </option>
+                    ))}
                 </Select>
               </label>
               {connections.map((value) => (
                 <div key={value.id} className="board-integration-connection">
                   <label>
-                    <input type="checkbox" checked={draft.destinationConnectionIds?.includes(value.id) ?? false} disabled={!value.enabled && !draft.destinationConnectionIds?.includes(value.id)} onChange={(event) => {
-                      const ids = draft.destinationConnectionIds ?? [];
-                      patch({ destinationConnectionIds: event.target.checked ? [...ids, value.id] : ids.filter((id) => id !== value.id),
-                        creationPolicy: !event.target.checked && draft.creationPolicy?.connectionId === value.id ? { mode: 'convoy' } : draft.creationPolicy });
-                    }} />
-                    {value.name}{!value.enabled && ' · Disabled'}
+                    <input
+                      type="checkbox"
+                      checked={draft.destinationConnectionIds?.includes(value.id) ?? false}
+                      disabled={
+                        !value.enabled && !draft.destinationConnectionIds?.includes(value.id)
+                      }
+                      onChange={(event) => {
+                        const ids = draft.destinationConnectionIds ?? [];
+                        patch({
+                          destinationConnectionIds: event.target.checked
+                            ? [...ids, value.id]
+                            : ids.filter((id) => id !== value.id),
+                          creationPolicy:
+                            !event.target.checked && draft.creationPolicy?.connectionId === value.id
+                              ? { mode: 'convoy' }
+                              : draft.creationPolicy,
+                        });
+                      }}
+                    />
+                    {value.name}
+                    {!value.enabled && ' · Disabled'}
                   </label>
-                  <button className="secondary" type="button" disabled={saving || !value.enabled} onClick={async () => {
-                    setPending('other');
-                    try {
-                      const response = await command('previewExternalTickets', { connectionId: value.id, projectId, limit: 10 });
-                      setMessage(`Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`);
-                    } catch (error) {
-                      setMessage(`Preview failed: ${errorMessage(error)}`);
-                    } finally {
-                      setPending('');
-                    }
-                  }}>Preview</button>
+                  <button
+                    className="secondary"
+                    type="button"
+                    disabled={saving || !value.enabled}
+                    onClick={async () => {
+                      setPending('other');
+                      try {
+                        const response = await command('previewExternalTickets', {
+                          connectionId: value.id,
+                          projectId,
+                          limit: 10,
+                        });
+                        setMessage(
+                          `Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`,
+                        );
+                      } catch (error) {
+                        setMessage(`Preview failed: ${errorMessage(error)}`);
+                      } finally {
+                        setPending('');
+                      }
+                    }}
+                  >
+                    Preview
+                  </button>
                 </div>
               ))}
-              <button className="secondary" type="button" onClick={onManageIntegrations}>Manage connections</button>
+              <button className="secondary" type="button" onClick={onManageIntegrations}>
+                Manage connections
+              </button>
             </fieldset>
           </div>
           <div className="board-template-row">
@@ -764,7 +905,11 @@ export function BoardStudio({
             >
               Delete template
             </button>
-            <button className="secondary" disabled={saving || !runtimeAvailable} onClick={() => void save(true)}>
+            <button
+              className="secondary"
+              disabled={saving || !runtimeAvailable}
+              onClick={() => void save(true)}
+            >
               {pending === 'template' ? 'Saving…' : 'Save as template'}
             </button>
           </div>
@@ -790,24 +935,37 @@ export function BoardStudio({
       )}
       {view === 'runs' && <ProjectRuns state={state} projectId={projectId} onOpen={onOpenRun} />}
       {view !== 'runs' && !board.tickets?.length && (
-        <p className="field-hint board-empty">No tickets yet. Use New ticket to add the first one.</p>
+        <p className="field-hint board-empty">
+          No tickets yet. Use New ticket to add the first one.
+        </p>
       )}
-      {view !== 'runs' && [...new Set([board.id, ...recentBoards])].map(id => {
-        const source = available.find(value => value.id === id);
-        if (!source) return null;
-        const projected = id === board.id ? { board, tickets } : moves.project(source, authoritativeTickets);
-        const shown = projected.tickets.filter((t) => matchesAssignee(t, assigneeFilter, state.currentUser?.id));
-        return (
-          <Activity key={id} mode={id === board.id ? 'visible' : 'hidden'}>
-            <BoardView
-              {...projected} tickets={shown} state={state} query={query} view={view}
-              runtimeAvailable={runtimeAvailable} runtimeError={runtimeError}
-              moves={moves} moveRevision={moveRevision} {...stableActions}
-              onMove={move}
-            />
-          </Activity>
-        );
-      })}
+      {view !== 'runs' &&
+        [...new Set([board.id, ...recentBoards])].map((id) => {
+          const source = available.find((value) => value.id === id);
+          if (!source) return null;
+          const projected =
+            id === board.id ? { board, tickets } : moves.project(source, authoritativeTickets);
+          const shown = projected.tickets.filter((t) =>
+            matchesAssignee(t, assigneeFilter, state.currentUser?.id),
+          );
+          return (
+            <Activity key={id} mode={id === board.id ? 'visible' : 'hidden'}>
+              <BoardView
+                {...projected}
+                tickets={shown}
+                state={state}
+                query={query}
+                view={view}
+                runtimeAvailable={runtimeAvailable}
+                runtimeError={runtimeError}
+                moves={moves}
+                moveRevision={moveRevision}
+                {...stableActions}
+                onMove={move}
+              />
+            </Activity>
+          );
+        })}
       {message && (
         <p className="board-message" role="status">
           {message}
