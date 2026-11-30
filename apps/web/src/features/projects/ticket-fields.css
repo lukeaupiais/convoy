@@ -1,13 +1,9 @@
 .ticket-custom-fields {
   grid-column: 1 / -1;
   min-width: 0;
-  border: 1px solid #e1e5e8;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 10px;
-}
-.ticket-custom-fields legend {
-  padding: 0 4px;
-  color: #66717f;
 }
 .ticket-custom-field {
   display: grid;
