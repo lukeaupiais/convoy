@@ -23,6 +23,7 @@ import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
 import { ChangeReview } from './ChangeReview';
 import { errorMessage } from '../../shared/lib/error';
+import { countLabel } from '../../shared/lib/number';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -51,7 +52,7 @@ function ChatUsage({
       </summary>
       <div
         className="composer-popover-panel chat-usage"
-        aria-label={`Chat model usage across ${usage.requests} responses`}
+        aria-label={`Chat model usage across ${countLabel(usage.requests, 'response')}`}
       >
         {context && (
           <span

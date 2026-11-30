@@ -131,6 +131,13 @@ test('operation summaries foreground active approvals and compact completed work
     ]),
     '2 operations · 1 needs attention',
   );
+  assert.equal(
+    toolGroupLabel([
+      { tool: 'read_file', args: { path: 'a' }, status: 'denied' },
+      { tool: 'shell', args: { command: 'npm test' }, status: 'failed' },
+    ]),
+    '2 operations · 2 need attention',
+  );
 });
 
 test('tool names come from the shared list, with a readable fallback', () => {

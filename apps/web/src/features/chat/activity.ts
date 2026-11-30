@@ -158,7 +158,7 @@ export function toolGroupLabel(tools: ToolActivity[]) {
   const failed = tools.filter((tool) =>
     ['failed', 'denied', 'stopped'].includes(tool.status),
   ).length;
-  return `${tools.length} ${tools.length === 1 ? 'operation' : 'operations'}${failed ? ` · ${failed} needs attention` : ' completed'}`;
+  return `${tools.length} ${tools.length === 1 ? 'operation' : 'operations'}${failed ? ` · ${failed} ${failed === 1 ? 'needs' : 'need'} attention` : ' completed'}`;
 }
 export function lineDiff(before: string, after: string) {
   const a = before.split('\n'),
