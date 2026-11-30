@@ -1510,7 +1510,7 @@ export function WorkflowRunInteraction({
             onOpenRun={onOpenWorkflowRun}
             onPage={setCompositionOffset}
             nodeLabel={(nodeId) =>
-              session.workflow?.nodes?.find((item) => item.id === nodeId)?.name ?? nodeId
+              session.workflow?.nodes?.find((item) => item.id === nodeId)?.name ?? 'Step'
             }
           />
           <WorkflowRunResultPanel

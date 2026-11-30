@@ -7,12 +7,21 @@ const source = await readFile(
   new URL('../../apps/web/src/features/workflows/workflow-interaction.ts', import.meta.url),
   'utf8',
 );
-const js = ts.transpileModule(
-  source.replace("import type { WorkflowEdge } from '../../shared/api/runtime';", ''),
-  {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-  },
+const humanize = ts.transpileModule(
+  await readFile(new URL('../../apps/web/src/shared/lib/humanize.ts', import.meta.url), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
+const js = ts
+  .transpileModule(
+    source.replace("import type { WorkflowEdge } from '../../shared/api/runtime';", ''),
+    {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    },
+  )
+  .outputText.replace(
+    "'../../shared/lib/humanize'",
+    `'data:text/javascript;base64,${Buffer.from(humanize).toString('base64')}'`,
+  );
 const {
   workflowActivityHistory,
   workflowArtifactCollection,
@@ -24,6 +33,7 @@ const {
   workflowNeedsRecovery,
   workflowRunOutput,
   workflowStatusLabel,
+  workflowFieldLabel,
   workflowFeedbackContextKey,
   submitWorkflowFeedback,
 } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
@@ -649,4 +659,10 @@ test('artifact previews recognize Markdown text captures without reinterpreting 
     'download',
   );
   assert.equal(workflowArtifactPreviewKind({ name: 'page.html', mime: 'text/html' }), 'download');
+});
+
+test('undeclared field keys read as words, and configured labels win', () => {
+  assert.equal(workflowFieldLabel('ticketId'), 'Ticket ID');
+  assert.equal(workflowFieldLabel('review_notes'), 'Review notes');
+  assert.equal(workflowFieldLabel('ticketId', 'Ticket'), 'Ticket');
 });

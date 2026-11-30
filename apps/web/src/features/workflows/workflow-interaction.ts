@@ -6,6 +6,7 @@ import type {
   WorkflowSubmission,
   WorkflowSubmissionArtifact,
 } from '../../shared/api/runtime';
+import { humanize } from '../../shared/lib/humanize';
 
 export type WorkflowApprovalControlState = {
   gateKey: string;
@@ -94,16 +95,7 @@ export function workflowStatusLabel(status: string) {
 
 /** Keep configured labels authoritative; make undeclared field keys readable. */
 export function workflowFieldLabel(field: string, label?: string) {
-  return (
-    label ||
-    field
-      .replace(
-        /([a-z0-9])([A-Z])/g,
-        (_, before: string, after: string) => `${before} ${after.toLowerCase()}`,
-      )
-      .replace(/[_-]+/g, ' ')
-      .replace(/^./, (value) => value.toUpperCase())
-  );
+  return label || humanize(field);
 }
 
 /** Required input and recovery state take precedence over execution progress. */
