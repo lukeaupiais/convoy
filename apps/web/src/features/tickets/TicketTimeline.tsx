@@ -25,7 +25,9 @@ export function TicketTimeline({
   const [draft, setDraft] = useState('');
   const [requestId, setRequestId] = useState(newId);
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Which action is running, so its button can say so.
+  const [pending, setPending] = useState<'' | 'post' | 'save' | 'other'>('');
+  const busy = pending !== '';
   const [older, setOlder] = useState<TicketActivityEntry[]>([]);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const timeline = useRef<HTMLElement>(null);
@@ -52,8 +54,8 @@ export function TicketTimeline({
       (id === state.currentUser?.id ? state.currentUser.displayName : undefined),
   };
   const now = Date.now();
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
+  async function run(action: () => Promise<unknown>, kind: 'post' | 'save' | 'other' = 'other') {
+    setPending(kind);
     try {
       await action();
       return true;
@@ -61,13 +63,14 @@ export function TicketTimeline({
       onError(errorMessage(reason));
       return false;
     } finally {
-      setBusy(false);
+      setPending('');
     }
   }
   async function send() {
     if (!draft.trim()) return;
-    const sent = await run(() =>
-      command('addTicketComment', { ticketId: ticket.id, body: draft, requestId }),
+    const sent = await run(
+      () => command('addTicketComment', { ticketId: ticket.id, body: draft, requestId }),
+      'post',
     );
     if (sent) {
       setDraft('');
@@ -76,8 +79,9 @@ export function TicketTimeline({
   }
   async function saveEdit() {
     if (!editing?.body.trim()) return;
-    const saved = await run(() =>
-      command('editTicketComment', { entryId: editing.id, body: editing.body }),
+    const saved = await run(
+      () => command('editTicketComment', { entryId: editing.id, body: editing.body }),
+      'save',
     );
     if (saved) setEditing(null);
   }
@@ -173,7 +177,7 @@ export function TicketTimeline({
                       disabled={busy || !editing.body.trim()}
                       onClick={() => void saveEdit()}
                     >
-                      Save
+                      {pending === 'save' ? 'Saving…' : 'Save'}
                     </button>
                   </div>
                 </div>
@@ -213,7 +217,7 @@ export function TicketTimeline({
               disabled={busy || !runtimeAvailable}
               onClick={() => void send()}
             >
-              Comment
+              {pending === 'post' ? 'Posting…' : 'Comment'}
             </button>
           </div>
         )}
