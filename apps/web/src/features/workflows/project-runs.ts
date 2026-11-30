@@ -19,7 +19,7 @@ const needsYouLabels: Record<string, string> = {
   failed: 'Failed',
   interrupted: 'Interrupted',
   awaiting_continue: 'Ready to continue',
-  awaiting_submission: 'Waiting for submission',
+  awaiting_submission: 'Output needed',
 };
 
 /** A project's workflow runs, the ones that need you first, then the most recently changed. */

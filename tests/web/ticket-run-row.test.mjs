@@ -15,13 +15,13 @@ const { ticketRunRow } = await import(
 );
 
 test('a run waiting on a person carries the one primary action', () => {
-  assert.deepEqual(ticketRunRow('Decision required', 'waiting_gate'), {
+  assert.deepEqual(ticketRunRow('Decision needed', 'waiting_gate'), {
     state: 'Waiting for your review',
     action: 'Review changes',
   });
-  assert.equal(ticketRunRow('Answer required', 'running').action, 'Answer question');
-  assert.equal(ticketRunRow('Permission required', 'running').action, 'Review request');
-  assert.equal(ticketRunRow('Recovery required', 'running').action, 'Recover run');
+  assert.equal(ticketRunRow('Answer needed', 'running').action, 'Answer question');
+  assert.equal(ticketRunRow('Permission needed', 'running').action, 'Review request');
+  assert.equal(ticketRunRow('Recovery needed', 'running').action, 'Recover run');
 });
 
 test('a run that needs nobody has a plain state and no action', () => {

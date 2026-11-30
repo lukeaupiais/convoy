@@ -1,4 +1,5 @@
 import type { RuntimeState, WorkflowDefinition, WorkflowRun } from '../../shared/api/runtime';
+import { workflowStatusLabel } from './workflow-status';
 
 export function independentWorkflowRuns(state: RuntimeState, projectId?: string) {
   return (state.workflowRuns ?? []).filter(
@@ -90,15 +91,9 @@ export function workflowOverview(state: RuntimeState, projectId: string) {
  * someone else must make it, then "Waiting for review".
  */
 export function workflowRunLabel(run: { status: string; humanTaskReviewerEligible?: boolean }) {
-  if (run.status === 'waiting_gate')
-    return run.humanTaskReviewerEligible === false ? 'Waiting for review' : 'Decision needed';
-  const labels: Record<string, string> = {
-    awaiting_continue: 'Ready to continue',
-    awaiting_submission: 'Waiting for submission',
-    waiting_event: 'Waiting for event',
-  };
-  const label = labels[run.status] ?? run.status.replaceAll('_', ' ');
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  if (run.status === 'waiting_gate' && run.humanTaskReviewerEligible === false)
+    return 'Waiting for review';
+  return workflowStatusLabel(run.status);
 }
 
 export function workflowForRun(run: WorkflowRun, workflows: WorkflowDefinition[]) {
