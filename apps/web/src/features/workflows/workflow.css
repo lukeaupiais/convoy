@@ -39,7 +39,7 @@
 .workflow-stage-list > li {
   --flow-spine: 15px;
   position: relative;
-  background-image: linear-gradient(#596d68, #596d68);
+  background-image: linear-gradient(var(--color-border-strong), var(--color-border-strong));
   background-position: var(--flow-spine) 0;
   background-repeat: no-repeat;
   background-size: 1px 100%;
@@ -72,7 +72,7 @@
   grid-template-columns: 24px minmax(0, 1fr) 32px;
 }
 .workflow-stage-list > li.selected .workflow-stage-main strong {
-  color: #fff;
+  color: var(--color-text);
 }
 .workflow-stage-grip {
   display: grid;
@@ -99,7 +99,7 @@
   left: 7px;
   width: 10px;
   height: 1px;
-  background: #596d68;
+  background: var(--color-border-strong);
 }
 .workflow-stage-main {
   display: grid;
@@ -161,8 +161,8 @@
   left: -15px;
   width: 14px;
   height: 14px;
-  border-bottom: 1px solid #596d68;
-  border-left: 1px solid #596d68;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-left: 1px solid var(--color-border-strong);
 }
 .workflow-flow-branch > span {
   display: flex;
@@ -620,7 +620,7 @@
   padding: 6px 9px;
   font-size: 11px !important;
   background: white;
-  border: 1px solid #c9d9ce;
+  border: 1px solid var(--color-border-strong);
   border-radius: 6px;
 }
 .node-inspector {

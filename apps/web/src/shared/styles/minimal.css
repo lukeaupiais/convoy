@@ -165,12 +165,6 @@ main {
   border-radius: 6px;
 }
 /* A neutral text hierarchy, shared by every workspace view. */
-.conversation-title h1,
-.conversation-items strong,
-.conversation-items > button.selected strong,
-.detail h2 {
-  color: #424952;
-}
 .conversation-items button > span,
 .conversation-title > div > span,
 .conversation-heading,

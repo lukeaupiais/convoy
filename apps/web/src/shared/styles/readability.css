@@ -1,7 +1,4 @@
 /* Keep the quiet palette without sacrificing essential content contrast. */
-.task-id {
-  color: #807487;
-}
 .terminal-preview code {
   color: #79518d;
 }
