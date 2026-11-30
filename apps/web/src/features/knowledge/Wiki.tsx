@@ -499,7 +499,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
               {!hits.length && <p>No matches. Try a different term or search all collections.</p>}
               {moreHits && searchLimit < 20 && (
                 <button disabled={busy} onClick={() => void search(20)}>
-                  More results
+                  {busy ? 'Loading…' : 'More results'}
                 </button>
               )}
               {moreHits && searchLimit === 20 && (

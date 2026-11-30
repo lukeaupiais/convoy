@@ -15,7 +15,9 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
   const [catalogue, setCatalogue] = useState<SkillCatalogue>({ roots: [], sources: [] });
   const [scope, setScope] = useState<SkillScope>('personal');
   const [runnerId, setRunnerId] = useState('');
-  const [busy, setBusy] = useState(false);
+  // Which action is running, so its button can say so.
+  const [pending, setPending] = useState<'' | 'add' | 'copy' | 'other'>('');
+  const busy = pending !== '';
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [provisioning, setProvisioning] = useState(false);
@@ -41,7 +43,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
     root: SkillRoot,
     change: Pick<RuntimeCommandInputMap['updateSkillRoot'], 'readable' | 'writable' | 'trusted'>,
   ) {
-    setBusy(true);
+    setPending('other');
     setError('');
     try {
       await command('updateSkillRoot', {
@@ -54,7 +56,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
       setError(errorMessage(e));
       await refresh().catch(() => {});
     } finally {
-      setBusy(false);
+      setPending('');
     }
   }
   useEffect(() => {
@@ -76,7 +78,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           onSubmit={async (event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
-            setBusy(true);
+            setPending('add');
             setError('');
             try {
               await command('registerSkillRoot', {
@@ -94,7 +96,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             } catch (e) {
               setError(errorMessage(e));
             } finally {
-              setBusy(false);
+              setPending('');
             }
           }}
         >
@@ -185,7 +187,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             </details>
           )}
           <button className="primary" disabled={busy}>
-            Add directory
+            {pending === 'add' ? 'Adding…' : 'Add directory'}
           </button>
         </form>
       </details>
@@ -301,7 +303,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                     !confirm('Remove this skill directory? Its files and saved versions are kept.')
                   )
                     return;
-                  setBusy(true);
+                  setPending('other');
                   setError('');
                   try {
                     await command('unregisterSkillRoot', {
@@ -312,7 +314,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                   } catch (e) {
                     setError(errorMessage(e));
                   } finally {
-                    setBusy(false);
+                    setPending('');
                   }
                 }}
               >
@@ -343,7 +345,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           onSubmit={async (event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
-            setBusy(true);
+            setPending('copy');
             setError('');
             try {
               await command('provisionSkillSnapshot', {
@@ -366,7 +368,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 });
               setError(errorMessage(e));
             } finally {
-              setBusy(false);
+              setPending('');
             }
           }}
         >
@@ -412,7 +414,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             copied automatically.
           </p>
           <button className="primary" disabled={busy || !!recoveryTarget}>
-            Copy snapshot
+            {pending === 'copy' ? 'Copying…' : 'Copy snapshot'}
           </button>
           <button
             type="button"
