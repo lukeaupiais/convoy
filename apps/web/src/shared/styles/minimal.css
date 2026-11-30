@@ -3,10 +3,6 @@
   height: 100dvh;
   min-height: 0;
 }
-.sidebar {
-  width: 180px;
-  padding: 20px 12px 0;
-}
 .brand {
   font-family: inherit;
   font-size: 21px;
@@ -19,10 +15,6 @@
   height: 25px;
   transform: none;
   border-radius: 6px;
-}
-.brand-mark svg {
-  width: 16px;
-  height: 16px;
 }
 main {
   margin-left: 180px;
@@ -67,27 +59,6 @@ main {
   flex-shrink: 0;
   overflow-x: auto;
 }
-.project-tabs > div {
-  gap: 27px;
-  min-width: max-content;
-}
-.project-tabs button {
-  padding: 12px 0;
-  font-size: 12px;
-  gap: 7px;
-}
-.project-tabs button.selected {
-  color: #262b32;
-  border-color: #363c44;
-  font-weight: 500;
-}
-.project-tabs button > span {
-  background: #f0f1f3;
-  color: #8b9097;
-  font-size: 9px;
-  padding: 1px 4px;
-  border-radius: 3px;
-}
 .task-id {
   font-size: 10px;
   letter-spacing: 0;
@@ -103,15 +74,6 @@ main {
   align-items: center;
   backdrop-filter: none;
   padding: 20px;
-}
-.detail.task-detail {
-  width: 560px;
-  height: auto;
-  max-height: 90dvh;
-  padding: 24px;
-  border-radius: 8px;
-  overflow-y: auto;
-  display: block;
 }
 .detail-top {
   margin-bottom: 19px;
