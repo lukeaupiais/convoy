@@ -7,9 +7,20 @@ const source = await readFile(
   new URL('../../apps/web/src/features/workflows/workflow-runs.ts', import.meta.url),
   'utf8',
 );
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const workflowStatus = `data:text/javascript;base64,${Buffer.from(
+  ts.transpileModule(
+    await readFile(
+      new URL('../../apps/web/src/features/workflows/workflow-status.ts', import.meta.url),
+      'utf8',
+    ),
+    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
+).toString('base64')}`;
+const js = ts
+  .transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  })
+  .outputText.replace("'./workflow-status'", `'${workflowStatus}'`);
 const {
   independentWorkflowRuns,
   workflowsForProject,

@@ -11,6 +11,15 @@ const humanize = ts.transpileModule(
   await readFile(new URL('../../apps/web/src/shared/lib/humanize.ts', import.meta.url), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
+const workflowStatus = `data:text/javascript;base64,${Buffer.from(
+  ts.transpileModule(
+    await readFile(
+      new URL('../../apps/web/src/features/workflows/workflow-status.ts', import.meta.url),
+      'utf8',
+    ),
+    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
+).toString('base64')}`;
 const js = ts
   .transpileModule(
     source.replace("import type { WorkflowEdge } from '../../shared/api/runtime';", ''),
@@ -18,7 +27,8 @@ const js = ts
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     },
   )
-  .outputText.replace(
+  .outputText.replace("'./workflow-status'", `'${workflowStatus}'`)
+  .replace(
     "'../../shared/lib/humanize'",
     `'data:text/javascript;base64,${Buffer.from(humanize).toString('base64')}'`,
   );
@@ -42,7 +52,10 @@ test('approval preparation survives its first explicit claim but invalidates on 
   const unowned = { gateKey: 'run:gate:1', canPrepare: true, canShow: false };
   const claimed = { ...unowned, canShow: true, controlKey: 'lease-a' };
   assert.equal(approvalControlInvalidated(unowned, claimed), false);
-  assert.equal(approvalControlInvalidated(unowned, { ...unowned, contextKey: 'another-principal-context' }), true);
+  assert.equal(
+    approvalControlInvalidated(unowned, { ...unowned, contextKey: 'another-principal-context' }),
+    true,
+  );
   assert.equal(approvalControlInvalidated(claimed, { ...claimed, canShow: false }), true);
   assert.equal(approvalControlInvalidated(claimed, { ...claimed, controlKey: 'lease-b' }), true);
   assert.equal(approvalControlInvalidated(claimed, { ...claimed, gateKey: 'run:gate:2' }), true);
@@ -50,11 +63,15 @@ test('approval preparation survives its first explicit claim but invalidates on 
 
 test('two unrelated workflow configurations render their own decision labels with generic defaults', () => {
   const inventory = {
-    board: 'Warehouse North', workType: 'CycleCount', status: 'AwaitingRecount',
+    board: 'Warehouse North',
+    workType: 'CycleCount',
+    status: 'AwaitingRecount',
     review: { decisionLabels: { approved: 'Record estimate', changes_requested: 'Recalculate' } },
   };
   const editorial = {
-    board: 'Quarterly Journal', workType: 'Essay', status: 'CopyDeskHold',
+    board: 'Quarterly Journal',
+    workType: 'Essay',
+    status: 'CopyDeskHold',
     review: { decisionLabels: { approved: 'Publish draft', changes_requested: 'Revise copy' } },
   };
   assert.equal(workflowDecisionLabel(inventory.review, 'approved'), 'Record estimate');
@@ -428,10 +445,10 @@ test('runs without a ticket and without output retain an empty neutral result su
 });
 
 test('known engine states use concise operator labels with readable generic fallback', () => {
-  assert.equal(workflowStatusLabel('waiting_gate'), 'Decision required');
+  assert.equal(workflowStatusLabel('waiting_gate'), 'Decision needed');
   assert.equal(workflowStatusLabel('waiting_event'), 'Waiting for event');
   assert.equal(workflowStatusLabel('awaiting_continue'), 'Ready to continue');
-  assert.equal(workflowStatusLabel('awaiting_submission'), 'Output required');
+  assert.equal(workflowStatusLabel('awaiting_submission'), 'Output needed');
   assert.equal(workflowStatusLabel('paused_by_adapter'), 'Paused by adapter');
 });
 
@@ -441,7 +458,7 @@ test('required workflow attention takes precedence over running and preserves th
     pendingQuestion: { id: 'question-1', question: 'Which option?' },
     flow: { status: 'running' },
   };
-  assert.equal(workflowAttentionLabel(runningQuestion), 'Answer required');
+  assert.equal(workflowAttentionLabel(runningQuestion), 'Answer needed');
   assert.equal(workflowStatusLabel(runningQuestion.flow.status), 'Running');
   assert.equal(
     workflowAttentionLabel({
@@ -449,7 +466,7 @@ test('required workflow attention takes precedence over running and preserves th
       pending: { id: 'tool-1', tool: 'read' },
       flow: { status: 'running' },
     }),
-    'Permission required',
+    'Permission needed',
   );
   assert.equal(
     workflowAttentionLabel({
@@ -457,13 +474,16 @@ test('required workflow attention takes precedence over running and preserves th
       assignment: { state: 'uncertain' },
       flow: { status: 'running' },
     }),
-    'Recovery required',
+    'Recovery needed',
   );
   assert.equal(
     workflowAttentionLabel({ status: 'running', flow: { status: 'waiting_gate' } }),
-    'Decision required',
+    'Decision needed',
   );
-  assert.equal(workflowAttentionLabel({ status: 'running', flow: { status: 'running' } }), undefined);
+  assert.equal(
+    workflowAttentionLabel({ status: 'running', flow: { status: 'running' } }),
+    undefined,
+  );
 });
 
 test('artifact collections expose a bounded item count and ignore uncaptured legacy paths', () => {
@@ -515,10 +535,7 @@ test('feedback draft identity changes with gate, active context, or exact review
         ...flow,
         decisionSubmissionRef: { ...flow.decisionSubmissionRef, revision: 5 },
       },
-      JSON.stringify([
-        'project-a',
-        { ...flow.decisionSubmissionRef, revision: 5 },
-      ]),
+      JSON.stringify(['project-a', { ...flow.decisionSubmissionRef, revision: 5 }]),
     ),
     key,
   );
@@ -545,11 +562,22 @@ test('feedback submission retains a failed draft and ignores results after conte
   context = 'gate-b';
   resolveStaleRequest();
   assert.equal(await stale, 'stale');
-  assert.equal(await submitWorkflowFeedback(context, () => context, async () => undefined), 'submitted');
   assert.equal(
-    await submitWorkflowFeedback(context, () => context, async () => {
-      throw new Error('request failed');
-    }),
+    await submitWorkflowFeedback(
+      context,
+      () => context,
+      async () => undefined,
+    ),
+    'submitted',
+  );
+  assert.equal(
+    await submitWorkflowFeedback(
+      context,
+      () => context,
+      async () => {
+        throw new Error('request failed');
+      },
+    ),
     'failed',
   );
 });

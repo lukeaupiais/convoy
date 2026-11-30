@@ -15,7 +15,12 @@ async function compile(file) {
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const compiled = (await compile('project-runs.ts')).replace(
   "from './workflow-runs'",
-  `from '${url(await compile('workflow-runs.ts'))}'`,
+  `from '${url(
+    (await compile('workflow-runs.ts')).replace(
+      "'./workflow-status'",
+      `'${url(await compile('workflow-status.ts'))}'`,
+    ),
+  )}'`,
 );
 const { projectRuns } = await import(url(compiled));
 

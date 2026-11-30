@@ -1332,7 +1332,7 @@ export function WorkflowRunInteraction({
           <h2>{node?.name ?? session.workflow?.name ?? 'Workflow step'}</h2>
         </div>
         <div className="workflow-state-labels">
-          {(!hasBlockingState || attentionLabel !== 'Recovery required') && (
+          {(!hasBlockingState || attentionLabel !== 'Recovery needed') && (
             <span role="status" className={attentionLabel ? 'is-attention' : ''}>
               {attentionLabel ?? (session.status === 'queued' ? 'Queued' : statusText)}
             </span>

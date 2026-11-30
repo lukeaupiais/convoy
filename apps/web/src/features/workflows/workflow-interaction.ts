@@ -7,6 +7,7 @@ import type {
   WorkflowSubmissionArtifact,
 } from '../../shared/api/runtime';
 import { humanize } from '../../shared/lib/humanize';
+export { workflowStatusLabel } from './workflow-status';
 
 export type WorkflowApprovalControlState = {
   gateKey: string;
@@ -79,20 +80,6 @@ export function workflowDecisionCapabilities(
   };
 }
 
-const statusLabels: Record<string, string> = {
-  waiting_gate: 'Decision required',
-  waiting_event: 'Waiting for event',
-  awaiting_continue: 'Ready to continue',
-  awaiting_submission: 'Output required',
-};
-
-export function workflowStatusLabel(status: string) {
-  return (
-    statusLabels[status] ??
-    status.replaceAll('_', ' ').replace(/^./, (value) => value.toUpperCase())
-  );
-}
-
 /** Keep configured labels authoritative; make undeclared field keys readable. */
 export function workflowFieldLabel(field: string, label?: string) {
   return label || humanize(field);
@@ -100,10 +87,10 @@ export function workflowFieldLabel(field: string, label?: string) {
 
 /** Required input and recovery state take precedence over execution progress. */
 export function workflowAttentionLabel(session: Session) {
-  if (session.pendingQuestion) return 'Answer required';
-  if (session.pending) return 'Permission required';
-  if (workflowNeedsRecovery(session)) return 'Recovery required';
-  if (session.flow?.status === 'waiting_gate') return 'Decision required';
+  if (session.pendingQuestion) return 'Answer needed';
+  if (session.pending) return 'Permission needed';
+  if (workflowNeedsRecovery(session)) return 'Recovery needed';
+  if (session.flow?.status === 'waiting_gate') return 'Decision needed';
   return undefined;
 }
 

@@ -253,7 +253,7 @@ test('failed activity leads with recovery and keeps the exact recorded error in 
     flow: { status: 'failed' },
     events: [{ seq: 1, type: 'submission_rejected', message: 'Expected <countValue>.' }],
   });
-  assert.doesNotMatch(html, />Recovery required</);
+  assert.doesNotMatch(html, />Recovery needed</);
   assert.match(html, /Step failed/);
   assert.match(html, /Expected &lt;countValue&gt;\./);
   assert.doesNotMatch(html, /<summary>Details<\/summary>/);
