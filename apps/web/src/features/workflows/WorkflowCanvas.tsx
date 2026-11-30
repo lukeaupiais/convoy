@@ -211,6 +211,7 @@ export function WorkflowCanvas({
                 role={readOnly ? undefined : 'button'}
                 tabIndex={readOnly ? undefined : 0}
                 aria-label={`Route ${edge.outcome} from ${from.name} to ${to.name}`}
+                aria-pressed={readOnly ? undefined : selectedEdgeId === edge.id}
                 className={`workflow-edge-group ${selectedEdgeId === edge.id ? 'selected' : ''} ${traversed ? 'traversed' : ''}`}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -248,6 +249,7 @@ export function WorkflowCanvas({
               style={{ left: node.x, top: node.y }}
               role="button"
               aria-label={`${kindLabels[node.type]}: ${node.name}`}
+              aria-pressed={selectedId === node.id}
               tabIndex={0}
               onClick={() => {
                 if (moved.current) {

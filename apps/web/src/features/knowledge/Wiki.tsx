@@ -361,7 +361,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
           </label>
           {collection && (
             <>
-              <a href={href()} className={!reading && !route.pageId ? 'is-active' : ''}>
+              <a href={href()} aria-current={!reading && !route.pageId ? 'page' : undefined}>
                 <BookOpen size={16} />
                 Overview
               </a>
