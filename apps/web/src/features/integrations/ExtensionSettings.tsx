@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { command, type RuntimeState, type RuntimeCommandInputMap } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 
@@ -8,12 +8,27 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
   const [trusted, setTrusted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const addButton = useRef<HTMLButtonElement>(null);
+  function close() {
+    setOpen(false);
+    setError('');
+    addButton.current?.focus();
+  }
   const extensions = state.capabilities?.extensions ?? [];
   return (
     <section className="extension-settings" aria-label="Plugins and MCP">
       <header className="integration-heading">
         <strong>Plugins and MCP servers</strong>
-        <button type="button" className="primary" onClick={() => setOpen(true)}>
+        <button
+          ref={addButton}
+          type="button"
+          className="primary"
+          onClick={() => {
+            setMessage('');
+            setOpen(true);
+          }}
+        >
           Add plugin or MCP server
         </button>
       </header>
@@ -50,23 +65,27 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
           className="integration-add extension-editor"
           onSubmit={async (event) => {
             event.preventDefault();
-            setBusy(true);
-            setMessage('');
+            let value: RuntimeCommandInputMap['publishExtension']['manifest'];
             try {
-              const value = JSON.parse(
-                manifest,
-              ) as RuntimeCommandInputMap['publishExtension']['manifest'];
+              value = JSON.parse(manifest);
+            } catch (caught) {
+              setError(`The manifest isn’t valid JSON. ${errorMessage(caught)}`);
+              return;
+            }
+            setBusy(true);
+            setError('');
+            try {
               await command('publishExtension', {
                 organizationId: state.activeContext?.organizationId,
                 manifest: value,
                 trusted,
               });
-              setOpen(false);
               setManifest('');
               setTrusted(false);
+              close();
               setMessage('Added. Choose it in an agent profile to let agents use it.');
-            } catch (error) {
-              setMessage(errorMessage(error));
+            } catch (caught) {
+              setError(errorMessage(caught));
             } finally {
               setBusy(false);
             }
@@ -74,12 +93,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
         >
           <header className="integration-heading">
             <strong>Add plugin or MCP server</strong>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-            >
+            <button type="button" className="secondary" disabled={busy} onClick={close}>
               Close
             </button>
           </header>
@@ -87,6 +101,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
             Manifest JSON
             <textarea
               aria-label="Manifest JSON"
+              autoFocus
               value={manifest}
               rows={14}
               required
@@ -104,6 +119,7 @@ export function ExtensionSettings({ state }: { state: RuntimeState }) {
             />
             I’ve read this manifest and trust what it runs.
           </label>
+          {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy || !trusted}>
             {busy ? 'Adding…' : 'Add'}
           </button>
