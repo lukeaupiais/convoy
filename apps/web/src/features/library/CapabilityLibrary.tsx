@@ -278,6 +278,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     if (opener?.isConnected && document.activeElement === document.body) opener.focus();
   }, [profileEditorOpen]);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [profileId, setProfileId] = useState('');
@@ -298,6 +299,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     setSkills([]);
     setSkillSelections([]);
     setMessage('');
+    setError('');
   }, [state.activeContext?.organizationId, state.currentUser?.id, state.activeContext?.projectId]);
   const profileDraft = JSON.stringify({
     profileId,
@@ -343,6 +345,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     if (!profileDirty || confirm('Discard unsaved profile changes?')) {
       setProfileEditorOpen(false);
       setMessage('');
+      setError('');
     }
   }
   const matches = (...values: (string | undefined)[]) =>
@@ -353,11 +356,12 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
   ) {
     setBusy(true);
     setMessage('');
+    setError('');
     try {
       const response = await command(action, input);
       return response.result;
     } catch (e) {
-      setMessage(errorMessage(e));
+      setError(errorMessage(e));
       throw e;
     } finally {
       setBusy(false);
@@ -368,6 +372,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
   function editProfile(p?: CapabilityProfile) {
     profileOpener.current = document.activeElement as HTMLElement | null;
     setMessage('');
+    setError('');
     setCustomId(false);
     setToolQuery('');
     setBrowsing({ tools: false, skills: false, extensions: false });
@@ -409,6 +414,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
               setTab(t);
               setQuery('');
               setMessage('');
+              setError('');
             }}
           >
             {t}
@@ -416,6 +422,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
         ))}
       </nav>
       {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
       {tab === 'Skills' && <SkillSettings state={state} />}
       {tab === 'Profiles' && (
         <div className="library-toolbar" hidden={profileEditorOpen}>
@@ -529,7 +536,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                   .then(() => {
                     setProfileEditorOpen(false);
                     setMessage(
-                      'Profile saved. Existing sessions and project defaults keep the version they use.',
+                      'Profile saved. Existing chats and project defaults keep the version they use.',
                     );
                   })
                   .catch(() => {});
