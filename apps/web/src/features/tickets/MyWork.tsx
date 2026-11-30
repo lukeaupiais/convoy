@@ -1,5 +1,6 @@
 import type { RuntimeState } from '../../shared/api/runtime';
 import { myWork } from './my-work';
+import { ticketStatusPlacement } from './ticket-status';
 import './my-work.css';
 
 export function MyWorkPage({
@@ -32,7 +33,11 @@ export function MyWorkPage({
                   <button type="button" onClick={() => openTicket(ticket.id)}>
                     <span className="my-work-id">CVY-{ticket.id}</span>
                     <strong>{ticket.title}</strong>
-                    <span className="my-work-status">{ticket.status}</span>
+                    <span className="my-work-status">
+                      {/* The board column is the status people see on a ticket. */}
+                      {ticketStatusPlacement(ticket, state?.boards ?? [])?.column.name ??
+                        ticket.status}
+                    </span>
                     <span className="my-work-role">{role}</span>
                   </button>
                 </li>

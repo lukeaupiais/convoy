@@ -56,6 +56,18 @@ const pageJs = ts
   })
   .outputText.replace(/import ['"]\.\/my-work\.css['"];\n/, '')
   .replace(
+    /from ['"]\.\/ticket-status['"]/,
+    `from 'data:text/javascript;base64,${Buffer.from(
+      ts.transpileModule(
+        await readFile(
+          new URL('../../apps/web/src/features/tickets/ticket-status.ts', import.meta.url),
+          'utf8',
+        ),
+        { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+      ).outputText,
+    ).toString('base64')}'`,
+  )
+  .replace(
     /from ['"]\.\/my-work['"]/,
     `from 'data:text/javascript;base64,${Buffer.from(js).toString('base64')}'`,
   )
@@ -72,4 +84,23 @@ const page = (props) =>
 test('My work says Loading only while Convoy can still be reached', () => {
   assert.match(page({ state: null, unavailable: false }), /Loading…/);
   assert.doesNotMatch(page({ state: null, unavailable: true }), /Loading/);
+});
+
+test('My work shows the board column a ticket sits in as its status', () => {
+  const html = page({
+    unavailable: false,
+    state: {
+      currentUser: { id: 'luke' },
+      projects: [{ id: 'a', name: 'Alpha' }],
+      tickets: [ticket(7, 'a', { assignee: { kind: 'user', id: 'luke' }, status: 'Doing' })],
+      boards: [
+        {
+          projectIds: ['a'],
+          columns: [{ id: 'c1', name: 'Being built', value: 'Doing' }],
+          tickets: [{ ticketId: 7, columnId: 'c1' }],
+        },
+      ],
+    },
+  });
+  assert.match(html, /<span class="my-work-status">Being built<\/span>/);
 });
