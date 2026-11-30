@@ -38,6 +38,12 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       <h2>Environments</h2>
+      {!state.environments.length && (
+        <p className="muted">
+          No environments yet. An environment is a computer agents work on, such as this one or a
+          server you reach over SSH.
+        </p>
+      )}
       <details className="runtime-details">
         <summary>Add environment</summary>
         <EnvironmentForm act={act} working={working} />
@@ -53,6 +59,11 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         </details>
       ))}
       <h2>Runners</h2>
+      {!state.runners.length && (
+        <p className="muted">
+          No runners yet. A runner is a repository on an environment that agents can work in.
+        </p>
+      )}
       <details className="runtime-details">
         <summary>Add runner</summary>
         <form
@@ -267,6 +278,11 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         </details>
       ))}
       <h2>Runner pools</h2>
+      {!state.runnerPools.length && (
+        <p className="muted">
+          No pools yet. A pool groups runners so work goes to whichever one is free.
+        </p>
+      )}
       {[undefined, ...state.runnerPools].map((p) => (
         <details key={p?.id ?? 'new'} className="runtime-details">
           <summary>{p ? `${p.name} · ${p.runnerIds.length} runners` : 'Add pool'}</summary>
