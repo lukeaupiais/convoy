@@ -22,6 +22,7 @@ import './tickets.css';
 import './board-theme.css';
 import { columnColor } from './column-colors';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 type Props = {
   state: RuntimeState;
@@ -899,8 +900,9 @@ export function BoardStudio({
             <button
               className="secondary"
               disabled={saving || !runtimeAvailable || !templateId}
-              onClick={() => {
-                if (window.confirm('Delete this board template?')) void deleteTemplate();
+              onClick={async () => {
+                if (await confirmAction('Delete this board template?', { confirmLabel: 'Delete' }))
+                  void deleteTemplate();
               }}
             >
               Delete template
@@ -917,8 +919,9 @@ export function BoardStudio({
             <button
               className="secondary"
               disabled={saving || !runtimeAvailable || draft.id !== board.id}
-              onClick={() => {
-                if (window.confirm('Delete this board?')) void deleteBoard();
+              onClick={async () => {
+                if (await confirmAction('Delete this board?', { confirmLabel: 'Delete' }))
+                  void deleteBoard();
               }}
             >
               Delete board

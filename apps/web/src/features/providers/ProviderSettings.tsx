@@ -16,6 +16,7 @@ import './providers.css';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -94,8 +95,13 @@ function ConnectionActions({
         className="secondary"
         type="button"
         disabled={disabled || connection.credentialRef.kind === 'none'}
-        onClick={() => {
-          if (!window.confirm(`Remove the saved credential for ${connection.displayName}?`)) return;
+        onClick={async () => {
+          if (
+            !(await confirmAction(`Remove the saved credential for ${connection.displayName}?`, {
+              confirmLabel: 'Remove',
+            }))
+          )
+            return;
           void run('revokeProviderCredential', identity, 'Saved credential removed.');
         }}
       >
@@ -105,8 +111,13 @@ function ConnectionActions({
         className="secondary"
         type="button"
         disabled={disabled || connection.state === 'revoked'}
-        onClick={() => {
-          if (!window.confirm(`Disconnect ${connection.displayName}? Agents can no longer use it.`))
+        onClick={async () => {
+          if (
+            !(await confirmAction(
+              `Disconnect ${connection.displayName}? Agents can no longer use it.`,
+              { confirmLabel: 'Disconnect' },
+            ))
+          )
             return;
           void run(
             'revokeProviderConnection',
