@@ -27,6 +27,7 @@ import { Menu } from '../../shared/ui/Menu';
 import './wiki.css';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 async function listPages(projectId: string, collectionId?: string, draft = false) {
   const pages: KnowledgePageSummary[] = [];
@@ -583,9 +584,10 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                         onClick={() =>
                           void perform(async () => {
                             if (
-                              !window.confirm(
+                              !(await confirmAction(
                                 'Archive this page? It will no longer be available to readers or agents.',
-                              )
+                                { confirmLabel: 'Archive' },
+                              ))
                             )
                               return;
                             const r = (

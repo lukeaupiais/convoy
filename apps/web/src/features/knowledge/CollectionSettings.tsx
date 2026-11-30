@@ -5,6 +5,7 @@ import {
   type KnowledgePageSummary,
 } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 export function CollectionSettings({
   collection,
   pages,
@@ -152,9 +153,10 @@ export function CollectionSettings({
             onClick={async () => {
               if (
                 collection.state === 'active' &&
-                !window.confirm(
+                !(await confirmAction(
                   'Archive this collection? Its pages will no longer be available to readers or agents.',
-                )
+                  { confirmLabel: 'Archive' },
+                ))
               )
                 return;
               setBusy(true);
