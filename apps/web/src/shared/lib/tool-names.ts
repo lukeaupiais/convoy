@@ -23,6 +23,10 @@ const toolNames: Record<string, string> = {
   release_assignment: 'Release ticket',
   ask_user: 'Ask a question',
   submit_step: 'Submit workflow step',
+  finish_incomplete: 'Stop with work left',
+  move_ticket: 'Move ticket',
+  search_knowledge: 'Search wiki',
+  read_knowledge: 'Read wiki page',
   load_skill: 'Load skill',
   read_skill_resource: 'Read skill resource',
 };
