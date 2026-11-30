@@ -15,6 +15,7 @@ import {
 } from './context-model';
 import './access.css';
 import { Select } from '../../shared/ui/Select';
+import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 
 function InvitationAdministration({
   state,
@@ -297,8 +298,15 @@ export function ActiveContext({
   );
   const model = buildContextModel(source);
 
+  // Closes on Escape and on a click elsewhere, like the other top-bar popovers.
+  const popover = useDetailsPopover();
+
   return (
-    <details className="active-context" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details
+      ref={popover}
+      className="active-context"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary aria-label={`Active context: ${model.authoritativeLabel}`}>
         <span>
           <strong>{model.projectName ?? model.organizationName ?? model.deploymentName}</strong>
