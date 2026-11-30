@@ -2136,7 +2136,7 @@ function NodeInspector({
                   >
                     <option value="text">Text</option>
                     <option value="number">Number</option>
-                    <option value="boolean">Boolean</option>
+                    <option value="boolean">Yes or no</option>
                     <option value="choice">Choice</option>
                     <option value="date">Date</option>
                   </Select>
@@ -2669,8 +2669,8 @@ function NodeInspector({
                               }
                             >
                               <option value="">Choose value</option>
-                              <option value="true">true</option>
-                              <option value="false">false</option>
+                              <option value="true">Yes</option>
+                              <option value="false">No</option>
                             </Select>
                           ) : (
                             <input
@@ -3893,7 +3893,7 @@ function RegisteredActivityFields({
           {schema.enum.map((item, index) => (
             <option key={index} value={String(index)}>
               {item === null
-                ? 'Null'
+                ? 'Empty'
                 : typeof item === 'object'
                   ? JSON.stringify(item)
                   : String(item)}
@@ -3908,14 +3908,14 @@ function RegisteredActivityFields({
           value={String(Boolean(value))}
           onChange={(event) => set(event.target.value === 'true')}
         >
-          <option value="true">True</option>
-          <option value="false">False</option>
+          <option value="true">Yes</option>
+          <option value="false">No</option>
         </Select>
       );
     if (schema.type === 'null')
       return (
         <Select aria-label={`${humanize(key)} value`} value="null" onChange={() => set(null)}>
-          <option value="null">Null</option>
+          <option value="null">Empty</option>
         </Select>
       );
     if (schema.type === 'number' || schema.type === 'integer')
@@ -4168,15 +4168,15 @@ function BranchFields({
     });
   const valueControl =
     condition.valueType === 'null' ? (
-      <code>null</code>
+      <span>Empty</span>
     ) : condition.valueType === 'boolean' ? (
       <Select
         value={condition.value === 'false' ? 'false' : condition.value === 'true' ? 'true' : ''}
         onChange={(event) => update({ value: event.target.value })}
       >
         <option value="">Choose value</option>
-        <option value="true">true</option>
-        <option value="false">false</option>
+        <option value="true">Yes</option>
+        <option value="false">No</option>
       </Select>
     ) : (
       <input
@@ -4242,8 +4242,8 @@ function BranchFields({
             >
               <option value="text">Text</option>
               <option value="number">Number</option>
-              <option value="boolean">Boolean</option>
-              <option value="null">Null</option>
+              <option value="boolean">Yes or no</option>
+              <option value="null">Empty</option>
             </Select>
           </label>
           <label>Value{valueControl}</label>
