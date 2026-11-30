@@ -11,6 +11,7 @@ import { SkillSaveRecovery } from '../library';
 import { Select } from '../../shared/ui/Select';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { errorMessage } from '../../shared/lib/error';
+import { savedVersionLabel } from '../../shared/lib/saved-version';
 
 export function SkillDirectories({ state }: { state: RuntimeState }) {
   const [catalogue, setCatalogue] = useState<SkillCatalogue>({ roots: [], sources: [] });
@@ -205,7 +206,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
                 setRecoveryTarget(null);
               }}
             >
-              Copy snapshot to runner
+              Copy a saved version to a runner
             </button>
           </div>
         )}
@@ -384,11 +385,11 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           }}
         >
           <label>
-            Snapshot
+            Saved version
             <Select name="snapshotId" required disabled={busy || !!recoveryTarget}>
               {state.capabilities?.skillSnapshots?.map((snapshot) => (
                 <option key={snapshot.id} value={snapshot.id}>
-                  {snapshot.name} · {snapshot.digest.slice(0, 12)}
+                  {savedVersionLabel(snapshot)}
                 </option>
               ))}
             </Select>
@@ -418,14 +419,14 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           </label>
           <label className="skill-directory-check">
             <input type="checkbox" required disabled={busy || !!recoveryTarget} />I reviewed this
-            snapshot and its destination.
+            saved version and its destination.
           </label>
           <p className="muted">
             Creates an independent folder on the destination runner. Later source edits are not
             copied automatically.
           </p>
           <button className="primary" disabled={busy || !!recoveryTarget}>
-            {pending === 'copy' ? 'Copying…' : 'Copy snapshot'}
+            {pending === 'copy' ? 'Copying…' : 'Copy saved version'}
           </button>
           <button
             type="button"
