@@ -46,7 +46,7 @@ function Relationship({
       type="button"
       className="board-workflow-row"
       disabled={!row.available}
-      title={`${row.name} · v${row.workflowVersion}${row.kind === 'start_rule' ? ` · revision ${row.ruleRevision}` : row.indirect ? ' · Via external mapping' : ''}`}
+      title={`${row.name} · v${row.workflowVersion}${row.kind !== 'start_rule' && row.indirect ? ' · via an external mapping' : ''}`}
       aria-label={`Open ${row.workflowName ?? 'workflow'} v${row.workflowVersion}: ${relationshipEvent(row, column?.name)}`}
       onClick={() => onOpen(row)}
     >
