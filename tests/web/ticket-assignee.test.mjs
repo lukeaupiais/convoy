@@ -22,7 +22,7 @@ test('assignees round-trip through picker values', () => {
 
 test('names read from members, agents or Unassigned', () => {
   assert.equal(assigneeName({ kind: 'user', id: 'luke' }, members), 'Luke');
-  assert.equal(assigneeName({ kind: 'user', id: 'kai' }, members), 'kai');
+  assert.equal(assigneeName({ kind: 'user', id: 'kai' }, members), 'Unavailable person');
   assert.equal(assigneeName({ kind: 'agent', name: 'Agility' }), 'Agility');
   assert.equal(assigneeName(null), 'Unassigned');
 });
@@ -34,7 +34,7 @@ test('choices list people, then agents, and keep the current assignee', () => {
   assert.ok(choices.at(-1).group === 'Agent');
   assert.ok(
     assigneeChoices({ kind: 'user', id: 'kai' }, members).some(
-      (choice) => choice.value === 'user:kai',
+      (choice) => choice.value === 'user:kai' && choice.label === 'Unavailable person',
     ),
   );
 });

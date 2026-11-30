@@ -22,11 +22,13 @@ export function parseAssignee(value: string): TicketAssignee {
   return null;
 }
 
-/** How an assignee reads: a member's name, an agent's name, or Unassigned. */
+/** How an assignee reads: a member's name, an agent's name, Unassigned, or Unavailable person for someone who left. */
 export function assigneeName(assignee: TicketAssignee | undefined, members: Member[] = []) {
   if (!assignee) return 'Unassigned';
   if (assignee.kind === 'agent') return assignee.name;
-  return members.find((member) => member.userId === assignee.id)?.displayName ?? assignee.id;
+  return (
+    members.find((member) => member.userId === assignee.id)?.displayName ?? 'Unavailable person'
+  );
 }
 
 /** Picker choices: people first, then agents, keeping the current assignee even if it is not listed. */
@@ -42,7 +44,7 @@ export function assigneeChoices(current: TicketAssignee | undefined, members: Me
   const currentValue = assigneeValue(current);
   const missing =
     current?.kind === 'user' && !people.some((person) => person.value === currentValue)
-      ? [{ value: currentValue, label: current.id, group: 'Person' as const }]
+      ? [{ value: currentValue, label: 'Unavailable person', group: 'Person' as const }]
       : [];
   return [...people, ...missing, ...agents];
 }

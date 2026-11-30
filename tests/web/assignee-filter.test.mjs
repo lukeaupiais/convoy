@@ -36,7 +36,7 @@ test('cards name the assigned person, agent, or nobody', () => {
     { projectId: 'p2', userId: 'sam', displayName: 'Sam elsewhere' },
   ];
   assert.equal(assigneeLabel({ ...mine, agent: 'Unassigned', projectId: 'p1' }, members), 'Luke');
-  assert.equal(assigneeLabel({ ...sams, projectId: 'p1' }, members), 'sam');
+  assert.equal(assigneeLabel({ ...sams, projectId: 'p1' }, members), 'Unavailable person');
   assert.equal(assigneeLabel({ ...agent, projectId: 'p1' }, members), 'Codex');
   assert.equal(assigneeLabel({ ...nobody, projectId: 'p1' }, members), 'Unassigned');
   assert.equal(assigneeLabel({ ...legacy, projectId: 'p1' }, members), 'Agility');

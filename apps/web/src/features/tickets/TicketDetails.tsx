@@ -1763,6 +1763,10 @@ export function TicketDetails({
               Reviewer
               <Select name="reviewerId" defaultValue={ticket.reviewerId ?? ''}>
                 <option value="">No reviewer</option>
+                {ticket.reviewerId &&
+                  !members.some((member) => member.userId === ticket.reviewerId) && (
+                    <option value={ticket.reviewerId}>Unavailable person</option>
+                  )}
                 {members.map((member) => (
                   <option key={member.userId} value={member.userId}>
                     {member.displayName}
