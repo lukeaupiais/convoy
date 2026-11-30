@@ -1735,7 +1735,7 @@ export function WorkflowRecoveryNotice({
   const uncertain = session.assignment?.state === 'uncertain';
   const message = workflowFailureMessage(session);
   const title = uncertain
-    ? 'Execution outcome uncertain'
+    ? 'The earlier work may still be running'
     : session.flow?.status === 'awaiting_submission'
       ? 'Step output required'
       : `Step ${workflowStatusLabel(session.flow?.status ?? session.status).toLowerCase()}`;

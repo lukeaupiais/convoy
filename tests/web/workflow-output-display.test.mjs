@@ -271,7 +271,7 @@ test('uncertain assignment takes precedence over an older failed event in recove
       },
     }),
   );
-  assert.match(html, /Execution outcome uncertain/);
+  assert.match(html, /The earlier work may still be running/);
   assert.match(html, /Inspect the original runner\./);
   assert.doesNotMatch(html, /Old validation error|Step failed/);
 });
