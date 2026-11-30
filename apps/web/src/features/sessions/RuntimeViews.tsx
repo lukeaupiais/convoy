@@ -178,7 +178,9 @@ export function SessionControls({
           <option value="">Same as the ticket or project</option>
           {state.runners.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name ?? r.kind}
+              {r.name} ·{' '}
+              {state.environments.find((e) => e.id === r.environmentId)?.name ??
+                'Unavailable environment'}
             </option>
           ))}
         </Select>
