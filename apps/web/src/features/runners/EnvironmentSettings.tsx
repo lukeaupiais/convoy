@@ -5,6 +5,7 @@ import type { Environment, RuntimeState } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { countLabel } from '../../shared/lib/number';
 const split = (v: FormDataEntryValue | null) =>
   String(v ?? '')
     .split(',')
@@ -28,6 +29,8 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   // The action and item being saved, so only that form's button says it is saving.
   const [pending, setPending] = useState('');
   const working = pending !== '';
+  const environmentName = (id: string) =>
+    state.environments.find((e) => e.id === id)?.name ?? 'Unavailable environment';
   const saving = (action: RuntimeAction, id = '') => pending === `${action}:${id}`;
   // An add form closes and clears once its item is saved, so it is ready for the next one.
   async function act(action: RuntimeAction, input: ActInput, addForm?: HTMLFormElement) {
@@ -76,7 +79,6 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             working={working}
             saving={saving('saveEnvironment', e.id)}
           />
-          <small>Environment ID: {e.id}</small>
         </details>
       ))}
       <h2>Runners</h2>
@@ -204,7 +206,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           <summary>
             {[
               r.name,
-              state.environments.find((e) => e.id === r.environmentId)?.name,
+              environmentName(r.environmentId),
               `${r.load} of ${r.maxConcurrent} running`,
               r.online ? 'online' : 'offline',
             ]
@@ -291,7 +293,6 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               {saving('updateRunner', r.id) ? 'Saving…' : 'Save runner'}
             </button>
           </form>
-          <small>Runner ID: {r.id}</small>
         </details>
       ))}
       <h2>Runner pools</h2>
@@ -303,9 +304,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       {[undefined, ...state.runnerPools].map((p) => (
         <details key={p?.id ?? 'new'} className="runtime-details">
           <summary>
-            {p
-              ? `${p.name} · ${p.runnerIds.length} ${p.runnerIds.length === 1 ? 'runner' : 'runners'}`
-              : 'Add pool'}
+            {p ? `${p.name} · ${countLabel(p.runnerIds.length, 'runner')}` : 'Add pool'}
           </summary>
           <form
             className="runtime-form"
@@ -339,7 +338,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
                     value={r.id}
                     defaultChecked={p?.runnerIds.includes(r.id)}
                   />
-                  {r.name} · {state.environments.find((e) => e.id === r.environmentId)?.name}
+                  {r.name} · {environmentName(r.environmentId)}
                 </label>
               ))}
               {!state.runners.length && (
