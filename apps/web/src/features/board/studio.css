@@ -1,8 +1,4 @@
 /* Board layout and component mechanics. */
-.board {
-  margin-inline: 30px;
-  gap: 18px;
-}
 .task-id {
   font-size: 10px;
   font-variant-numeric: tabular-nums;
@@ -529,9 +525,6 @@
   }
 }
 @media (max-width: 800px) {
-  .board {
-    margin-inline: 18px;
-  }
   .runtime-page {
     padding-inline: 18px;
   }

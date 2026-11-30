@@ -24,38 +24,6 @@
   width: 16px;
   height: 16px;
 }
-.workspace {
-  box-shadow: none;
-  background: transparent;
-  border: 0;
-  margin: 24px 0 28px;
-  padding: 7px 8px;
-  font-size: 11px;
-  gap: 7px;
-}
-.workspace small {
-  font-size: 9px;
-}
-.project {
-  font-size: 11px;
-  gap: 8px;
-  padding: 9px 8px;
-  border-radius: 5px;
-  background: #eceedf00;
-}
-.project > span:last-child {
-  font-size: 10px;
-  color: #7b818a;
-}
-.user {
-  margin-top: 12px;
-  padding: 15px 7px;
-  font-size: 11px;
-  gap: 8px;
-}
-.user small {
-  font-size: 9px;
-}
 main {
   margin-left: 180px;
   display: flex;
@@ -120,55 +88,15 @@ main {
   padding: 1px 4px;
   border-radius: 3px;
 }
-.board {
-  margin: 0 26px;
-  gap: 18px;
-  grid-template-columns: repeat(5, minmax(180px, 1fr));
-  min-height: 0;
-  flex: 1;
-  padding-bottom: 30px;
-  align-items: start;
-}
 .task-id {
   font-size: 10px;
   letter-spacing: 0;
-}
-.priority {
-  opacity: 0.65;
-}
-.empty {
-  color: #9098a4;
-  font-size: 12px;
-  padding: 25px;
 }
 .muted {
   font-size: 11px;
 }
 .workflow-actions {
   margin-top: 21px;
-}
-.editor {
-  padding: 0;
-  border-color: #e7ebf1;
-  border-radius: 5px;
-  align-self: start;
-}
-.editor textarea {
-  font-size: 12px;
-  line-height: 1.9;
-  color: #637994;
-  min-height: 400px;
-  padding: 20px;
-}
-.notice {
-  background: #f7f9fc;
-  color: #8e9db1;
-  border-radius: 4px;
-  font-size: 10px;
-}
-.editor .notice {
-  padding: 12px 20px;
-  border-top: 1px solid #edf1f6;
 }
 .modal-backdrop {
   justify-content: center;
@@ -196,16 +124,6 @@ main {
   letter-spacing: -0.3px;
   margin: 15px 0;
   line-height: 1.5;
-}
-.description {
-  font-size: 12px;
-  color: #7c90ab;
-}
-.timeline strong {
-  color: #7b96b9;
-}
-.timeline small {
-  color: #98acc6;
 }
 .terminal-preview {
   border-color: #dfe8f5;
@@ -257,9 +175,7 @@ main {
 .conversation-title > div > span,
 .conversation-heading,
 .conversation-search,
-.conversation-search input,
-.description,
-.editor textarea {
+.conversation-search input {
   color: var(--color-text-subtle);
 }
 @media (max-width: 1200px) {
@@ -300,14 +216,6 @@ main {
   }
   .conversation-title {
     padding: 18px 20px 13px;
-  }
-  .editor {
-    width: 100%;
-    flex-shrink: 0;
-  }
-  .board {
-    flex-shrink: 0;
-    min-height: calc(100dvh - 195px);
   }
 }
 @media (max-width: 600px) {
@@ -370,11 +278,6 @@ main {
   }
   .project-tabs button {
     font-size: 11px;
-  }
-  .board {
-    margin: 0 18px;
-    grid-template-columns: repeat(5, 220px);
-    gap: 13px;
   }
   .conversation-title .secondary {
     padding: 6px 8px;

@@ -87,78 +87,6 @@ a {
   height: 33px;
   transform: rotate(-4deg);
 }
-.workspace {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border: 1px solid #e5e6eb;
-  border-radius: 8px;
-  background: white;
-  padding: 11px 10px;
-  margin: 29px 0 29px;
-  text-align: left;
-  width: 100%;
-  font-size: 11px;
-  font-weight: 600;
-  box-shadow: 0 2px 3px #20202d03;
-}
-.workspace > svg {
-  margin-left: auto;
-}
-.workspace small,
-.user small {
-  display: block;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 3px;
-  font-weight: 400;
-}
-.project {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 11px 12px;
-  text-align: left;
-  font-size: 12px;
-}
-.project > span:last-child {
-  margin-left: auto;
-  color: #a3a2ae;
-  font-size: 10px;
-}
-.environment {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  padding: 8px 3px;
-  color: #94949f;
-}
-.environment > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #737480;
-}
-.environment > span:last-child {
-  font-size: 9px;
-  border: 1px solid #e8e8ee;
-  border-radius: 3px;
-  padding: 1px 5px;
-}
-.user {
-  border-top: 1px solid #e7e7ed;
-  margin-top: 20px;
-  padding: 21px 2px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-}
-.user > button {
-  margin-left: auto;
-  color: #92939d;
-}
 main {
   margin-left: 232px;
   min-width: 0;
@@ -236,47 +164,12 @@ h1 {
   font-size: 9px;
   color: #8b80a8;
 }
-.board {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(170px, 1fr));
-  gap: 15px;
-  margin: 0 36px;
-  overflow-x: auto;
-  min-height: 410px;
-  padding-bottom: 16px;
-}
 .task-id {
   font-size: 9px;
   letter-spacing: 0.35px;
 }
-.priority {
-  display: flex;
-  gap: 2px;
-  align-items: flex-end;
-  color: #b4a7bb;
-  height: 11px;
-}
-.priority i {
-  width: 2px;
-  height: 4px;
-  background: #b9adbf;
-}
-.priority i:nth-child(2) {
-  height: 7px;
-}
-.priority i:nth-child(3) {
-  height: 10px;
-}
-.priority.high i {
-  background: #c99b85;
-}
 .mobile-menu {
   display: none;
-}
-.editor {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 23px;
 }
 .section-top {
   display: flex;
@@ -304,43 +197,6 @@ h1 {
   align-items: center;
   margin-top: 23px;
   gap: 12px;
-}
-.notice {
-  font-size: 10px;
-  color: #a295ad;
-  line-height: 1.8;
-  background: #f7f3fa;
-  border-radius: 6px;
-  padding: 13px;
-  margin-top: 23px;
-}
-.editor {
-  padding: 0;
-  overflow: hidden;
-}
-.editor textarea {
-  width: 100%;
-  border: 0;
-  min-height: 420px;
-  resize: vertical;
-  padding: 24px;
-  font:
-    11px/2 ui-monospace,
-    SFMono-Regular,
-    Consolas,
-    monospace;
-  color: #9a86ab;
-  background: #fff;
-  display: block;
-}
-.editor .notice {
-  margin: 0;
-  border-radius: 0;
-  padding: 15px 24px;
-}
-.empty {
-  padding: 30px;
-  color: #aa9ab4;
 }
 .modal-backdrop {
   position: fixed;
@@ -375,42 +231,6 @@ h1 {
     650 25px/1.45 Manrope,
     sans-serif;
   margin: 17px 0;
-}
-.description {
-  font-size: 12px;
-  line-height: 1.9;
-  color: #a18bab;
-}
-.timeline {
-  margin: 23px 0;
-}
-.timeline > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  color: #b7a6c3;
-}
-.timeline > div > span {
-  width: 6px;
-  height: 6px;
-  background: #c9bcce;
-  border-radius: 50%;
-}
-.timeline p {
-  flex: 1;
-  margin: 0;
-  font-size: 11px;
-}
-.timeline strong {
-  font-weight: 450;
-  color: #a086b0;
-}
-.timeline small {
-  display: block;
-  color: #baabc4;
-  font-size: 10px;
-  margin-top: 6px;
 }
 .terminal-preview {
   border: 1px solid #e8deef;
@@ -494,10 +314,6 @@ h1 {
   flex: 1;
   min-width: 0;
 }
-.new-task .checkbox {
-  flex-direction: row;
-  align-items: center;
-}
 .toast {
   position: fixed;
   bottom: 25px;
@@ -518,14 +334,6 @@ h1 {
 .scrim {
   display: none;
 }
-@media (min-width: 1600px) {
-  .board {
-    gap: 22px;
-  }
-  .board {
-    min-height: 480px;
-  }
-}
 @media (max-width: 1200px) {
   .sidebar {
     width: 205px;
@@ -537,8 +345,7 @@ h1 {
   .topbar {
     padding-inline: 25px;
   }
-  .project-tabs,
-  .board {
+  .project-tabs {
     margin-left: 25px;
     margin-right: 25px;
   }
@@ -590,8 +397,7 @@ h1 {
     gap: 7px;
     font-size: 10px;
   }
-  .project-tabs,
-  .board {
+  .project-tabs {
     margin-inline: 18px;
   }
   .project-tabs > div {
@@ -599,9 +405,6 @@ h1 {
   }
   .project-tabs button {
     font-size: 9px;
-  }
-  .board {
-    grid-template-columns: repeat(5, 220px);
   }
   .detail {
     width: 100%;
@@ -614,10 +417,6 @@ h1 {
   }
   .new-task h2 {
     font-size: 19px;
-  }
-  .editor textarea {
-    padding: 17px;
-    font-size: 10px;
   }
   .toast {
     font-size: 10px;
