@@ -1,8 +1,17 @@
 import { useEffect, useRef } from 'react';
-import type { RuntimeState, WorkflowReference } from '../../shared/api/runtime';
+import type { AutomationRule, RuntimeState, WorkflowReference } from '../../shared/api/runtime';
 import './board-workflows.css';
 import { kindLabels, operationLabels } from './workflow-codec';
 import { humanize } from '../../shared/lib/humanize';
+import { scalarLabel } from '../../shared/lib/display-value';
+
+const conditionWords: Record<AutomationRule['if'][number]['operator'], string> = {
+  equals: 'is',
+  notEquals: 'is not',
+  exists: 'is set',
+  greaterThan: 'is more than',
+  lessThan: 'is less than',
+};
 
 /** Inspect the exact publication; never load a draft or autosave on navigation. */
 export function WorkflowReferenceView({
@@ -56,7 +65,8 @@ export function WorkflowReferenceView({
                   </p>
                   {rule.if.map((condition, index) => (
                     <p key={index}>
-                      If {condition.field} = {String(condition.value)}
+                      If {humanize(condition.field)} {conditionWords[condition.operator]}
+                      {condition.operator === 'exists' ? '' : ` ${scalarLabel(condition.value)}`}
                     </p>
                   ))}
                   <p>{rule.enabled ? 'On' : 'Off'}</p>
@@ -126,7 +136,7 @@ export function WorkflowReferenceView({
                 .map((edge) => (
                   <p key={edge.id}>
                     {humanize(edge.outcome)} →{' '}
-                    {workflow.nodes.find((target) => target.id === edge.to)?.name ?? edge.to}
+                    {workflow.nodes.find((target) => target.id === edge.to)?.name ?? 'Step'}
                   </p>
                 ))}
             </article>
