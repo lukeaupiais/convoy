@@ -70,7 +70,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
         open={adding}
         onToggle={(event) => setAdding(event.currentTarget.open)}
       >
-        <summary>Register directory</summary>
+        <summary>Add directory</summary>
         <form
           className="runtime-form"
           onSubmit={async (event) => {
@@ -185,7 +185,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             </details>
           )}
           <button className="primary" disabled={busy}>
-            Register directory
+            Add directory
           </button>
         </form>
       </details>

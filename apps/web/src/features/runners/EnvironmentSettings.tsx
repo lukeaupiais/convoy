@@ -49,9 +49,9 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           <small>Environment ID: {e.id}</small>
         </details>
       ))}
-      <h2>Repository runners</h2>
+      <h2>Runners</h2>
       <details className="runtime-details">
-        <summary>Register runner</summary>
+        <summary>Add runner</summary>
         <form
           className="runtime-form"
           onSubmit={(e) => {
@@ -119,7 +119,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         </form>
       </details>
       <details className="runtime-details">
-        <summary>Connect a remote workspace</summary>
+        <summary>Add a runner over SSH</summary>
         <form
           className="runtime-form"
           onSubmit={(e) => {
@@ -266,7 +266,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       <h2>Runner pools</h2>
       {[undefined, ...state.runnerPools].map((p) => (
         <details key={p?.id ?? 'new'} className="runtime-details">
-          <summary>{p ? `${p.name} · ${p.runnerIds.length} runners` : 'Create pool'}</summary>
+          <summary>{p ? `${p.name} · ${p.runnerIds.length} runners` : 'Add pool'}</summary>
           <form
             className="runtime-form"
             onSubmit={(e) => {
@@ -303,7 +303,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
                 </label>
               ))}
               {!state.runners.length && (
-                <p className="field-hint">Register a runner first, then add it to a pool.</p>
+                <p className="field-hint">Add a runner first, then put it in a pool.</p>
               )}
             </fieldset>
             <button className="primary" disabled={working}>
@@ -313,7 +313,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         </details>
       ))}
       <SkillDirectories state={state} />
-      <h2>Global capacity</h2>
+      <h2>Capacity</h2>
       <form
         className="runtime-form"
         onSubmit={(e) => {
@@ -409,7 +409,7 @@ function EnvironmentForm({
         Accept new work
       </label>
       <button className="primary" disabled={working}>
-        {value ? 'Save environment' : 'Create environment'}
+        {value ? 'Save environment' : 'Add environment'}
       </button>
     </form>
   );
