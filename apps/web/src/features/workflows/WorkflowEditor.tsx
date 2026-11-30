@@ -79,6 +79,20 @@ import './workflow-theme.css';
 import { Select } from '../../shared/ui/Select';
 import { ListInput } from '../../shared/ui/ListInput';
 import { errorMessage } from '../../shared/lib/error';
+import { humanize } from '../../shared/lib/humanize';
+
+const activityEffectLabels: Record<WorkflowActivityDescriptor['effect'], string> = {
+  pure: 'Only works out a result',
+  observation: 'Reads without changing anything',
+  'durable-effect': 'Makes lasting changes',
+};
+const activityLocationLabels: Record<WorkflowActivityDescriptor['resources']['location'], string> =
+  {
+    daemon: 'Runs in Convoy',
+    agent: 'Runs with an agent',
+    runner: 'Runs on a runner',
+    integration: 'Runs through an integration',
+  };
 
 const kindIcon: Record<NodeKind, typeof Zap> = {
   agent: Zap,
@@ -3871,7 +3885,7 @@ function RegisteredActivityFields({
     if (schema.enum)
       return (
         <Select
-          aria-label={`${key} value`}
+          aria-label={`${humanize(key)} value`}
           value={activityEnumOptionIndex(schema.enum, value)}
           onChange={(event) => set(activityEnumValueAt(schema.enum ?? [], event.target.value))}
         >
@@ -3890,7 +3904,7 @@ function RegisteredActivityFields({
     if (schema.type === 'boolean')
       return (
         <Select
-          aria-label={`${key} value`}
+          aria-label={`${humanize(key)} value`}
           value={String(Boolean(value))}
           onChange={(event) => set(event.target.value === 'true')}
         >
@@ -3900,7 +3914,7 @@ function RegisteredActivityFields({
       );
     if (schema.type === 'null')
       return (
-        <Select aria-label={`${key} value`} value="null" onChange={() => set(null)}>
+        <Select aria-label={`${humanize(key)} value`} value="null" onChange={() => set(null)}>
           <option value="null">Null</option>
         </Select>
       );
@@ -3908,7 +3922,7 @@ function RegisteredActivityFields({
       return (
         <input
           type="number"
-          aria-label={`${key} value`}
+          aria-label={`${humanize(key)} value`}
           value={typeof value === 'number' ? value : ''}
           min={schema.minimum}
           max={schema.maximum}
@@ -3925,7 +3939,7 @@ function RegisteredActivityFields({
       return (
         <>
           <textarea
-            aria-label={`${key} JSON value`}
+            aria-label={`${humanize(key)} JSON value`}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${editKey}-error` : undefined}
             value={text}
@@ -3950,7 +3964,7 @@ function RegisteredActivityFields({
     }
     return (
       <input
-        aria-label={`${key} value`}
+        aria-label={`${humanize(key)} value`}
         value={typeof value === 'string' ? value : ''}
         maxLength={schema.maxLength}
         onChange={(event) => set(event.target.value)}
@@ -3967,7 +3981,8 @@ function RegisteredActivityFields({
           <summary>Activity details</summary>
           {descriptor.presentation.description && <p>{descriptor.presentation.description}</p>}
           <small>
-            {descriptor.effect} · {descriptor.resources.location}
+            {activityEffectLabels[descriptor.effect]} ·{' '}
+            {activityLocationLabels[descriptor.resources.location]}
           </small>
         </details>
       )}
@@ -3985,10 +4000,10 @@ function RegisteredActivityFields({
         );
         return (
           <label key={key}>
-            {key}
+            {humanize(key)}
             {descriptor.inputSchema.required?.includes(key) ? ' · required' : ''}
             <Select
-              aria-label={`${key} binding source`}
+              aria-label={`${humanize(key)} binding source`}
               value={activityBindingSelectionValue(binding)}
               onChange={(event) => {
                 onClearActivityJsonEdit(editKey);
