@@ -2613,7 +2613,7 @@ function NodeInspector({
                         >
                           {selectedWaitEvent.payload.map((item) => (
                             <option key={item.path} value={item.path}>
-                              {item.path} · {item.type}
+                              {humanize(item.path)} · {item.type === 'string' ? 'text' : item.type}
                             </option>
                           ))}
                         </Select>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { RuntimeState, WorkflowReference } from '../../shared/api/runtime';
 import './board-workflows.css';
 import { kindLabels } from './workflow-codec';
+import { humanize } from '../../shared/lib/humanize';
 
 /** Inspect the exact publication; never load a draft or autosave on navigation. */
 export function WorkflowReferenceView({
@@ -119,7 +120,7 @@ export function WorkflowReferenceView({
                 .filter((edge) => edge.from === node.id)
                 .map((edge) => (
                   <p key={edge.id}>
-                    {edge.outcome} →{' '}
+                    {humanize(edge.outcome)} →{' '}
                     {workflow.nodes.find((target) => target.id === edge.to)?.name ?? edge.to}
                   </p>
                 ))}

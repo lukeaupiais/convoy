@@ -26,6 +26,7 @@ import { formatDateTime } from '../../shared/lib/time';
 import './workflow-runs.css';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
+import { humanize } from '../../shared/lib/humanize';
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -1095,7 +1096,7 @@ export function WorkflowRuns({
                         {workflow?.nodes.find((node) => node.id === entry.nodeId)?.name ??
                           'Activity'}
                       </span>
-                      <span> · {entry.outcome}</span>
+                      <span> · {humanize(entry.outcome)}</span>
                       {entry.summary && <p>{entry.summary}</p>}
                     </div>
                     {entry.at && <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>}
