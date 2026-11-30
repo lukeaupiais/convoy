@@ -465,7 +465,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
           aria-pressed={section === 'connections'}
           onClick={() => setSection('connections')}
         >
-          Connections
+          Ticket sources
         </button>
         <button
           type="button"
