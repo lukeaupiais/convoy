@@ -575,7 +575,7 @@ function SubmissionCollections({
                     {loading ? (
                       <p>Loading file…</p>
                     ) : error ? (
-                      <div role="status">
+                      <div role="alert">
                         <p>{error}</p>
                         <button type="button" onClick={() => void downloadSelected()}>
                           Download file
