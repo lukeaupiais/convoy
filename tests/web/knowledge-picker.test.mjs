@@ -62,5 +62,6 @@ test('the entry page appears only once a collection is chosen', () => {
     entryPage: { pageId: 'intro', version: 3 },
   });
   assert.match(chosen, /Entry page/);
-  assert.match(chosen, /Pinned v3 · intro/);
+  assert.match(chosen, /Loading pages…/);
+  assert.doesNotMatch(chosen, />[^<]*intro/);
 });

@@ -20,12 +20,14 @@ export function KnowledgePicker({
   const [pages, setPages] = useState<KnowledgePageSummary[]>([]);
   const [error, setError] = useState('');
   const [limited, setLimited] = useState(false);
+  const [loading, setLoading] = useState(value.collectionIds.length > 0);
   const collections = state.knowledgeCollections ?? [];
   useEffect(() => {
     let active = true;
     setError('');
     setLimited(false);
     setPages([]);
+    setLoading(true);
     const selected = collections.filter((c) => value.collectionIds.includes(c.id));
     void Promise.all(
       selected.map((c) =>
@@ -44,6 +46,9 @@ export function KnowledgePicker({
       })
       .catch((e) => {
         if (active) setError(errorMessage(e));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -95,7 +100,9 @@ export function KnowledgePicker({
                   p.publishedVersion === value.entryPage.version,
               ) && (
                 <option value={`${value.entryPage.pageId}@${value.entryPage.version}`}>
-                  Pinned v{value.entryPage.version} · {value.entryPage.pageId}
+                  {loading
+                    ? 'Loading pages…'
+                    : `${pages.find((p) => p.id === value.entryPage?.pageId)?.title ?? 'Unavailable page'} · v${value.entryPage.version}`}
                 </option>
               )}
             {pages.map((p) => (
