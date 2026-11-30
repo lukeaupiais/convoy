@@ -27,6 +27,7 @@ import { SkillSettings } from './SkillSettings';
 import { ProfileSkillSources } from './ProfileSkillSources';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 export type {
   CapabilityProfile,
@@ -510,8 +511,12 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => {
-                      if (confirm(`Remove saved approval rule “${rule.label}”?`))
+                    onClick={async () => {
+                      if (
+                        await confirmAction(`Remove saved approval rule “${rule.label}”?`, {
+                          confirmLabel: 'Remove',
+                        })
+                      )
                         void perform('removeApprovalRule', { ruleId: rule.id }).catch(() => {});
                     }}
                   >

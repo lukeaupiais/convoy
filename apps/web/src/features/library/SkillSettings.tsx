@@ -19,6 +19,7 @@ import { SkillSaveRecovery } from './SkillSaveRecovery';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 const example =
   '---\nname: implementation-review\ndescription: Review an implementation against its acceptance criteria.\n---\n\nCheck the requested scope, inspect the changes, and report verification evidence and unresolved risks.\n';
@@ -763,8 +764,13 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     type="button"
                     className="secondary"
                     disabled={busy || uncertain}
-                    onClick={() => {
-                      if (!confirm(`Remove ${filePath} from this skill when you save?`)) return;
+                    onClick={async () => {
+                      if (
+                        !(await confirmAction(`Remove ${filePath} from this skill when you save?`, {
+                          confirmLabel: 'Remove',
+                        }))
+                      )
+                        return;
                       setDraft({
                         ...draft,
                         files: draft.files.filter((value) => value.path !== filePath),

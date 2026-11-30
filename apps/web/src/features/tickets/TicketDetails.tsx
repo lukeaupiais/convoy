@@ -53,6 +53,7 @@ import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { ticketRunRow } from './ticket-run-row';
 import { TicketTimeline } from './TicketTimeline';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import {
   assigneeChoices,
   assigneeName,
@@ -1478,9 +1479,10 @@ export function TicketDetails({
                           disabled={publishing || !runtimeAvailable}
                           onClick={async () => {
                             if (
-                              !window.confirm(
+                              !(await confirmAction(
                                 'Confirm you checked the source and no issue was created?',
-                              )
+                                { confirmLabel: 'No issue was created', danger: false },
+                              ))
                             )
                               return;
                             setPublishing(true);
