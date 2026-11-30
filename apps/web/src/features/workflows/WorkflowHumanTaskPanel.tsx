@@ -8,6 +8,7 @@ import type {
 import './workflow-human-task.css';
 import { Select } from '../../shared/ui/Select';
 import { humanize } from '../../shared/lib/humanize';
+import { scalarLabel } from '../../shared/lib/display-value';
 
 export type WorkflowHumanTaskPanelProps = {
   node: WorkflowStep;
@@ -250,8 +251,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 function displayValue(value: unknown): string {
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (value === null) return '—';
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
+  return value !== null && typeof value === 'object'
+    ? JSON.stringify(value)
+    : scalarLabel(value as string | number | boolean | null | undefined);
 }

@@ -2,6 +2,7 @@ import type { WorkflowRun } from '../../shared/api/runtime';
 import './workflow-runs.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { humanize } from '../../shared/lib/humanize';
+import { scalarLabel } from '../../shared/lib/display-value';
 import { workflowStatusLabel } from './workflow-interaction';
 import { kindLabels } from './workflow-codec';
 
@@ -193,9 +194,13 @@ export function WorkflowRunResultPanel({
 }
 
 function resultValueSummary(value: unknown) {
-  if (value === null) return 'null';
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-    return String(value);
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  )
+    return scalarLabel(value);
   if (Array.isArray(value)) return `${value.length} ${value.length === 1 ? 'item' : 'items'}`;
   if (value && typeof value === 'object') {
     const count = Object.keys(value).length;
