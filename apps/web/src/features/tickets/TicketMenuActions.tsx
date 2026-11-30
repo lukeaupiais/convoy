@@ -50,9 +50,7 @@ export function TicketMenuActions({
     }
   }
 
-  const actions = session
-    ? ticketWorkflowActions(session, act)
-    : {};
+  const actions = session ? ticketWorkflowActions(session, act) : {};
   async function runMenuAction(action: (() => void | Promise<void> | boolean) | undefined) {
     if (!action) return;
     try {
@@ -65,8 +63,8 @@ export function TicketMenuActions({
   const hasWorkflow = Boolean(session?.flow?.instance);
   const canPause = Boolean(
     hasWorkflow &&
-      session?.flow &&
-      !['paused', 'completed', 'cancelled'].includes(session.flow.status),
+    session?.flow &&
+    !['paused', 'completed', 'cancelled'].includes(session.flow.status),
   );
   const canCancel = Boolean(
     hasWorkflow && session?.flow && !['completed', 'cancelled'].includes(session.flow.status),
@@ -84,7 +82,7 @@ export function TicketMenuActions({
           disabled={working || !runtimeAvailable}
           onClick={() => void runMenuAction(actions.pause)}
         >
-          Pause workflow
+          Pause run
         </button>
       )}
       {canCancel && (
@@ -93,7 +91,7 @@ export function TicketMenuActions({
           disabled={working || !runtimeAvailable}
           onClick={() => void runMenuAction(actions.cancel)}
         >
-          Cancel workflow
+          Cancel run
         </button>
       )}
       {session && ticketNeedsRecovery(state, ticket, session) && (
