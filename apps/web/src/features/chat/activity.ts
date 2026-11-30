@@ -1,4 +1,5 @@
 import type { Session } from '../../shared/api/runtime';
+import { toolName } from '../../shared/lib/tool-names';
 export type ActivityEvent = Session['events'][number];
 export type ToolActivity = {
   key: string;
@@ -131,28 +132,6 @@ export function buildTimeline(events: ActivityEvent[], session: Session): Timeli
   return items;
 }
 export function toolLabel(t: ToolActivity) {
-  const names: Record<string, string> = {
-    read_file: 'Read file',
-    list_files: 'List files',
-    write_file: 'Write file',
-    apply_patch: 'Patch file',
-    search_files: 'Search files',
-    inspect_repository: 'Check repository',
-    shell: 'Run command',
-    start_command: 'Start background command',
-    command_status: 'Check command',
-    read_command_output: 'Read command output',
-    send_command_input: 'Send command input',
-    stop_command: 'Stop command',
-    create_ticket: 'Create ticket',
-    request_execution: 'Assign work',
-    release_ticket: 'Release ticket',
-    list_work: 'List work',
-    ask_user: 'Ask a question',
-    submit_step: 'Submit workflow step',
-    load_skill: 'Load skill',
-    read_skill_resource: 'Read skill resource',
-  };
   const rawDetail =
     t.args.path ?? t.args.command ?? t.args.title ?? t.args.name ?? t.args.query ?? t.args.pattern;
   const detail =
@@ -162,7 +141,7 @@ export function toolLabel(t: ToolActivity) {
         ? `“${rawDetail}”`
         : rawDetail;
   return {
-    name: names[t.tool] ?? t.tool.replaceAll('_', ' '),
+    name: toolName(t.tool),
     detail: typeof detail === 'string' ? detail : undefined,
   };
 }
