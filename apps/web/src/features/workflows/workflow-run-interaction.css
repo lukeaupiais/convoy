@@ -606,34 +606,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.workflow-inspector-metadata {
-  margin: 0;
-  padding: 8px 12px 12px;
-  border-top: 1px solid var(--line);
-  font-size: 11px;
-}
-.workflow-inspector-metadata summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-.workflow-inspector-metadata dl {
-  display: grid;
-  gap: 5px;
-  margin: 8px 0 0;
-}
-.workflow-inspector-metadata div {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 8px;
-}
-.workflow-inspector-metadata dt {
-  color: var(--muted);
-}
-.workflow-inspector-metadata dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .workflow-inspector :focus-visible,
 .workflow-run-interaction :focus-visible {
   outline: 2px solid var(--sea);
@@ -749,13 +721,6 @@
   margin: 0;
 }
 .workflow-inspector .workflow-material-meta,
-.workflow-inspector-metadata {
-  flex: 0 0 auto;
-}
-.workflow-inspector-metadata[open] {
-  max-height: 30%;
-  overflow: auto;
-}
 .workflow-inspector .workflow-markdown {
   font-size: 14px;
   line-height: 1.7;

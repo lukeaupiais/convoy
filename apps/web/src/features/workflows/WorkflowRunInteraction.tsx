@@ -543,15 +543,6 @@ function SubmissionCollections({
                   <div className="workflow-material-body">
                     <pre>{selectedReference.text}</pre>
                   </div>
-                  <details className="workflow-inspector-metadata">
-                    <summary>Reference details</summary>
-                    <dl>
-                      <div>
-                        <dt>SHA-256</dt>
-                        <dd>{selectedReference.sha256}</dd>
-                      </div>
-                    </dl>
-                  </details>
                 </>
               )}
               {selected && (
@@ -1808,9 +1799,6 @@ export function WorkflowRunDetails({
           <p>{node.prompt}</p>
         </section>
       )}
-      <p>
-        Session {session.id} · instance {flow.instance}
-      </p>
       {submission?.revision != null && <p>Saved version {submission.revision}</p>}
       {uncapturedPaths.length > 0 && (
         <section>
@@ -1909,6 +1897,7 @@ export function WorkflowRunDetails({
       <section>
         <h3>Recent activity</h3>
         {session.events
+          .filter((event) => event.message ?? event.summary ?? event.text)
           .slice(-20)
           .reverse()
           .map((event) => (
