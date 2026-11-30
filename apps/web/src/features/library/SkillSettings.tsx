@@ -52,6 +52,24 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
   const [choosing, setChoosing] = useState<SkillSource | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
+  // The list is hidden while a skill is open: focus its first field, then return to the opener.
+  const editor = useRef<HTMLFormElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const editing = draft !== null;
+  useEffect(() => {
+    if (editing) {
+      editor.current?.querySelector<HTMLElement>('input, button, textarea')?.focus();
+      return;
+    }
+    if (document.activeElement !== document.body) return;
+    // The list remounts, so find the same control again by its name.
+    const label = opener.current?.textContent?.trim();
+    const target = Array.from(section.current?.querySelectorAll<HTMLElement>('button') ?? []).find(
+      (value) => value.textContent?.trim() === label,
+    );
+    target?.focus();
+  }, [editing]);
   const organizationId =
     state.activeContext?.organizationId ?? state.instructionOwners?.organizationId ?? 'personal';
   const {
@@ -115,6 +133,8 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
     };
   }, [dirty, busy]);
   function begin(files: SkillFile[], extra: Partial<Draft> = {}) {
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+      opener.current = document.activeElement;
     const value: Draft = {
       files,
       initial: '',
@@ -286,7 +306,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
     `${name} ${description}`.toLowerCase().includes(query.toLowerCase());
   const canInstall = !!draft?.rootId && !!draft.directory && trusted;
   return (
-    <section className="skill-settings" aria-label="Skills">
+    <section ref={section} className="skill-settings" aria-label="Skills">
       {(error || catalogueError) && <p role="alert">{error || catalogueError}</p>}
       <input
         ref={fileInput}
@@ -519,6 +539,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
         </>
       ) : (
         <form
+          ref={editor}
           className="capability-editor skill-editor"
           onSubmit={(event) => {
             event.preventDefault();

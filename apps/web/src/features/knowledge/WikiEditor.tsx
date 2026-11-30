@@ -157,6 +157,7 @@ export function WikiEditor({
         Title
         <input
           maxLength={200}
+          autoFocus
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
         />
