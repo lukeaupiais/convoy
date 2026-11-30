@@ -1876,8 +1876,10 @@ export function WorkflowRunDetails({
         <section>
           <h3>Checks</h3>
           <p>
-            Round {submission.verification.generation} · code at{' '}
-            {submission.verification.sourceCommit}
+            Round {submission.verification.generation} · commit{' '}
+            <code title={submission.verification.sourceCommit}>
+              {submission.verification.sourceCommit.slice(0, 7)}
+            </code>
           </p>
           {submission.verification.availability === 'unavailable' && (
             <p>The checks couldn’t run, so this only covers a read of the code.</p>
