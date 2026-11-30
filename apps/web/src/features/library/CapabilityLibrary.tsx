@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   command,
   owns,
@@ -270,6 +270,13 @@ export function canLeaveAgents() {
 export function AgentSettings({ state }: { state: RuntimeState }) {
   const [tab, setTab] = useState('Profiles');
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  // The list is hidden while the editor is open, so focus goes back to whatever opened it.
+  const profileOpener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (profileEditorOpen) return;
+    const opener = profileOpener.current;
+    if (opener?.isConnected && document.activeElement === document.body) opener.focus();
+  }, [profileEditorOpen]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
@@ -359,6 +366,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
   const toggle = (values: string[], v: string) =>
     values.includes(v) ? values.filter((x) => x !== v) : [...values, v];
   function editProfile(p?: CapabilityProfile) {
+    profileOpener.current = document.activeElement as HTMLElement | null;
     setMessage('');
     setCustomId(false);
     setToolQuery('');
@@ -537,6 +545,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                 Name
                 <input
                   required
+                  autoFocus
                   value={profileName}
                   onChange={(e) => {
                     setProfileName(e.target.value);
