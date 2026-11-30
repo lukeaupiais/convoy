@@ -17,7 +17,7 @@ export function createConversations({ state, catalog, save, event, makeSession, 
   const sessionFor = value => { const session = value ? state.sessions[value.executionSessionId ?? String(value.id)] : undefined; return session && (session.activeTicketId === undefined || session.activeTicketId === value.id) ? session : undefined; };
   const current = s => conversation(s.conversationId);
   function link(s, id) { const t = ticket(id); const c = current(s); if (!c.linkedTicketIds.includes(t.id)) { c.linkedTicketIds.push(t.id); event(s, 'ticket_linked', { ticketId: t.id, title: t.title }); } return t; }
-  function idle(s) { if (busy(s) || s.queuedInput || s.flow && !['completed', 'cancelled'].includes(s.flow.status)) throw new Error('Finish, stop, or cancel the active work before changing assignment.'); if (s.assignment?.state === 'uncertain') throw new Error('Reconcile the uncertain execution before changing assignment.'); }
+  function idle(s) { if (busy(s) || s.queuedInput || s.flow && !['completed', 'cancelled'].includes(s.flow.status)) throw new Error('Finish, stop, or cancel the active work before changing assignment.'); if (s.assignment?.state === 'uncertain') throw new Error('Confirm what happened to the last run before changing who it’s assigned to.'); }
   function bind(s, t) {
     if (s.activeTicketId && s.activeTicketId !== t.id) throw new Error('This session already has an active assignment. Release it before taking another ticket.');
     const other = sessionFor(t);
