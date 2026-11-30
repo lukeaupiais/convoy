@@ -185,7 +185,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
     const previous = effectRecord(effectKey);
     if (previous) {
       if (previous.status === 'succeeded') return structuredClone(previous.result);
-      throw new Error('Workflow board effect has an uncertain outcome. Inspect the board before retrying this step.');
+      throw new Error('We couldn’t tell whether this step changed the board. Check the board before retrying it.');
     }
     const effect = {
       at: now(),
@@ -389,7 +389,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
 
   async function reconcile(session, command) {
     const engine = getEngine();
-    if (!session.flow || !['failed', 'interrupted', 'cancelled'].includes(session.flow.status)) throw new Error('No failed workflow effect needs reconciliation.');
+    if (!session.flow || !['failed', 'interrupted', 'cancelled'].includes(session.flow.status)) throw new Error('This run has no step waiting for you to confirm.');
     if (typeof command.instance !== 'string' || session.flow.instance !== command.instance) throw new Error('Workflow step instance has changed. Refresh before reconciling.');
     const node = engine.current(session); const effectKey = `${session.flow.id}:${command.instance}:${node.id}`;
     if (command.effectKey !== effectKey) throw new Error('Provide the exact workflow effect key.');
@@ -443,9 +443,9 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
       return;
     }
     const effect = effectRecord(effectKey);
-    if (!effect || !['pending', 'uncertain', 'succeeded'].includes(effect.status)) throw new Error('Workflow effect is not awaiting reconciliation.');
+    if (!effect || !['pending', 'uncertain', 'succeeded'].includes(effect.status)) throw new Error('This step isn’t waiting for you to confirm it.');
     if (!['applied', 'not_applied'].includes(command.resolution)) throw new Error('Confirm applied or not_applied explicitly.');
-    if (effect.status === 'succeeded' && command.resolution !== 'applied') throw new Error('A recorded successful workflow effect cannot be discarded.');
+    if (effect.status === 'succeeded' && command.resolution !== 'applied') throw new Error('This step is recorded as done, so it can’t be marked as not happened.');
     const cancelled = session.flow.status === 'cancelled';
     if (command.resolution === 'applied') {
       const cachedSuccess = effect.status === 'succeeded';
