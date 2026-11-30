@@ -45,6 +45,9 @@
 .inbox-filters button span {
   color: var(--color-text-subtle);
 }
+.inbox-filters button[aria-pressed='true'] span {
+  color: var(--color-text-muted);
+}
 .inbox-page ul {
   margin: 0;
   padding: 0;
