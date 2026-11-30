@@ -51,7 +51,7 @@ export function TicketMenuActions({
   }
 
   const actions = session ? ticketWorkflowActions(session, act) : {};
-  async function runMenuAction(action: (() => void | Promise<void> | boolean) | undefined) {
+  async function runMenuAction(action: (() => void | Promise<void | boolean>) | undefined) {
     if (!action) return;
     try {
       const result = await action();

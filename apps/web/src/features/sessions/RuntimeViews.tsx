@@ -598,8 +598,6 @@ export function SessionControls({
                 feedback: revisionFeedback,
               }),
             continueRun: () => void act('continueWorkflow', { instance: s.flow!.instance }),
-            pause: () => void act('pauseWorkflow'),
-            cancel: () => void act('cancelWorkflow'),
             answerQuestion: (questionId, value) =>
               void act('answerQuestion', { questionId, answer: value }),
             decideTool: (approvalId, allow) =>

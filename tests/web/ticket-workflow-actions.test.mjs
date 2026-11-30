@@ -7,9 +7,16 @@ const source = await readFile(
   new URL('../../apps/web/src/features/tickets/workflow-actions.ts', import.meta.url),
   'utf8',
 );
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const js = ts
+  .transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  })
+  .outputText.replace(
+    "from '../workflows'",
+    `from 'data:text/javascript;base64,${Buffer.from(
+      'export const confirmCancelRun = async () => globalThis.confirmAnswer;',
+    ).toString('base64')}'`,
+  );
 const { ticketWorkflowActions } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
@@ -53,16 +60,14 @@ test('a custom request-changes handler replaces the default', () => {
   assert.deepEqual(calls, []);
 });
 
-test('cancel asks first and does nothing when declined', () => {
+test('cancel asks first and does nothing when declined', async () => {
   const { calls, act } = recorder();
-  const prompts = [];
-  globalThis.confirm = (message) => (prompts.push(message), false);
+  globalThis.confirmAnswer = false;
   const actions = ticketWorkflowActions(session, act);
-  assert.equal(actions.cancel(), false);
+  assert.equal(await actions.cancel(), false);
   assert.deepEqual(calls, []);
-  globalThis.confirm = () => true;
-  actions.cancel();
+  globalThis.confirmAnswer = true;
+  await actions.cancel();
   assert.deepEqual(calls, [['cancelWorkflow', undefined]]);
-  assert.match(prompts[0], /^Cancel this/);
-  delete globalThis.confirm;
+  delete globalThis.confirmAnswer;
 });
