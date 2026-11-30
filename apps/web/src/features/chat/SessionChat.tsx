@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUp, Copy, X, SlidersHorizontal, ChartNoAxesColumn } from 'lucide-react';
+import { ArrowUp, Check, Copy, X, SlidersHorizontal, ChartNoAxesColumn } from 'lucide-react';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { Select } from '../../shared/ui/Select';
 import { MessageText } from './MessageText';
@@ -111,6 +111,7 @@ export function SessionChat({
   );
   const [model, setModel] = useState('gpt-5.6-sol');
   const [error, setError] = useState('');
+  const [copiedSeq, setCopiedSeq] = useState<number>();
   const [submitting, setSubmitting] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
@@ -499,10 +500,13 @@ export function SessionChat({
                   aria-label="Copy message"
                   title="Copy message"
                   onClick={() =>
-                    copyText(e.text ?? '').catch(() => setError('Clipboard unavailable.'))
+                    copyText(e.text ?? '').then(
+                      () => setCopiedSeq(e.seq),
+                      () => setError('Clipboard unavailable.'),
+                    )
                   }
                 >
-                  <Copy size={14} />
+                  {copiedSeq === e.seq ? <Check size={14} /> : <Copy size={14} />}
                 </button>
               </div>
             </article>
@@ -665,6 +669,9 @@ export function SessionChat({
             ))}
           </div>
         )}
+        <span className="sr-only" role="status">
+          {copiedSeq !== undefined && 'Message copied'}
+        </span>
         {(error || connectionError) && (
           <div className="chat-error" role="alert">
             {error || connectionError}
