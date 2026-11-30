@@ -18,6 +18,7 @@ import { command, owns, type RuntimeAction } from '../../shared/api/runtime';
 import { lineDiff, toolGroupLabel, toolLabel, type ToolActivity } from './activity';
 import './tool-activity.css';
 import { errorMessage } from '../../shared/lib/error';
+import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 
 const readable = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value, null, 2);
@@ -381,7 +382,7 @@ function ToolCard({
               </button>
               <small>
                 {pending.rule
-                  ? `Always allow saves this exact rule in the ${pending.rule.scope.kind}: ${pending.rule.label}.`
+                  ? `Always allow saves this exact rule ${approvalScopeLabel(pending.rule.scope).toLowerCase()}: ${pending.rule.label}.`
                   : 'Allow once applies only to this exact operation.'}
               </small>
             </div>

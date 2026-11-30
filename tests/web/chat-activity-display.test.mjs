@@ -37,6 +37,10 @@ const compiled = (await compile('ToolActivity.tsx'))
   .replace(
     "from '../../shared/lib/error'",
     `from '${dataUrl(await compile('../../shared/lib/error.ts'))}'`,
+  )
+  .replace(
+    "from '../../shared/lib/approval-scope'",
+    `from '${dataUrl(await compile('../../shared/lib/approval-scope.ts'))}'`,
   );
 const { ToolGroup } = await import(dataUrl(compiled));
 const tool = (status, path) => ({ key: path, seq: 1, tool: 'read_file', args: { path }, status });
