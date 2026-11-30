@@ -42,12 +42,14 @@ export function ExecutionProfileEditor({
   const [profile, setProfile] = useState<ExecutionProfileId | 'inherit'>(initial);
   const [revision, setRevision] = useState(target.revision);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
   const selected = state.executionProfiles.find((entry) => entry.id === profile);
 
   async function save() {
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       const result = await command(
         'setExecutionProfile',
@@ -57,8 +59,8 @@ export function ExecutionProfileEditor({
       );
       setRevision(result.result.revision);
       setMessage('Permissions saved. Work already assigned keeps the permissions it started with.');
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -96,6 +98,7 @@ export function ExecutionProfileEditor({
         {working ? 'Saving…' : 'Save permissions'}
       </button>
       {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }
