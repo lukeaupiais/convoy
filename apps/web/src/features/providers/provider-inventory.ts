@@ -25,7 +25,7 @@ export function providerConnectionRows(
     const available = models.filter((offering) => offering.availability === 'available').length;
     const limits = [
       connection.governance.maximumConcurrency
-        ? `${connection.governance.maximumConcurrency} concurrent`
+        ? `up to ${connection.governance.maximumConcurrency} requests at once`
         : undefined,
       connection.governance.monthlyBudgetUsd !== undefined
         ? `$${connection.governance.monthlyBudgetUsd} monthly budget`
@@ -61,7 +61,7 @@ export function modelRouteRows(routes: ModelRoute[], offerings: ModelOffering[])
         .map((candidate) => {
           const offering = offerings.find((value) => value.id === candidate.offeringId);
           // Only an exception is worth reading on every row.
-          if (!offering) return `${candidate.offeringId} (unavailable)`;
+          if (!offering) return 'Unavailable model';
           return offering.availability === 'available'
             ? offering.displayName
             : `${offering.displayName} (${offering.availability})`;
