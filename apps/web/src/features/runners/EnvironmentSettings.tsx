@@ -234,7 +234,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             </label>
             {r.accessMode === 'trusted' && (
               <p className="muted">
-                “Full computer access” permissions can use this runner's files and network. Other
+                “Full computer access” permissions can use this runner’s files and network. Other
                 permissions stay contained.
               </p>
             )}
