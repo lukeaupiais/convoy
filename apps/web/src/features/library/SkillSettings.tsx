@@ -8,7 +8,12 @@ import type {
   SkillSource,
   SkillSourceInstance,
 } from '../../../../../packages/contracts/src';
-import { scopeLabel, sourceInstance, sourceQualifier } from './skill-model';
+import {
+  scopeLabel,
+  skillInstanceStateLabel,
+  sourceInstance,
+  sourceQualifier,
+} from './skill-model';
 import { useSkillCatalogue } from './useSkillCatalogue';
 import { SkillSaveRecovery } from './SkillSaveRecovery';
 import { Select } from '../../shared/ui/Select';
@@ -484,7 +489,8 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                         {source.instances.map((value) => (
                           <p key={value.id}>
                             {value.path}
-                            {value.state !== 'current' && ` · ${value.state}`}
+                            {value.state !== 'current' &&
+                              ` · ${skillInstanceStateLabel(value.state)}`}
                             {value.diagnostic && ` · ${value.diagnostic}`}
                           </p>
                         ))}

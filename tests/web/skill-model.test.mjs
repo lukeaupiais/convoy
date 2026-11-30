@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 const source = await readFile(new URL('../../apps/web/src/features/library/skill-model.ts',import.meta.url),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-const {sourceInstance,sourceQualifier,replaceSourceSelection,selectionKey}=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const {sourceInstance,sourceQualifier,replaceSourceSelection,selectionKey,skillInstanceStateLabel}=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 test('skill observations never select an arbitrary worktree or conflate identical names',()=>{
   const source={id:'one',rootId:'personal-root',name:'review',scope:'personal',relativeDirectory:'review',instances:[{id:'first',runnerId:'desktop',workspaceId:'alpha',digest:'a'},{id:'second',runnerId:'desktop',workspaceId:'beta',digest:'b'}]};
   assert.equal(sourceInstance(source),undefined);
@@ -23,4 +23,9 @@ test('changing a source mode preserves unrelated and unavailable explicit select
   assert.deepEqual(replaceSourceSelection([selected,sameNameOtherOrigin,missing],'personal-review',selected),[sameNameOtherOrigin,missing]);
   assert.notEqual(selectionKey(selected),selectionKey(sameNameOtherOrigin));
   assert.notEqual(selectionKey(pinned),selectionKey({...pinned,digest:'different'}));
+});
+test('a skill that cannot be used on a runner says why in plain words',()=>{
+  assert.equal(skillInstanceStateLabel('missing'),'Not found');
+  assert.equal(skillInstanceStateLabel('denied'),'No access');
+  assert.equal(skillInstanceStateLabel('unexpected'),'unexpected');
 });
