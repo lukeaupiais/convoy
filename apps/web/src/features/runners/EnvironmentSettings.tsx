@@ -10,13 +10,17 @@ const split = (v: FormDataEntryValue | null) =>
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+type ActInput = { id?: string; runnerId?: string; [field: string]: unknown };
 export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [working, setWorking] = useState(false);
+  // The action and item being saved, so only that form's button says it is saving.
+  const [pending, setPending] = useState('');
+  const working = pending !== '';
+  const saving = (action: RuntimeAction, id = '') => pending === `${action}:${id}`;
   // An add form closes and clears once its item is saved, so it is ready for the next one.
-  async function act(action: RuntimeAction, input: object, addForm?: HTMLFormElement) {
-    setWorking(true);
+  async function act(action: RuntimeAction, input: ActInput, addForm?: HTMLFormElement) {
+    setPending(`${action}:${input.id ?? input.runnerId ?? ''}`);
     setMessage('');
     setError('');
     try {
@@ -30,7 +34,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
     } catch (e) {
       setError(errorMessage(e));
     } finally {
-      setWorking(false);
+      setPending('');
     }
   }
   return (
@@ -46,7 +50,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       )}
       <details className="runtime-details">
         <summary>Add environment</summary>
-        <EnvironmentForm act={act} working={working} />
+        <EnvironmentForm act={act} working={working} saving={saving('saveEnvironment')} />
       </details>
       {state.environments.map((e) => (
         <details key={e.id} className="runtime-details">
@@ -54,7 +58,13 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             {e.name} · {e.kind === 'ssh' ? 'SSH' : 'Local'} · {e.load} of {e.maxConcurrent} running
             {!e.enabled && ' · not accepting work'}
           </summary>
-          <EnvironmentForm key={e.revision} value={e} act={act} working={working} />
+          <EnvironmentForm
+            key={e.revision}
+            value={e}
+            act={act}
+            working={working}
+            saving={saving('saveEnvironment', e.id)}
+          />
           <small>Environment ID: {e.id}</small>
         </details>
       ))}
@@ -128,7 +138,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             ))}
           </fieldset>
           <button className="primary" disabled={working}>
-            Check and add runner
+            {saving('registerRunner') ? 'Checking…' : 'Check and add runner'}
           </button>
         </form>
       </details>
@@ -175,7 +185,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             that afterwards.
           </p>
           <button className="primary" disabled={working}>
-            {working ? 'Connecting…' : 'Connect'}
+            {saving('connectRemote') ? 'Connecting…' : 'Connect'}
           </button>
         </form>
       </details>
@@ -202,7 +212,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
             disabled={working}
             onClick={() => act('probeRunner', { runnerId: r.id })}
           >
-            Check now
+            {saving('probeRunner', r.id) ? 'Checking…' : 'Check now'}
           </button>
           <form
             className="runtime-form"
@@ -271,7 +281,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               ))}
             </fieldset>
             <button className="secondary" disabled={working}>
-              Save runner
+              {saving('updateRunner', r.id) ? 'Saving…' : 'Save runner'}
             </button>
           </form>
           <small>Runner ID: {r.id}</small>
@@ -326,7 +336,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               )}
             </fieldset>
             <button className="primary" disabled={working}>
-              Save pool
+              {saving('saveRunnerPool', p?.id) ? 'Saving…' : 'Save pool'}
             </button>
           </form>
         </details>
@@ -353,7 +363,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           />
         </label>
         <button className="secondary" disabled={working}>
-          Save capacity
+          {saving('setScheduler') ? 'Saving…' : 'Save capacity'}
         </button>
       </form>
     </div>
@@ -363,10 +373,12 @@ function EnvironmentForm({
   value,
   act,
   working,
+  saving,
 }: {
   value?: Environment;
-  act: (action: RuntimeAction, input: object, addForm?: HTMLFormElement) => Promise<void>;
+  act: (action: RuntimeAction, input: ActInput, addForm?: HTMLFormElement) => Promise<void>;
   working: boolean;
+  saving: boolean;
 }) {
   const [kind, setKind] = useState(value?.kind ?? 'ssh');
   return (
@@ -428,7 +440,7 @@ function EnvironmentForm({
         Accept new work
       </label>
       <button className="primary" disabled={working}>
-        {value ? 'Save environment' : 'Add environment'}
+        {saving ? 'Saving…' : value ? 'Save environment' : 'Add environment'}
       </button>
     </form>
   );
