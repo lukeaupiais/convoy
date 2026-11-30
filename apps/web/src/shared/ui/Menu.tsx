@@ -44,6 +44,13 @@ export function Menu({
   };
   const setOpenRef = useRef(setOpen);
   setOpenRef.current = setOpen;
+  // Opened from the keyboard: focus moves to the first item, as in a native menu.
+  const focusFirst = useRef(false);
+  useEffect(() => {
+    if (!open || !focusFirst.current) return;
+    focusFirst.current = false;
+    root.current?.querySelector<HTMLElement>('.ui-menu-list button:not(:disabled)')?.focus();
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -75,6 +82,13 @@ export function Menu({
     }
     // Arrow keys keep their meaning inside fields, such as a number input in the menu.
     if ((event.target as Element).closest('input, textarea, select')) return;
+    if (!open) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      focusFirst.current = true;
+      setOpen(true);
+      return;
+    }
     const items = Array.from(
       root.current?.querySelectorAll<HTMLElement>('.ui-menu-list button:not(:disabled)') ?? [],
     );
@@ -100,7 +114,11 @@ export function Menu({
         title={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={(event) => {
+          // detail is 0 when Enter or Space pressed the button.
+          if (!open && event.detail === 0) focusFirst.current = true;
+          setOpen(!open);
+        }}
       >
         {trigger}
       </button>
