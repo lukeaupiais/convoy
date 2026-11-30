@@ -506,13 +506,13 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
             <p>
               No skills yet.
               {!roots.length &&
-                ' Register a writable skill directory in Environments to create or import skills.'}
+                ' Add a writable skill directory in Environments to create or import skills.'}
             </p>
           ) : (
             !roots.length &&
             !loading && (
               <p className="muted">
-                Register a writable skill directory in Environments to create or import skills.
+                Add a writable skill directory in Environments to create or import skills.
               </p>
             )
           )}

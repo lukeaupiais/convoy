@@ -301,7 +301,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               <input name="maximumConcurrency" type="number" min="1" step="1" />
             </label>
             <button className="primary" disabled={busy}>
-              Create connection
+              Add connection
             </button>
           </form>
         </details>
@@ -332,7 +332,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
 
       {administration.canManage && (
         <details className="provider-admin" open={!routes.length && candidateOptions.length > 0}>
-          <summary>Create a model route</summary>
+          <summary>Add a model route</summary>
           {candidateOptions.length ? (
             <form className="runtime-form" onSubmit={createRoute}>
               <label>
@@ -372,7 +372,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                 <input name="costLimit" type="number" min="0" step="0.0001" />
               </label>
               <button className="primary" disabled={busy}>
-                Create route
+                Add route
               </button>
             </form>
           ) : (
