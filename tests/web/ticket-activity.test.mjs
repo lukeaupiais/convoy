@@ -20,7 +20,8 @@ const by = (id) => ({ kind: 'user', id });
 test('the viewer reads as You, others by name, and automations as Convoy', () => {
   assert.equal(activityActorName(by('luke'), names), 'You');
   assert.equal(activityActorName(by('sam'), names), 'Sam');
-  assert.equal(activityActorName(by('kai'), names), 'kai');
+  assert.equal(activityActorName(by('kai'), names), 'Unavailable person');
+  assert.equal(activityActorName({ kind: 'agent', id: 'Codex' }, names), 'Codex');
   assert.equal(activityActorName({ kind: 'system' }, names), 'Convoy');
 });
 
