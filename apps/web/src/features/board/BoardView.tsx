@@ -160,7 +160,9 @@ export const BoardView = memo(function BoardView({
                     </option>
                   ))}
                 </Select>
-                <span className="board-list-assignee">{assigneeLabel(t, state.projectMembers)}</span>
+                <span className="board-list-assignee">
+                  {assigneeLabel(t, state.projectMembers)}
+                </span>
                 <span className="board-list-priority">{t.priority}</span>
               </div>
             ))}

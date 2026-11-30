@@ -262,7 +262,9 @@ function App() {
     const replace =
       hash === '' ||
       hash === '#' ||
-      (!!current && !current.projectId && appRouteHash({ ...current, projectId: project?.id }) === next);
+      (!!current &&
+        !current.projectId &&
+        appRouteHash({ ...current, projectId: project?.id }) === next);
     window.history[replace ? 'replaceState' : 'pushState'](null, '', pathname + search + next);
   });
   useEffect(() => {
@@ -401,7 +403,8 @@ function App() {
     setMobile(false);
   }
   async function openProject(id: string, next: string) {
-    const choice = liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
+    const choice =
+      liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
     if (choice && id !== project?.id) await selectContext(choice.context);
     navigate(next);
   }
@@ -586,7 +589,11 @@ function App() {
           </div>
           <div className="top-actions">
             {page === 'Chat' ? (
-              <button className="primary" disabled={saving || runtimeStale} onClick={() => void newChat()}>
+              <button
+                className="primary"
+                disabled={saving || runtimeStale}
+                onClick={() => void newChat()}
+              >
                 <Plus size={15} aria-hidden="true" />
                 <span className="topbar-action-label">New chat</span>
               </button>
@@ -615,12 +622,19 @@ function App() {
                   : 'Convoy isn’t running or can’t be reached. Start it, then reconnect.'}
               </p>
             </div>
-            <button type="button" className="secondary" disabled={runtimeRefreshing} onClick={refreshRuntime}>
+            <button
+              type="button"
+              className="secondary"
+              disabled={runtimeRefreshing}
+              onClick={refreshRuntime}
+            >
               {runtimeRefreshing ? 'Refreshing…' : 'Reconnect'}
             </button>
             <details>
               <summary>Troubleshooting</summary>
-              <p>If Convoy is stopped, run <code>npm run server</code> from its directory.</p>
+              <p>
+                If Convoy is stopped, run <code>npm run server</code> from its directory.
+              </p>
             </details>
           </section>
         )}
@@ -628,7 +642,11 @@ function App() {
         {isSettingsPage(page) && (
           <nav className="settings-tabs" aria-label="Settings">
             {settingsPages.map(([id, label]) => (
-              <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
+              <button
+                key={id}
+                aria-current={page === id ? 'page' : undefined}
+                onClick={() => navigate(id)}
+              >
                 {label}
               </button>
             ))}
@@ -641,7 +659,12 @@ function App() {
               disabled={runtimeStale}
               style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
             >
-              <ProjectSettings key={project.id} project={project} state={liveRuntime} onManageAgents={() => navigate('Agents')} />
+              <ProjectSettings
+                key={project.id}
+                project={project}
+                state={liveRuntime}
+                onManageAgents={() => navigate('Agents')}
+              />
             </fieldset>
             <div>
               <h2>Create another project</h2>
@@ -670,7 +693,9 @@ function App() {
                   Project name
                   <input id="new-project-name" name="name" required />
                 </label>
-                <button className="primary" disabled={runtimeStale}>Create project</button>
+                <button className="primary" disabled={runtimeStale}>
+                  Create project
+                </button>
               </form>
             </div>
           </section>
@@ -707,7 +732,9 @@ function App() {
             }
           />
         )}
-        {page === 'My work' && <MyWorkPage state={liveRuntime} unavailable={!!runtimeError} openTicket={setSelected} />}
+        {page === 'My work' && (
+          <MyWorkPage state={liveRuntime} unavailable={!!runtimeError} openTicket={setSelected} />
+        )}
         {page === 'Inbox' && (
           <InboxPage
             inbox={inbox}
@@ -744,9 +771,27 @@ function App() {
             onWorkflowRunChange={setWorkflowRunId}
           />
         )}
-        {page === 'Environments' && <SettingsPage key="environment-settings" view="Environments" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
-        {page === 'Providers' && <SettingsPage key="provider-settings" view="Providers" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
-        {page === 'Integrations' && <SettingsPage key="integration-settings" view="Integrations" runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }} />}
+        {page === 'Environments' && (
+          <SettingsPage
+            key="environment-settings"
+            view="Environments"
+            runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
+          />
+        )}
+        {page === 'Providers' && (
+          <SettingsPage
+            key="provider-settings"
+            view="Providers"
+            runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
+          />
+        )}
+        {page === 'Integrations' && (
+          <SettingsPage
+            key="integration-settings"
+            view="Integrations"
+            runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
+          />
+        )}
         {page === 'Wiki' && liveRuntime && (
           <React.Suspense fallback={<p>Loading wiki…</p>}>
             <Wiki key={project?.id ?? 'wiki'} state={liveRuntime} projectId={project?.id} />
@@ -808,7 +853,9 @@ function App() {
                     {pins.includes(current.id) ? 'Unpin' : 'Pin to sidebar'}
                   </button>
                   {linkedConversations.length === 0 ? (
-                    <button disabled={ticketMenuCommandActive} onClick={() => openChat(current.id)}>Open chat</button>
+                    <button disabled={ticketMenuCommandActive} onClick={() => openChat(current.id)}>
+                      Open chat
+                    </button>
                   ) : (
                     linkedConversations.map((conversation) => (
                       <button
@@ -1018,7 +1065,8 @@ function App() {
                   {liveRuntime?.projects
                     .filter(
                       (project) =>
-                        !newTaskPlacement || (placementBoard?.projectIds ?? []).includes(project.id),
+                        !newTaskPlacement ||
+                        (placementBoard?.projectIds ?? []).includes(project.id),
                     )
                     .map((project) => (
                       <option key={project.id} value={project.id}>
@@ -1143,7 +1191,7 @@ function App() {
                     setPendingPlacement(null);
                     setToast('Ticket moved.');
                   })
-                  .catch((error) => setToast(`Couldn’t move the ticket: ${errorMessage(error)}`))
+                  .catch((error) => setToast(`Couldn’t move the ticket: ${errorMessage(error)}`));
               }}
             >
               Try again

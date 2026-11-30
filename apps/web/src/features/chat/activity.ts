@@ -9,20 +9,12 @@ export type ToolActivity = {
   args: Record<string, unknown>;
   approvalId?: string;
   status:
-    | 'queued'
-    | 'running'
-    | 'approval'
-    | 'approved'
-    | 'succeeded'
-    | 'failed'
-    | 'denied'
-    | 'stopped';
+    'queued' | 'running' | 'approval' | 'approved' | 'succeeded' | 'failed' | 'denied' | 'stopped';
   output?: unknown;
   before?: string;
 };
 export type TimelineItem =
-  | { kind: 'event'; event: ActivityEvent }
-  | { kind: 'tools'; key: string; tools: ToolActivity[] };
+  { kind: 'event'; event: ActivityEvent } | { kind: 'tools'; key: string; tools: ToolActivity[] };
 export function buildTimeline(events: ActivityEvent[], session: Session): TimelineItem[] {
   const items: TimelineItem[] = [];
   const calls = new Map<string, ToolActivity>();

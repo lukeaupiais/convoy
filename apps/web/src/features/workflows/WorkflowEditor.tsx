@@ -972,46 +972,46 @@ export function WorkflowEditor({
               if (open) setNewMenuOpen(false);
             }}
           >
-              {activeProject &&
-                !draft.projectId &&
-                (draft.organizationId ?? 'personal') === activeProject.organizationId &&
-                (!draft.teamId || draft.teamId === activeProject.teamId) && (
-                  <button onClick={copyToCurrentProject}>Copy to this project</button>
-                )}
+            {activeProject &&
+              !draft.projectId &&
+              (draft.organizationId ?? 'personal') === activeProject.organizationId &&
+              (!draft.teamId || draft.teamId === activeProject.teamId) && (
+                <button onClick={copyToCurrentProject}>Copy to this project</button>
+              )}
+            <button
+              onClick={() => {
+                setSettingsOpen((value) => !value);
+              }}
+            >
+              <Settings2 size={14} /> Settings
+            </button>
+            {view === 'stages' && (
               <button
                 onClick={() => {
-                  setSettingsOpen((value) => !value);
+                  setReordering((value) => !value);
                 }}
               >
-                <Settings2 size={14} /> Settings
+                {reordering ? 'Done reordering' : 'Reorder'}
               </button>
-              {view === 'stages' && (
+            )}
+            {view === 'graph' && (
+              <>
                 <button
                   onClick={() => {
-                    setReordering((value) => !value);
-                    }}
+                    autoLayout();
+                  }}
                 >
-                  {reordering ? 'Done reordering' : 'Reorder'}
+                  Layout
                 </button>
-              )}
-              {view === 'graph' && (
-                <>
-                  <button
-                    onClick={() => {
-                      autoLayout();
-                        }}
-                  >
-                    Layout
-                  </button>
-                  <button
-                    onClick={() => {
-                      fitGraph();
-                        }}
-                  >
-                    Fit graph
-                  </button>
-                </>
-              )}
+                <button
+                  onClick={() => {
+                    fitGraph();
+                  }}
+                >
+                  Fit graph
+                </button>
+              </>
+            )}
           </Menu>
           <button
             className="primary"
@@ -1185,7 +1185,9 @@ export function WorkflowEditor({
                     typeof result.value !== 'object' ||
                     Array.isArray(result.value)
                   ) {
-                    setTerminalBindingsError('Enter the results from each final step as a JSON object.');
+                    setTerminalBindingsError(
+                      'Enter the results from each final step as a JSON object.',
+                    );
                     return;
                   }
                   setTerminalBindingsError(null);
@@ -1941,7 +1943,9 @@ function NodeInspector({
                 min="1"
                 max="720"
                 value={(node.executionTimeoutSeconds ?? 3600) / 60}
-                onChange={(event) => onPatch(node.id, { executionTimeoutSeconds: Number(event.target.value) * 60 })}
+                onChange={(event) =>
+                  onPatch(node.id, { executionTimeoutSeconds: Number(event.target.value) * 60 })
+                }
               />
             </label>
             <label>
