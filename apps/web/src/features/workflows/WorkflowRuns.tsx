@@ -21,6 +21,7 @@ import {
   workflowRunLabel,
   hasConfiguredHumanTask,
 } from './workflow-runs';
+import { workflowStatusLabel } from './workflow-interaction';
 import { formatDateTime } from '../../shared/lib/time';
 import './workflow-runs.css';
 import { Select } from '../../shared/ui/Select';
@@ -1054,9 +1055,7 @@ export function WorkflowRuns({
                 {currentDetail.attempt && (
                   <div>
                     <dt>Attempt</dt>
-                    <dd>
-                      {currentDetail.attempt.status} · {currentDetail.attempt.instance}
-                    </dd>
+                    <dd>{workflowStatusLabel(currentDetail.attempt.status)}</dd>
                   </div>
                 )}
                 <div>
