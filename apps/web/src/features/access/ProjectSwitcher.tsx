@@ -45,6 +45,11 @@ export function ProjectSwitcher({
   const choices = projectContexts(state).filter((choice) =>
     choice.project.name.toLowerCase().includes(query.toLowerCase()),
   );
+  function choose(context: ContextRef) {
+    selectContext(context);
+    setOpen(false);
+    setQuery('');
+  }
 
   return (
     <details
@@ -53,7 +58,7 @@ export function ProjectSwitcher({
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary aria-label="Choose project">
+      <summary aria-label={project ? `Project: ${project.name}` : 'Choose project'}>
         {project?.name ?? 'Choose project'} <ChevronDown size={14} />
       </summary>
       {open && (
@@ -64,6 +69,12 @@ export function ProjectSwitcher({
             placeholder="Search projects…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              // Enter picks the first match, so typing a name and pressing Enter switches.
+              if (event.key !== 'Enter' || !choices[0] || !runtimeAvailable) return;
+              event.preventDefault();
+              choose(choices[0].context);
+            }}
           />
           <div className="project-switcher-options">
             {choices.map(({ context, project: choice }) => (
@@ -71,11 +82,8 @@ export function ProjectSwitcher({
                 key={`${context.organizationId}:${choice.id}`}
                 type="button"
                 disabled={!runtimeAvailable}
-                onClick={() => {
-                  selectContext(context);
-                  setOpen(false);
-                  setQuery('');
-                }}
+                aria-current={choice.id === projectId ? 'true' : undefined}
+                onClick={() => choose(context)}
               >
                 {choice.name}
                 {choice.id === projectId && <Check size={14} />}
