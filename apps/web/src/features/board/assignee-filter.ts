@@ -19,7 +19,7 @@ const assigneeOf = (ticket: Pick<Ticket, 'assignee' | 'agent'>) =>
       ? { kind: 'agent' as const, name: ticket.agent }
       : null;
 
-/** Who a card shows as the assignee: a member's name, an agent's name, or Unassigned. */
+/** Who a card shows as the assignee: a member's name, an agent's name, Unassigned, or Unavailable person. */
 export function assigneeLabel(
   ticket: Pick<Ticket, 'assignee' | 'agent' | 'projectId'>,
   members: Member[] = [],
@@ -29,7 +29,7 @@ export function assigneeLabel(
   if (assignee.kind === 'agent') return assignee.name;
   return (
     members.find((member) => member.userId === assignee.id && member.projectId === ticket.projectId)
-      ?.displayName ?? assignee.id
+      ?.displayName ?? 'Unavailable person'
   );
 }
 
