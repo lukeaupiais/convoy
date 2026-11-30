@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RuntimeState, WorkflowReference } from '../../shared/api/runtime';
 import './board-workflows.css';
+import { kindLabels } from './workflow-codec';
 
 /** Inspect the exact publication; never load a draft or autosave on navigation. */
 export function WorkflowReferenceView({
@@ -103,7 +104,7 @@ export function WorkflowReferenceView({
             >
               <h3>{node.name}</h3>
               <p>
-                {node.kind}
+                {kindLabels[node.kind as keyof typeof kindLabels] ?? node.kind}
                 {node.id === workflow.entryNode ? ' · First step' : ''}
               </p>
               {node.prompt && <p>{node.prompt}</p>}
