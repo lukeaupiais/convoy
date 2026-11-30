@@ -422,7 +422,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                   onClick={() => void openSource(choosing, instance)}
                 >
                   {state.runners.find((value) => value.id === instance.runnerId)?.name ??
-                    instance.runnerId}{' '}
+                    'Unavailable runner'}{' '}
                   · {instance.path}
                   {instance.repositoryRevision && ` · ${instance.repositoryRevision.slice(0, 8)}`}
                 </button>
@@ -580,7 +580,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     <option key={value.id} value={value.id}>
                       {scopeLabel(value.scope)} · {value.path} ·{' '}
                       {state.runners.find((runner) => runner.id === value.runnerId)?.name ??
-                        value.runnerId}
+                        'Unavailable runner'}
                     </option>
                   ))}
                 </Select>
@@ -806,7 +806,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                       <dd>
                         {state.runners.find(
                           (value) => value.id === draft.source?.provisionedFrom?.runnerId,
-                        )?.name ?? draft.source.provisionedFrom.runnerId}
+                        )?.name ?? 'Unavailable runner'}
                       </dd>
                     </div>
                   </>
@@ -817,7 +817,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                       <dt>Runner</dt>
                       <dd>
                         {state.runners.find((value) => value.id === draft.instance?.runnerId)
-                          ?.name ?? draft.instance.runnerId}
+                          ?.name ?? 'Unavailable runner'}
                       </dd>
                     </div>
                     <div>
