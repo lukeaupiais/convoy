@@ -143,7 +143,7 @@ export async function submitWorkflowFeedback(
 export function workflowActivityHistory(session: Session) {
   const nodes = session.workflow?.nodes ?? session.workflow?.steps ?? [];
   return (session.flow?.history ?? []).map((item) => ({
-    nodeName: nodes.find((node) => node.id === item.nodeId)?.name ?? item.nodeId,
+    nodeName: nodes.find((node) => node.id === item.nodeId)?.name ?? 'Step',
     outcome: item.outcome,
     at: item.at,
   }));

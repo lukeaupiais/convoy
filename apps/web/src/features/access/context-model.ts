@@ -59,7 +59,7 @@ export function invitationAdministrationModel(source: ContextSource) {
   if (organizationId) {
     scopes.push({
       value: `organization:${organizationId}`,
-      label: `Organization · ${organization?.displayName ?? organizationId}`,
+      label: `Organization · ${organization?.displayName ?? 'Unavailable organization'}`,
       roles: [...INVITATION_ROLES.organization],
     });
     for (const team of source.teams ?? []) {
