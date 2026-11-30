@@ -239,13 +239,13 @@ export function BoardAutomationInspector({
       type="button"
       className="board-workflow-trigger"
       aria-label={columnId ? `Automations for ${column?.name ?? 'column'}` : 'Automations'}
-      title={columnId ? 'Automations' : 'Automations'}
+      title="Automations"
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls={open ? id : undefined}
       onClick={() => setOpen((value) => !value)}
     >
-      {columnId ? hasRows ? <Zap size={15} /> : <>Automations</> : <Zap size={15} />}
+      {columnId && !hasRows ? 'Automations' : <Zap size={15} />}
     </button>
   );
   return (
