@@ -125,23 +125,6 @@ main {
   margin: 15px 0;
   line-height: 1.5;
 }
-.new-task {
-  border-radius: 8px;
-  box-shadow: 0 12px 50px #1d273323;
-}
-.new-task h2 {
-  color: #465b78;
-}
-.new-task > label,
-.form-row label {
-  color: #8298b6;
-}
-.new-task input,
-.new-task select,
-.new-task textarea {
-  border-color: #dce6f3;
-  color: #6e8bb1;
-}
 .toast {
   background: #35445b;
   color: white;
@@ -259,12 +242,6 @@ main {
   }
   .conversation-title .secondary {
     padding: 6px 8px;
-  }
-  .new-task {
-    padding: 22px;
-  }
-  .new-task h2 {
-    font-size: 19px;
   }
   .project-tabs button > span {
     display: none;
