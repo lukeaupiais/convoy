@@ -291,6 +291,28 @@ export function TicketDetails({
   const [remoteIssueId, setRemoteIssueId] = useState('');
   const [relatedTicketId, setRelatedTicketId] = useState('');
   const [showRelatedEditor, setShowRelatedEditor] = useState(false);
+  // Opened from Add field, the related ticket editor takes focus; when it closes, focus goes
+  // to its Add button, or back to Add field when the section goes away.
+  const relatedOpened = useRef(false);
+  useEffect(() => {
+    if (showRelatedEditor) {
+      if (relatedOpened.current) return;
+      relatedOpened.current = true;
+      if (document.activeElement === document.body)
+        document
+          .querySelector<HTMLElement>(
+            `#related-ticket-editor-${ticket.id} .ticket-relation-form :is(button, input, select, textarea):not([tabindex="-1"])`,
+          )
+          ?.focus();
+    } else if (relatedOpened.current) {
+      relatedOpened.current = false;
+      if (document.activeElement === document.body)
+        (
+          document.querySelector<HTMLElement>('.ticket-add-relation') ??
+          document.querySelector<HTMLElement>('.ticket-add-field .ui-menu-trigger')
+        )?.focus();
+    }
+  }, [showRelatedEditor, ticket.id]);
   const [relatedMode, setRelatedMode] = useState<'existing' | 'new'>('existing');
   const [relatedTitle, setRelatedTitle] = useState('');
   const [relatedBoardId, setRelatedBoardId] = useState('');
@@ -1214,6 +1236,13 @@ export function TicketDetails({
                     <div
                       className="ticket-relation-editor"
                       id={`related-ticket-editor-${ticket.id}`}
+                      onKeyDown={(event) => {
+                        // Escape closes the editor instead of the whole ticket.
+                        if (event.key !== 'Escape' || event.defaultPrevented) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setShowRelatedEditor(false);
+                      }}
                     >
                       <div
                         className="ticket-relation-modes"
