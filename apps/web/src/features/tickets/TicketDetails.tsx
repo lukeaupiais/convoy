@@ -280,6 +280,7 @@ export function TicketDetails({
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [revision, setRevision] = useState(ticket.revision);
   const [customFields, setCustomFields] = useState<Record<string, TicketScalar>>(() => ({
     ...(ticket.customFields ?? {}),
@@ -535,7 +536,7 @@ export function TicketDetails({
       await command('reconcileExternalTicketReply', input);
       if (draftKeyRef.current === scopedKey) setMessage(successMessage);
     } catch (error) {
-      if (draftKeyRef.current === scopedKey) setMessage(errorMessage(error));
+      if (draftKeyRef.current === scopedKey) setError(errorMessage(error));
     } finally {
       if (replyAttempts.current.get(scopedKey) === attempt) {
         replyAttempts.current.delete(scopedKey);
@@ -550,12 +551,13 @@ export function TicketDetails({
   async function saveContent(patch: InlineTextPatch) {
     if (!runtimeAvailable) return false;
     setMessage('');
+    setError('');
     try {
       const response = await command('updateTicket', { taskId: ticket.id, revision, patch });
       setRevision(response.result.revision);
       return true;
     } catch (reason) {
-      setMessage(errorMessage(reason));
+      setError(errorMessage(reason));
       return false;
     }
   }
@@ -620,6 +622,11 @@ export function TicketDetails({
         {message && (
           <p className="ticket-feedback" role="status">
             {message}
+          </p>
+        )}
+        {error && !editing && (
+          <p className="ticket-feedback" role="alert">
+            {error}
           </p>
         )}
         <div className="ticket-layout">
@@ -781,9 +788,10 @@ export function TicketDetails({
                                 ticketId: ticket.id,
                                 connectionId: selectedThreadConnectionIdForView,
                               });
+                              setError('');
                               setMessage('Messages refreshed.');
                             } catch (error) {
-                              setMessage(errorMessage(error));
+                              setError(errorMessage(error));
                             }
                           }}
                         >
@@ -912,13 +920,14 @@ export function TicketDetails({
                                 ticketScopeRef.current === ticketScopeKey &&
                                 draftKeyRef.current === submittedKey
                               )
-                                setMessage('Reply queued. Check delivery status in the source.');
+                                setError('');
+                              setMessage('Reply queued. Check delivery status in the source.');
                             } catch (error) {
                               if (
                                 ticketScopeRef.current === ticketScopeKey &&
                                 draftKeyRef.current === submittedKey
                               )
-                                setMessage(errorMessage(error));
+                                setError(errorMessage(error));
                             } finally {
                               if (replyAttempts.current.get(submittedKey) === attempt) {
                                 replyAttempts.current.delete(submittedKey);
@@ -1219,9 +1228,10 @@ export function TicketDetails({
                                 relationId: relation.id,
                                 sourceRevision: source.revision,
                               });
+                              setError('');
                               setMessage('Ticket unlinked.');
                             } catch (error) {
-                              setMessage(errorMessage(error));
+                              setError(errorMessage(error));
                             } finally {
                               setLinkBusy(false);
                             }
@@ -1303,9 +1313,10 @@ export function TicketDetails({
                                 });
                                 setRelatedTicketId('');
                                 setShowRelatedEditor(false);
+                                setError('');
                                 setMessage('Ticket linked.');
                               } catch (error) {
-                                setMessage(errorMessage(error));
+                                setError(errorMessage(error));
                               } finally {
                                 setLinkBusy(false);
                               }
@@ -1359,7 +1370,7 @@ export function TicketDetails({
                                 setShowRelatedEditor(false);
                                 setMessage(`Ticket #${result.result.id} created and linked.`);
                               } catch (error) {
-                                setMessage(errorMessage(error));
+                                setError(errorMessage(error));
                               } finally {
                                 setLinkBusy(false);
                               }
@@ -1444,9 +1455,10 @@ export function TicketDetails({
                                 revision: ticket.revision,
                                 remoteId: remoteIssueId.trim(),
                               });
+                              setError('');
                               setMessage('Source issue linked.');
                             } catch (error) {
-                              setMessage(errorMessage(error));
+                              setError(errorMessage(error));
                             } finally {
                               setPublishing(false);
                             }
@@ -1471,9 +1483,10 @@ export function TicketDetails({
                                 revision: ticket.revision,
                                 confirmNotCreated: true,
                               });
+                              setError('');
                               setMessage('Marked as not created. You can publish again.');
                             } catch (error) {
-                              setMessage(errorMessage(error));
+                              setError(errorMessage(error));
                             } finally {
                               setPublishing(false);
                             }
@@ -1541,7 +1554,7 @@ export function TicketDetails({
                                         : 'Sync still needs review.',
                                     );
                                   } catch (error) {
-                                    setMessage(errorMessage(error));
+                                    setError(errorMessage(error));
                                   } finally {
                                     setPublishing(false);
                                   }
@@ -1564,7 +1577,7 @@ export function TicketDetails({
                                   });
                                   setMessage(`${sourceName} values applied.`);
                                 } catch (error) {
-                                  setMessage(errorMessage(error));
+                                  setError(errorMessage(error));
                                 } finally {
                                   setPublishing(false);
                                 }
@@ -1599,7 +1612,7 @@ export function TicketDetails({
                                     : 'Ticket published.',
                                 );
                               } catch (error) {
-                                setMessage(errorMessage(error));
+                                setError(errorMessage(error));
                               } finally {
                                 setPublishing(false);
                               }
@@ -1638,6 +1651,7 @@ export function TicketDetails({
         if (saving || !runtimeAvailable) return;
         setSaving(true);
         setMessage('');
+        setError('');
         const form = new FormData(event.currentTarget);
         try {
           const response = await command('updateTicket', {
@@ -1666,7 +1680,7 @@ export function TicketDetails({
           setRevision(next);
           setEditing(false);
         } catch (reason) {
-          setMessage(errorMessage(reason));
+          setError(errorMessage(reason));
         } finally {
           setSaving(false);
         }
@@ -1823,7 +1837,7 @@ export function TicketDetails({
           </details>
         </details>
       </fieldset>
-      {message && <p role="alert">{message}</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="ticket-edit-actions">
         <button type="button" className="secondary" onClick={() => setEditing(false)}>
           Cancel
