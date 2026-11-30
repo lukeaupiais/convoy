@@ -230,6 +230,11 @@
     grid-template-columns: 1fr;
   }
 
+  /* One column: the run that was opened comes first, the other runs after it. */
+  .workflow-runs-layout.has-detail .workflow-run-detail {
+    order: -1;
+  }
+
   .workflow-run-detail > header {
     align-items: start;
     flex-direction: column;

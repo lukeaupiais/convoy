@@ -453,7 +453,7 @@
   }
   .workflow-workspace .workflow-run-detail {
     border-left: 0;
-    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
     padding: 20px 0;
   }
 }
