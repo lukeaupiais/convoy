@@ -31,10 +31,13 @@ export function PlacementEditor({
   const [value, setValue] = useState<Placement>(() => structuredClone(target.placement));
   const [revision, setRevision] = useState(target.revision);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
   const patch = (p: Partial<Placement>) => setValue((v) => ({ ...v, ...p }));
   async function save() {
     setWorking(true);
+    setMessage('');
+    setError('');
     try {
       const input = ticket
         ? { taskId: Number(target.id), revision, placement: value }
@@ -43,7 +46,7 @@ export function PlacementEditor({
       setRevision(response.result.revision);
       setMessage('Saved. Existing workspaces stay where they are.');
     } catch (e) {
-      setMessage(errorMessage(e));
+      setError(errorMessage(e));
     } finally {
       setWorking(false);
     }
@@ -167,6 +170,7 @@ export function PlacementEditor({
           onClick={() => {
             setValue(structuredClone(target.placement));
             setRevision(target.revision);
+            setError('');
             setMessage('Changes undone.');
           }}
         >
@@ -174,6 +178,7 @@ export function PlacementEditor({
         </button>
       </div>
       {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }

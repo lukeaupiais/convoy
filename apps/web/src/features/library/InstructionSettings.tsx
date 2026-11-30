@@ -7,12 +7,12 @@ function InstructionPublisher({
   state,
   working,
   publish,
-  message,
+  onError,
 }: {
   state: RuntimeState;
   working: boolean;
   publish: (input: RuntimeCommandInputMap['publishInstruction']) => void;
-  message: (text: string) => void;
+  onError: (text: string) => void;
 }) {
   const [scope, setScope] =
     useState<RuntimeCommandInputMap['publishInstruction']['scope']>('project');
@@ -113,7 +113,7 @@ function InstructionPublisher({
               const file = event.target.files?.[0];
               if (!file) return;
               if (file.size > 20000) {
-                message('Instruction files must be 20 KB or smaller.');
+                onError('Instruction files must be 20 KB or smaller.');
                 return;
               }
               void file.text().then((value) => {
@@ -155,16 +155,18 @@ export function InstructionSettings({
   }, [open]);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [otherScopes, setOtherScopes] = useState(false);
   async function publish(input: RuntimeCommandInputMap['publishInstruction']) {
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       await command('publishInstruction', { ...input, projectId });
       setMessage('Instructions saved.');
       setOpen(false);
-    } catch (error) {
-      setMessage(errorMessage(error));
+    } catch (caught) {
+      setError(errorMessage(caught));
     } finally {
       setWorking(false);
     }
@@ -181,6 +183,7 @@ export function InstructionSettings({
         </button>
       </header>
       {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
       <div hidden={open} className="capability-cards">
         {!items.length && (
           <p>
@@ -215,7 +218,7 @@ export function InstructionSettings({
           state={state}
           working={working}
           publish={(input) => void publish(input)}
-          message={setMessage}
+          onError={setError}
         />
       </div>
       <button type="button" className="secondary" onClick={() => setOtherScopes((value) => !value)}>
