@@ -149,7 +149,9 @@ export function NewChatDialog({
                 <option value="none">Text replies only</option>
                 {repositories.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {state.environments.find((e) => e.id === r.environmentId)?.name} · {r.name}
+                    {state.environments.find((e) => e.id === r.environmentId)?.name ??
+                      'Unavailable environment'}{' '}
+                    · {r.name}
                     {!r.online ? ' · offline' : ''}
                   </option>
                 ))}
@@ -241,7 +243,10 @@ export function ChatWorkspaceContext({
           </p>
         )}
         {policy?.mode === 'pool' && !runner && (
-          <p>Pool · {state.runnerPools.find((p) => p.id === policy.poolId)?.name}</p>
+          <p>
+            Pool ·{' '}
+            {state.runnerPools.find((p) => p.id === policy.poolId)?.name ?? 'Unavailable pool'}
+          </p>
         )}
         {session.workspace && <code>{session.workspace.path}</code>}
         {(uncertain || session.status === 'queued') && (
