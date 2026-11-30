@@ -46,7 +46,7 @@ async function compile(path) {
   modules.set(path, url);
   return url;
 }
-const { WorkflowRunInteraction, WorkflowRecoveryNotice } = await import(
+const { WorkflowRunInteraction, WorkflowRecoveryNotice, WorkflowArtifactContent } = await import(
   await compile(
     fileURLToPath(
       new URL('../../apps/web/src/features/workflows/WorkflowRunInteraction.tsx', import.meta.url),
@@ -452,4 +452,18 @@ test('existing prose labels are scannable without rewriting output or guessing c
     assert.match(html, /<p>https:\/\/example\.test\/path<\/p><p>Unlabelled paragraph\.<\/p>/);
     assert.doesNotMatch(html, /class="workflow-paragraph-label">https/);
   }
+});
+
+test('markdown headings count from the shallowest one so none are skipped', () => {
+  const headings = (text) =>
+    [...renderToStaticMarkup(createElement(WorkflowArtifactContent, { text })).matchAll(/<(h[2-6])>([^<]*)</g)].map(
+      ([, tag, label]) => `${tag} ${label}`,
+    );
+  assert.deepEqual(headings('#### Repro\n\nsteps\n\n##### Notes\n\ntext'), ['h2 Repro', 'h3 Notes']);
+  assert.deepEqual(headings('# Plan\n\n## Scope\n\n### Risks\n\n#### Detail'), [
+    'h2 Plan',
+    'h3 Scope',
+    'h4 Risks',
+    'h4 Detail',
+  ]);
 });
