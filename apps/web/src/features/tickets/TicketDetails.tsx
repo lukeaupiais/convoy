@@ -1441,7 +1441,7 @@ export function TicketDetails({
                     </dl>
                     {ticket.externalPublish && (
                       <p role="alert">
-                        External creation needs review:{' '}
+                        We couldn’t tell whether the issue was created:{' '}
                         {ticket.externalPublish.message ?? 'The result is unknown.'}
                       </p>
                     )}

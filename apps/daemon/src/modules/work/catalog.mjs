@@ -556,7 +556,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     if (source.capabilities?.create === false) throw new Error('This ticket source is read-only.');
     if (t.externalLinks?.some(item => item.connectionId === source.id)) return t;
     if (t.externalLinks?.length) throw new Error('This ticket is already linked to an external issue.');
-    if (t.externalPublish) throw new Error('A previous external creation needs reconciliation.');
+    if (t.externalPublish) throw new Error('Check whether the earlier attempt created the issue before publishing again.');
     externalTickets.assertReady?.(source);
     t.externalPublish = { connectionId: source.id, requestId, state: 'pending' };
     await save();
@@ -775,7 +775,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       if (c.action === 'reconcileTicketPublish') {
         const t = ticket(c.ticketId); if (!t) throw new Error('Ticket not found.');
         if (c.revision !== t.revision) throw new Error('Ticket changed in another client.');
-        if (t.externalPublish?.state !== 'outcome-unknown') throw new Error('No uncertain external creation to reconcile.');
+        if (t.externalPublish?.state !== 'outcome-unknown') throw new Error('There’s no unconfirmed issue to check.');
         if (Boolean(c.remoteId) === Boolean(c.confirmNotCreated)) throw new Error('Provide a remote issue ID or confirm that no issue was created.');
         if (c.remoteId) {
           const source = connection(t.externalPublish.connectionId);
@@ -896,12 +896,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
           if (existing.ticketId !== t.id || existing.connectionId !== source.id || existing.body !== body)
             throw new Error('Request ID belongs to a different reply.');
           if (existing.status === 'queued') return existing;
-          throw new Error('Previous reply outcome needs reconciliation before another send.');
+          throw new Error('Check whether the earlier reply was sent before sending another.');
         }
         const unresolved = state.ticketReplies.find(value => value.ticketId === t.id &&
           value.connectionId === source.id && ['pending', 'outcome-unknown'].includes(value.status));
         if (unresolved) {
-          const error = new Error('Another reply for this ticket and connection needs reconciliation before sending.');
+          const error = new Error('Check whether the earlier reply was sent before sending another.');
           error.code = 'TICKET_REPLY_UNRESOLVED';
           error.outcome = 'not-dispatched';
           error.blockingReplyRequestId = unresolved.id;
@@ -929,7 +929,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       if (c.action === 'setExternalTicketStatus') return changeExternalStatus(c);
       if (c.action === 'reconcileExternalTicketReply') {
         const reply = state.ticketReplies.find(value => value.id === c.requestId);
-        if (!reply || !['pending', 'outcome-unknown'].includes(reply.status)) throw new Error('Reply is not awaiting reconciliation.');
+        if (!reply || !['pending', 'outcome-unknown'].includes(reply.status)) throw new Error('This reply doesn’t need checking.');
         if (Boolean(c.remoteId) === Boolean(c.confirmNotPosted)) throw new Error('Provide a remote message ID or confirm the reply was not posted.');
         if (c.remoteId) {
           const t = ticket(reply.ticketId);
