@@ -20,16 +20,14 @@ function InstructionPublisher({
   const [name, setName] = useState('AGENTS.md');
   const [target, setTarget] = useState('');
   const [content, setContent] = useState('');
-  const targetHelp =
-    scope === 'organization'
-      ? `Defaults to ${state.instructionOwners?.organizationId ?? 'default'}`
-      : scope === 'user'
-        ? `Defaults to ${state.instructionOwners?.userId ?? 'local'}`
-        : scope === 'project'
-          ? 'Uses the selected project'
-          : scope === 'task'
-            ? 'Ticket number'
-            : 'Reusable by name';
+  const targetHelp = {
+    organization: 'Leave empty for this organization',
+    user: 'Leave empty for yourself',
+    project: 'This project',
+    skill: 'Skills load it by name',
+    environment: '',
+    task: 'Ticket number',
+  }[scope];
   return (
     <>
       <form
@@ -58,12 +56,11 @@ function InstructionPublisher({
               setTarget('');
             }}
           >
-            <option value="organization">Organization</option>
-            <option value="user">User</option>
-            <option value="project">Project</option>
-            <option value="skill">Reusable skill</option>
-            <option value="environment">Environment</option>
-            <option value="task">Ticket</option>
+            {Object.entries(instructionScopeLabel).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </Select>
         </label>
         {scope === 'environment' ? (
@@ -197,11 +194,11 @@ export function InstructionSettings({
             <summary>
               <strong>{item.name}</strong>
               <span className="library-description">
-                {instructionScopeLabel[item.scope] ?? item.scope}
+                {instructionScopeLabel[item.scope]}
                 {item.scope === 'task'
                   ? ` #${item.target}`
                   : item.scope === 'environment'
-                    ? ` · ${state.environments.find((e) => e.id === item.target)?.name ?? item.target}`
+                    ? ` · ${state.environments.find((e) => e.id === item.target)?.name ?? 'Unavailable environment'}`
                     : item.scope === 'project'
                       ? ''
                       : item.target
