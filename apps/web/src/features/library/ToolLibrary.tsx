@@ -23,6 +23,10 @@ const briefs: Record<string, string> = {
   release_assignment: 'Free the agent from its current assignment.',
   ask_user: 'Ask you for missing information.',
   submit_step: 'Report a step’s result for validation.',
+  finish_incomplete: 'End a step early and record what’s still left to do.',
+  move_ticket: 'Move a ticket to another column, once you approve it.',
+  search_knowledge: 'Search the project’s published wiki pages.',
+  read_knowledge: 'Read a published wiki page.',
   load_skill: 'Bring a selected skill’s instructions into context.',
   read_skill_resource: 'Read a reference bundled with a skill.',
 };
