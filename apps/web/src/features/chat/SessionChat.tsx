@@ -22,6 +22,7 @@ import { buildTimeline } from './activity';
 import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
 import { ChangeReview } from './ChangeReview';
+import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
@@ -381,7 +382,7 @@ export function SessionChat({
                     </button>
                     <span>
                       {state.modelChecks?.[model]
-                        ? `${state.modelChecks[model].available ? 'Available at last check' : 'Last check failed'} · ${new Date(state.modelChecks[model].checkedAt).toLocaleTimeString()}`
+                        ? `${state.modelChecks[model].available ? 'Available at last check' : 'Last check failed'} · ${formatDateTime(state.modelChecks[model].checkedAt)}`
                         : 'A model test uses a small amount of subscription quota.'}
                     </span>
                   </div>

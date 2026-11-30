@@ -30,6 +30,7 @@ const stubs = {
   ),
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
   '../../shared/ui/ConfirmDialog': 'export const confirmAction = async () => true;',
+  '../../shared/lib/time': 'export const formatDateTime = (value) => value;',
 };
 const js = (await transpile('../../apps/web/src/features/tickets/TicketTimeline.tsx')).replace(
   /from ['"](\.\.?\/[^'"]+)['"]/g,
