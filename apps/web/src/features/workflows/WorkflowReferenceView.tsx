@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RuntimeState, WorkflowReference } from '../../shared/api/runtime';
 import './board-workflows.css';
-import { kindLabels } from './workflow-codec';
+import { kindLabels, operationLabels } from './workflow-codec';
 import { humanize } from '../../shared/lib/humanize';
 
 /** Inspect the exact publication; never load a draft or autosave on navigation. */
@@ -63,7 +63,7 @@ export function WorkflowReferenceView({
                   <p>
                     {state.automationCapabilities?.events.find(
                       (event) => event.id === rule.when.event,
-                    )?.label ?? rule.when.event.replaceAll('_', ' ')}{' '}
+                    )?.label ?? humanize(rule.when.event)}{' '}
                     →{' '}
                     {state.workflows.find(
                       (value) =>
@@ -109,7 +109,12 @@ export function WorkflowReferenceView({
                 {node.id === workflow.entryNode ? ' · First step' : ''}
               </p>
               {node.prompt && <p>{node.prompt}</p>}
-              {node.operation && <p>{node.operation.replaceAll('_', ' ')}</p>}
+              {node.operation && (
+                <p>
+                  {operationLabels[node.operation as keyof typeof operationLabels] ??
+                    humanize(node.operation)}
+                </p>
+              )}
               {node.input && (
                 <details>
                   <summary>Action settings</summary>

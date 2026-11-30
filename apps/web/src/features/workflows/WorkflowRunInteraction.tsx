@@ -11,6 +11,7 @@ import type {
   WorkflowSubmissionArtifact,
 } from '../../shared/api/runtime';
 import { command } from '../../shared/api/runtime';
+import { humanize } from '../../shared/lib/humanize';
 import { WorkflowHumanTaskPanel } from './WorkflowHumanTaskPanel';
 import { WorkflowRunComposition, WorkflowRunResultPanel } from './WorkflowRunComposition';
 import { artifactMarkdownBlocks } from './artifact-markdown';
@@ -1910,7 +1911,7 @@ export function WorkflowRunDetails({
           .reverse()
           .map((event) => (
             <div key={event.seq}>
-              <small>{event.type.replaceAll('_', ' ')}</small>
+              <small>{humanize(event.type)}</small>
               <p>{event.message ?? event.summary ?? event.text}</p>
             </div>
           ))}
