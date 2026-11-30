@@ -7,6 +7,7 @@ import type {
 } from '../../shared/api/runtime';
 import './workflow-human-task.css';
 import { Select } from '../../shared/ui/Select';
+import { humanize } from '../../shared/lib/humanize';
 
 export type WorkflowHumanTaskPanelProps = {
   node: WorkflowStep;
@@ -253,12 +254,4 @@ function displayValue(value: unknown): string {
   if (value === null) return '—';
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
-}
-
-function humanize(value: string): string {
-  return value
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .toLowerCase()
-    .replace(/^./, (first) => first.toUpperCase());
 }
