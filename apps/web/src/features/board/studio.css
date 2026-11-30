@@ -14,10 +14,6 @@
   color: var(--ink);
   font-weight: 500;
 }
-.inline-ticket p {
-  color: #5f6c63;
-  line-height: 1.8;
-}
 .runtime-page {
   font-size: 13px;
   padding: 20px 30px;
