@@ -345,13 +345,6 @@
   font-size: 12px;
   line-height: 1.6;
 }
-.attachment-preview > small {
-  display: block;
-  margin-top: 16px;
-  overflow-wrap: anywhere;
-  color: var(--muted);
-  font-size: 10px;
-}
 @media (max-width: 600px) {
   .attachment-toolbar button,
   .attachment-chip .remove-attachment {
