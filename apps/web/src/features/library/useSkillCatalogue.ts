@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { command } from '../../shared/api/runtime';
+import { errorMessage } from '../../shared/lib/error';
 import type { SkillCatalogue, SkillScope } from '../../../../../packages/contracts/src';
 
 export function useSkillCatalogue(context: {
@@ -76,7 +77,7 @@ export function useSkillCatalogue(context: {
       } catch (e) {
         if (live) {
           setResolvedContext(contextKey);
-          setError((e as Error).message);
+          setError(errorMessage(e));
           setCatalogue({ roots: [], sources: [] });
           setLoading(false);
         }
