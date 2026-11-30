@@ -273,7 +273,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
     }
 
     if (run.attempt.intent && run.attempt.effect === 'durable-effect' && run.attempt.status === 'running' && run.attempt.dispatchStarted)
-      throw new Error('Workflow activity has an unfinished dispatch. Reconcile it before continuing.');
+      throw new Error('This activity may already have started. Confirm what happened before continuing.');
     if (run.attempt.intent && run.attempt.status !== 'ready' && run.attempt.status !== 'running')
       throw new Error('Workflow activity is not eligible for dispatch.');
     const isLegacy = !node.activity;

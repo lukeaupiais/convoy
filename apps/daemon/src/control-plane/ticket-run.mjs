@@ -36,7 +36,7 @@ export function createTicketRun({
       throw new Error('Finish or stop the current run, or confirm what happened to it, first.');
     }
     if (session.interruption?.needsReview) {
-      throw new Error('Review and resume the interrupted execution before starting a new run.');
+      throw new Error('Review and resume the interrupted run before starting a new one.');
     }
   }
 

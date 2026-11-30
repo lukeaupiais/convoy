@@ -38,9 +38,9 @@ export function createSessionExecution({
         'Execution grant no longer matches the assignment lease. Reconcile it first.',
       );
     if (grant.envelope.isolation === 'none')
-      throw new Error(`Execution profile ${grant.profileId} does not permit runner execution.`);
+      throw new Error('These permissions don’t allow running anything on a runner.');
     if (grant.envelope.isolation === 'host' && runner.accessMode !== 'trusted')
-      throw new Error('This execution profile requires a runner trusted for host access.');
+      throw new Error('These permissions need a runner trusted to run directly on its computer.');
     return {
       grant,
       execution:
