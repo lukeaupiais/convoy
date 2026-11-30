@@ -10,6 +10,7 @@ import {
   WorkflowRunInteraction,
   requiredGateActivityTarget,
   workflowHumanTaskActions,
+  workflowStepKindLabels,
 } from '../workflows';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
@@ -296,12 +297,14 @@ export function SessionControls({
       </details>
       {s.workflow && (
         <details className="runtime-details">
-          <summary>Workflow steps · pinned v{s.workflow.version}</summary>
+          <summary>Workflow steps · version {s.workflow.version}</summary>
           <ol>
             {s.workflow.steps.map((step, index) => (
               <li key={step.id ?? `step-${index}`}>
                 {visitedNodeIds.has(step.id ?? '') ? '✓ ' : step.id === activeNodeId ? '→ ' : ''}
-                {step.name} · {step.kind}
+                {step.name} ·{' '}
+                {workflowStepKindLabels[step.kind as keyof typeof workflowStepKindLabels] ??
+                  step.kind}
                 {step.artifact && ' · ' + step.artifact.path}
               </li>
             ))}

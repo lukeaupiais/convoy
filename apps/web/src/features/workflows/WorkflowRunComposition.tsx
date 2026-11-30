@@ -2,12 +2,7 @@ import type { WorkflowRun } from '../../shared/api/runtime';
 import './workflow-runs.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { workflowStatusLabel } from './workflow-interaction';
-
-const compositionKind = {
-  child: 'Sub-workflow',
-  parallel: 'Parallel runs',
-  map: 'One run per item',
-} as const;
+import { kindLabels } from './workflow-codec';
 
 export function WorkflowRunComposition({
   run,
@@ -59,7 +54,7 @@ export function WorkflowRunComposition({
           <header>
             <strong>{nodeLabel?.(composition.nodeId) ?? composition.nodeId}</strong>
             <span>
-              {compositionKind[composition.kind]} · {workflowStatusLabel(composition.status)}
+              {kindLabels[composition.kind]} · {workflowStatusLabel(composition.status)}
             </span>
           </header>
           {composition.deadlineAt && (

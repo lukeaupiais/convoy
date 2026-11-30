@@ -22,3 +22,4 @@ export {
   workflowStatusLabel,
   requiredGateActivityTarget,
 } from './workflow-interaction';
+export { kindLabels as workflowStepKindLabels } from './workflow-codec';

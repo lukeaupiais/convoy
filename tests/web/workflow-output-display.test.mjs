@@ -375,7 +375,7 @@ const sessionImports = {
   '../library': stubUrl('export const SessionCapabilities = () => null;'),
   '../../shared/ui/Select': stubUrl('export const Select = () => null;'),
   '../workflows': stubUrl(
-    'export const WorkflowActivityHistory = () => null; export const WorkflowRunDetails = () => null; export const WorkflowRunInteraction = () => null; export const requiredGateActivityTarget = () => undefined; export const workflowHumanTaskActions = () => ({});',
+    'export const WorkflowActivityHistory = () => null; export const WorkflowRunDetails = () => null; export const WorkflowRunInteraction = () => null; export const requiredGateActivityTarget = () => undefined; export const workflowHumanTaskActions = () => ({}); export const workflowStepKindLabels = {};',
   ),
 };
 sessionJs = sessionJs.replace(
@@ -457,10 +457,15 @@ test('existing prose labels are scannable without rewriting output or guessing c
 
 test('markdown headings count from the shallowest one so none are skipped', () => {
   const headings = (text) =>
-    [...renderToStaticMarkup(createElement(WorkflowArtifactContent, { text })).matchAll(/<(h[2-6])>([^<]*)</g)].map(
-      ([, tag, label]) => `${tag} ${label}`,
-    );
-  assert.deepEqual(headings('#### Repro\n\nsteps\n\n##### Notes\n\ntext'), ['h2 Repro', 'h3 Notes']);
+    [
+      ...renderToStaticMarkup(createElement(WorkflowArtifactContent, { text })).matchAll(
+        /<(h[2-6])>([^<]*)</g,
+      ),
+    ].map(([, tag, label]) => `${tag} ${label}`);
+  assert.deepEqual(headings('#### Repro\n\nsteps\n\n##### Notes\n\ntext'), [
+    'h2 Repro',
+    'h3 Notes',
+  ]);
   assert.deepEqual(headings('# Plan\n\n## Scope\n\n### Risks\n\n#### Detail'), [
     'h2 Plan',
     'h3 Scope',
