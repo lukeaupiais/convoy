@@ -65,6 +65,7 @@ import './ticket-details.css';
 import './ticket-workspace.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { scalarLabel } from '../../shared/lib/display-value';
 
 const fileUrl = (ticketId: number, file: ContextFile) =>
   `/api/tickets/${ticketId}/attachments/${file.id}`;
@@ -1151,7 +1152,7 @@ export function TicketDetails({
                 {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
                   <div key={key}>
                     <dt>{key}</dt>
-                    <dd>{String(value)}</dd>
+                    <dd>{scalarLabel(value)}</dd>
                   </div>
                 ))}
               </dl>

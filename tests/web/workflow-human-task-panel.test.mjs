@@ -6,11 +6,14 @@ import ts from 'typescript';
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const url = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
-const stubs = {
-  '../../shared/lib/humanize': ts.transpileModule(
-    await readFile(new URL('../../apps/web/src/shared/lib/humanize.ts', import.meta.url), 'utf8'),
+const sharedLib = async (name) =>
+  ts.transpileModule(
+    await readFile(new URL(`../../apps/web/src/shared/lib/${name}.ts`, import.meta.url), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
-  ).outputText,
+  ).outputText;
+const stubs = {
+  '../../shared/lib/humanize': await sharedLib('humanize'),
+  '../../shared/lib/display-value': await sharedLib('display-value'),
   '../../shared/ui/Select':
     "import { createElement } from '" +
     import.meta.resolve('react') +
