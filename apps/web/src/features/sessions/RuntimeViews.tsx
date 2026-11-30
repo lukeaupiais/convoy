@@ -13,6 +13,7 @@ import {
 } from '../workflows';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
+import { assignmentStateLabel } from '../../shared/lib/assignment';
 
 /** `create_ticket` → "Create ticket". */
 const operationLabel = (operation: string) =>
@@ -383,7 +384,7 @@ export function SessionControls({
         <p className="muted">
           Running on: {state.runners.find((r) => r.id === s.assignment!.runnerId)?.name} ·{' '}
           {state.environments?.find((e) => e.id === s.assignment!.environmentId)?.name} ·{' '}
-          {s.assignment.state}
+          {assignmentStateLabel(s.assignment.state)}
         </p>
       )}
       {s.assignment?.state === 'uncertain' && (

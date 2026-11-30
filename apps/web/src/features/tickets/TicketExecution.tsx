@@ -15,6 +15,7 @@ import './ticket-execution.css';
 import { ProfilePicker, profileRef } from '../library';
 import { WorkflowRecoveryNotice, WorkflowRunDetails } from '../workflows';
 import { errorMessage } from '../../shared/lib/error';
+import { assignmentStateLabel } from '../../shared/lib/assignment';
 
 export function TicketExecution({
   state,
@@ -264,7 +265,7 @@ export function TicketExecution({
                     {session.workspace
                       ? `${state.runners.find((r) => r.id === session.runnerId)?.name ?? 'Runner'} · ${session.workspace.branch}`
                       : (session.queueReason ?? 'No copy of the code set up yet')}
-                    {session.assignment && ` · ${session.assignment.state}`}
+                    {session.assignment && ` · ${assignmentStateLabel(session.assignment.state)}`}
                   </p>
                 </details>
               </>
