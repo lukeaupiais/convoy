@@ -296,7 +296,7 @@
   box-shadow: none;
 }
 
-.runtime-page .workflow-studio :is(.trigger-editor, .workflow-message, .live-evidence) {
+.runtime-page .workflow-studio .workflow-message {
   background: var(--color-surface-raised);
   color: var(--color-text);
   border-color: var(--color-border);
