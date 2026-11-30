@@ -19,7 +19,7 @@ import {
   type KnowledgeHit,
 } from '../../shared/api/runtime';
 import { WikiMarkdown } from './WikiMarkdown';
-import { WikiEditor } from './WikiEditor';
+import { WikiEditor, unspecifiedLanguage } from './WikiEditor';
 import { CollectionSettings } from './CollectionSettings';
 import { parseWikiLocation, wikiHref, type WikiLocation } from './wiki-navigation';
 import { copyText } from '../../shared/lib/browser';
@@ -667,7 +667,11 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                     <dt>Applies to</dt>
                     <dd>{reading.applicability || 'Not specified'}</dd>
                     <dt>Language</dt>
-                    <dd>{reading.language}</dd>
+                    <dd>
+                      {reading.language === unspecifiedLanguage
+                        ? 'Not specified'
+                        : reading.language}
+                    </dd>
                   </dl>
                 </details>
               </article>
