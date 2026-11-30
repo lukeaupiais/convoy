@@ -55,7 +55,8 @@ export function WorkflowReferenceView({
                       <p>This automation has changed since then.</p>
                     )}
                   <p>
-                    {state.projects.find((p) => p.id === rule.projectId)?.name}
+                    {state.projects.find((p) => p.id === rule.projectId)?.name ??
+                      'Unavailable project'}
                     {rule.when.bindingId &&
                       ` · ${state.ticketImportBindings?.find((b) => b.id === rule.when.bindingId)?.name ?? 'Unavailable source'}`}
                     {rule.when.boardId &&

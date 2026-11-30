@@ -393,9 +393,12 @@ export function SessionControls({
       {s.queueReason && <p role="status">Queued: {s.queueReason}</p>}
       {!compact && s.assignment && (
         <p className="muted">
-          Running on: {state.runners.find((r) => r.id === s.assignment!.runnerId)?.name} ·{' '}
-          {state.environments?.find((e) => e.id === s.assignment!.environmentId)?.name} ·{' '}
-          {assignmentStateLabel(s.assignment.state)}
+          Running on:{' '}
+          {state.runners.find((r) => r.id === s.assignment!.runnerId)?.name ?? 'Unavailable runner'}{' '}
+          ·{' '}
+          {state.environments?.find((e) => e.id === s.assignment!.environmentId)?.name ??
+            'Unavailable environment'}{' '}
+          · {assignmentStateLabel(s.assignment.state)}
         </p>
       )}
       {s.assignment?.state === 'uncertain' && (
