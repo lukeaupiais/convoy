@@ -660,6 +660,11 @@ function App() {
           </section>
         )}
 
+        {page === 'Project board' && !liveRuntime && !runtimeError && (
+          <p className="field-hint board-empty" role="status">
+            Loading…
+          </p>
+        )}
         {page === 'Project board' && liveRuntime && project && (
           <BoardStudio
             key={`${workflowContextKey}:${project.id}`}
