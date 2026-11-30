@@ -660,8 +660,8 @@ function App() {
           </section>
         )}
 
-        {page === 'Project board' && !liveRuntime && !runtimeError && (
-          <p className="field-hint board-empty" role="status">
+        {page !== 'My work' && page !== 'Inbox' && !liveRuntime && !runtimeError && (
+          <p className="field-hint page-loading" role="status">
             Loading…
           </p>
         )}
