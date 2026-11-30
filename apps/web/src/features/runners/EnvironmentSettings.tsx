@@ -12,11 +12,13 @@ const split = (v: FormDataEntryValue | null) =>
     .filter(Boolean);
 export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
   // An add form closes and clears once its item is saved, so it is ready for the next one.
   async function act(action: RuntimeAction, input: object, addForm?: HTMLFormElement) {
     setWorking(true);
     setMessage('');
+    setError('');
     try {
       await command(action, input);
       setMessage('Configuration saved.');
@@ -26,7 +28,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         if (details) details.open = false;
       }
     } catch (e) {
-      setMessage(errorMessage(e));
+      setError(errorMessage(e));
     } finally {
       setWorking(false);
     }
@@ -34,6 +36,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   return (
     <div className="environment-settings">
       {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
       <h2>Environments</h2>
       <details className="runtime-details">
         <summary>Add environment</summary>
