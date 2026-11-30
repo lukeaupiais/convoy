@@ -638,7 +638,7 @@ export function SessionChat({
             )}
             {session.assignment?.state === 'uncertain' && (
               <p>
-                Convoy lost track of the computer this was running on. Check it in Session controls
+                Convoy lost track of the computer this was running on. Check it in Chat settings
                 before resuming.
               </p>
             )}
