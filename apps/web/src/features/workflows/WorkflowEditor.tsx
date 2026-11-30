@@ -54,6 +54,7 @@ import {
   kindLabels,
   layout,
   insertWorkflowStage,
+  operationLabels,
   outcomesFor,
   reorderWorkflowStages,
   toWorkflow,
@@ -3677,22 +3678,14 @@ function ActionFields({
           value={operation}
           onChange={(event) => setOperation(event.target.value as ActionOperation)}
         >
-          {![
-            'inspect_changes',
-            'create_ticket',
-            'create_related_ticket',
-            'update_ticket',
-            'move_ticket',
-            'set_external_status',
-            'send_external_reply',
-          ].includes(operation) && <option value={operation}>Unsupported: {operation}</option>}
-          <option value="inspect_changes">Review changes</option>
-          <option value="create_ticket">Create ticket</option>
-          <option value="create_related_ticket">Create related ticket</option>
-          <option value="update_ticket">Update ticket</option>
-          <option value="move_ticket">Move ticket</option>
-          <option value="send_external_reply">Send approved external reply</option>
-          <option value="set_external_status">Set external status</option>
+          {!Object.hasOwn(operationLabels, operation) && (
+            <option value={operation}>Unsupported: {operation}</option>
+          )}
+          {Object.entries(operationLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </Select>
       </label>
       {operation === 'create_ticket' && (

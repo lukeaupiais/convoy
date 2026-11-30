@@ -130,6 +130,16 @@ export function canAddPresentationBinding(
   );
 }
 
+/** Action step operations as the editor names them. */
+export const operationLabels: Record<ActionOperation, string> = {
+  inspect_changes: 'Review changes',
+  create_ticket: 'Create ticket',
+  create_related_ticket: 'Create related ticket',
+  update_ticket: 'Update ticket',
+  move_ticket: 'Move ticket',
+  send_external_reply: 'Send approved external reply',
+  set_external_status: 'Set external status',
+};
 export const kindLabels: Record<NodeKind, string> = {
   agent: 'Agent',
   check: 'Check',
