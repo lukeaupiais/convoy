@@ -199,7 +199,7 @@ export function WorkflowHumanTaskPanel({
           )}
           {review.reservation?.preview && (
             <div className="workflow-human-prepared">
-              <strong>Prepared effect · {review.reservation.preview.activity}</strong>
+              <strong>Prepared action · {review.reservation.preview.activity}</strong>
               {review.reservation.preview.input !== undefined && (
                 <>
                   <strong>Prepared values</strong>
@@ -259,5 +259,6 @@ function humanize(value: string): string {
   return value
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
+    .toLowerCase()
     .replace(/^./, (first) => first.toUpperCase());
 }
