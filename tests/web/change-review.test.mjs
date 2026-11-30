@@ -23,6 +23,10 @@ const js = ts
   .outputText.replace(
     /from ['"](react\/jsx-runtime|react|lucide-react)['"]/g,
     (_, name) => `from '${import.meta.resolve(name)}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/number['"]/,
+    `from '${url('export const countLabel = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;')}'`,
   );
 const { ChangeReview } = await import(url(js));
 const render = (session, refreshing = false) =>

@@ -2,6 +2,7 @@ import { Activity, CheckCircle2, FileDiff, GitBranch, Layers3, Square } from 'lu
 import { useEffect, useMemo, useState } from 'react';
 import type { RuntimeState, Session } from '../../shared/api/runtime';
 import type { ToolActivity } from './activity';
+import { countLabel } from '../../shared/lib/number';
 
 function elapsedLabel(startedAt: string | undefined, now: number) {
   if (!startedAt) return '';
@@ -122,7 +123,7 @@ export function AgentRunBar({
           )}
           {files > 0 && (
             <span>
-              <Layers3 size={13} /> {files} {files === 1 ? 'file' : 'files'}
+              <Layers3 size={13} /> {countLabel(files, 'file')}
             </span>
           )}
           {successfulChecks > 0 && (
