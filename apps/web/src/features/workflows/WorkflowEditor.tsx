@@ -1985,16 +1985,9 @@ function NodeInspector({
           </div>
           <label>
             Skills <span className="field-hint">names, comma separated</span>
-            <input
-              value={(node.skills ?? []).join(', ')}
-              onChange={(event) =>
-                onPatch(node.id, {
-                  skills: event.target.value
-                    .split(',')
-                    .map((value) => value.trim())
-                    .filter(Boolean),
-                })
-              }
+            <ListInput
+              value={node.skills ?? []}
+              onChange={(skills) => onPatch(node.id, { skills })}
             />
           </label>
         </details>
@@ -2163,20 +2156,21 @@ function NodeInspector({
                 </label>
                 {field.type === 'choice' && (
                   <label>
-                    Options
-                    <input
-                      value={(field.options ?? [])
-                        .map((option) => `${option.value}:${option.label}`)
-                        .join(', ')}
-                      onChange={(event) => {
-                        const options = event.target.value
-                          .split(',')
-                          .map((item) => item.trim())
-                          .filter(Boolean)
-                          .map((item) => {
-                            const [value, ...label] = item.split(':');
-                            return { value, label: label.join(':') || value };
-                          });
+                    Options{' '}
+                    <span className="field-hint">
+                      comma separated, or value:label to show a different label
+                    </span>
+                    <ListInput
+                      value={(field.options ?? []).map((option) =>
+                        option.label === option.value
+                          ? option.value
+                          : `${option.value}:${option.label}`,
+                      )}
+                      onChange={(items) => {
+                        const options = items.map((item) => {
+                          const [value, ...label] = item.split(':');
+                          return { value, label: label.join(':') || value };
+                        });
                         const fields = [...(humanTask.form?.fields ?? [])];
                         fields[index] = { ...field, options };
                         patchTask({ ...humanTask, form: { fields } });
