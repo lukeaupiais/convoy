@@ -6,6 +6,16 @@ import type {
 } from '../../../../../packages/contracts/src';
 
 export const scopeLabel = (scope: string) => scope[0].toUpperCase() + scope.slice(1);
+
+/** How a skill's copy on a runner reads when it can't be used. */
+const instanceStates: Record<string, string> = {
+  missing: 'Not found',
+  unreadable: 'Can’t be read',
+  unstable: 'Changing right now',
+  invalid: 'Not a valid skill',
+  denied: 'No access',
+};
+export const skillInstanceStateLabel = (state: string) => instanceStates[state] ?? state;
 export function sourceInstance(
   source: SkillSource,
   runnerId?: string,

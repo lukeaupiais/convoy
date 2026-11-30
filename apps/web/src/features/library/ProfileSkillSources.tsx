@@ -10,19 +10,11 @@ import {
   sourceQualifier,
   selectionKey,
   replaceSourceSelection,
+  skillInstanceStateLabel,
 } from './skill-model';
 import { useSkillCatalogue } from './useSkillCatalogue';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
-
-/** How a skill's copy on the chosen runner reads when it can't be used. */
-const instanceStates: Record<string, string> = {
-  missing: 'Not found',
-  unreadable: 'Can’t be read',
-  unstable: 'Changing right now',
-  invalid: 'Not a valid skill',
-  denied: 'No access',
-};
 
 export function ProfileSkillSources({
   state,
@@ -169,7 +161,7 @@ export function ProfileSkillSources({
                 <small role="status">
                   {instance?.diagnostic ??
                     (instance
-                      ? (instanceStates[instance.state] ?? instance.state)
+                      ? skillInstanceStateLabel(instance.state)
                       : 'Choose a runner and workspace')}
                 </small>
               )}
