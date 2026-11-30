@@ -224,7 +224,12 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
         throw new Error('Choose at most 50 files and 200 KB.');
       let files: SkillFile[] = [];
       if (selected.length === 1 && selected[0].name.endsWith('.json')) {
-        const bundle = JSON.parse(await selected[0].text());
+        let bundle;
+        try {
+          bundle = JSON.parse(await selected[0].text());
+        } catch (caught) {
+          throw new Error(`${selected[0].name} isn’t valid JSON. ${errorMessage(caught)}`);
+        }
         files = Array.isArray(bundle.files)
           ? bundle.files
           : Object.entries(bundle.files ?? {}).map(([path, content]) => ({
