@@ -228,9 +228,10 @@ function ConnectionCard({
           <button
             className="secondary"
             disabled={working}
+            aria-expanded={editing}
             onClick={() => setEditing((value) => !value)}
           >
-            {editing ? 'Close' : '•••'}
+            {editing ? 'Close' : 'Edit'}
           </button>
         </div>
       </header>
