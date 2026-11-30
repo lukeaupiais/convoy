@@ -137,6 +137,8 @@ function TicketFiles({
   }
   async function remove(file: ContextFile) {
     if (busy || !runtimeAvailable) return;
+    if (!(await confirmAction(`Remove ${file.name} from this ticket?`, { confirmLabel: 'Remove' })))
+      return;
     setBusy(true);
     setError('');
     try {
