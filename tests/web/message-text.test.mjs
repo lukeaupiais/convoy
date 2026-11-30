@@ -20,6 +20,10 @@ const compile = async (file, jsx) =>
 const js = (await compile('MessageText.tsx', true))
   .replace(/from ['"]\.\/message-format['"]/, `from '${url(await compile('message-format.ts'))}'`)
   .replace(
+    /from ['"]\.\.\/\.\.\/shared\/ui\/useTransient['"]/,
+    `from '${url(`import { useState } from '${import.meta.resolve('react')}'; export const useTransient = () => useState();`)}'`,
+  )
+  .replace(
     /from ['"]\.\.\/\.\.\/shared\/lib\/browser['"]/,
     `from '${url('export const copyText = async () => {};')}'`,
   )

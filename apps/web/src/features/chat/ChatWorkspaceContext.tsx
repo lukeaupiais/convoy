@@ -6,6 +6,7 @@ import { copyText, newId } from '../../shared/lib/browser';
 import './chat-workspace-context.css';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { errorMessage } from '../../shared/lib/error';
+import { useTransient } from '../../shared/ui/useTransient';
 
 export function NewChatDialog({
   state,
@@ -194,7 +195,8 @@ export function ChatWorkspaceContext({
   state: RuntimeState;
 }) {
   const popover = useDetailsPopover();
-  const [copied, setCopied] = useState('');
+  const [copied, setCopied] = useTransient<string>();
+  const [terminalError, setTerminalError] = useState('');
   const [terminalBusy, setTerminalBusy] = useState(false);
   const project = state.projects.find((p) => p.id === session.projectId);
   const policy = session.placement?.mode === 'inherit' ? project?.placement : session.placement;
@@ -295,7 +297,7 @@ export function ChatWorkspaceContext({
                 disabled={terminalBusy}
                 onClick={async () => {
                   setTerminalBusy(true);
-                  setCopied('');
+                  setTerminalError('');
                   try {
                     await command('claim', { sessionId: session.id, label: 'Web chat' });
                     await command('stopTerminal', {
@@ -303,7 +305,7 @@ export function ChatWorkspaceContext({
                       terminalId: liveTerminal.terminalId,
                     });
                   } catch (error) {
-                    setCopied(errorMessage(error, 'Could not stop terminal.'));
+                    setTerminalError(errorMessage(error, 'Could not stop terminal.'));
                   } finally {
                     setTerminalBusy(false);
                   }
@@ -318,6 +320,7 @@ export function ChatWorkspaceContext({
           <small>This environment doesn’t support opening a terminal.</small>
         )}
         <span role="status">{copied}</span>
+        {terminalError && <small role="alert">{terminalError}</small>}
       </div>
     </details>
   );

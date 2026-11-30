@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { copyText } from '../../shared/lib/browser';
+import { useTransient } from '../../shared/ui/useTransient';
 import { messageBlocks, safeMessageLink } from './message-format';
 
 function inline(text: string) {
@@ -20,7 +21,7 @@ function inline(text: string) {
   });
 }
 function CodeBlock({ text, language }: { text: string; language?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useTransient<boolean>();
   const [error, setError] = useState('');
   return (
     <div className="message-code">
