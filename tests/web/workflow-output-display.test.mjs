@@ -368,6 +368,7 @@ const sessionImports = {
   ),
   '../../shared/lib/error': stubUrl('export const errorMessage = (error) => error.message;'),
   '../../shared/lib/assignment': stubUrl('export const assignmentStateLabel = (state) => state;'),
+  '../../shared/lib/instruction-scope': stubUrl('export const instructionScopeLabel = {};'),
   './sessionMonitor': stubUrl(
     'export const liveModel = () => null; export const sessionProjectId = () => null; export const sessionStatus = () => null;',
   ),
