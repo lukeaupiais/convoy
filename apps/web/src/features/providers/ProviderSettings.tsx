@@ -68,23 +68,23 @@ function ConnectionActions({
             void run(
               'rotateProviderCredential',
               { ...identity, credentialValue },
-              'Credential rotated. The submitted value was cleared from this browser.',
+              'Credential replaced. This browser didn’t keep a copy.',
             );
         }}
       >
         <label className="sr-only" htmlFor={`rotate-${connection.id}`}>
-          Replacement credential for {connection.displayName}
+          New key or token for {connection.displayName}
         </label>
         <input
           id={`rotate-${connection.id}`}
           ref={secret}
           type="password"
           autoComplete="new-password"
-          placeholder="Replacement credential"
+          placeholder="New key or token"
           disabled={disabled || connection.state === 'revoked'}
         />
         <button className="secondary" disabled={disabled || connection.state === 'revoked'}>
-          Rotate
+          Replace
         </button>
       </form>
       <button
@@ -92,27 +92,27 @@ function ConnectionActions({
         type="button"
         disabled={disabled || connection.credentialRef.kind === 'none'}
         onClick={() => {
-          if (!window.confirm(`Revoke the credential for ${connection.displayName}?`)) return;
-          void run('revokeProviderCredential', identity, 'Credential revoked.');
+          if (!window.confirm(`Remove the saved credential for ${connection.displayName}?`)) return;
+          void run('revokeProviderCredential', identity, 'Saved credential removed.');
         }}
       >
-        Revoke credential
+        Remove saved credential
       </button>
       <button
         className="secondary"
         type="button"
         disabled={disabled || connection.state === 'revoked'}
         onClick={() => {
-          if (!window.confirm(`Revoke ${connection.displayName}? Agents can no longer use it.`))
+          if (!window.confirm(`Disconnect ${connection.displayName}? Agents can no longer use it.`))
             return;
           void run(
             'revokeProviderConnection',
             { ...identity, reason: 'Revoked by an organization administrator in the web client.' },
-            'Provider connection revoked.',
+            'Disconnected.',
           );
         }}
       >
-        Revoke connection
+        Disconnect
       </button>
     </div>
   );
