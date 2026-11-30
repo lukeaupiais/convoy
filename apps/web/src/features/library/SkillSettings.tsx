@@ -826,7 +826,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     </div>
                     {draft.instance.repositoryRevision && (
                       <div>
-                        <dt>Repository revision</dt>
+                        <dt>Commit</dt>
                         <dd>{draft.instance.repositoryRevision}</dd>
                       </div>
                     )}
