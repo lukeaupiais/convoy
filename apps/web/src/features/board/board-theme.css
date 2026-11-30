@@ -327,6 +327,9 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
 .board-studio .board-message {
   color: var(--color-accent);
 }
+.board-studio .board-message.is-error {
+  color: var(--color-danger);
+}
 @media (max-width: 600px) {
   .board-studio {
     padding-top: 16px;

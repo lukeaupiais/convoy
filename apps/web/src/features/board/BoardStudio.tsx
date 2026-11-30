@@ -153,7 +153,10 @@ export function BoardStudio({
   const [view, setView] = useState<'board' | 'list' | 'runs'>('board');
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
-  const [message, setMessage] = useState('');
+  // A failure shows as an alert in the danger colour; other notes are polite status text.
+  const [message, setMessageValue] = useState<{ text: string; error: boolean } | null>(null);
+  const setMessage = (text: string, error = false) =>
+    setMessageValue(text ? { text, error } : null);
   const [pending, setPending] = useState<'' | 'board' | 'template' | 'other'>('');
   const saving = pending !== '';
   const [templateId, setTemplateId] = useState('');
@@ -195,7 +198,7 @@ export function BoardStudio({
       setMessage(asTemplate ? 'Template saved.' : 'Board saved.');
       if (!asTemplate) setEditing(false);
     } catch (e) {
-      setMessage(`${asTemplate ? 'Template' : 'Board'} was not saved: ${errorMessage(e)}`);
+      setMessage(`${asTemplate ? 'Template' : 'Board'} was not saved: ${errorMessage(e)}`, true);
     } finally {
       setPending('');
     }
@@ -207,7 +210,7 @@ export function BoardStudio({
       await command('deleteBoard', { id: board.id, revision: board.revision });
       setMessage('Board deleted.');
     } catch (e) {
-      setMessage(`Board was not deleted: ${errorMessage(e)}`);
+      setMessage(`Board was not deleted: ${errorMessage(e)}`, true);
     } finally {
       setPending('');
     }
@@ -216,7 +219,7 @@ export function BoardStudio({
     if (!templateId || !runtimeAvailable) return;
     const template = templates.find((value) => value.id === templateId);
     if (!template) {
-      setMessage('Template was not found.');
+      setMessage('Template was not found.', true);
       return;
     }
     setPending('other');
@@ -225,7 +228,7 @@ export function BoardStudio({
       setTemplateId('');
       setMessage('Template deleted.');
     } catch (e) {
-      setMessage(`Template was not deleted: ${errorMessage(e)}`);
+      setMessage(`Template was not deleted: ${errorMessage(e)}`, true);
     } finally {
       setPending('');
     }
@@ -264,6 +267,7 @@ export function BoardStudio({
         if (currentMoves.current === moves)
           setMessage(
             `Couldn’t confirm the move: ${errorMessage(e)} Refresh to see where the ticket is before trying again.`,
+            true,
           );
       } finally {
         if (currentMoves.current === moves) renderMoves((value) => value + 1);
@@ -433,7 +437,7 @@ export function BoardStudio({
                     `Synced ${syncSource.name}: ${response.result.imported} new, ${response.result.updated} updated${response.result.complete ? '.' : '; more pages remain.'}`,
                   );
                 } catch (error) {
-                  setMessage(`Sync failed: ${errorMessage(error)}`);
+                  setMessage(`Sync failed: ${errorMessage(error)}`, true);
                 } finally {
                   setPending('');
                 }
@@ -854,7 +858,7 @@ export function BoardStudio({
                           `Preview: ${response.result.wouldImport} new, ${response.result.wouldUpdate} changed, ${response.result.unchanged} unchanged.`,
                         );
                       } catch (error) {
-                        setMessage(`Preview failed: ${errorMessage(error)}`);
+                        setMessage(`Preview failed: ${errorMessage(error)}`, true);
                       } finally {
                         setPending('');
                       }
@@ -970,8 +974,11 @@ export function BoardStudio({
           );
         })}
       {message && (
-        <p className="board-message" role="status">
-          {message}
+        <p
+          className={`board-message${message.error ? ' is-error' : ''}`}
+          role={message.error ? 'alert' : 'status'}
+        >
+          {message.text}
         </p>
       )}
     </section>
