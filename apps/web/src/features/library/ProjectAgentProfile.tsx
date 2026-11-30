@@ -15,6 +15,7 @@ export function ProjectAgentProfile({
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const current = state.capabilities?.projectProfiles[projectId];
   return (
     <section className="capability-library" aria-label="Default agent profile">
@@ -35,15 +36,16 @@ export function ProjectAgentProfile({
             const value = event.target.value;
             setBusy(true);
             setMessage('');
+            setError('');
             try {
               await command('setProjectProfile', {
                 projectId,
                 profile: profileRef(state, value),
                 expected: current ?? null,
               });
-              setMessage('Default updated for new sessions.');
-            } catch (error) {
-              setMessage(errorMessage(error));
+              setMessage('New chats in this project now use this profile.');
+            } catch (caught) {
+              setError(errorMessage(caught));
             } finally {
               setBusy(false);
             }
@@ -53,6 +55,7 @@ export function ProjectAgentProfile({
         </Select>
       </label>
       {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
     </section>
   );
 }
