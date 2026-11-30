@@ -28,6 +28,7 @@ import './wiki.css';
 import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { useTransient } from '../../shared/ui/useTransient';
 
 async function listPages(projectId: string, collectionId?: string, draft = false) {
   const pages: KnowledgePageSummary[] = [];
@@ -68,12 +69,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     [showArchived, setShowArchived] = useState(false);
   const [refresh, setRefresh] = useState(0),
     [revision, setRevision] = useState(1);
-  const [linkCopied, setLinkCopied] = useState(false);
-  useEffect(() => {
-    if (!linkCopied) return;
-    const timer = setTimeout(() => setLinkCopied(false), 3500);
-    return () => clearTimeout(timer);
-  }, [linkCopied]);
+  const [linkCopied, setLinkCopied] = useTransient<boolean>(3500);
   const generation = useRef(0);
   const drawerToggle = useRef<HTMLButtonElement>(null);
   // Editors and settings replace the page, so focus goes back to whatever opened them.
