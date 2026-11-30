@@ -71,7 +71,9 @@ function ConnectionCard({
     connection.provider === 'linear' ? connection.credentialEnv : '',
   );
   const [editing, setEditing] = useState(false);
-  const [working, setWorking] = useState(false);
+  // Which action is running, so its button can say so.
+  const [pending, setPending] = useState('');
+  const working = pending !== '';
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const binding = state.ticketImportBindings?.find((value) => value.connectionId === connection.id);
@@ -99,8 +101,8 @@ function ConnectionCard({
       board.destinationConnectionIds?.includes(connection.id) ||
       board.creationPolicy?.connectionId === connection.id,
   ).length;
-  async function save(enabled = connection.enabled) {
-    setWorking(true);
+  async function save(enabled = connection.enabled, action = 'toggle') {
+    setPending(action);
     setMessage('');
     setError('');
     try {
@@ -130,11 +132,11 @@ function ConnectionCard({
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setWorking(false);
+      setPending('');
     }
   }
   async function probe() {
-    setWorking(true);
+    setPending('test');
     setMessage('');
     setError('');
     try {
@@ -147,12 +149,12 @@ function ConnectionCard({
     } catch (caught) {
       setError(`Connection check failed: ${errorMessage(caught)}`);
     } finally {
-      setWorking(false);
+      setPending('');
     }
   }
   async function remove() {
     if (!window.confirm(`Delete ${connection.name}?`)) return;
-    setWorking(true);
+    setPending('other');
     setMessage('');
     setError('');
     try {
@@ -160,11 +162,11 @@ function ConnectionCard({
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setWorking(false);
+      setPending('');
     }
   }
   async function saveBinding(enabled = binding?.enabled ?? true) {
-    setWorking(true);
+    setPending('other');
     setMessage('');
     setError('');
     try {
@@ -180,12 +182,12 @@ function ConnectionCard({
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setWorking(false);
+      setPending('');
     }
   }
   async function syncBinding() {
     if (!binding) return;
-    setWorking(true);
+    setPending('sync');
     setMessage('');
     setError('');
     try {
@@ -196,7 +198,7 @@ function ConnectionCard({
     } catch (caught) {
       setError(`Sync failed: ${errorMessage(caught)}`);
     } finally {
-      setWorking(false);
+      setPending('');
     }
   }
   return (
@@ -268,7 +270,7 @@ function ConnectionCard({
               disabled={working || !binding.enabled || !connection.enabled}
               onClick={() => void syncBinding()}
             >
-              Sync
+              {pending === 'sync' ? 'Syncing…' : 'Sync'}
             </button>
             <button
               className="secondary"
@@ -334,7 +336,7 @@ function ConnectionCard({
         <div className="integration-menu">
           <div className="integration-actions">
             <button className="secondary" disabled={working} onClick={() => void probe()}>
-              Test
+              {pending === 'test' ? 'Testing…' : 'Test'}
             </button>
             <button
               className="secondary"
@@ -347,7 +349,7 @@ function ConnectionCard({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void save();
+              void save(connection.enabled, 'edit');
             }}
           >
             <label>
@@ -387,7 +389,7 @@ function ConnectionCard({
             )}
             <div className="integration-actions">
               <button className="primary" disabled={working}>
-                Save
+                {pending === 'edit' ? 'Saving…' : 'Save'}
               </button>
               <button
                 className="secondary"
@@ -426,12 +428,13 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
   const [credentialEnv, setCredentialEnv] = useState('CONVOY_LINEAR_TOKEN_MAIN');
   const [customName, setCustomName] = useState('');
   const [manifestText, setManifestText] = useState(starterManifest);
-  const [working, setWorking] = useState(false);
+  const [adding, setAdding] = useState<'' | 'linear' | 'custom'>('');
+  const working = adding !== '';
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   async function addLinear() {
     if (!organizationId) return;
-    setWorking(true);
+    setAdding('linear');
     setMessage('');
     setError('');
     try {
@@ -448,12 +451,12 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setWorking(false);
+      setAdding('');
     }
   }
   async function addCustom() {
     if (!organizationId) return;
-    setWorking(true);
+    setAdding('custom');
     setMessage('');
     setError('');
     try {
@@ -468,7 +471,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setWorking(false);
+      setAdding('');
     }
   }
   return (
@@ -537,7 +540,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
               />
             </label>
             <button className="primary" disabled={working}>
-              Add
+              {adding === 'linear' ? 'Adding…' : 'Add'}
             </button>
           </form>
         </details>
@@ -569,7 +572,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
               />
             </label>
             <button className="primary" disabled={working}>
-              Add
+              {adding === 'custom' ? 'Adding…' : 'Add'}
             </button>
           </form>
         </details>
