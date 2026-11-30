@@ -19,6 +19,7 @@ import { SkillSaveRecovery } from './SkillSaveRecovery';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
 import { errorMessage } from '../../shared/lib/error';
+import { savedVersionLabel } from '../../shared/lib/saved-version';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 const example =
@@ -805,7 +806,13 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                   <>
                     <div>
                       <dt>Installed from saved version</dt>
-                      <dd>{draft.source.provisionedFrom.snapshotId}</dd>
+                      <dd>
+                        {savedVersionLabel(
+                          state.capabilities?.skillSnapshots?.find(
+                            (snapshot) => snapshot.id === draft.source?.provisionedFrom?.snapshotId,
+                          ),
+                        )}
+                      </dd>
                     </div>
                     <div>
                       <dt>Origin runner</dt>
