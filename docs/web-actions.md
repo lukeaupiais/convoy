@@ -414,7 +414,7 @@ Administrators only, except the personal subscription.
 
 ### Environments
 
-- Connect a remote workspace; add and edit environments; register and edit
+- Add a runner over SSH; add and edit environments; register and edit
   runners, Refresh health; create and edit runner pools (each collapsed).
 - Maximum parallel executions; Save capacity.
 - Skill directories: register a directory; trust, read and edit access;
