@@ -13,6 +13,7 @@ test('skill observations never select an arbitrary worktree or conflate identica
   assert.equal(sourceInstance(source,'remote','alpha'),undefined);
   assert.equal(sourceQualifier(source,{roots:[{id:'personal-root',path:'/home/ada/.agents/skills'}]}),'Personal · /home/ada/.agents/skills/review');
   assert.notEqual(sourceQualifier(source,{roots:[]}),sourceQualifier({...source,scope:'project',rootId:'project-root'},{roots:[]}));
+  assert.equal(sourceQualifier(source,{roots:[]}),'Personal · review · Unavailable directory');
 });
 test('changing a source mode preserves unrelated and unavailable explicit selections',()=>{
   const selected={mode:'source-current',sourceId:'personal-review'};
@@ -27,5 +28,7 @@ test('changing a source mode preserves unrelated and unavailable explicit select
 test('a skill that cannot be used on a runner says why in plain words',()=>{
   assert.equal(skillInstanceStateLabel('missing'),'Not found');
   assert.equal(skillInstanceStateLabel('denied'),'No access');
-  assert.equal(skillInstanceStateLabel('unexpected'),'unexpected');
+  assert.equal(skillInstanceStateLabel('current'),'Available');
+  assert.equal(skillInstanceStateLabel('disconnected'),'Runner offline');
+  assert.equal(skillInstanceStateLabel('unexpected'),'Unknown');
 });
