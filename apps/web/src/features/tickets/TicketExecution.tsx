@@ -355,7 +355,8 @@ export function TicketExecution({
                   .map((r) => (
                     <option key={r.id} value={`runner:${r.id}`}>
                       {r.name} ·{' '}
-                      {state.environments.find((e) => e.id === r.environmentId)?.name ?? r.kind}
+                      {state.environments.find((e) => e.id === r.environmentId)?.name ??
+                        'Unavailable environment'}
                       {!r.online ? ' · offline' : ''}
                     </option>
                   ))}
