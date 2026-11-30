@@ -6,7 +6,7 @@ const executionSignals: Record<string, CardSignal> = {
   awaiting_review: { text: 'Needs your review', tone: 'attention' },
   waiting_gate: { text: 'Needs your review', tone: 'attention' },
   waiting_question: { text: 'Needs your answer', tone: 'attention' },
-  waiting_approval: { text: 'Needs your permission', tone: 'attention' },
+  waiting_approval: { text: 'Needs your approval', tone: 'attention' },
   failed: { text: 'Run failed', tone: 'danger' },
   interrupted: { text: 'Run stopped', tone: 'danger' },
 };

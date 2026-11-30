@@ -12,6 +12,7 @@ import type {
 } from '../../shared/api/runtime';
 import { command } from '../../shared/api/runtime';
 import { humanize } from '../../shared/lib/humanize';
+import { toolName } from '../../shared/lib/tool-names';
 import { WorkflowHumanTaskPanel } from './WorkflowHumanTaskPanel';
 import { WorkflowRunComposition, WorkflowRunResultPanel } from './WorkflowRunComposition';
 import { artifactMarkdownBlocks } from './artifact-markdown';
@@ -1371,7 +1372,7 @@ export function WorkflowRunInteraction({
           )}
           {session.pending && (
             <section className="workflow-required-interaction">
-              <strong>Tool permission · {session.pending.tool}</strong>
+              <strong>Approval needed · {toolName(session.pending.tool)}</strong>
               <pre>{JSON.stringify(session.pending.args, null, 2)}</pre>
               {actions.decideTool && (
                 <div className="workflow-tool-actions">
