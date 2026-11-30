@@ -3550,7 +3550,7 @@ function ActionFields({
             <option value="">Choose activity</option>
             {node.activity && !activity && (
               <option value={`${node.activity.id}@${node.activity.revision}`} disabled>
-                {node.activity.id}@{node.activity.revision} · unavailable
+                Unavailable activity
               </option>
             )}
             {activities.map((descriptor) => {
@@ -3570,7 +3570,7 @@ function ActionFields({
                     ? `${descriptor.presentation.label} (version ${descriptor.ref.revision})`
                     : descriptor.presentation.label}
                   {selectedPinStale
-                    ? ' · pinned metadata changed'
+                    ? ' · changed since it was chosen'
                     : descriptor.available
                       ? ''
                       : ' · unavailable'}
@@ -3581,7 +3581,7 @@ function ActionFields({
         </label>
         {activityPinStale && (
           <p role="status">
-            Pinned activity metadata changed. Select another revision before publishing.
+            This activity changed after it was chosen. Choose another version before publishing.
           </p>
         )}
         {activity && !activityPinStale && activity.resources.location === 'agent' && (
