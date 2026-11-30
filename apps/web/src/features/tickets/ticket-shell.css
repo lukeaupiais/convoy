@@ -229,7 +229,7 @@ body .new-task.dialog :is(input, textarea) {
     padding: 0 10px;
   }
 }
-body .new-task.dialog :is(label, h2, h3, legend, .task-id, .description, .field-hint) {
+body .new-task.dialog :is(label, h2, h3, legend, .task-id, .field-hint) {
   color: #d3dcd8;
 }
 body .new-task.dialog .primary {
@@ -307,7 +307,7 @@ body .ticket-detail :is(input, textarea, select, .select-trigger) {
   border-radius: 3px;
   box-shadow: none;
 }
-body .ticket-detail :is(label, h2, h3, legend, .description, .field-hint) {
+body .ticket-detail :is(label, h2, h3, legend, .field-hint) {
   color: var(--ink);
 }
 body .ticket-detail :is(.secondary, .ticket-back) {

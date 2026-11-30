@@ -115,9 +115,7 @@ body:has(.board-studio)
   border-radius: 0;
   box-shadow: none;
 }
-body:has(.board-studio)
-  .board-settings
-  :is(label, h2, h3, legend, .task-id, .description, .field-hint) {
+body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .field-hint) {
   color: var(--color-text);
 }
 .board-studio .board-workflow-trigger:hover,

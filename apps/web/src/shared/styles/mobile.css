@@ -134,14 +134,6 @@ summary:focus-visible {
   .approval-card p {
     font-size: 12px;
   }
-  .board {
-    scroll-snap-type: x proximity;
-    overscroll-behavior-x: contain;
-    scroll-padding-inline: 18px;
-  }
-  .board > section {
-    scroll-snap-align: start;
-  }
   .modal-backdrop {
     padding: 10px;
     padding-top: calc(10px + env(safe-area-inset-top));
