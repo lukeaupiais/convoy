@@ -356,19 +356,20 @@ export function validateWorkflowResultBindings(workflow, activityCatalog) {
   for (const terminalId of Object.keys(mappings)) if (!nodeIds.has(terminalId) || workflow.edges.some(edge => edge.from === terminalId))
     throw new Error(`Workflow result mapping ${terminalId} must identify a successful terminal node.`);
   for (const terminal of terminalNodes) {
+    const step = terminal.name || 'the last step';
     const bindings = mappings[terminal.id] ?? workflow.resultBindings;
-    if (!bindings) throw new Error(`Workflow terminal ${terminal.id} needs an explicit result mapping.`);
+    if (!bindings) throw new Error(`Choose what ${step} returns as the workflow result.`);
     if (Object.keys(bindings).some(key => !Object.hasOwn(properties, key)) ||
         (schema.required ?? []).some(key => !Object.hasOwn(bindings, key)))
-      throw new Error(`Workflow result bindings for ${terminal.id} must provide the declared result fields.`);
+      throw new Error(`Fill in each workflow result field, and only those, for ${step}.`);
     for (const [key, binding] of Object.entries(bindings)) {
       if (!binding || typeof binding !== 'object' || Array.isArray(binding) || Object.getPrototypeOf(binding) !== Object.prototype)
-        throw new Error(`Workflow result ${terminal.id}.${key} has an invalid binding.`);
+        throw new Error(`Result “${key}” from ${step} has an invalid binding.`);
       const fields = Object.keys(binding);
-      if (fields.length !== 1 || !['literal', 'from'].includes(fields[0])) throw new Error(`Workflow result ${terminal.id}.${key} has an invalid binding.`);
+      if (fields.length !== 1 || !['literal', 'from'].includes(fields[0])) throw new Error(`Result “${key}” from ${step} has an invalid binding.`);
       if (Object.hasOwn(binding, 'literal')) { validateActivityValue(binding.literal, properties[key], `result.${key}`); continue; }
       const from = binding.from;
-      if (!from || typeof from !== 'object' || Array.isArray(from)) throw new Error(`Workflow result ${terminal.id}.${key} has an invalid reference.`);
+      if (!from || typeof from !== 'object' || Array.isArray(from)) throw new Error(`Result “${key}” from ${step} has an invalid reference.`);
       let source;
       if (from.kind === 'run_input' && Object.keys(from).every(field => ['kind', 'path'].includes(field)) && Array.isArray(from.path))
         source = activitySchemaAtPath(workflow.runInputSchema, from.path);
@@ -379,17 +380,17 @@ export function validateWorkflowResultBindings(workflow, activityCatalog) {
         if (from.kind === 'activity_output') {
           const descriptor = node?.activity ? activityCatalog.get(node.activity) : null;
           const outputSchema = descriptor?.outputSchema ?? (['child', 'parallel', 'map'].includes(node?.kind) ? node.outputSchema : null);
-          if (!outputSchema) throw new Error(`Workflow result ${terminal.id}.${key} must reference a declared activity output.`);
+          if (!outputSchema) throw new Error(`Result “${key}” from ${step} must reference a declared activity output.`);
           source = activitySchemaAtPath(outputSchema, from.path);
         } else if (from.kind === 'human_response') {
-          if (node?.kind !== 'human') throw new Error(`Workflow result ${terminal.id}.${key} must reference a human task response.`);
+          if (node?.kind !== 'human') throw new Error(`Result “${key}” from ${step} must reference a human task response.`);
           source = activitySchemaAtPath(humanFormSchema(node), from.path);
         } else {
-          if (node?.kind !== 'agent') throw new Error(`Workflow result ${terminal.id}.${key} must reference an agent submission.`);
+          if (node?.kind !== 'agent') throw new Error(`Result “${key}” from ${step} must reference an agent submission.`);
           source = activitySchemaAtPath(agentSubmissionSchema(node), from.path);
         }
-      } else throw new Error(`Workflow result ${terminal.id}.${key} has an invalid reference.`);
-      if (!schemaAssignable(source, properties[key])) throw new Error(`Workflow result ${terminal.id}.${key} is incompatible with its source.`);
+      } else throw new Error(`Result “${key}” from ${step} has an invalid reference.`);
+      if (!schemaAssignable(source, properties[key])) throw new Error(`Result “${key}” from ${step} is incompatible with its source.`);
     }
   }
 }
