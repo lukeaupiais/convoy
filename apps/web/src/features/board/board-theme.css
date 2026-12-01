@@ -24,7 +24,7 @@
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 0;
-  box-shadow: 3px 3px #101b2960;
+  box-shadow: var(--shadow-popover);
 }
 .board-switcher-menu input {
   width: 100%;
@@ -49,7 +49,7 @@
   text-align: left;
 }
 .board-switcher-menu button:hover {
-  background: #edf2eb;
+  background: var(--color-surface-hover);
 }
 .board-switcher-empty {
   display: block;
@@ -263,7 +263,7 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
   font-size: 10px;
 }
 .board-studio .custom-board .ticket-priority.priority-high {
-  color: #f0af87;
+  color: var(--color-danger);
 }
 .board-studio .custom-board .ticket-label {
   min-width: 0;
@@ -272,8 +272,8 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
   text-overflow: ellipsis;
   flex-shrink: 0;
   max-width: 100%;
-  color: #b9d0c7;
-  background: #304a48;
+  color: var(--color-teal);
+  background: var(--color-surface-selected);
   border: 0;
   border-radius: 0;
   padding: 2px 5px;

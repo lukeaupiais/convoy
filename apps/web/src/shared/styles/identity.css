@@ -110,18 +110,18 @@ small {
   backdrop-filter: none;
 }
 .app .terminal-preview {
-  background: #153438;
-  color: #e8f1ea;
-  border: 1px solid #0b282b;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
   border-radius: 0;
 }
 .app .terminal-preview :is(p, small, strong) {
-  color: #d8e6df;
+  color: var(--color-text);
 }
 .app .terminal-preview code {
-  background: #0d292c;
-  color: #f1c45b;
-  border: 1px solid #31585a;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border-strong);
 }
 .runtime-page {
   color: var(--ink);
