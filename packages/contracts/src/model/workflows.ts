@@ -137,9 +137,6 @@ export type WorkflowActivityReservation = {
     input: unknown;
     intent: unknown;
     resources?: { model?: string };
-    action?: string;
-    summary?: string;
-    body?: string;
   };
 };
 export type WorkflowRun = {

@@ -1598,15 +1598,6 @@ export function WorkflowRunInteraction({
                         {activeReservation.preview.resources?.model && (
                           <small>Model: {activeReservation.preview.resources.model}</small>
                         )}
-                        {activeReservation.preview.action && (
-                          <small>{activeReservation.preview.action}</small>
-                        )}
-                        {activeReservation.preview.summary && (
-                          <p>{activeReservation.preview.summary}</p>
-                        )}
-                        {activeReservation.preview.body && (
-                          <blockquote>{activeReservation.preview.body}</blockquote>
-                        )}
                         <details>
                           <summary>Prepared values</summary>
                           <pre>
