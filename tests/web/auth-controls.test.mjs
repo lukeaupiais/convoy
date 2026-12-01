@@ -38,7 +38,7 @@ const buttons = (html) => [...html.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].
 test('the subscription offers only the action that applies', () => {
   assert.deepEqual(buttons(render({ connected: false, device: { state: 'idle' } })), ['Sign in']);
   assert.deepEqual(buttons(render({ connected: true, device: { state: 'complete' } })), [
-    'Disconnect',
+    'Sign out',
   ]);
   const waiting = render({
     connected: false,

@@ -25,6 +25,44 @@ function publicError(caught: unknown) {
   return errorMessage(caught, 'The provider operation failed.');
 }
 
+type ProviderRun = <
+  Action extends
+    | 'probeProviderConnection'
+    | 'rotateProviderCredential'
+    | 'revokeProviderCredential'
+    | 'revokeProviderConnection',
+>(
+  action: Action,
+  input: RuntimeCommandInputMap[Action],
+  success: string,
+) => Promise<void>;
+
+function TestConnection({
+  connection,
+  disabled,
+  testing,
+  run,
+  identity,
+}: {
+  connection: ProviderConnection;
+  disabled: boolean;
+  testing: boolean;
+  run: ProviderRun;
+  identity: RuntimeCommandInputMap['probeProviderConnection'];
+}) {
+  return (
+    <button
+      className="secondary"
+      type="button"
+      disabled={disabled || connection.state === 'revoked'}
+      onClick={() => void run('probeProviderConnection', identity, 'Connection tested.')}
+    >
+      {testing ? 'Testing…' : 'Test connection'}
+    </button>
+  );
+}
+
+/** A key-based connection's actions. A subscription signs in instead (see AuthControls). */
 function ConnectionActions({
   connection,
   organizationId,
@@ -36,17 +74,7 @@ function ConnectionActions({
   organizationId: string;
   disabled: boolean;
   testing: boolean;
-  run: <
-    Action extends
-      | 'probeProviderConnection'
-      | 'rotateProviderCredential'
-      | 'revokeProviderCredential'
-      | 'revokeProviderConnection',
-  >(
-    action: Action,
-    input: RuntimeCommandInputMap[Action],
-    success: string,
-  ) => Promise<void>;
+  run: ProviderRun;
 }) {
   const secret = useRef<HTMLInputElement>(null);
   const identity = {
@@ -54,69 +82,59 @@ function ConnectionActions({
     connectionId: connection.id,
     expectedRevision: connection.revision,
   };
-  // A subscription signs in under Personal subscription; a pasted key would replace that sign-in.
-  const keyed = connection.credentialRef.kind !== 'subscription';
   return (
     <div className="provider-actions">
+      <TestConnection
+        connection={connection}
+        disabled={disabled}
+        testing={testing}
+        run={run}
+        identity={identity}
+      />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const credentialValue = secret.current?.value ?? '';
+          if (secret.current) secret.current.value = '';
+          if (credentialValue)
+            void run(
+              'rotateProviderCredential',
+              { ...identity, credentialValue },
+              'Credential replaced. This browser didn’t keep a copy.',
+            );
+        }}
+      >
+        <label className="sr-only" htmlFor={`rotate-${connection.id}`}>
+          New key or token for {connection.displayName}
+        </label>
+        <input
+          id={`rotate-${connection.id}`}
+          ref={secret}
+          type="password"
+          autoComplete="new-password"
+          placeholder="New key or token"
+          disabled={disabled || connection.state === 'revoked'}
+        />
+        <button className="secondary" disabled={disabled || connection.state === 'revoked'}>
+          Replace
+        </button>
+      </form>
       <button
         className="secondary"
         type="button"
-        disabled={disabled || connection.state === 'revoked'}
-        onClick={() => void run('probeProviderConnection', identity, 'Connection tested.')}
+        disabled={disabled || connection.credentialRef.kind === 'none'}
+        onClick={async () => {
+          if (
+            !(await confirmAction(`Remove the saved credential for ${connection.displayName}?`, {
+              confirmLabel: 'Remove',
+            }))
+          )
+            return;
+          void run('revokeProviderCredential', identity, 'Saved credential removed.');
+        }}
       >
-        {testing ? 'Testing…' : 'Test connection'}
+        Remove saved credential
       </button>
-      {keyed && (
-        <>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const credentialValue = secret.current?.value ?? '';
-              if (secret.current) secret.current.value = '';
-              if (credentialValue)
-                void run(
-                  'rotateProviderCredential',
-                  { ...identity, credentialValue },
-                  'Credential replaced. This browser didn’t keep a copy.',
-                );
-            }}
-          >
-            <label className="sr-only" htmlFor={`rotate-${connection.id}`}>
-              New key or token for {connection.displayName}
-            </label>
-            <input
-              id={`rotate-${connection.id}`}
-              ref={secret}
-              type="password"
-              autoComplete="new-password"
-              placeholder="New key or token"
-              disabled={disabled || connection.state === 'revoked'}
-            />
-            <button className="secondary" disabled={disabled || connection.state === 'revoked'}>
-              Replace
-            </button>
-          </form>
-          <button
-            className="secondary"
-            type="button"
-            disabled={disabled || connection.credentialRef.kind === 'none'}
-            onClick={async () => {
-              if (
-                !(await confirmAction(
-                  `Remove the saved credential for ${connection.displayName}?`,
-                  {
-                    confirmLabel: 'Remove',
-                  },
-                ))
-              )
-                return;
-              void run('revokeProviderCredential', identity, 'Saved credential removed.');
-            }}
-          >
-            Remove saved credential
-          </button>
-        </>
-      )}
       <button
         className="secondary"
         type="button"
@@ -267,14 +285,36 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
                 )}
               </div>
               <span className={`run-status ${connection.state}`}>{connection.stateLabel}</span>
-              {administration.canManage && record && administration.organizationId && (
-                <ConnectionActions
-                  connection={record}
-                  organizationId={administration.organizationId}
-                  disabled={busy}
-                  testing={pending === `probeProviderConnection:${record.id}`}
-                  run={run}
-                />
+              {record?.credentialRef.kind === 'subscription' ? (
+                <AuthControls state={state}>
+                  {state.auth.connected &&
+                    administration.canManage &&
+                    administration.organizationId && (
+                      <TestConnection
+                        connection={record}
+                        disabled={busy}
+                        testing={pending === `probeProviderConnection:${record.id}`}
+                        run={run}
+                        identity={{
+                          organizationId: administration.organizationId,
+                          connectionId: record.id,
+                          expectedRevision: record.revision,
+                        }}
+                      />
+                    )}
+                </AuthControls>
+              ) : (
+                administration.canManage &&
+                record &&
+                administration.organizationId && (
+                  <ConnectionActions
+                    connection={record}
+                    organizationId={administration.organizationId}
+                    disabled={busy}
+                    testing={pending === `probeProviderConnection:${record.id}`}
+                    run={run}
+                  />
+                )
               )}
             </article>
           );
@@ -407,8 +447,15 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
         </details>
       )}
 
-      <h2>Personal subscription</h2>
-      <AuthControls state={state} />
+      {/* The sign-in sits on the subscription's connection row; this is for a context without one. */}
+      {!state.providerConnections?.some(
+        (connection) => connection.credentialRef.kind === 'subscription',
+      ) && (
+        <>
+          <h2>ChatGPT subscription</h2>
+          <AuthControls state={state} />
+        </>
+      )}
     </div>
   );
 }
