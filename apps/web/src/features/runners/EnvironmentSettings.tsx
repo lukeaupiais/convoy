@@ -59,12 +59,12 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           server you reach over SSH.
         </p>
       )}
-      <details className="runtime-details">
+      <details className="disclosure runtime-details">
         <summary>Add environment</summary>
         <EnvironmentForm act={act} working={working} saving={saving('saveEnvironment')} />
       </details>
       {state.environments.map((e) => (
-        <details key={e.id} className="runtime-details">
+        <details key={e.id} className="disclosure runtime-details">
           <summary>
             {e.name} · {e.kind === 'ssh' ? 'SSH' : 'Local'} · {e.load} of {e.maxConcurrent} running
             {!e.enabled && ' · not accepting work'}
@@ -84,7 +84,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           No runners yet. A runner is a repository on an environment that agents can work in.
         </p>
       )}
-      <details className="runtime-details">
+      <details className="disclosure runtime-details">
         <summary>Add runner</summary>
         <form
           className="runtime-form"
@@ -151,7 +151,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </button>
         </form>
       </details>
-      <details className="runtime-details">
+      <details className="disclosure runtime-details">
         <summary>Add a runner over SSH</summary>
         <form
           className="runtime-form"
@@ -199,7 +199,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         </form>
       </details>
       {state.runners.map((r) => (
-        <details key={r.id} className="runtime-details">
+        <details key={r.id} className="disclosure runtime-details">
           <summary>
             {[
               r.name,
@@ -299,7 +299,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
         </p>
       )}
       {[undefined, ...state.runnerPools].map((p) => (
-        <details key={p?.id ?? 'new'} className="runtime-details">
+        <details key={p?.id ?? 'new'} className="disclosure runtime-details">
           <summary>
             {p ? `${p.name} · ${countLabel(p.runnerIds.length, 'runner')}` : 'Add pool'}
           </summary>

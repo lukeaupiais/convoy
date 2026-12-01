@@ -330,6 +330,23 @@ h1 {
     bottom: 15px;
   }
 }
+/* One chevron for every expandable section, at every width; it turns down when open. */
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary::before {
+  content: '›';
+  transition: transform 0.15s;
+}
+.disclosure[open] > summary::before {
+  transform: rotate(90deg);
+}
 /* The new ticket dialog wraps its form; the wrapper takes no space of its own. */
 .new-task-dialog {
   display: contents;

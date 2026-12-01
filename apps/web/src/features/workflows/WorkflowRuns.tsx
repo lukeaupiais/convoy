@@ -1046,7 +1046,7 @@ export function WorkflowRuns({
                 )}
               </section>
             )}
-            <details className="workflow-run-history">
+            <details className="disclosure workflow-run-history">
               <summary>Run details</summary>
               <dl className="workflow-run-facts">
                 <div>
@@ -1092,7 +1092,7 @@ export function WorkflowRuns({
                 }}
               />
             </details>
-            <details className="workflow-run-history">
+            <details className="disclosure workflow-run-history">
               <summary>Activity history</summary>
               <ol>
                 {currentDetail.history.map((entry, index) => (
@@ -1117,7 +1117,7 @@ export function WorkflowRuns({
               )}
             </details>
             {currentDetail.decisions?.length ? (
-              <details className="workflow-run-history">
+              <details className="disclosure workflow-run-history">
                 <summary>Decision history</summary>
                 <ol>
                   {currentDetail.decisions.map((decision, index) => (

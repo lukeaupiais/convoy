@@ -516,7 +516,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
             </p>
           )}
         </div>
-        <details className="integration-add" id="add-linear-connection">
+        <details className="disclosure integration-add" id="add-linear-connection">
           <summary>Add Linear</summary>
           <form
             onSubmit={(event) => {
@@ -555,7 +555,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
             </button>
           </form>
         </details>
-        <details className="integration-add" id="add-custom-ticket-source">
+        <details className="disclosure integration-add" id="add-custom-ticket-source">
           <summary>Add custom ticket source</summary>
           <form
             onSubmit={(event) => {

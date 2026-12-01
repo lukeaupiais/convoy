@@ -430,7 +430,7 @@ details.capability-editor:not([open]) {
   font-weight: 600;
 }
 .profile-section > summary > span {
-  float: right;
+  margin-left: auto;
   color: var(--muted);
   font-size: 12px;
   font-weight: 400;

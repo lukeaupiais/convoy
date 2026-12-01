@@ -703,7 +703,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
             </div>
           )}
           {comparison && (
-            <details open className="profile-section">
+            <details open className="disclosure profile-section">
               <summary>Current source files</summary>
               <textarea
                 aria-label="Current source comparison"
@@ -716,7 +716,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               />
             </details>
           )}
-          <details className="profile-section">
+          <details className="disclosure profile-section">
             <summary>
               Files <span>{draft.files.length}</span>
             </summary>
@@ -792,7 +792,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
               </div>
             )}
           </details>
-          <details className="profile-section">
+          <details className="disclosure profile-section">
             <summary>Source</summary>
             <div>
               {root && !root.trusted && (

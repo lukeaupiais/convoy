@@ -1847,7 +1847,7 @@ export function TicketDetails({
               {fieldError && <p role="alert">{fieldError}</p>}
             </fieldset>
           </details>
-          <details className="runtime-details">
+          <details className="disclosure runtime-details">
             <summary>What agents can do and where they run</summary>
             <ExecutionProfileEditor state={state} target={ticket} ticket />
             <PlacementEditor state={state} target={ticket} ticket />
