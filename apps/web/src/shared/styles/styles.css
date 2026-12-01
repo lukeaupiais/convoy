@@ -166,10 +166,12 @@ h1 {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  backdrop-filter: blur(3px);
   z-index: 50;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: var(--color-scrim);
 }
 .dialog {
   background: var(--color-surface-raised);
