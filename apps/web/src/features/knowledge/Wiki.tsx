@@ -7,7 +7,7 @@ import {
   PanelLeft,
   X,
   FileText,
-  ArrowUpRight,
+  ArrowRight,
   MoreHorizontal,
 } from 'lucide-react';
 import {
@@ -647,7 +647,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                         {(refs as KnowledgeRead['links']).map((p) => (
                           <a key={p.pageId} href={wikiHref({ projectId, pageId: p.pageId })}>
                             {p.title}
-                            <ArrowUpRight size={14} />
+                            <ArrowRight size={14} aria-hidden="true" />
                           </a>
                         ))}
                       </section>
@@ -714,7 +714,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                       <a key={p.id} href={href({ pageId: p.id })}>
                         <BookOpen size={20} />
                         <strong>{p.title}</strong>
-                        <ArrowUpRight size={17} />
+                        <ArrowRight size={17} aria-hidden="true" />
                       </a>
                     ))}
                   </div>
@@ -729,7 +729,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                         <a key={p.id} href={href({ pageId: p.id })}>
                           <FileText size={18} />
                           <span>{p.title}</span>
-                          <ArrowUpRight size={16} />
+                          <ArrowRight size={16} aria-hidden="true" />
                         </a>
                       ))
                   : collections

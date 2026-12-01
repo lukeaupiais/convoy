@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, MoreHorizontal, X, Zap } from 'lucide-react';
+import { ArrowRight, MoreHorizontal, X, Zap } from 'lucide-react';
 import type {
   Board,
   BoardAutomationRelationship,
@@ -70,7 +70,7 @@ function Relationship({
       ) : row.kind === 'start_rule' && !row.enabled ? (
         <small>Off</small>
       ) : null}
-      {row.available && <ArrowUpRight size={13} aria-hidden="true" />}
+      {row.available && <ArrowRight size={13} aria-hidden="true" />}
     </button>
   );
 }
