@@ -862,9 +862,9 @@ export function WorkflowRuns({
                       {workflowRunLabel(run)}
                     </span>
                   )}
-                  {run.id !== selectedRunId && (
+                  {!run.independent && (
                     <small className="workflow-run-destination">
-                      {run.independent ? 'View run' : 'Open chat'}
+                      Open chat
                       <ArrowRight size={14} aria-hidden="true" />
                     </small>
                   )}
