@@ -3,6 +3,8 @@ import { liveModel, sessionReason, sessionStatus } from './sessionMonitor';
 
 export type AttentionTarget =
   | { kind: 'conversation'; id: string }
+  /** A chat whose workspace changes wait on a review. */
+  | { kind: 'review'; id: string }
   | { kind: 'workflow'; id?: string }
   | { kind: 'ticket'; id: number };
 export type AttentionItem = {
@@ -38,7 +40,10 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     reason: model.uncertainEffectFor(session)
       ? 'Check what happened before retrying.'
       : sessionReason(session),
-    target: { kind: 'conversation', id: session.conversationId ?? session.id },
+    target:
+      session.workspace && sessionStatus(session) === 'Review needed'
+        ? { kind: 'review', id: session.id }
+        : { kind: 'conversation', id: session.conversationId ?? session.id },
   }));
   const sessionRunIds = new Set(
     model.attention.flatMap((session) => [session.flow?.id, session.workflowRunId].filter(Boolean)),

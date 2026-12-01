@@ -127,3 +127,19 @@ test('a workflow represented by a conversation produces a single attention item'
     id: 'conversation',
   });
 });
+
+test('workspace changes waiting on a review open the review page', () => {
+  const snapshot = state({
+    sessions: [
+      {
+        ...session('chat-done', 'awaiting_review'),
+        workspace: { path: '/w', branch: 'convoy/cvy-1' },
+        conversationId: 'conversation',
+      },
+    ],
+  });
+  assert.deepEqual(
+    attentionItems(snapshot).map((item) => [item.status, item.target]),
+    [['Review needed', { kind: 'review', id: 'chat-done' }]],
+  );
+});

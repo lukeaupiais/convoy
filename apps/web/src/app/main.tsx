@@ -436,6 +436,7 @@ function App() {
     navigate('Chat');
   }
   function openReview(id: string) {
+    setSelected(null);
     setReviewId(id);
     navigate('Review');
   }
@@ -753,7 +754,8 @@ function App() {
           <InboxPage
             inbox={inbox}
             open={(target) => {
-              if (target.kind === 'conversation') inspectConversation(target.id);
+              if (target.kind === 'review') openReview(target.id);
+              else if (target.kind === 'conversation') inspectConversation(target.id);
               else if (target.kind === 'ticket') setSelected(target.id);
               else if (target.id) openWorkflowRun(target.id);
               else navigate('Workflows');
@@ -947,6 +949,7 @@ function App() {
                   runLabel={runLabel}
                   onRun={() => dispatchTicketNavigation({ type: 'show', view: 'execution' })}
                   onOpenWorkflowRun={openWorkflowRun}
+                  onOpenReview={openReview}
                   runtimeAvailable={!runtimeStale}
                   onSelectTicket={(id) => {
                     setSelected(id);
