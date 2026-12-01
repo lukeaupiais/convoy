@@ -4,6 +4,7 @@ import { command, owns, type RuntimeState } from '../../shared/api/runtime';
 import { useSessionStream } from '../../shared/api/useSessionStream';
 import { errorMessage } from '../../shared/lib/error';
 import { countLabel } from '../../shared/lib/number';
+import { workflowDecisionCapabilities, workflowDecisionLabel } from '../workflows';
 import { agentChange, changeSize, type ReviewCheck } from './review-change';
 import type { ReviewFile } from './review-diff';
 import './review.css';
@@ -74,6 +75,9 @@ export function ReviewPage({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedPath, setSelectedPath] = useState('');
+  const [deciding, setDeciding] = useState(false);
+  // What should change, once Request changes is chosen; null while the choice isn't open.
+  const [feedback, setFeedback] = useState<string | null>(null);
   const looked = useRef('');
 
   async function refresh() {
@@ -87,6 +91,27 @@ export function ReviewPage({
       setError(errorMessage(caught));
     } finally {
       setRefreshing(false);
+    }
+  }
+  async function decide(input: { instance: string; feedback?: string }) {
+    if (!session || deciding || !runtimeAvailable) return;
+    setDeciding(true);
+    setError('');
+    try {
+      if (!owns(session)) await command('claim', { sessionId, label: 'Review' });
+      if (input.feedback === undefined)
+        await command('approveGate', { sessionId, instance: input.instance });
+      else
+        await command('requestChanges', {
+          sessionId,
+          instance: input.instance,
+          feedback: input.feedback,
+        });
+      setFeedback(null);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setDeciding(false);
     }
   }
   // Look up the latest changes once when the page opens for this change.
@@ -104,6 +129,16 @@ export function ReviewPage({
   const { additions, deletions } = changeSize(change.files);
   const failed = change.checks.filter((check) => check.state === 'failed').length;
   const passed = change.checks.filter((check) => check.state === 'passed').length;
+  // A workflow step waiting on this review is decided here, unless it asks for a form or a
+  // submitted document, which the chat shows.
+  const flow = session.flow?.status === 'waiting_gate' ? session.flow : undefined;
+  const node = session.workflow?.nodes.find((value) => value.id === flow?.nodeId);
+  const decideInChat =
+    !!flow && ((!!node?.humanTask && !node.legacyHumanTask) || !!flow.decisionSubmissionRef);
+  const decisions =
+    flow && !decideInChat
+      ? workflowDecisionCapabilities(flow.nodeId ?? '', session.workflow?.edges ?? [])
+      : { approve: false, requestChanges: false };
 
   return (
     <div className="review-page">
@@ -144,9 +179,68 @@ export function ReviewPage({
           >
             Open chat
           </button>
+          {decisions.requestChanges && (
+            <button
+              type="button"
+              className="secondary"
+              aria-expanded={feedback !== null}
+              disabled={deciding || !runtimeAvailable}
+              onClick={() => setFeedback('')}
+            >
+              {workflowDecisionLabel(node, 'changes_requested')}
+            </button>
+          )}
+          {decisions.approve && (
+            <button
+              type="button"
+              className="primary"
+              disabled={deciding || !runtimeAvailable}
+              onClick={() => void decide({ instance: flow!.instance })}
+            >
+              {workflowDecisionLabel(node, 'approved')}
+            </button>
+          )}
         </div>
       </header>
       {error && <p role="alert">{error}</p>}
+      {decideInChat && (
+        <p className="review-empty">
+          This step needs more than a yes or no. Open the chat to decide it.
+        </p>
+      )}
+      {feedback !== null && flow && (
+        <form
+          className="review-feedback"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (feedback.trim())
+              void decide({ instance: flow.instance, feedback: feedback.trim() });
+          }}
+        >
+          <label>
+            What should change?
+            <textarea
+              autoFocus
+              rows={3}
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+            />
+          </label>
+          <div>
+            <button className="primary" disabled={deciding || !feedback.trim()}>
+              Send changes
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={deciding}
+              onClick={() => setFeedback(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
       {!session.workspace ? (
         <p className="review-empty">
           This chat has no workspace, so there are no changes to review.

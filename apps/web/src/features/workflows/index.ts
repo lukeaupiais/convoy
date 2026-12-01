@@ -17,6 +17,7 @@ export type { WorkflowInteractionActions } from './WorkflowRunInteraction';
 export {
   workflowActivityHistory,
   workflowDecisionCapabilities,
+  workflowDecisionLabel,
   workflowNeedsRecovery,
   workflowAttentionLabel,
   workflowRunOutput,
