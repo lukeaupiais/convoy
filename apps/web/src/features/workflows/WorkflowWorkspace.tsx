@@ -205,16 +205,12 @@ export function WorkflowWorkspace({
           </div>
         )}
         {pane === 'workflow' && selected && !selected.published && (
-          <section className="workflow-runs" aria-label="Workflow runs">
-            <div className="workflow-runs-layout is-list">
-              <div className="workflow-run-list">
-                <p>
-                  No runs yet. To run this workflow, choose Edit workflow in the ••• menu, then
-                  Apply changes.
-                </p>
-              </div>
-            </div>
-          </section>
+          <div className="workflow-unpublished">
+            <p>No runs yet. Edit the workflow and apply your changes to run it.</p>
+            <button className="secondary" type="button" onClick={() => edit(selected.workflow.id)}>
+              Edit workflow
+            </button>
+          </div>
         )}
         {pane === 'workflow' && (!selected || selected.published) && (
           <WorkflowRuns
