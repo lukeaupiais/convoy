@@ -27,7 +27,7 @@ export function ProjectSettings({
   const [revision, setRevision] = useState(project.revision);
   return (
     <div>
-      <h1>Project settings</h1>
+      <h1 className="sr-only">Project settings</h1>
       <form
         className="runtime-form"
         onSubmit={async (e) => {

@@ -38,3 +38,7 @@
 .runtime-page.project-settings-page > * {
   max-width: 800px;
 }
+/* The tabs name the page, so the form starts where the other settings tabs start. */
+.runtime-page.project-settings-page h1.sr-only + .runtime-form {
+  margin-top: 0;
+}
