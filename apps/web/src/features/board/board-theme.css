@@ -260,7 +260,6 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
 }
 .board-studio .custom-board .ticket-priority {
   color: var(--color-accent);
-  font-size: 10px;
 }
 .board-studio .custom-board .ticket-priority.priority-high {
   color: var(--color-danger);
@@ -277,7 +276,7 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
   border: 0;
   border-radius: 0;
   padding: 2px 5px;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 .board-studio .custom-board .ticket-card-meta {
   color: var(--color-text-muted);
