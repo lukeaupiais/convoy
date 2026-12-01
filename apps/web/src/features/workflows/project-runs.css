@@ -1,6 +1,10 @@
 .project-runs {
   max-width: 1040px;
-  padding: var(--space-4) 0;
+  padding: 0 0 var(--space-4);
+}
+/* The tabs above already leave room, so the first group starts flush like the List view. */
+.project-runs > :first-child > h2 {
+  margin-top: 0;
 }
 .project-runs h2 {
   display: flex;
