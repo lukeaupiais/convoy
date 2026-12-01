@@ -50,7 +50,7 @@ export function createTicketRun({
       if (prior.ticketId !== command.ticketId) throw new Error('Run request belongs to another ticket.');
       const previousActorKey = prior.actorKey ?? actorKey(state.sessions[prior.sessionId]?.executionPrincipal);
       if (!previousActorKey || previousActorKey !== actorKey(actor))
-        throw new Error('Run request belongs to another authenticated principal.');
+        throw new Error('Someone else made this run request.');
       const { actorKey: _actorKey, ...result } = prior;
       return { ...result, existing: true };
     }

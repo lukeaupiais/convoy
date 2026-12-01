@@ -254,7 +254,7 @@ test('ticket run: active run cannot be replaced or started twice', async (t) => 
   await f.authorizeActor(foreign);
   await assert.rejects(
     f.act('runTicket', f.launch, foreign),
-    /another authenticated principal/,
+    /someone else made this run request/i,
     'same-client retries must not disclose an idempotent result to a different principal',
   );
   const state = await f.snapshot();
