@@ -517,6 +517,9 @@
   overflow: visible;
   pointer-events: none;
 }
+.workflow-edge-arrow {
+  fill: var(--color-text-subtle);
+}
 .workflow-edge {
   fill: none;
   stroke: var(--color-text-subtle);

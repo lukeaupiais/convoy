@@ -187,7 +187,7 @@ export function WorkflowCanvas({
               refY="3.5"
               orient="auto"
             >
-              <path d="M0,0 L8,3.5 L0,7 z" fill="#719486" />
+              <path className="workflow-edge-arrow" d="M0,0 L8,3.5 L0,7 z" />
             </marker>
           </defs>
           {graph.edges.map((edge) => {
