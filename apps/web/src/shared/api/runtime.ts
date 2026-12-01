@@ -96,7 +96,7 @@ export async function command<Action extends RuntimeAction>(
     });
     if (fileMutation && result?.result == null)
       throw new RuntimeApiError(
-        'Save outcome is uncertain. Inspect the destination before retrying.',
+        'We couldn’t tell whether this saved. Check it before trying again.',
         'UNCERTAIN',
       );
   } catch (error) {
@@ -109,7 +109,7 @@ export async function command<Action extends RuntimeAction>(
         (error.status === 409 && !['CONFLICT', 'UNCERTAIN'].includes(error.code ?? '')))
     )
       throw new RuntimeApiError(
-        'Save outcome is uncertain. Inspect the destination before retrying.',
+        'We couldn’t tell whether this saved. Check it before trying again.',
         'UNCERTAIN',
       );
     throw error;

@@ -38,7 +38,7 @@ test('attention model holds actionable sessions and workflow start failures, not
   const model = liveModel(state);
   assert.deepEqual(model.attention.map(s => s.id), ['effect']);
   assert.equal(model.triggerFailures.length, 1);
-  assert.equal(sessionStatus(state.sessions[2], model.uncertainEffectFor(state.sessions[2])), 'Effect uncertain');
+  assert.equal(sessionStatus(state.sessions[2], model.uncertainEffectFor(state.sessions[2])), 'Check what happened');
   state.automationDecisions[0].status = 'started';
   assert.equal(liveModel(state).triggerFailures.length, 0);
 });

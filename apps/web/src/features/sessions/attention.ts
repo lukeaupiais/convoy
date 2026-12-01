@@ -68,7 +68,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       status: uncertain
         ? uncertain.status === 'blocked'
           ? 'Recovery needed'
-          : 'Outcome uncertain'
+          : 'Check what happened'
         : run.status === 'waiting_gate'
           ? 'Decision needed'
           : ['failed', 'interrupted'].includes(run.status)
@@ -99,7 +99,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     items.push({
       id: `effect:${effect.effectKey}`,
       title: 'Workflow effect',
-      status: effect.status === 'blocked' ? 'Recovery needed' : 'Outcome uncertain',
+      status: effect.status === 'blocked' ? 'Recovery needed' : 'Check what happened',
       reason: effect.message ?? `Check ${effect.operation} before retrying.`,
       target: session
         ? { kind: 'conversation', id: session.conversationId ?? session.id }

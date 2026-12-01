@@ -23,7 +23,7 @@ test('attention statuses sort into Reviews, Decisions and Failures', () => {
     'Inspect failure',
     'Workflow start failed',
     'Recovery needed',
-    'Outcome uncertain',
+    'Check what happened',
   ])
     assert.equal(inboxCategory(status), 'failure');
 });
