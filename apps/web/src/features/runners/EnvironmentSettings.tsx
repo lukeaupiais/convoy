@@ -59,10 +59,6 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           server you reach over SSH.
         </p>
       )}
-      <details className="disclosure runtime-details">
-        <summary>Add environment</summary>
-        <EnvironmentForm act={act} working={working} saving={saving('saveEnvironment')} />
-      </details>
       {state.environments.map((e) => (
         <details key={e.id} className="disclosure runtime-details">
           <summary>
@@ -78,12 +74,110 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           />
         </details>
       ))}
+      <details className="disclosure runtime-details">
+        <summary>Add environment</summary>
+        <EnvironmentForm act={act} working={working} saving={saving('saveEnvironment')} />
+      </details>
       <h2>Runners</h2>
       {!state.runners.length && (
         <p className="muted">
           No runners yet. A runner is a repository on an environment that agents can work in.
         </p>
       )}
+      {state.runners.map((r) => (
+        <details key={r.id} className="disclosure runtime-details">
+          <summary>
+            {[
+              r.name,
+              environmentName(r.environmentId),
+              `${r.load} of ${r.maxConcurrent} running`,
+              r.online ? 'online' : 'offline',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </summary>
+          <p>
+            {r.repository} · {accessModeLabels[r.accessMode]} · {r.capabilities.tools.join(', ')}
+          </p>
+          <p>Last checked {formatDateTime(r.checkedAt)}</p>
+          <button
+            className="secondary"
+            disabled={working}
+            onClick={() => act('probeRunner', { runnerId: r.id })}
+          >
+            {saving('probeRunner', r.id) ? 'Checking…' : 'Check now'}
+          </button>
+          <form
+            className="runtime-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void act('updateRunner', {
+                runnerId: r.id,
+                revision: r.revision,
+                name: f.get('name'),
+                maxConcurrent: Number(f.get('capacity')),
+                tags: split(f.get('tags')),
+                projectIds: f.getAll('projectId'),
+                accessMode: f.get('accessMode'),
+                enabled: f.get('enabled') === 'on',
+              });
+            }}
+          >
+            <label>
+              Name
+              <input name="name" defaultValue={r.name} required />
+            </label>
+            <label>
+              Most runs at once
+              <input
+                name="capacity"
+                type="number"
+                min={1}
+                max={32}
+                defaultValue={r.maxConcurrent}
+              />
+            </label>
+            <label>
+              Labels
+              <input name="tags" defaultValue={r.tags.join(',')} />
+            </label>
+            <label>
+              What agents can do here
+              <Select name="accessMode" defaultValue={r.accessMode ?? 'contained'}>
+                {accessModeOptions}
+              </Select>
+            </label>
+            {r.accessMode === 'trusted' && (
+              <p className="muted">
+                “Full computer access” permissions can use this runner’s files and network. Other
+                permissions stay contained.
+              </p>
+            )}
+            <label>
+              <input name="enabled" type="checkbox" defaultChecked={r.enabled} />
+              Accept new work
+            </label>
+            <fieldset>
+              <legend>Allowed projects</legend>
+              {state.projects.map((p) => (
+                <label key={p.id}>
+                  <input
+                    name="projectId"
+                    type="checkbox"
+                    value={p.id}
+                    defaultChecked={r.projectIds.includes(p.id)}
+                  />
+                  {p.name}
+                </label>
+              ))}
+            </fieldset>
+            <button className="secondary" disabled={working}>
+              {saving('updateRunner', r.id) ? 'Saving…' : 'Save runner'}
+            </button>
+          </form>
+        </details>
+      ))}
       <details className="disclosure runtime-details">
         <summary>Add runner</summary>
         <form
@@ -198,107 +292,13 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </button>
         </form>
       </details>
-      {state.runners.map((r) => (
-        <details key={r.id} className="disclosure runtime-details">
-          <summary>
-            {[
-              r.name,
-              environmentName(r.environmentId),
-              `${r.load} of ${r.maxConcurrent} running`,
-              r.online ? 'online' : 'offline',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </summary>
-          <p>
-            {r.repository} · {accessModeLabels[r.accessMode]} · {r.capabilities.tools.join(', ')}
-          </p>
-          <p>Last checked {formatDateTime(r.checkedAt)}</p>
-          <button
-            className="secondary"
-            disabled={working}
-            onClick={() => act('probeRunner', { runnerId: r.id })}
-          >
-            {saving('probeRunner', r.id) ? 'Checking…' : 'Check now'}
-          </button>
-          <form
-            className="runtime-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void act('updateRunner', {
-                runnerId: r.id,
-                revision: r.revision,
-                name: f.get('name'),
-                maxConcurrent: Number(f.get('capacity')),
-                tags: split(f.get('tags')),
-                projectIds: f.getAll('projectId'),
-                accessMode: f.get('accessMode'),
-                enabled: f.get('enabled') === 'on',
-              });
-            }}
-          >
-            <label>
-              Name
-              <input name="name" defaultValue={r.name} required />
-            </label>
-            <label>
-              Most runs at once
-              <input
-                name="capacity"
-                type="number"
-                min={1}
-                max={32}
-                defaultValue={r.maxConcurrent}
-              />
-            </label>
-            <label>
-              Labels
-              <input name="tags" defaultValue={r.tags.join(',')} />
-            </label>
-            <label>
-              What agents can do here
-              <Select name="accessMode" defaultValue={r.accessMode ?? 'contained'}>
-                {accessModeOptions}
-              </Select>
-            </label>
-            {r.accessMode === 'trusted' && (
-              <p className="muted">
-                “Full computer access” permissions can use this runner’s files and network. Other
-                permissions stay contained.
-              </p>
-            )}
-            <label>
-              <input name="enabled" type="checkbox" defaultChecked={r.enabled} />
-              Accept new work
-            </label>
-            <fieldset>
-              <legend>Allowed projects</legend>
-              {state.projects.map((p) => (
-                <label key={p.id}>
-                  <input
-                    name="projectId"
-                    type="checkbox"
-                    value={p.id}
-                    defaultChecked={r.projectIds.includes(p.id)}
-                  />
-                  {p.name}
-                </label>
-              ))}
-            </fieldset>
-            <button className="secondary" disabled={working}>
-              {saving('updateRunner', r.id) ? 'Saving…' : 'Save runner'}
-            </button>
-          </form>
-        </details>
-      ))}
       <h2>Runner pools</h2>
       {!state.runnerPools.length && (
         <p className="muted">
           No pools yet. A pool groups runners so work goes to whichever one is free.
         </p>
       )}
-      {[undefined, ...state.runnerPools].map((p) => (
+      {[...state.runnerPools, undefined].map((p) => (
         <details key={p?.id ?? 'new'} className="disclosure runtime-details">
           <summary>
             {p ? `${p.name} · ${countLabel(p.runnerIds.length, 'runner')}` : 'Add pool'}

@@ -69,6 +69,132 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
     <section className="skill-directories" aria-label="Skill directories">
       <h2>Skill directories</h2>
       {error && <p role="alert">{error}</p>}
+      <div className="skill-directory-list">
+        {!catalogue.roots.length && (
+          <p className="muted">
+            No skill directories yet. Add one to load skills from a folder on a runner.
+          </p>
+        )}
+        {catalogue.roots.map((root) => (
+          <details key={root.id} className="disclosure runtime-details">
+            <summary>
+              {root.scope[0].toUpperCase() + root.scope.slice(1)} · {root.path}
+            </summary>
+            <dl>
+              <div>
+                <dt>Runner</dt>
+                <dd>
+                  {state.runners.find((runner) => runner.id === root.runnerId)?.name ??
+                    'Unavailable runner'}
+                </dd>
+              </div>
+              <div>
+                <dt>Runs as</dt>
+                <dd>{root.executionIdentity}</dd>
+              </div>
+              <div>
+                <dt>Access</dt>
+                <dd>
+                  {!root.readable
+                    ? 'Reads disabled'
+                    : root.writable
+                      ? 'Read and write'
+                      : 'Read only'}
+                </dd>
+              </div>
+              {root.projectId && (
+                <div>
+                  <dt>Project</dt>
+                  <dd>
+                    {state.projects.find((project) => project.id === root.projectId)?.name ??
+                      'Unavailable project'}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {root.manageable && (
+              <details className="disclosure skill-directory-policy">
+                <summary>Access policy</summary>
+                <div className="skill-directory-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (
+                        root.trusted ||
+                        (await confirmAction(
+                          `Trust the reviewed instructions and resources in ${root.path} for ${root.executionIdentity}?`,
+                          { confirmLabel: 'Trust', danger: false },
+                        ))
+                      )
+                        void updatePolicy(root, { trusted: !root.trusted });
+                    }}
+                  >
+                    {root.trusted ? 'Revoke trust' : 'Review and trust'}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (
+                        !root.readable ||
+                        (await confirmAction(
+                          'Stop reading from this directory? Agents won’t be able to save new versions from it or use the ones already saved.',
+                          { confirmLabel: 'Disable reads' },
+                        ))
+                      )
+                        void updatePolicy(root, { readable: !root.readable });
+                    }}
+                  >
+                    {root.readable ? 'Disable reads' : 'Enable reads'}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => void updatePolicy(root, { writable: !root.writable })}
+                  >
+                    {root.writable ? 'Make read-only' : 'Allow editing'}
+                  </button>
+                </div>
+              </details>
+            )}
+            {root.manageable && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    !(await confirmAction(
+                      'Remove this skill directory? Its files and saved versions are kept.',
+                      { confirmLabel: 'Remove' },
+                    ))
+                  )
+                    return;
+                  setPending('other');
+                  setError('');
+                  try {
+                    await command('unregisterSkillRoot', {
+                      rootId: root.id,
+                      expectedRevision: root.revision,
+                    });
+                    await refresh();
+                  } catch (e) {
+                    setError(errorMessage(e));
+                  } finally {
+                    setPending('');
+                  }
+                }}
+              >
+                Unregister directory
+              </button>
+            )}
+          </details>
+        ))}
+      </div>
       <details
         className="disclosure runtime-details"
         open={adding}
@@ -210,132 +336,6 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
             </button>
           </div>
         )}
-      <div className="skill-directory-list">
-        {!catalogue.roots.length && (
-          <p className="muted">
-            No skill directories yet. Add one to load skills from a folder on a runner.
-          </p>
-        )}
-        {catalogue.roots.map((root) => (
-          <details key={root.id} className="disclosure runtime-details">
-            <summary>
-              {root.scope[0].toUpperCase() + root.scope.slice(1)} · {root.path}
-            </summary>
-            <dl>
-              <div>
-                <dt>Runner</dt>
-                <dd>
-                  {state.runners.find((runner) => runner.id === root.runnerId)?.name ??
-                    'Unavailable runner'}
-                </dd>
-              </div>
-              <div>
-                <dt>Runs as</dt>
-                <dd>{root.executionIdentity}</dd>
-              </div>
-              <div>
-                <dt>Access</dt>
-                <dd>
-                  {!root.readable
-                    ? 'Reads disabled'
-                    : root.writable
-                      ? 'Read and write'
-                      : 'Read only'}
-                </dd>
-              </div>
-              {root.projectId && (
-                <div>
-                  <dt>Project</dt>
-                  <dd>
-                    {state.projects.find((project) => project.id === root.projectId)?.name ??
-                      'Unavailable project'}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            {root.manageable && (
-              <details className="disclosure skill-directory-policy">
-                <summary>Access policy</summary>
-                <div className="skill-directory-actions">
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={async () => {
-                      if (
-                        root.trusted ||
-                        (await confirmAction(
-                          `Trust the reviewed instructions and resources in ${root.path} for ${root.executionIdentity}?`,
-                          { confirmLabel: 'Trust', danger: false },
-                        ))
-                      )
-                        void updatePolicy(root, { trusted: !root.trusted });
-                    }}
-                  >
-                    {root.trusted ? 'Revoke trust' : 'Review and trust'}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={async () => {
-                      if (
-                        !root.readable ||
-                        (await confirmAction(
-                          'Stop reading from this directory? Agents won’t be able to save new versions from it or use the ones already saved.',
-                          { confirmLabel: 'Disable reads' },
-                        ))
-                      )
-                        void updatePolicy(root, { readable: !root.readable });
-                    }}
-                  >
-                    {root.readable ? 'Disable reads' : 'Enable reads'}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => void updatePolicy(root, { writable: !root.writable })}
-                  >
-                    {root.writable ? 'Make read-only' : 'Allow editing'}
-                  </button>
-                </div>
-              </details>
-            )}
-            {root.manageable && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={async () => {
-                  if (
-                    !(await confirmAction(
-                      'Remove this skill directory? Its files and saved versions are kept.',
-                      { confirmLabel: 'Remove' },
-                    ))
-                  )
-                    return;
-                  setPending('other');
-                  setError('');
-                  try {
-                    await command('unregisterSkillRoot', {
-                      rootId: root.id,
-                      expectedRevision: root.revision,
-                    });
-                    await refresh();
-                  } catch (e) {
-                    setError(errorMessage(e));
-                  } finally {
-                    setPending('');
-                  }
-                }}
-              >
-                Unregister directory
-              </button>
-            )}
-          </details>
-        ))}
-      </div>
       {recoveryTarget && (
         <SkillSaveRecovery
           target={recoveryTarget}
