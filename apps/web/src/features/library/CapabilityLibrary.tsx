@@ -29,6 +29,7 @@ import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
 import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { toolName } from '../../shared/lib/tool-names';
 
 export type {
   CapabilityProfile,
@@ -506,7 +507,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
               {state.approvalRules.map((rule) => (
                 <div key={rule.id}>
                   <span>
-                    {rule.label} · {rule.tool} · {approvalScopeLabel(rule.scope)}
+                    {rule.label} · {toolName(rule.tool)} · {approvalScopeLabel(rule.scope)}
                   </span>
                   <button
                     type="button"
