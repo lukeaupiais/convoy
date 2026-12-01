@@ -50,24 +50,30 @@ export function providerConnectionRows(
   });
 }
 
+// What the route is for, then the models it tries. A route named after its only model doesn't repeat the name.
+function routeDetail(route: ModelRoute, offerings: ModelOffering[]) {
+  const purposes = `For ${route.purposes.join(', ') || 'any work'}`;
+  const candidates =
+    route.candidates
+      .map((candidate) => {
+        const offering = offerings.find((value) => value.id === candidate.offeringId);
+        // Only an exception is worth reading on every row.
+        if (!offering) return 'Unavailable model';
+        return offering.availability === 'available'
+          ? offering.displayName
+          : `${offering.displayName} (${offering.availability})`;
+      })
+      .join(' → ') || 'No candidates';
+  return candidates === route.name ? purposes : `${purposes} · ${candidates}`;
+}
+
 export function modelRouteRows(routes: ModelRoute[], offerings: ModelOffering[]) {
   return routes.map((route) => ({
     id: route.id,
     name: route.name,
-    purposes: `For ${route.purposes.join(', ') || 'any work'}`,
     state: route.state,
     stateLabel: sentence(route.state),
-    candidates:
-      route.candidates
-        .map((candidate) => {
-          const offering = offerings.find((value) => value.id === candidate.offeringId);
-          // Only an exception is worth reading on every row.
-          if (!offering) return 'Unavailable model';
-          return offering.availability === 'available'
-            ? offering.displayName
-            : `${offering.displayName} (${offering.availability})`;
-        })
-        .join(' → ') || 'No candidates',
+    detail: routeDetail(route, offerings),
     // The defaults (no fallback, no cost limit) are left out so rows stay short.
     policy: [
       route.policy.fallback && route.policy.fallback !== 'never'
