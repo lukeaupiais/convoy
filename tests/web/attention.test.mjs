@@ -96,7 +96,7 @@ test('independent decisions and sessionless failures have direct targets and no 
     ],
   );
   assert.equal(items[0].title, 'Document audit');
-  assert.equal(items[1].status, 'Outcome uncertain');
+  assert.equal(items[1].status, 'Check what happened');
 });
 
 test('a workflow represented by a conversation produces a single attention item', () => {

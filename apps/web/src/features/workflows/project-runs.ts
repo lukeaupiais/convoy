@@ -43,7 +43,7 @@ export function projectRuns(state: RuntimeState, projectId: string): ProjectRunR
         status: effect
           ? effect.status === 'blocked'
             ? 'Recovery needed'
-            : 'Outcome uncertain'
+            : 'Check what happened'
           : needsYou
             ? needsYouLabels[run.status]
             : workflowRunLabel(run),
