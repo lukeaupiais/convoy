@@ -25,15 +25,6 @@ summary:focus-visible {
     padding-top: env(safe-area-inset-top);
     min-height: calc(56px + env(safe-area-inset-top));
   }
-  .project-tabs button {
-    min-height: 44px;
-  }
-  .project-tabs {
-    scrollbar-width: none;
-  }
-  .project-tabs::-webkit-scrollbar {
-    display: none;
-  }
   button,
   .primary,
   .secondary,
@@ -180,9 +171,6 @@ summary:focus-visible {
 }
 @media (max-width: 380px) {
   .topbar {
-    padding-inline: 12px;
-  }
-  .project-tabs {
     padding-inline: 12px;
   }
   .runtime-page {

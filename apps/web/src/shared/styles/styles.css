@@ -133,21 +133,6 @@ h1 {
   border-radius: 7px;
   font-size: 11px;
 }
-.project-tabs {
-  margin: 0 36px;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.project-tabs button {
-  padding: 13px 0 16px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  border-bottom: 2px solid transparent;
-}
 .task-id {
   font-size: 9px;
   letter-spacing: 0.35px;
@@ -293,10 +278,6 @@ h1 {
   .topbar {
     padding-inline: 25px;
   }
-  .project-tabs {
-    margin-left: 25px;
-    margin-right: 25px;
-  }
 }
 @media (max-width: 800px) {
   .sidebar {
@@ -324,9 +305,6 @@ h1 {
   .topbar {
     height: 60px;
   }
-  .project-tabs button {
-    font-size: 10px;
-  }
 }
 @media (max-width: 480px) {
   .topbar {
@@ -338,12 +316,6 @@ h1 {
   .breadcrumb {
     gap: 7px;
     font-size: 10px;
-  }
-  .project-tabs {
-    margin-inline: 18px;
-  }
-  .project-tabs button {
-    font-size: 9px;
   }
   .detail {
     width: 100%;
