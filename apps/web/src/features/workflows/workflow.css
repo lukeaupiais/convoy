@@ -351,7 +351,7 @@
   background: transparent;
 }
 .workflow-mode button.selected {
-  background: white;
+  background: var(--color-surface-selected);
 }
 .workflow-mode button span {
   font-size: 10px;
@@ -375,7 +375,7 @@
   border: 1px solid var(--wf-border);
 }
 .workflow-studio .primary {
-  color: white;
+  color: var(--color-on-accent);
   border: 1px solid var(--color-border);
 }
 .workflow-definition-settings {
@@ -410,7 +410,7 @@
   padding: 9px;
   border: 1px solid var(--wf-border);
   border-radius: 6px;
-  background: white;
+  background: var(--color-canvas);
 }
 .workflow-definition-settings input[type='checkbox'] {
   width: auto;
@@ -461,7 +461,7 @@
   align-items: center;
   gap: 10px;
   border: 0;
-  background: white;
+  background: var(--color-surface-raised);
   padding: 10px 12px;
   min-height: 38px;
   border-radius: 6px;
@@ -477,7 +477,7 @@
 .node-palette.open {
   padding: 5px;
   border: 1px solid var(--wf-border);
-  background: white;
+  background: var(--color-surface-raised);
   border-radius: 10px;
 }
 .node-palette.open .palette-toggle {
@@ -610,7 +610,7 @@
   gap: 4px;
   padding: 6px 9px;
   font-size: 11px !important;
-  background: white;
+  background: var(--color-surface-raised);
   border: 1px solid var(--color-border-strong);
   border-radius: 6px;
 }
