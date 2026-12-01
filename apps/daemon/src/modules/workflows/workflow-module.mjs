@@ -754,7 +754,7 @@ export function createWorkflows({
   }
   async function startRunInternal({ projectId, organizationId, principal, workflow, activeTicketId = null, runInput = {},
     reservedRunId, provenance, parentComposition }) {
-    if (!principal) throw new Error('A governed principal is required to start a workflow run.');
+    if (!principal) throw new Error('Only a signed-in person can start a workflow run.');
     state.workflowRuns ??= {};
     const id = reservedRunId ?? randomUUID();
     if (state.workflowRuns[id]) throw new Error('Reserved workflow run identity is already in use.');
@@ -1727,7 +1727,7 @@ export function createWorkflows({
       const runInput = keepInput ? structuredClone(previous.runInput) : resolveScheduleRunInput(input.runInput, workflow);
       const missedFirePolicy = validateMissedFirePolicy(input.missedFirePolicy);
       const principal = input.principal;
-      if (!principal || !['user', 'workload'].includes(principal.kind)) throw new Error('Workflow schedule needs a governed principal.');
+      if (!principal || !['user', 'workload'].includes(principal.kind)) throw new Error('Only a signed-in person can save a schedule.');
       const nextFireAt = previous?.enabled && input.enabled && activityDigest(previous.schedule) === activityDigest(schedule)
         ? previous.nextFireAt : nextScheduleOccurrence(schedule, now());
       const value = { id, name: String(input.name ?? '').trim().slice(0, 120), organizationId: project.organizationId,

@@ -151,7 +151,7 @@ export function createAutomations({ state, save, capabilities, eventDescriptors 
       if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 120) throw new Error('Name the automation.');
       validate(input);
       const actor = previous?.principal ?? principal;
-      if (input.enabled && (!actor || !['user','workload'].includes(actor.kind))) throw new Error('Enabled automation needs a governed principal.');
+      if (input.enabled && (!actor || !['user','workload'].includes(actor.kind))) throw new Error('Only a signed-in person can turn on an automation.');
       if (input.enabled) await authorizeRule(project.id, actor);
       const event = capabilities.events.find(value => value.id === input.when.event);
       const descriptor = event && descriptorForEvent(event.id, input.when.eventRevision);
