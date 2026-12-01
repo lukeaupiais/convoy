@@ -12,18 +12,18 @@
 }
 
 .connection-notice strong {
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .connection-notice p {
   margin: 0.15rem 0 0;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
 .connection-notice details {
   grid-column: 1 / -1;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .connection-notice summary {
