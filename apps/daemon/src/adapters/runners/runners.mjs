@@ -331,7 +331,7 @@ export function createRunners({
     try {
       signal?.throwIfAborted();
       const result = await entry.worker.call('skill_files', { ...request, operationId });
-      if (signal?.aborted && ['save','provision'].includes(request.operation)) return { status: 'uncertain', requestId: request.requestId, message: 'Transport interrupted; inspect before retrying.' };
+      if (signal?.aborted && ['save','provision'].includes(request.operation)) return { status: 'uncertain', requestId: request.requestId, message: 'The connection dropped while saving. Check it before trying again.' };
       signal?.throwIfAborted(); return result;
     } catch (error) {
       if (['save','provision'].includes(request.operation)) return { status: 'uncertain', requestId: request.requestId, message: error.message };
