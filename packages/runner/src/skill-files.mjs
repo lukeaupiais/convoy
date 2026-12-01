@@ -339,7 +339,7 @@ export async function skillFiles(request, signal) {
       const after = await repositoryRevision(request.root.repositoryPath, signal);
       if (before === after) return { ...result, ...(after ? { repositoryRevision: after,
         ...(result.packages ? { packages: result.packages.map(pkg => ({ ...pkg, repositoryRevision: after })) } : {}) } : {}) };
-      if (!readOnly) return { ...result, status: 'uncertain', requestId: request.requestId, message: 'Repository revision changed during mutation; inspect before retrying.' };
+      if (!readOnly) return { ...result, status: 'uncertain', requestId: request.requestId, message: 'The repository changed while saving. Check it before trying again.' };
     }
     if (request.operation === 'discover') return { packages: [], diagnostics: [{ relativeDirectory: '', code: 'unstable', message: 'Repository revision changed during discovery.' }] };
     fail('unstable', 'Repository revision changed during capture.');

@@ -5,7 +5,7 @@ export function connectWorker(deployment, handlers = {}, signal, disconnected = 
   child.stderr.resume();
   const rpc = createRpc(child.stdout, child.stdin, handlers, error => { child.kill(); disconnected(error); });
   child.on('error', error => rpc.close(error)); child.on('exit', () => rpc.close());
-  const abort = () => { rpc.close(new Error('Stopped. Remote outcome may be uncertain; inspect before retrying.')); child.kill(); };
+  const abort = () => { rpc.close(new Error('Stopped. It isn’t known what finished, so check before trying again.')); child.kill(); };
   signal?.addEventListener('abort', abort, { once: true }); if (signal?.aborted) abort();
   return { call: rpc.call, close() { signal?.removeEventListener('abort', abort); child.stdin.end(); child.kill(); rpc.close(); } };
 }
