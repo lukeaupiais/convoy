@@ -20,6 +20,7 @@ import './tool-activity.css';
 import { errorMessage } from '../../shared/lib/error';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { countLabel } from '../../shared/lib/number';
+import { humanize } from '../../shared/lib/humanize';
 
 const readable = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value, null, 2);
@@ -257,7 +258,7 @@ function ToolCard({
               <small>
                 {t.args.expectedHash === ''
                   ? 'Creates a new file.'
-                  : `Only writes if the current file matches SHA-256 ${t.args.expectedHash}.`}
+                  : 'Only writes if the file hasn’t changed since the agent read it.'}
               </small>
             </>
           ) : t.tool === 'apply_patch' && Array.isArray(t.args.edits) ? (
@@ -276,16 +277,13 @@ function ToolCard({
                   ))}
                 </pre>
               )}
-              <small>
-                Applies atomically only if the file still matches SHA-256{' '}
-                {String(t.args.expectedHash)}.
-              </small>
+              <small>Applies only if the file hasn’t changed since the agent read it.</small>
             </>
           ) : (
             <dl className="tool-arguments">
               {Object.entries(t.args).map(([key, value]) => (
                 <div key={key}>
-                  <dt>{key.replaceAll('_', ' ')}</dt>
+                  <dt>{humanize(key)}</dt>
                   <dd>
                     {key === 'command' || (typeof value === 'string' && value.includes('\n')) ? (
                       <pre>{readable(value)}</pre>
