@@ -766,7 +766,7 @@ export function SessionChat({
                 >
                   {state?.models.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.id}
+                      {m.name ?? m.id}
                     </option>
                   )) ?? <option>{model}</option>}
                 </Select>

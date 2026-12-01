@@ -1731,7 +1731,7 @@ function NodeInspector({
               <option value="">Default model</option>
               {state.models.map((model) => (
                 <option key={model.id} value={model.id}>
-                  {model.id}
+                  {model.name ?? model.id}
                 </option>
               ))}
             </Select>
@@ -3576,7 +3576,7 @@ function ActionFields({
               )}
               {models.map((model) => (
                 <option key={model.id} value={model.id}>
-                  {model.id}
+                  {model.name ?? model.id}
                 </option>
               ))}
             </Select>

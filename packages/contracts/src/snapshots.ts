@@ -197,7 +197,8 @@ export type RuntimeSnapshot = {
   sessions: Session[];
   /** False when an overview intentionally omits session details. */
   sessionDetailsIncluded?: boolean;
-  models: { id: string }[];
+  /** `name` is the provider's display name; `id` is what requests send. */
+  models: { id: string; name?: string }[];
   runners: Runner[];
   workflows: WorkflowDefinition[];
   workflowEffects?: WorkflowEffect[];
