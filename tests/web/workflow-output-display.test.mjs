@@ -299,6 +299,12 @@ const ticketImports = {
   '../../shared/lib/browser': stubUrl('export const newId = () => "test";'),
   '../../shared/lib/error': stubUrl('export const errorMessage = (error) => error.message;'),
   '../../shared/lib/assignment': stubUrl('export const assignmentStateLabel = (state) => state;'),
+  '../../shared/lib/models': stubUrl(
+    ts.transpileModule(
+      await readFile(new URL('../../apps/web/src/shared/lib/models.ts', import.meta.url), 'utf8'),
+      { compilerOptions: { module: ts.ModuleKind.ESNext } },
+    ).outputText,
+  ),
   '../../shared/ui/Select': stubUrl('export const Select = () => null;'),
   '../sessions': stubUrl('export const SessionControls = ({advancedContent}) => advancedContent;'),
   '../library': stubUrl(
