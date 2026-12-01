@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, type RuntimeState } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 
-export function AuthControls({ state }: { state: RuntimeState }) {
+/** The ChatGPT subscription's sign-in, shown as its connection's actions; `children` adds more. */
+export function AuthControls({ state, children }: { state: RuntimeState; children?: ReactNode }) {
   const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
   const device = state.auth.device;
@@ -21,14 +22,11 @@ export function AuthControls({ state }: { state: RuntimeState }) {
     }
   }
   return (
-    <details className="disclosure runtime-details">
-      <summary>
-        ChatGPT subscription · {state.auth.connected ? 'signed in' : 'not signed in'}
-      </summary>
-      <div className="runtime-toolbar">
+    <>
+      <div className="provider-actions">
         {state.auth.connected ? (
           <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
-            Disconnect
+            Sign out
           </button>
         ) : signingIn ? (
           <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
@@ -39,27 +37,32 @@ export function AuthControls({ state }: { state: RuntimeState }) {
             Sign in
           </button>
         )}
+        {children}
       </div>
-      <p>
-        Convoy signs in for you and keeps the credential private on this machine. You don&apos;t
-        need an API key or any other tool.
-      </p>
-      {device.state === 'waiting' && (
-        <p>
-          Open{' '}
-          {device.verificationUri &&
-          /^https:\/\/(auth\.openai\.com|chatgpt\.com)\//.test(device.verificationUri) ? (
-            <a href={device.verificationUri} target="_blank" rel="noreferrer">
-              OpenAI device login
-            </a>
-          ) : (
-            'the OpenAI device login page'
-          )}{' '}
-          and enter <strong>{device.userCode}</strong>.
-        </p>
-      )}
-      {device.message && <p>{device.message}</p>}
-      {error && <p role="alert">{error}</p>}
-    </details>
+      <div className="provider-auth-notes">
+        {!state.auth.connected && !signingIn && (
+          <p>
+            Convoy signs in for you and keeps the credential private on this machine. You don&apos;t
+            need an API key or any other tool.
+          </p>
+        )}
+        {device.state === 'waiting' && (
+          <p>
+            Open{' '}
+            {device.verificationUri &&
+            /^https:\/\/(auth\.openai\.com|chatgpt\.com)\//.test(device.verificationUri) ? (
+              <a href={device.verificationUri} target="_blank" rel="noreferrer">
+                OpenAI device login
+              </a>
+            ) : (
+              'the OpenAI device login page'
+            )}{' '}
+            and enter <strong>{device.userCode}</strong>.
+          </p>
+        )}
+        {device.message && <p>{device.message}</p>}
+        {error && <p role="alert">{error}</p>}
+      </div>
+    </>
   );
 }

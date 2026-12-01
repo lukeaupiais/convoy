@@ -19,6 +19,16 @@
   padding-top: 10px;
   border-top: 1px solid var(--color-border);
 }
+.provider-auth-notes {
+  flex: 1 0 100%;
+}
+.provider-auth-notes:empty {
+  display: none;
+}
+.provider-auth-notes p {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+}
 .provider-actions form {
   display: flex;
   gap: 6px;
