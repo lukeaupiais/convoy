@@ -80,6 +80,7 @@ import './workflow-theme.css';
 import { Select } from '../../shared/ui/Select';
 import { reviewerChoices } from './reviewer-choices';
 import { ListInput } from '../../shared/ui/ListInput';
+import { NumberInput } from '../../shared/ui/NumberInput';
 import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
 
@@ -1240,14 +1241,11 @@ export function WorkflowEditor({
           </label>
           <label>
             Most rounds of changes
-            <input
-              type="number"
-              min="0"
-              max="20"
+            <NumberInput
+              min={0}
+              max={20}
               value={draft.maxRevisions}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, maxRevisions: Number(event.target.value) }))
-              }
+              onChange={(maxRevisions) => setDraft((current) => ({ ...current, maxRevisions }))}
             />
           </label>
           <label className="default-check">
@@ -1818,14 +1816,11 @@ function NodeInspector({
           </label>
           <label>
             Rounds saved for wrapping up
-            <input
-              type="number"
-              min="0"
+            <NumberInput
+              min={0}
               max={Math.max(0, (node.maxRounds ?? 12) - 1)}
               value={node.finalizationRounds ?? 0}
-              onChange={(event) =>
-                onPatch(node.id, { finalizationRounds: Number(event.target.value) })
-              }
+              onChange={(finalizationRounds) => onPatch(node.id, { finalizationRounds })}
             />
           </label>
           <details>
@@ -1889,16 +1884,15 @@ function NodeInspector({
                 </label>
                 <label>
                   Minimum source references
-                  <input
-                    type="number"
-                    min="0"
-                    max="8"
+                  <NumberInput
+                    min={0}
+                    max={8}
                     value={rule.minReferences}
-                    onChange={(event) =>
+                    onChange={(minReferences) =>
                       onPatch(node.id, {
                         submissionRequirements: {
                           ...node.submissionRequirements,
-                          [outcome]: { ...rule, minReferences: Number(event.target.value) },
+                          [outcome]: { ...rule, minReferences },
                         },
                       })
                     }
@@ -1951,24 +1945,20 @@ function NodeInspector({
           <div className="inspector-two">
             <label>
               Max rounds
-              <input
-                type="number"
-                min="1"
-                max="100"
+              <NumberInput
+                min={1}
+                max={100}
                 value={node.maxRounds ?? 12}
-                onChange={(event) => onPatch(node.id, { maxRounds: Number(event.target.value) })}
+                onChange={(maxRounds) => onPatch(node.id, { maxRounds })}
               />
             </label>
             <label>
               Time limit (minutes)
-              <input
-                type="number"
-                min="1"
-                max="720"
-                value={(node.executionTimeoutSeconds ?? 3600) / 60}
-                onChange={(event) =>
-                  onPatch(node.id, { executionTimeoutSeconds: Number(event.target.value) * 60 })
-                }
+              <NumberInput
+                min={1}
+                max={720}
+                value={Math.round((node.executionTimeoutSeconds ?? 3600) / 60)}
+                onChange={(minutes) => onPatch(node.id, { executionTimeoutSeconds: minutes * 60 })}
               />
             </label>
             <label>
