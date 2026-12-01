@@ -6,11 +6,8 @@ import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { countLabel } from '../../shared/lib/number';
-const split = (v: FormDataEntryValue | null) =>
-  String(v ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+import { parseList } from '../../shared/lib/list';
+const split = (v: FormDataEntryValue | null) => parseList(String(v ?? ''));
 type ActInput = { id?: string; runnerId?: string; [field: string]: unknown };
 /** What a runner may touch, in the same words wherever it is chosen or shown. */
 const accessModeLabels = {
