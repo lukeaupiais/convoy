@@ -2303,13 +2303,13 @@ export function createWorkflows({
       if (target?.activity && !descriptor) throw new Error('The pinned target activity revision is unavailable.');
       if (!reservation) {
         if (target?.activity && descriptor?.approval.required)
-          throw new Error('Prepare and review the exact activity intent before approving this gate.');
+          throw new Error('Prepare and review the action before approving this step.');
         return null;
       }
       if (reservation.id !== reservationId || reservation.digest !== reservationDigest)
-        throw new Error('Approve against the exact prepared activity reservation shown for this gate.');
+        throw new Error('The prepared action changed since you opened it. Review it again before approving.');
       if (target?.activityDescriptorDigest && target.activityDescriptorDigest !== reservation.activityDescriptorDigest)
-        throw new Error('The pinned activity metadata changed after this intent was prepared.');
+        throw new Error('This action’s settings changed after it was prepared. Prepare it again.');
       return { id: reservation.id, digest: reservation.digest, targetNodeId,
         activityRef: structuredClone(reservation.activityRef), inputDigest: reservation.inputDigest,
         intentDigest: reservation.intentDigest, preview: structuredClone(reservation.preview) };
