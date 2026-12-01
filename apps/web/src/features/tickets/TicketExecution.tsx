@@ -16,6 +16,7 @@ import { ProfilePicker, profileRef } from '../library';
 import { WorkflowRecoveryNotice, WorkflowRunDetails } from '../workflows';
 import { errorMessage } from '../../shared/lib/error';
 import { assignmentStateLabel } from '../../shared/lib/assignment';
+import { defaultModel, modelChoices } from '../../shared/lib/models';
 
 const checkEnvironmentStates: Record<string, string> = {
   running: 'Running',
@@ -67,7 +68,10 @@ export function TicketExecution({
   );
   const [target, setTarget] = useState(session?.id ?? 'new');
   const [environment, setEnvironment] = useState('inherit');
-  const [model, setModel] = useState(session?.model ?? state.models[0]?.id ?? '');
+  const [model, setModel] = useState(() => defaultModel(state, session?.model));
+  const choices = modelChoices(state);
+  // Any connected provider can run a ticket, through a model route or the ChatGPT subscription.
+  const ready = choices.some((choice) => choice.id === model && choice.ready);
   const [profile, setProfile] = useState('');
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
@@ -369,9 +373,9 @@ export function TicketExecution({
                 disabled={working || pendingRequest || !runtimeAvailable}
                 onChange={(e) => setModel(e.target.value)}
               >
-                {state.models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name ?? m.id}
+                {choices.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {choice.name}
                   </option>
                 ))}
               </Select>
@@ -414,16 +418,20 @@ export function TicketExecution({
               ? 'Starts a new chat with the ticket description as context. Earlier chats and their copies of the code aren’t carried over.'
               : 'Keeps this chat’s context and its copy of the code.'}
           </p>
-          {!state.auth.connected && (
+          {!ready && (
             <p className="execution-provider" role="status">
-              <a href="#/settings/providers">Connect a model provider</a> before starting.
+              {choices.some((choice) => choice.ready) ? (
+                'This model’s provider isn’t connected. Choose another model to start.'
+              ) : (
+                <>
+                  <a href="#/settings/providers">Connect a model provider</a> before starting.
+                </>
+              )}
             </p>
           )}
           <button
             className="primary"
-            disabled={
-              working || !runtimeAvailable || !workflow || !!profileError || !state.auth.connected
-            }
+            disabled={working || !runtimeAvailable || !workflow || !!profileError || !ready}
             onClick={() => void launch()}
           >
             <Play size={14} />

@@ -26,6 +26,7 @@ import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
+import { defaultModel, modelChoices } from '../../shared/lib/models';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -112,7 +113,7 @@ export function SessionChat({
     taskId,
     state?.sessions.find((s) => s.id === String(taskId)),
   );
-  const [model, setModel] = useState('gpt-5.6-sol');
+  const [model, setModel] = useState('');
   const [error, setError] = useState('');
   const [copiedSeq, setCopiedSeq] = useTransient<number>();
   const [submitting, setSubmitting] = useState(false);
@@ -194,6 +195,12 @@ export function SessionChat({
   useEffect(() => {
     if (session?.model) setModel(session.model);
   }, [session?.id, session?.model]);
+  useEffect(() => {
+    if (state) setModel((current) => defaultModel(state, current));
+  }, [state]);
+  const choices = state ? modelChoices(state) : [];
+  // Any connected provider can run a chat, through a model route or the ChatGPT subscription.
+  const ready = choices.some((choice) => choice.id === model && choice.ready);
   useEffect(() => setReviewed(false), [session?.interruption?.at]);
 
   useEffect(() => {
@@ -219,15 +226,7 @@ export function SessionChat({
   }, [session?.events.length, session?.partial]);
   async function send(mode: 'queue' | 'interrupt' = 'queue') {
     const text = local.draft.trim();
-    if (
-      isStale ||
-      !hasInput ||
-      attaching ||
-      !canMessage ||
-      stopping ||
-      submitting ||
-      !state?.auth.connected
-    )
+    if (isStale || !hasInput || attaching || !canMessage || stopping || submitting || !ready)
       return;
     setSubmitting(true);
     setError('');
@@ -362,7 +361,7 @@ export function SessionChat({
             showWorkflowInteraction={false}
             advancedContent={
               <>
-                {state && (
+                {state?.models.some((value) => value.id === model) && (
                   <div className="runtime-toolbar runtime-info">
                     <button
                       className="secondary"
@@ -680,9 +679,13 @@ export function SessionChat({
             {error || connectionError}
           </div>
         )}
-        {state && !state.auth.connected && (
+        {state && !ready && (
           <div className="chat-connection-action" role="status">
-            <span>Connect a model provider to send messages.</span>
+            <span>
+              {choices.some((choice) => choice.ready)
+                ? 'This model’s provider isn’t connected. Choose another model to send messages.'
+                : 'Connect a model provider to send messages.'}
+            </span>
             <button type="button" className="secondary" onClick={openProviders}>
               Connect a provider
             </button>
@@ -764,19 +767,17 @@ export function SessionChat({
                   disabled={isStale || running || stopping}
                   onChange={(e) => setModel(e.target.value)}
                 >
-                  {state?.models.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name ?? m.id}
+                  {choices.map((choice) => (
+                    <option key={choice.id} value={choice.id}>
+                      {choice.name}
                     </option>
-                  )) ?? <option>{model}</option>}
+                  ))}
                 </Select>
                 {running && hasInput && canMessage && (
                   <button
                     type="button"
                     className="interrupt-send"
-                    disabled={
-                      isStale || submitting || attaching || stopping || !state?.auth.connected
-                    }
+                    disabled={isStale || submitting || attaching || stopping || !ready}
                     onClick={() => void send('interrupt')}
                   >
                     Steer now
@@ -792,7 +793,7 @@ export function SessionChat({
                     attaching ||
                     stopping ||
                     submitting ||
-                    !state?.auth.connected
+                    !ready
                   }
                   aria-label={running ? 'Queue message' : 'Send message'}
                   title={

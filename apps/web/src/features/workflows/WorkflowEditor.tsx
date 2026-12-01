@@ -83,6 +83,7 @@ import { ListInput } from '../../shared/ui/ListInput';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
+import { modelChoices, type ModelChoice } from '../../shared/lib/models';
 
 const activityEffectLabels: Record<WorkflowActivityDescriptor['effect'], string> = {
   pure: 'Only works out a result',
@@ -1729,9 +1730,9 @@ function NodeInspector({
               onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
             >
               <option value="">Default model</option>
-              {state.models.map((model) => (
+              {modelChoices(state).map((model) => (
                 <option key={model.id} value={model.id}>
-                  {model.name ?? model.id}
+                  {model.name}
                 </option>
               ))}
             </Select>
@@ -2813,7 +2814,7 @@ function NodeInspector({
           node={node}
           workflow={workflow}
           activities={state.workflowActivities ?? []}
-          models={state.models}
+          models={modelChoices(state)}
           activityJsonDrafts={activityJsonDrafts}
           activityJsonErrors={activityJsonErrors}
           onActivityJsonEdit={onActivityJsonEdit}
@@ -3453,7 +3454,7 @@ function ActionFields({
   node: GraphNode;
   workflow: GraphWorkflow;
   activities: NonNullable<RuntimeState['workflowActivities']>;
-  models: RuntimeState['models'];
+  models: ModelChoice[];
   activityJsonDrafts: Record<string, string>;
   activityJsonErrors: Record<string, string>;
   onActivityJsonEdit: (key: string, text: string, error?: string) => void;
@@ -3576,7 +3577,7 @@ function ActionFields({
               )}
               {models.map((model) => (
                 <option key={model.id} value={model.id}>
-                  {model.name ?? model.id}
+                  {model.name}
                 </option>
               ))}
             </Select>
