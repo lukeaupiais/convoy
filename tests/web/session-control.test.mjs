@@ -15,7 +15,7 @@ function fixture(t, { independent = true, owned = false, conflict = false, stale
     calls.push(body.action);
     if (body.action === 'getWorkflowRun') return Response.json({ result: { id: 'study-run', sessionId: 'chat-study', independent, lease: runOwned ? { ownedByCurrentCaller: true, expiresAt: stale ? 0 : Date.now() + 90000 } : null } });
     if (body.action === 'claimWorkflowRun') {
-      if (conflict) return Response.json({ error: 'Workflow run is controlled by another client.' }, { status: 400 });
+      if (conflict) return Response.json({ error: 'Workflow run is controlled somewhere else.' }, { status: 400 });
       runOwned = true;
     }
     if (body.action === 'claim' && independent && !runOwned) return Response.json({ error: 'Claim workflow run control first.' }, { status: 400 });
@@ -36,7 +36,7 @@ test('existing owned run control remains stable for prepared approval evidence',
   assert.equal(calls.includes('claimWorkflowRun'), false);
 });
 test('conflicting run control prevents session acquisition and preserves the error', async t => {
-  const calls = fixture(t, { conflict: true }); await assert.rejects(command('claim', { sessionId: 'chat-study' }), /another client/);
+  const calls = fixture(t, { conflict: true }); await assert.rejects(command('claim', { sessionId: 'chat-study' }), /somewhere else/);
   assert.equal(calls.includes('claim'), false);
 });
 test('expired run ownership is renewed before claiming the session', async t => {

@@ -199,7 +199,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
   const sourceTicket = (id, revision) => {
     const value = ticket(id);
     if (!value) throw new Error('Source ticket not found.');
-    if (value.revision !== revision) throw new Error('Source ticket changed in another client. Reload before linking.');
+    if (value.revision !== revision) throw new Error('Source ticket changed somewhere else. Reload before linking.');
     return value;
   };
   const linkTickets = (source, target, kind, bumpRevision = true) => {
@@ -628,7 +628,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     async command(c) {
       if (c.action === 'saveTicketConnection') {
         const old = c.id ? connection(c.id) : null;
-        if (old && c.revision !== old.revision) throw new Error('Ticket connection changed in another client.');
+        if (old && c.revision !== old.revision) throw new Error('Ticket connection changed somewhere else.');
         if (old && old.organizationId !== c.organizationId) throw new Error('Connection organization cannot change.');
         if (old && old.provider !== c.provider) throw new Error('Connection provider cannot change.');
         if (!['linear', 'custom-http'].includes(c.provider)) throw new Error('Ticket connection provider is unsupported.');
@@ -665,7 +665,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'deleteTicketConnection') {
         const source = connection(c.id);
-        if (c.revision !== source.revision) throw new Error('Ticket connection changed in another client.');
+        if (c.revision !== source.revision) throw new Error('Ticket connection changed somewhere else.');
         if (state.boards?.some(board => board.destinationConnectionIds?.includes(source.id) || board.creationPolicy?.connectionId === source.id)) throw new Error('Remove this connection from boards before deleting it.');
         if (state.ticketImportBindings.some(value => value.connectionId === source.id)) throw new Error('Connection has an import binding. Disable it instead.');
         if (state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === source.id) || t.externalPublish?.connectionId === source.id)) throw new Error('Connection has linked or pending tickets. Disable it instead.');
@@ -679,7 +679,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'saveProject') {
         const old = c.id ? project(c.id) : null;
-        if (old && c.revision !== old.revision) throw new Error('Project changed in another client. Reload before saving.');
+        if (old && c.revision !== old.revision) throw new Error('Project changed somewhere else. Reload before saving.');
         if (old && c.organizationId && c.organizationId !== old.organizationId) throw new Error('A project cannot move between organizations.');
         const value = { ...(old ?? { id: randomUUID(), organizationId: c.organizationId ?? 'personal', ...(c.teamId ? { teamId: c.teamId } : {}), placement: { mode: 'none' }, executionProfile: 'ask' }), name: text(c.name, 'Project name', 100), description: text(c.description ?? '', 'Description', 4000, true), revision: (old?.revision ?? 0) + 1 };
         if (c.runtime !== undefined) { validateRuntimeSelection(value.id, c.runtime); value.runtime = structuredClone(c.runtime); }
@@ -750,7 +750,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         const source = sourceTicket(c.sourceTicketId, c.sourceRevision);
         const target = ticket(c.targetTicketId);
         if (!target) throw new Error('Target ticket not found.');
-        if (target.revision !== c.targetRevision) throw new Error('Target ticket changed in another client. Reload before linking.');
+        if (target.revision !== c.targetRevision) throw new Error('Target ticket changed somewhere else. Reload before linking.');
         const value = linkTickets(source, target, relationKind(c.kind));
         await save();
         return value;
@@ -766,7 +766,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'publishTicket') {
         const t = ticket(c.ticketId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client.');
+        if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else.');
         const source = activeConnection(c.connectionId);
         if (source.organizationId !== project(t.projectId).organizationId) throw new Error('Connection is not available to this project.');
         if (!state.boards.some(board => board.projectIds.includes(t.projectId) && board.destinationConnectionIds?.includes(source.id))) throw new Error('Connection is not enabled for this project.');
@@ -774,7 +774,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'reconcileTicketPublish') {
         const t = ticket(c.ticketId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client.');
+        if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else.');
         if (t.externalPublish?.state !== 'outcome-unknown') throw new Error('There’s no unconfirmed issue to check.');
         if (Boolean(c.remoteId) === Boolean(c.confirmNotCreated)) throw new Error('Provide a remote issue ID or confirm that no issue was created.');
         if (c.remoteId) {
@@ -812,7 +812,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (source.organizationId !== owner.organizationId) throw new Error('Connection is not available to this project.');
         const old = c.id ? state.ticketImportBindings.find(value => value.id === c.id) : null;
         if (c.id && !old) throw new Error('Import binding not found.');
-        if (old && old.revision !== c.revision) throw new Error('Import binding changed in another client.');
+        if (old && old.revision !== c.revision) throw new Error('Ticket import changed somewhere else.');
         if (old && (old.connectionId !== c.connectionId || old.projectId !== c.projectId)) throw new Error('Import binding source and project cannot change.');
         if (!old && state.ticketImportBindings.some(value => value.connectionId === c.connectionId)) throw new Error('Connection already has an import binding.');
         const workType = text(c.workType, 'Work type', 80);
@@ -959,7 +959,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'syncExternalTicket') {
         const t = ticket(c.ticketId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client.');
+        if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else.');
         const externalLink = t.externalLinks?.find(value => value.connectionId === c.connectionId);
         if (!externalLink) throw new Error('External link not found.');
         if (c.resolution && !['local', 'remote'].includes(c.resolution)) throw new Error('Unknown sync resolution.');
@@ -985,7 +985,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'updateTicket') {
         const cached = existingWorkflowMutation(c); if (cached) return cached;
-        const t = ticket(c.taskId); if (!t) throw new Error('Ticket not found.'); if (c.revision !== t.revision) throw new Error('Ticket changed in another client. Reload before saving.');
+        const t = ticket(c.taskId); if (!t) throw new Error('Ticket not found.'); if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else. Reload before saving.');
         const patch = c.patch ?? {};
         if (!patch || typeof patch !== 'object' || Array.isArray(patch) || Object.keys(patch).some(k => !['title', 'description', 'status', 'label', 'agent', 'priority', 'customFields'].includes(k))) throw new Error('Unsupported ticket fields. Use placement and workflow commands for execution settings.');
         for (const field of ['priority']) if (patch[field] !== undefined && patch[field] !== t[field] && t.externalLinks?.some(value => value.fieldOwnership?.[field] === 'external')) throw new Error(`This ticket's ${field} is owned by the external source.`);
@@ -1008,7 +1008,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'attachTicketFile') {
         const t = ticket(c.taskId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client. Reload before saving.');
+        if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else. Reload before saving.');
         assertEditable(t);
         const owner = attachmentOwner(t);
         await contextFiles.add(owner, c);
@@ -1018,7 +1018,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       }
       if (c.action === 'removeTicketFile') {
         const t = ticket(c.taskId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client. Reload before saving.');
+        if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else. Reload before saving.');
         assertEditable(t);
         if (!(t.attachments ?? []).some(file => file.id === c.attachmentId)) throw new Error('Attachment not found.');
         t.attachments = t.attachments.filter(file => file.id !== c.attachmentId);

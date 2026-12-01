@@ -295,7 +295,7 @@ export function createOrganizations({
       throw new TypeError('expectedRevision must be a non-negative integer.');
     }
     if ((existing?.revision ?? 0) !== expectedRevision) {
-      throw new Error('Policy changed in another client. Reload before saving.');
+      throw new Error('Policy changed somewhere else. Reload before saving.');
     }
     const at = timestamp(now);
     const policy = existing ?? {

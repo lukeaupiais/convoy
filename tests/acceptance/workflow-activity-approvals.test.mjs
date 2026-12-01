@@ -159,7 +159,7 @@ test('exact prepared integration approval is tenant-scoped, restart-safe, and bo
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: purchaseGate.instance, targetNodeId: 'apply' }, procurement), /authorized|active|available/i);
   await f.act('updateMembership', { organizationId: f.organizations.procurement.id, membershipId: procurementMembership.id, state: 'active' });
   await f.act('claimWorkflowRun', { workflowRunId: purchase.workflowRunId }, procurement);
-  await assert.rejects(f.act('claimWorkflowRun', { workflowRunId: purchase.workflowRunId }, standby), /controlled|another client/i);
+  await assert.rejects(f.act('claimWorkflowRun', { workflowRunId: purchase.workflowRunId }, standby), /controlled|somewhere else/i);
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: purchaseGate.instance, targetNodeId: 'missing-target' }, procurement), /configured approved activity route|target/i);
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: 'stale-gate-instance', targetNodeId: 'apply' }, procurement), /no longer the active workflow step|changed/i);
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: purchaseGate.instance, targetNodeId: 'apply' }, standby), /controlled|lease|control/i);

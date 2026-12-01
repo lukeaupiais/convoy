@@ -329,7 +329,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
     async command(c) {
       if (c.action === 'saveBoard') {
         const old = c.id ? state.boards.find(value => value.id === c.id) : null;
-        if (old && c.revision !== old.revision) throw new Error('Board changed in another client. Reload before saving.');
+        if (old && c.revision !== old.revision) throw new Error('Board changed somewhere else. Reload before saving.');
         const value = boardInput(c, projects, old); if (old) assertColumnReferences(old, value);
         if (value.destinationConnectionIds.some(id => {
           const source = state.ticketConnections?.find(item => item.id === id);
@@ -344,16 +344,16 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
       }
       if (c.action === 'deleteBoard') {
         const old = board(c.id);
-        if (c.revision !== old.revision) throw new Error('Board changed in another client. Reload before deleting.');
+        if (c.revision !== old.revision) throw new Error('Board changed somewhere else. Reload before deleting.');
         if (workflowReferencesBoard(old.id)) throw new Error(`Board ${old.name} is referenced by a workflow and cannot be deleted.`);
         state.boards = state.boards.filter(value => value.id !== old.id); await save(); return { id: old.id, deleted: true };
       }
       if (c.action === 'saveBoardTemplate') {
-        const old = c.id ? state.boardTemplates.find(value => value.id === c.id) : null; if (old && c.revision !== old.revision) throw new Error('Board template changed in another client. Reload before saving.');
+        const old = c.id ? state.boardTemplates.find(value => value.id === c.id) : null; if (old && c.revision !== old.revision) throw new Error('Board template changed somewhere else. Reload before saving.');
         const value = templateInput(c, old); if (old) Object.assign(old, value); else state.boardTemplates.push(value); await save(); return clone(value);
       }
       if (c.action === 'deleteBoardTemplate') {
-        const old = template(c.id); if (c.revision !== old.revision) throw new Error('Board template changed in another client. Reload before deleting.');
+        const old = template(c.id); if (c.revision !== old.revision) throw new Error('Board template changed somewhere else. Reload before deleting.');
         state.boardTemplates = state.boardTemplates.filter(value => value.id !== old.id); await save(); return { id: old.id, deleted: true };
       }
       if (c.action === 'createBoardFromTemplate') {
@@ -363,7 +363,7 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
       }
       if (c.action === 'setBoardPlacement') {
         const b = board(c.boardId); const t = ticket(c.ticketId); if (!t) throw new Error('Ticket not found.');
-        if (c.revision !== t.revision) throw new Error('Ticket changed in another client. Reload before placing it.');
+        if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else. Reload before placing it.');
         if (b.projectIds?.length && !b.projectIds.includes(t.projectId)) throw new Error('Ticket project is not available on this board.');
         if (!isVisible(b, t)) throw new Error('Ticket is excluded by this board’s membership filters.');
         const fromColumnId = computedPlacement(b, t).columnId;

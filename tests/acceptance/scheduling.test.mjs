@@ -103,7 +103,7 @@ test('central tickets are idempotent, conflict checked, canonical for chat and d
   });
   await assert.rejects(
     f.act('updateTicket', { taskId: t.id, revision: 1, patch: { title: 'Stale' } }),
-    /another client/,
+    /somewhere else/,
   );
   const imported = await f.act('importTickets', {
     projectId: 'agent-platform',

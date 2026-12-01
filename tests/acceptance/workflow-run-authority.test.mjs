@@ -55,7 +55,7 @@ test('standalone run controls bind actor and exact attempt, invalidate on restar
   await f.act('saveWorkflow', { projectId: f.project.id, workflow: { id: 'publication-review', name: 'New publication policy', nodes: [{ id: 'different-review', kind: 'human', name: 'Different review', prompt: 'Use the new policy.' }], edges: [] } });
   assert.equal((await f.snapshot(a)).workflowRuns.find(value => value.id === workflowRunId).workflowVersion, 1);
   await f.act('claimWorkflowRun', { workflowRunId }, a);
-  await assert.rejects(f.act('claimWorkflowRun', { workflowRunId }, b), /another client|controlled/i);
+  await assert.rejects(f.act('claimWorkflowRun', { workflowRunId }, b), /somewhere else|controlled/i);
   await assert.rejects(f.act('decideWorkflowRun', { workflowRunId, instance: run.instance, decision: 'approve' }, b), /control|claim/i);
   await assert.rejects(f.act('decideWorkflowRun', { workflowRunId, instance: 'stale-attempt', decision: 'approve' }, a), /changed|stale/i);
   assert.equal((await f.snapshot(a)).workflowRuns.find(value => value.id === workflowRunId).status, 'waiting_gate');
