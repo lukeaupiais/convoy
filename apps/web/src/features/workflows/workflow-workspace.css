@@ -122,8 +122,9 @@
     padding: 12px;
   }
 }
-/* The list lines up with the toolbar rule above it, like the board's Runs list. */
-.workflow-overview {
+/* Lists line up with the toolbar rule above them, like the board's Runs list. */
+.workflow-overview,
+.workflow-automations-pane {
   padding-inline: 0;
 }
 
