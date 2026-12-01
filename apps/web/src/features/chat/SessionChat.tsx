@@ -58,7 +58,7 @@ function ChatUsage({
       >
         {context && (
           <span
-            title={`Last request: ${context.inputTokens.toLocaleString()} input tokens, provider measured.${context.compactAtTokens ? ` Compacts at ${context.compactAtTokens.toLocaleString()} tokens.` : ' Model capacity unknown.'}`}
+            title={`Last request: ${context.inputTokens.toLocaleString()} input tokens, as counted by the model provider.${context.compactAtTokens ? ` Older messages are summarized at ${context.compactAtTokens.toLocaleString()} tokens.` : ' The model’s limit is unknown.'}`}
           >
             Last input{' '}
             <strong>
