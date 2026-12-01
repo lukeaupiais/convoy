@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Search, Link2, MoreHorizontal, Settings } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
+import { formatDateTime } from '../../shared/lib/time';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
 import './chat-experience.css';
@@ -96,9 +97,9 @@ export function ChatWorkspace({
                       return 'Question waiting';
                     if (['running', 'queued'].includes(conversationSession?.status ?? ''))
                       return 'Working';
-                    return (
-                      state.projects.find((p) => p.id === c.projectId)?.name ?? 'Personal chat'
-                    );
+                    const place =
+                      state.projects.find((p) => p.id === c.projectId)?.name ?? 'Personal chat';
+                    return c.updatedAt ? `${place} · ${formatDateTime(c.updatedAt)}` : place;
                   })()}
                 </small>
               </button>
