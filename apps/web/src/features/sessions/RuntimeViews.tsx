@@ -318,7 +318,7 @@ export function SessionControls({
             disabled={!canAct || busy || working || !runtimeAvailable}
             onClick={() => act('diff')}
           >
-            Refresh diff
+            Refresh changes
           </button>
           {s.review && (
             <>
@@ -327,8 +327,8 @@ export function SessionControls({
                 {`\n${s.review.diff}`}
               </pre>
               <p>
-                Untracked files appear in status; inspect their content through an approved file
-                read. {s.review.truncated && 'Output truncated.'}
+                New files are listed, but their contents aren’t shown here.
+                {s.review.truncated && ' The changes were too long to show in full.'}
               </p>
             </>
           )}
@@ -501,7 +501,6 @@ export function SessionControls({
                     ? 'Another run was active.'
                     : 'Could not start.')}
               </p>
-              <small>{failure.triggerKey}</small>
               <button
                 className="secondary"
                 disabled={!canAct || working || busy || !runtimeAvailable}
