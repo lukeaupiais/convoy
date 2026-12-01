@@ -472,3 +472,14 @@
     min-height: 44px;
   }
 }
+/* An unpublished workflow has no runs to list, so it offers the edit that publishes it. */
+.workflow-unpublished {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 12px;
+  padding: 16px 0;
+}
+.workflow-unpublished p {
+  margin: 0;
+}
