@@ -25,7 +25,7 @@
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 12px 30px #17271b22;
+  box-shadow: var(--shadow-popover);
 }
 .project-switcher-menu input {
   width: 100%;
@@ -50,7 +50,7 @@
   text-align: left;
 }
 .project-switcher-menu button:hover {
-  background: #edf2eb;
+  background: var(--color-surface-hover);
 }
 .project-switcher-empty {
   display: block;

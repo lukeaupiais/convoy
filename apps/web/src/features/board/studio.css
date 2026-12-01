@@ -222,11 +222,6 @@
   text-align: left;
   color: inherit;
 }
-.custom-card:hover {
-  border-color: #adc2ab;
-  box-shadow: 0 5px 14px #344c2010;
-  transform: translateY(-1px);
-}
 .custom-card strong {
   color: var(--ink);
   font-size: 14px;

@@ -83,7 +83,7 @@
 }
 .unpin {
   padding: 8px;
-  color: #9199a4;
+  color: var(--color-text-subtle);
 }
 .navigation-bottom {
   margin-top: auto;
