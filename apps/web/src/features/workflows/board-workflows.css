@@ -10,9 +10,6 @@
 .board-workflow-trigger:hover,
 .board-workflow-trigger[aria-expanded='true'] {
   background: var(--surface-2);
-  box-shadow:
-    inset 1px 1px #fff,
-    inset -1px -1px var(--line);
 }
 .board-workflow-popover {
   position: fixed;
@@ -20,17 +17,12 @@
   width: min(360px, calc(100vw - 24px));
   overflow: auto;
   padding: 3px;
-  border: 2px solid;
-  border-color: #fff var(--line-strong) var(--line-strong) #fff;
+  border: 1px solid var(--line-strong);
   border-radius: 0;
   background: var(--surface-2);
   color: var(--ink);
-  box-shadow: 2px 2px #101616;
-  font:
-    12px 'MS Sans Serif',
-    Tahoma,
-    Verdana,
-    sans-serif;
+  box-shadow: var(--shadow-popover);
+  font: 12px var(--font-sans);
 }
 .board-workflow-popover > header {
   position: absolute;
@@ -58,14 +50,9 @@
   background: var(--surface-2);
   color: var(--ink);
   padding: 3px;
-  box-shadow:
-    inset 1px 1px #fff,
-    inset -1px -1px var(--line);
 }
 .board-workflow-popover button:active {
-  box-shadow:
-    inset 1px 1px var(--line),
-    inset -1px -1px #fff;
+  background: var(--color-surface-selected);
 }
 .board-workflow-popover .board-workflow-row {
   display: flex;
@@ -125,7 +112,6 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 0;
-  box-shadow: inset 1px 1px #fff;
 }
 .workflow-reference article[data-selected='true'] {
   border-left: 3px solid var(--sea);
