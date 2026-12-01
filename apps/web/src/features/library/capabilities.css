@@ -550,7 +550,7 @@ details.capability-editor:not([open]) {
 }
 .skill-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   min-width: 0;
@@ -646,6 +646,10 @@ details.capability-editor:not([open]) {
   font-size: 13px;
 }
 @media (max-width: 600px) {
+  /* Rows stack on phones, so the folder button stays at the top. */
+  .skill-row {
+    align-items: flex-start;
+  }
   .runtime-page .capability-library .skill-row-open {
     align-items: flex-start;
     flex-direction: column;
