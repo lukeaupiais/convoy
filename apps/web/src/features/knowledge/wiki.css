@@ -604,11 +604,9 @@
   }
   .wiki-navigation.is-open {
     display: block;
-    position: absolute;
     top: 0;
     left: 0;
     width: min(300px, 100%);
-    min-height: 100%;
     z-index: 10;
     box-shadow: 8px 10px 30px var(--color-scrim);
   }
