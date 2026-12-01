@@ -833,7 +833,7 @@ test('drafts allow unfinished steps; published versions reject conflicting saves
   await act('saveWorkflowDraft', { workflow: draft, revision: 0 });
   await assert.rejects(
     act('saveWorkflowDraft', { workflow: draft, revision: 0 }),
-    /another client/,
+    /somewhere else/,
   );
   await assert.rejects(act('saveWorkflow', { workflow: draft }), /required|workflow nodes/);
   const workflow = {
@@ -852,7 +852,7 @@ test('drafts allow unfinished steps; published versions reject conflicting saves
   await assert.rejects(act('saveWorkflow', { workflow }), /not been created/);
   workflow.steps[0].session = { mode: 'continue' };
   await act('saveWorkflow', { workflow, baseVersion: 0 });
-  await assert.rejects(act('saveWorkflow', { workflow, baseVersion: 0 }), /another client/);
+  await assert.rejects(act('saveWorkflow', { workflow, baseVersion: 0 }), /somewhere else/);
   assert.equal((await runtime.snapshot()).workflowDrafts.draft, undefined);
   await runtime.close();
 });

@@ -22,7 +22,7 @@ export function createWorkflowRegistry({ state, save, normalize, validateBinding
       const previous = state.workflows.filter(workflow => workflow.id === value.id && sameOwnerScope(workflow, value)).at(-1);
       const previousVersion = previous ? previous.version ?? 1 : 0;
       if (command.baseVersion !== undefined && command.baseVersion !== previousVersion)
-        throw new Error('Workflow changed in another client. Reload before publishing.');
+        throw new Error('Workflow changed somewhere else. Reload before publishing.');
       value.version = previousVersion + 1;
       state.workflows.push(value);
       delete state.workflowDrafts[value.id];
@@ -46,7 +46,7 @@ export function createWorkflowRegistry({ state, save, normalize, validateBinding
       assertIdentityScope(value.id, value);
       const previous = state.workflowDrafts[value.id];
       if ((command.revision ?? 0) !== (previous?.revision ?? 0)) {
-        throw new Error('Draft changed in another client. Reload first.');
+        throw new Error('Draft changed somewhere else. Reload first.');
       }
       const draft = {
         workflow: structuredClone(value),

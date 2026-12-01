@@ -658,7 +658,7 @@ export function createPlacement({
         const target = c.taskId ? catalog.ticket(c.taskId) : catalog.project(c.projectId);
         if (!target) throw new Error('Ticket not found.');
         if (target.revision !== c.revision)
-          throw new Error('Placement changed in another client. Reload first.');
+          throw new Error('Run location changed somewhere else. Reload first.');
         if (c.taskId) {
           catalog.assertEditable(target, true);
           if (workExecution.hasFixedWork(target))
@@ -676,7 +676,7 @@ export function createPlacement({
         const target = c.taskId ? catalog.ticket(c.taskId) : catalog.project(c.projectId);
         if (!target) throw new Error('Ticket not found.');
         if (target.revision !== c.revision)
-          throw new Error('Execution profile changed in another client. Reload first.');
+          throw new Error('Permissions changed somewhere else. Reload first.');
         if (c.taskId) {
           catalog.assertEditable(target, true);
           if (workExecution.hasFixedWork(target))
