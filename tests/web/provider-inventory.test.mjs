@@ -106,10 +106,9 @@ test('model route inventory summarizes fallback and candidate health without mut
     {
       id: 'route-1',
       name: 'Coding',
-      purposes: 'For coding, review',
       state: 'active',
       stateLabel: 'Active',
-      candidates: 'GPT → Local (degraded)',
+      detail: 'For coding, review · GPT → Local (degraded)',
       policy: 'Falls back if a request can’t be sent · Up to $0.25 per turn (estimated)',
     },
   ]);
@@ -129,8 +128,8 @@ test('model routes with the default policy leave it out', () => {
     ],
     [{ id: 'offering-1', displayName: 'GPT', availability: 'available' }],
   );
-  assert.equal(row.purposes, 'For any work');
-  assert.equal(row.candidates, 'GPT');
+  // The only model has the route's name, so the row doesn't say it twice.
+  assert.equal(row.detail, 'For any work');
   assert.equal(row.policy, '');
 });
 
@@ -148,5 +147,5 @@ test('a route model that no longer exists reads as unavailable, not by its id', 
     ],
     [],
   );
-  assert.equal(row.candidates, 'Unavailable model');
+  assert.equal(row.detail, 'For review · Unavailable model');
 });
