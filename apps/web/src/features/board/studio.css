@@ -1,6 +1,6 @@
 /* Board layout and component mechanics. */
 .task-id {
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 .agent-mark {
