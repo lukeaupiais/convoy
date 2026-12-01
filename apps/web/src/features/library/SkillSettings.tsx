@@ -431,7 +431,7 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                   {state.runners.find((value) => value.id === instance.runnerId)?.name ??
                     'Unavailable runner'}{' '}
                   · {instance.path}
-                  {instance.repositoryRevision && ` · ${instance.repositoryRevision.slice(0, 8)}`}
+                  {instance.repositoryRevision && ` · ${instance.repositoryRevision.slice(0, 7)}`}
                 </button>
               ))}
               <button type="button" className="secondary" onClick={() => setChoosing(null)}>
@@ -846,7 +846,11 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                     {draft.instance.repositoryRevision && (
                       <div>
                         <dt>Commit</dt>
-                        <dd>{draft.instance.repositoryRevision}</dd>
+                        <dd>
+                          <code title={draft.instance.repositoryRevision}>
+                            {draft.instance.repositoryRevision.slice(0, 7)}
+                          </code>
+                        </dd>
                       </div>
                     )}
                     <div>
