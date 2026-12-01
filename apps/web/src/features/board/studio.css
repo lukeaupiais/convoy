@@ -183,7 +183,7 @@
 }
 .custom-column > header button {
   padding: 5px;
-  border-radius: 5px;
+  border-radius: 0;
 }
 .custom-column > header button:hover {
   background: var(--color-surface-hover);

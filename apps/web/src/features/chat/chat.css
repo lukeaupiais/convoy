@@ -169,7 +169,6 @@
 }
 .attachment-composer {
   min-width: 0;
-  border-radius: 14px;
 }
 .attachment-composer.is-dragging {
   outline: 2px dashed var(--accent);
@@ -225,7 +224,6 @@
   width: 36px;
   height: 36px;
   object-fit: cover;
-  border-radius: 5px;
 }
 .attachment-chip span {
   display: flex;
@@ -283,7 +281,7 @@
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 0;
   width: min(800px, calc(100vw - 28px));
   max-height: 85dvh;
   padding: 18px;
