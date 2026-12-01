@@ -25,10 +25,6 @@
 .runtime-page .workflow-studio .workflow-selector {
   flex: 1;
 }
-.runtime-page .workflow-studio .workflow-selector select {
-  color: var(--wf-ink);
-  font-size: 14px;
-}
 .runtime-page .workflow-studio option {
   color: var(--wf-ink);
   background: var(--color-surface-raised);
@@ -249,6 +245,8 @@
   border-radius: 0;
 }
 .runtime-page .workflow-studio .workflow-selector select {
+  color: var(--wf-ink);
+  font-size: 14px;
   background: var(--color-surface);
 }
 @media (max-width: 760px) {

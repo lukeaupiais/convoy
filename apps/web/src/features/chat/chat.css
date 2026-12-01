@@ -101,8 +101,6 @@
 .chat-usage {
   font-size: 10px;
   white-space: nowrap;
-}
-.chat-usage {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
