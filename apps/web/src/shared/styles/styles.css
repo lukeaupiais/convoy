@@ -81,7 +81,7 @@ a {
 .brand-mark {
   display: grid;
   place-items: center;
-  color: white;
+  color: var(--color-teal);
   border-radius: 9px;
   width: 31px;
   height: 33px;
@@ -128,7 +128,7 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: white;
+  color: var(--color-on-accent);
   padding: 10px 14px;
   border-radius: 7px;
   font-size: 11px;
@@ -191,7 +191,7 @@ h1 {
   justify-content: flex-end;
 }
 .dialog {
-  background: white;
+  background: var(--color-surface-raised);
   max-height: 100dvh;
   overflow-y: auto;
 }

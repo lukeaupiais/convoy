@@ -118,7 +118,7 @@
   width: 30px;
   display: grid;
   place-items: center;
-  color: white;
+  color: var(--color-on-accent);
   border-radius: 7px;
   flex-shrink: 0;
 }

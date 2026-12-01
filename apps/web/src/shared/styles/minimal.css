@@ -50,7 +50,7 @@ main {
   border-radius: 5px;
   font-size: 11px;
   padding: 7px 10px;
-  background: white;
+  background: var(--color-surface-raised);
 }
 .project-tabs {
   margin: 0;
@@ -152,7 +152,7 @@ main {
     border-radius: 4px;
     padding: 7px;
     font-size: 11px;
-    background: white;
+    background: var(--color-surface-raised);
   }
   .conversation-title {
     padding: 16px 18px 12px;
