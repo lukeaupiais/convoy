@@ -213,6 +213,7 @@
   letter-spacing: 0.12em;
   color: var(--wiki-accent);
   font-weight: 600;
+  text-transform: uppercase;
 }
 .wiki-introduction {
   max-width: 650px;

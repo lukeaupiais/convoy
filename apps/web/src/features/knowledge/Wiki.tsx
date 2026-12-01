@@ -289,7 +289,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
           <Search size={17} />
           <input
             aria-label="Search wiki"
-            placeholder="Search knowledge…"
+            placeholder="Search the wiki…"
             required
             maxLength={300}
             value={query}
@@ -697,7 +697,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
             <section className="wiki-overview">
               <div className="wiki-eyebrow">
                 <BookOpen size={18} />
-                KNOWLEDGE BASE
+                Wiki
               </div>
               <h1>{collection?.name ?? 'Your project wiki'}</h1>
               {collection?.state === 'archived' && (
