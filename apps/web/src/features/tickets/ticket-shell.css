@@ -315,7 +315,7 @@ body .ticket-detail :is(.secondary, .ticket-back) {
   background: var(--surface-2);
   border: 1px solid var(--line-strong);
   border-radius: 3px;
-  box-shadow: 0 1px 2px #080f181a;
+  box-shadow: none;
 }
 body .ticket-detail :is(.secondary, .ticket-back):enabled:hover {
   color: var(--accent);

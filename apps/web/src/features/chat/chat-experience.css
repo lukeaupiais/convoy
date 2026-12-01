@@ -11,7 +11,7 @@
   --raised: none;
   --inset: none;
   --chat-bg: var(--color-canvas);
-  --chat-panel: #1a2c36;
+  --chat-panel: var(--color-surface);
   --chat-card: var(--color-surface-raised);
   --chat-ink: var(--color-text);
   --chat-muted: var(--color-text-muted);
