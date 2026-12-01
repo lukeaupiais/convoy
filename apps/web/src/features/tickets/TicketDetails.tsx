@@ -251,6 +251,7 @@ export function TicketDetails({
   runtimeAvailable = true,
   onSelectTicket,
   onOpenWorkflowRun,
+  onOpenReview,
 }: {
   state: RuntimeState;
   ticket: Ticket;
@@ -259,6 +260,7 @@ export function TicketDetails({
   runtimeAvailable?: boolean;
   onSelectTicket: (id: number) => void;
   onOpenWorkflowRun?: (runId: string) => void;
+  onOpenReview?: (sessionId: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   // Edit properties swaps the ticket for a form: focus its first property, and return to
@@ -713,6 +715,9 @@ export function TicketDetails({
                     type="button"
                     className={runRow.action ? 'primary' : 'ticket-text-action'}
                     onClick={() => {
+                      // Changes in a workspace are reviewed on their own page.
+                      if (runRow.action === 'Review changes' && session?.workspace && onOpenReview)
+                        return onOpenReview(session.id);
                       setActivePanel('workflow');
                       requestAnimationFrame(() =>
                         document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
