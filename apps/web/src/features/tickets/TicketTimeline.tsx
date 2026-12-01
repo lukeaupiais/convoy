@@ -9,6 +9,7 @@ import { newId } from '../../shared/lib/browser';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import { activityActorName, activitySentence, relativeTime } from './ticket-activity';
 import { errorMessage } from '../../shared/lib/error';
+import { formatDateTime } from '../../shared/lib/time';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 /** The ticket's activity, oldest first, ending in a comment box. */
@@ -116,7 +117,7 @@ export function TicketTimeline({
             <li key={entry.id} className="ticket-timeline-comment">
               <header>
                 <strong>{activityActorName(entry.actor, names)}</strong>
-                <time dateTime={entry.at} title={new Date(entry.at).toLocaleString()}>
+                <time dateTime={entry.at} title={formatDateTime(entry.at)}>
                   {relativeTime(entry.at, now)}
                 </time>
                 {'editedAt' in entry.data && <span>edited</span>}
@@ -192,7 +193,7 @@ export function TicketTimeline({
           ) : (
             <li key={entry.id} className="ticket-timeline-event">
               <span>{activitySentence(entry, names)}</span>
-              <time dateTime={entry.at} title={new Date(entry.at).toLocaleString()}>
+              <time dateTime={entry.at} title={formatDateTime(entry.at)}>
                 {relativeTime(entry.at, now)}
               </time>
             </li>
