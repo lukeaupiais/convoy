@@ -596,14 +596,6 @@ function SubmissionCollections({
                         <dt>Size</dt>
                         <dd>{fileSize(selected.size ?? 0)}</dd>
                       </div>
-                      {selected.hash && (
-                        <div>
-                          <dt>Hash</dt>
-                          <dd>
-                            <code>{selected.hash}</code>
-                          </dd>
-                        </div>
-                      )}
                     </dl>
                   </details>
                 </>

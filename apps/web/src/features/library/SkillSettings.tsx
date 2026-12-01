@@ -866,12 +866,6 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                 )}
               </dl>
               {draft.source?.provisionedFrom && (
-                <details>
-                  <summary>Installed version fingerprint</summary>
-                  <code>{draft.source.provisionedFrom.digest}</code>
-                </details>
-              )}
-              {draft.source?.provisionedFrom && (
                 <p className="muted">
                   Independent copy. Changes to the original source are not synchronized.
                 </p>
@@ -884,10 +878,6 @@ export function SkillSettings({ state }: { state: RuntimeState }) {
                   Saving to a folder preserves the stored revision and existing profile selections.
                 </p>
               )}
-              <details>
-                <summary>Fingerprint</summary>
-                <code>{draft.digest ?? draft.stored?.hash ?? 'Not saved'}</code>
-              </details>
               <button
                 type="button"
                 className="secondary"
