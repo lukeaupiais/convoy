@@ -89,7 +89,11 @@ export function ProjectSwitcher({
                 {choice.id === projectId && <Check size={14} />}
               </button>
             ))}
-            {!choices.length && <span className="project-switcher-empty">No projects found</span>}
+            {!choices.length && (
+              <span className="project-switcher-empty" role="status">
+                No projects found.
+              </span>
+            )}
           </div>
           <div className="project-switcher-actions">
             <button

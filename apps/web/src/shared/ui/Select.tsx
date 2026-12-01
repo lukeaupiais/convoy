@@ -242,7 +242,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
                     {o.value === selected && <Check size={14} />}
                   </button>
                 ))}
-                {!shown.length && <p>No matches</p>}
+                {!shown.length && <p role="status">No matches.</p>}
                 {hiddenOlder > 0 && (
                   <button type="button" className="select-older" onClick={() => setShowOlder(true)}>
                     Show older versions ({hiddenOlder})
