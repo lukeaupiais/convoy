@@ -2853,6 +2853,8 @@ export async function createRuntime({
       if (typeof activeCredentialBroker.store !== 'function')
         throw new Error('Provider credential storage is not configured.');
       const connection = await providers.administration.prepareProbe(command);
+      if (connection.credentialRef.kind === 'subscription')
+        throw new Error('A subscription uses its sign-in, not a key. Sign in again to replace it.');
       const credentialRef = await activeCredentialBroker.store({
         organizationId: connection.organizationId,
         providerConnectionId: connection.id,
@@ -2880,6 +2882,8 @@ export async function createRuntime({
         actor,
       );
       const connection = await providers.administration.prepareProbe(command);
+      if (connection.credentialRef.kind === 'subscription')
+        throw new Error('A subscription uses its sign-in, not a key. Disconnect it instead.');
       const updated = await providers.administration.setCredentialReference({
         organizationId: connection.organizationId,
         connectionId: connection.id,

@@ -54,6 +54,8 @@ function ConnectionActions({
     connectionId: connection.id,
     expectedRevision: connection.revision,
   };
+  // A subscription signs in under Personal subscription; a pasted key would replace that sign-in.
+  const keyed = connection.credentialRef.kind !== 'subscription';
   return (
     <div className="provider-actions">
       <button
@@ -64,50 +66,57 @@ function ConnectionActions({
       >
         {testing ? 'Testing…' : 'Test connection'}
       </button>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const credentialValue = secret.current?.value ?? '';
-          if (secret.current) secret.current.value = '';
-          if (credentialValue)
-            void run(
-              'rotateProviderCredential',
-              { ...identity, credentialValue },
-              'Credential replaced. This browser didn’t keep a copy.',
-            );
-        }}
-      >
-        <label className="sr-only" htmlFor={`rotate-${connection.id}`}>
-          New key or token for {connection.displayName}
-        </label>
-        <input
-          id={`rotate-${connection.id}`}
-          ref={secret}
-          type="password"
-          autoComplete="new-password"
-          placeholder="New key or token"
-          disabled={disabled || connection.state === 'revoked'}
-        />
-        <button className="secondary" disabled={disabled || connection.state === 'revoked'}>
-          Replace
-        </button>
-      </form>
-      <button
-        className="secondary"
-        type="button"
-        disabled={disabled || connection.credentialRef.kind === 'none'}
-        onClick={async () => {
-          if (
-            !(await confirmAction(`Remove the saved credential for ${connection.displayName}?`, {
-              confirmLabel: 'Remove',
-            }))
-          )
-            return;
-          void run('revokeProviderCredential', identity, 'Saved credential removed.');
-        }}
-      >
-        Remove saved credential
-      </button>
+      {keyed && (
+        <>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const credentialValue = secret.current?.value ?? '';
+              if (secret.current) secret.current.value = '';
+              if (credentialValue)
+                void run(
+                  'rotateProviderCredential',
+                  { ...identity, credentialValue },
+                  'Credential replaced. This browser didn’t keep a copy.',
+                );
+            }}
+          >
+            <label className="sr-only" htmlFor={`rotate-${connection.id}`}>
+              New key or token for {connection.displayName}
+            </label>
+            <input
+              id={`rotate-${connection.id}`}
+              ref={secret}
+              type="password"
+              autoComplete="new-password"
+              placeholder="New key or token"
+              disabled={disabled || connection.state === 'revoked'}
+            />
+            <button className="secondary" disabled={disabled || connection.state === 'revoked'}>
+              Replace
+            </button>
+          </form>
+          <button
+            className="secondary"
+            type="button"
+            disabled={disabled || connection.credentialRef.kind === 'none'}
+            onClick={async () => {
+              if (
+                !(await confirmAction(
+                  `Remove the saved credential for ${connection.displayName}?`,
+                  {
+                    confirmLabel: 'Remove',
+                  },
+                ))
+              )
+                return;
+              void run('revokeProviderCredential', identity, 'Saved credential removed.');
+            }}
+          >
+            Remove saved credential
+          </button>
+        </>
+      )}
       <button
         className="secondary"
         type="button"

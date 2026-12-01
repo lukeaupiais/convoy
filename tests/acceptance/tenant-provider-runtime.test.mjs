@@ -638,4 +638,22 @@ test('provider credential rotation and revocation invalidate each prior broker r
     expectedRevision: rotated.revision,
   });
   assert.deepEqual(deleted, ['secret_1', 'secret_2']);
+  // A subscription signs in; pasting a key would replace that sign-in.
+  const subscription = (
+    await runtime.snapshot(undefined, 'credential-admin')
+  ).providerConnections.find((value) => value.credentialRef.kind === 'subscription');
+  const identity = {
+    organizationId: 'personal',
+    connectionId: subscription.id,
+    expectedRevision: subscription.revision,
+  };
+  await assert.rejects(
+    command('rotateProviderCredential', { ...identity, credentialValue: 'key' }),
+    /subscription uses its sign-in/,
+  );
+  await assert.rejects(
+    command('revokeProviderCredential', identity),
+    /subscription uses its sign-in/,
+  );
+  assert.equal(stored, 2);
 });
