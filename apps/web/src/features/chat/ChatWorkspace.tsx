@@ -14,6 +14,7 @@ export function ChatWorkspace({
   create,
   openTicket,
   openWorkflowRun,
+  openReview,
   openProviders,
   openAgents,
 }: {
@@ -23,6 +24,7 @@ export function ChatWorkspace({
   create: () => void;
   openTicket: (id: number) => void;
   openWorkflowRun?: (runId: string) => void;
+  openReview: (sessionId: string) => void;
   openProviders: () => void;
   openAgents?: () => void;
 }) {
@@ -190,6 +192,7 @@ export function ChatWorkspace({
               openTicket={openTicket}
               openConversation={select}
               openWorkflowRun={openWorkflowRun}
+              openReview={openReview}
               openProviders={openProviders}
               openAgents={openAgents}
             />

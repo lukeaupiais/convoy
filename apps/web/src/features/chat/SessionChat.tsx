@@ -17,11 +17,10 @@ import { SessionControls } from '../sessions';
 import './chat.css';
 import { copyText, newId } from '../../shared/lib/browser';
 import { AgentMark } from '../../shared/ui/AgentMark';
-import { useSessionStream } from './useSessionStream';
+import { useSessionStream } from '../../shared/api/useSessionStream';
 import { buildTimeline } from './activity';
 import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
-import { ChangeReview } from './ChangeReview';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
@@ -92,6 +91,7 @@ export function SessionChat({
   openTicket,
   openConversation,
   openWorkflowRun,
+  openReview,
   openProviders,
   openAgents,
   headerTarget,
@@ -103,6 +103,7 @@ export function SessionChat({
   openTicket: (id: number) => void;
   openConversation: (id: string) => void;
   openWorkflowRun?: (runId: string) => void;
+  openReview: (sessionId: string) => void;
   openProviders: () => void;
   openAgents?: () => void;
 }) {
@@ -165,8 +166,6 @@ export function SessionChat({
   useEffect(() => {
     if (settingsRequest) setControlsOpen(true);
   }, [settingsRequest]);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
   const optionsDialog = useRef<HTMLDialogElement>(null);
   const composerInput = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -273,20 +272,6 @@ export function SessionChat({
       setSubmitting(false);
     }
   }
-  async function reviewChanges() {
-    if (isStale || !session?.workspace || reviewing || running) return;
-    setReviewOpen(true);
-    setReviewing(true);
-    setError('');
-    try {
-      if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
-      await command('diff', { sessionId: taskId });
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setReviewing(false);
-    }
-  }
   const headerControls = (
     <div className="chat-header-controls">
       {session && state && (
@@ -311,7 +296,7 @@ export function SessionChat({
             )
           }
           onStop={() => void control('stop')}
-          onReview={() => void reviewChanges()}
+          onReview={() => openReview(taskId)}
         />
       )}
       {!headerTarget && (
@@ -430,15 +415,6 @@ export function SessionChat({
           />
         )}
       </dialog>
-      {session && (
-        <ChangeReview
-          open={reviewOpen}
-          session={session}
-          refreshing={reviewing}
-          onRefresh={() => void reviewChanges()}
-          onClose={() => setReviewOpen(false)}
-        />
-      )}
       {viewSession !== 'all' && (
         <div className="chat-history-filter">
           Viewing{' '}

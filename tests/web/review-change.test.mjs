@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+const load = async (name) =>
+  ts.transpileModule(
+    await readFile(
+      new URL(`../../apps/web/src/features/review/${name}.ts`, import.meta.url),
+      'utf8',
+    ),
+    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+const url = (js) => 'data:text/javascript;base64,' + Buffer.from(js).toString('base64');
+const diffModule = url(await load('review-diff'));
+const { agentChange, changeSize } = await import(
+  url((await load('review-change')).replace(/from ['"]\.\/review-diff['"]/, `from '${diffModule}'`))
+);
+
+const session = (fields) => ({
+  title: 'New chat',
+  checks: [],
+  workspace: { path: '/w', branch: 'convoy/cvy-16' },
+  workflow: null,
+  flow: null,
+  ...fields,
+});
+
+test('an agent workspace reads as a change: title, origin, branch and files', () => {
+  const change = agentChange(
+    session({
+      workflow: { name: 'Ticket delivery', nodes: [{ id: 'review', name: 'Review' }] },
+      flow: { nodeId: 'review' },
+      review: {
+        status: '?? src/b.ts',
+        diff: 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-old\n+new\n',
+        truncated: true,
+      },
+    }),
+    'Fix the login redirect',
+  );
+  assert.equal(change.title, 'Fix the login redirect');
+  assert.equal(change.origin, 'Agent · Ticket delivery · Review');
+  assert.equal(change.branch, 'convoy/cvy-16');
+  assert.deepEqual(
+    change.files.map((file) => file.path),
+    ['src/a.ts', 'src/b.ts'],
+  );
+  assert.deepEqual(changeSize(change.files), { additions: 1, deletions: 1 });
+  assert.equal(change.loaded, true);
+  assert.equal(change.truncated, true);
+});
+
+test('checks read plainly, latest first, and nothing is loaded before the first look', () => {
+  const change = agentChange(
+    session({
+      checks: [
+        { command: 'npm test', code: 0, at: '1', output: '' },
+        { command: 'npm run lint', code: 2, at: '2', output: 'error' },
+        { command: 'npm run build', code: 0, at: '3', output: '', concurrent: true },
+      ],
+    }),
+  );
+  assert.equal(change.title, 'New chat');
+  assert.equal(change.origin, 'Agent');
+  assert.equal(change.loaded, false);
+  assert.deepEqual(
+    change.checks.map((check) => [check.name, check.state, check.detail]),
+    [
+      ['npm run build', 'ignored', 'Doesn’t count · ran while other work was changing files'],
+      ['npm run lint', 'failed', 'Failed (exit 2)'],
+      ['npm test', 'passed', 'Passed'],
+    ],
+  );
+});
