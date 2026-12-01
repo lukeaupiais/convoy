@@ -673,7 +673,7 @@ export function BoardStudio({
                   patch({
                     columns: [
                       ...draft.columns,
-                      { id: `column-${Date.now()}`, name: 'New column', color: '#648d7d' },
+                      { id: `column-${Date.now()}`, name: 'New column', color: 'teal' },
                     ],
                   })
                 }
