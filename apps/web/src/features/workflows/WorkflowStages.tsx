@@ -89,7 +89,7 @@ export function WorkflowStages({
               }}
             >
               {index === mainPath.length && (
-                <p className="workflow-stage-route-note">Alternate route stages</p>
+                <p className="workflow-stage-route-note">Steps off the main path</p>
               )}
               <div
                 className={`workflow-stage-row ${output ? 'has-output' : ''} ${canReorder ? 'reordering' : ''}`}

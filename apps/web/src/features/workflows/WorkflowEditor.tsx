@@ -622,7 +622,7 @@ export function WorkflowEditor({
         (edge) => edge.from === connecting.from && edge.outcome === connecting.outcome,
       )
     ) {
-      setMessage('That outcome already has a route. Change the existing one instead.');
+      setMessage('That outcome already leads to a step. Change that link instead.');
       setConnecting(null);
       return;
     }
@@ -1127,9 +1127,9 @@ export function WorkflowEditor({
             />
           </label>
           <label>
-            Run inputs (JSON schema)
+            Run input fields (JSON)
             <textarea
-              aria-label="Run inputs (JSON schema)"
+              aria-label="Run input fields (JSON)"
               value={runInputSchemaText}
               rows={5}
               onChange={(event) => {
@@ -1155,9 +1155,9 @@ export function WorkflowEditor({
           <details>
             <summary>Workflow results</summary>
             <label>
-              Results (JSON schema)
+              Result fields (JSON)
               <textarea
-                aria-label="Results (JSON schema)"
+                aria-label="Result fields (JSON)"
                 value={resultSchemaText}
                 rows={5}
                 aria-invalid={Boolean(resultSchemaError)}
