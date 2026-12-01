@@ -24,6 +24,7 @@ const imports = {
   '../../shared/lib/time': stub('export const formatDateTime = () => "Nov 30, 2026, 3:00 PM";'),
   '../../shared/lib/error': stub('export const errorMessage = (error) => error.message;'),
   '../../shared/lib/number': stub(await transpile('../../apps/web/src/shared/lib/number.ts')),
+  '../../shared/lib/list': stub(await transpile('../../apps/web/src/shared/lib/list.ts')),
 };
 const js = (await transpile('../../apps/web/src/features/runners/EnvironmentSettings.tsx')).replace(
   /from ['"]([^'"]+)['"]/g,

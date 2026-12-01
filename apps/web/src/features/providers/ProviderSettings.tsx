@@ -16,6 +16,7 @@ import './providers.css';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { parseList } from '../../shared/lib/list';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
@@ -219,10 +220,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
       {
         organizationId: administration.organizationId,
         name: String(data.get('routeName') ?? '').trim(),
-        purposes: String(data.get('purposes') ?? '')
-          .split(',')
-          .map((purpose) => purpose.trim())
-          .filter(Boolean),
+        purposes: parseList(String(data.get('purposes') ?? '')),
         candidates: unique.map(({ connectionId, offeringId }) => ({ connectionId, offeringId })),
         policy: {
           fallback: unique.length > 1 ? 'not-sent-or-rejected' : 'never',
