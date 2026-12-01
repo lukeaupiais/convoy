@@ -11,6 +11,7 @@ import '../shared/styles/tokens.css';
 import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
+import { ReviewPage } from '../features/review';
 import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, parseWikiLocation, wikiHref } from '../features/knowledge';
@@ -246,6 +247,7 @@ function App() {
   const ticketMenuCommandActiveRef = useRef(false);
   ticketMenuCommandActiveRef.current = ticketMenuCommandActive;
   const [chatConversationId, setChatConversationId] = useState(initialRoute?.conversationId ?? '');
+  const [reviewId, setReviewId] = useState(initialRoute?.reviewId ?? '');
   // Keep the address bar in step with the visible page so it can be shared, reloaded, and
   // navigated with Back and Forward.
   const routeHash = isAppPage(page)
@@ -253,6 +255,7 @@ function App() {
         page,
         projectId: project?.id,
         conversationId: page === 'Chat' ? chatConversationId || undefined : undefined,
+        reviewId: page === 'Review' ? reviewId || undefined : undefined,
         runId: page === 'Workflows' ? workflowRunId : undefined,
         ticket: selected ?? undefined,
       })
@@ -285,6 +288,7 @@ function App() {
       showProject(route.projectId);
       setSelected(route.ticket ?? null);
       if (route.page === 'Chat') setChatConversationId(route.conversationId ?? '');
+      if (route.page === 'Review') setReviewId(route.reviewId ?? '');
       if (route.page === 'Workflows') {
         setWorkflowReference(undefined);
         setWorkflowRunId(route.runId);
@@ -431,6 +435,10 @@ function App() {
     setChatConversationId(id);
     navigate('Chat');
   }
+  function openReview(id: string) {
+    setReviewId(id);
+    navigate('Review');
+  }
 
   async function copyCommand() {
     try {
@@ -445,13 +453,14 @@ function App() {
       {
         'Project board': 'Board',
         'Project settings': 'Project',
+        Review: 'Review changes',
       } as Record<string, string>
     )[page] ?? page;
   // Opening a page from inside another (an Inbox item, a run) removes the control that was
   // used, which drops focus to the body. Put it on the main region, as the skip link does.
   const shownPage = useRef('');
   useEffect(() => {
-    const key = [page, workflowRunId, chatConversationId].join(' ');
+    const key = [page, workflowRunId, chatConversationId, reviewId].join(' ');
     const first = !shownPage.current;
     if (shownPage.current === key) return;
     shownPage.current = key;
@@ -461,7 +470,7 @@ function App() {
         document.getElementById('main-content')?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [page, workflowRunId, chatConversationId]);
+  }, [page, workflowRunId, chatConversationId, reviewId]);
   // Switching between a ticket's details and its workflow replaces what was focused: land on
   // the button that switches back (Ticket), or on the workflow button when returning.
   const shownTicketView = useRef(ticketView);
@@ -759,10 +768,24 @@ function App() {
             create={() => void newChat()}
             openTicket={setSelected}
             openWorkflowRun={openWorkflowRun}
+            openReview={openReview}
             openProviders={() => navigate('Providers')}
             openAgents={() => navigate('Agents')}
           />
         )}
+        {page === 'Review' &&
+          liveRuntime &&
+          (reviewId ? (
+            <ReviewPage
+              key={reviewId}
+              state={liveRuntime}
+              sessionId={reviewId}
+              runtimeAvailable={!runtimeStale}
+              openChat={inspectConversation}
+            />
+          ) : (
+            <p className="review-empty">Open a review from the Inbox or a chat.</p>
+          ))}
         {page === 'Workflows' && (
           <SettingsPage
             key={`workflow-settings:${workflowContextKey}`}

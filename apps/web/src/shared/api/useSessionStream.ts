@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Session } from '../../shared/api/runtime';
+import type { Session } from './runtime';
 
 export function useSessionStream(id: string, fallback?: Session) {
   const [live, setLive] = useState<Session | null>(null);

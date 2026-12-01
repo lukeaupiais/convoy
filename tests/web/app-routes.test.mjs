@@ -65,3 +65,9 @@ test('unknown, wiki, and malformed hashes are not app routes', () => {
   assert.deepEqual(parseAppRoute('#/board?ticket=abc'), { page: 'Project board' });
   assert.deepEqual(parseAppRoute('#/chat/%E0%A4%A'), null);
 });
+
+test('a review has its own address', () => {
+  assert.equal(appRouteHash({ page: 'Review', reviewId: 'chat-1' }), '#/reviews/chat-1');
+  assert.deepEqual(parseAppRoute('#/reviews/chat-1'), { page: 'Review', reviewId: 'chat-1' });
+  assert.equal(parseAppRoute('#/reviews/chat-1/extra'), null);
+});
