@@ -116,7 +116,7 @@ export function createSkillSources({ state, now = () => new Date().toISOString()
   function capture(sourceId, instanceId, expectedDigest, scope) {
     const s=source(sourceId,scope);const r=root(s.rootId,scope);relevant(s,r,scope);
     const instance=state.skillSourceInstances.find(i=>i.id===instanceId&&i.sourceId===sourceId&&(!scope.runnerId||i.runnerId===scope.runnerId)&&(!scope.workspaceId||i.workspaceId===scope.workspaceId));
-    if (!instance || instance.state!=='current' || !instance.package || instance.digest!==expectedDigest) throw new Error('Skill source changed or is unavailable; reconcile before capture.');
+    if (!instance || instance.state!=='current' || !instance.package || instance.digest!==expectedDigest) throw new Error('This skill source changed or is unavailable. Check it before saving a copy.');
     if (instance.relevanceBoundary && (!scope.cwd || !within(scope.cwd, `${scope.repositoryPath ?? r.path}/${instance.relevanceBoundary}`))) throw new Error('Skill source is outside its nested directory relevance boundary.');
     if (!r.trusted) throw new Error('Skill source requires trust review before execution.');
     const id=key(sourceId,instance.id,instance.digest,instance.repositoryRevision);

@@ -91,7 +91,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
     const effectKey = `${session.flow.id}:${instance}:${node.id}`;
     let effect = effectRecord(effectKey);
     if (effect && !['succeeded', 'blocked'].includes(effect.status))
-      throw new Error('Reply send has an uncertain outcome. Reconcile the existing reply before retrying.');
+      throw new Error('It isn’t known whether the reply was sent. Confirm what happened before trying again.');
     const command = effect?.status === 'blocked' ? effect.command : expectedCommand;
     if (!command || command.action !== expectedCommand.action || command.ticketId !== expectedCommand.ticketId ||
         command.connectionId !== expectedCommand.connectionId || command.body !== expectedCommand.body ||
@@ -244,7 +244,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
     if (run.attempt?.instance !== instance || run.attempt?.nodeId !== node.id)
       throw new Error('Workflow activity attempt changed before dispatch.');
     if (run.attempt.outputDigest) return structuredClone(run.attempt.output);
-    if (run.attempt.status === 'uncertain') throw new Error('Workflow activity outcome is uncertain. Reconcile it before continuing.');
+    if (run.attempt.status === 'uncertain') throw new Error('It isn’t known whether this step finished. Confirm what happened before continuing.');
 
     if (run.attempt.waitingOutput) {
       if (typeof implementation.confirm !== 'function') throw new Error('Waiting activity requires adapter confirmation or reconciliation.');
@@ -456,7 +456,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
       if (!appliedResult || typeof appliedResult !== 'object' || Array.isArray(appliedResult)) throw new Error('Applied effect confirmation must include the real command result.');
       if (!cachedSuccess && node.operation === 'send_external_reply') {
         const reply = state.ticketReplies.find(reply => reply.id === recorded.requestId && reply.ticketId === recorded.ticketId && reply.connectionId === recorded.connectionId && reply.body === recorded.body && reply.status === 'queued');
-        if (!reply || command.result.id !== reply.id) throw new Error('Reconcile the matching external reply first and provide its request ID.');
+        if (!reply || command.result.id !== reply.id) throw new Error('Confirm the matching earlier reply first, with its request ID.');
         effect.result = structuredClone(reply);
       }
       else if (!cachedSuccess && ['create_ticket', 'create_related_ticket'].includes(node.operation)) { if (reportedId === undefined || !catalog.ticket(reportedId)) throw new Error('Applied create result must reference an existing ticket.'); }
@@ -481,7 +481,7 @@ export function createWorkflowEffects({ state, catalog, conversations, sessionFo
       catch (error) { session.flow.status = 'failed'; session.status = 'failed'; effect.status = 'uncertain'; effect.message = error.message; saveEffect(effectKey, effect); throw error; }
     } else {
       if (node.operation === 'send_external_reply' && state.ticketReplies.some(reply => reply.id === effect.command?.requestId))
-        throw new Error('Reconcile the existing external reply; do not discard its send identity.');
+        throw new Error('Confirm what happened to the earlier reply first. It can’t be discarded.');
       deleteEffect(effectKey);
       if (!cancelled) { session.flow.resumeStatus = 'ready'; session.flow.status = 'paused'; session.status = 'paused'; }
       event(session, 'workflow_effect_reconciled', { effectKey, resolution: 'not_applied', ...(cancelled ? { flowCancelled: true } : {}) });
