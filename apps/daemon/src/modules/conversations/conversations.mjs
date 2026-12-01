@@ -17,9 +17,9 @@ export function createConversations({ state, catalog, save, event, makeSession, 
   const sessionFor = value => { const session = value ? state.sessions[value.executionSessionId ?? String(value.id)] : undefined; return session && (session.activeTicketId === undefined || session.activeTicketId === value.id) ? session : undefined; };
   const current = s => conversation(s.conversationId);
   function link(s, id) { const t = ticket(id); const c = current(s); if (!c.linkedTicketIds.includes(t.id)) { c.linkedTicketIds.push(t.id); event(s, 'ticket_linked', { ticketId: t.id, title: t.title }); } return t; }
-  function idle(s) { if (busy(s) || s.queuedInput || s.flow && !['completed', 'cancelled'].includes(s.flow.status)) throw new Error('Finish, stop, or cancel the active work before changing assignment.'); if (s.assignment?.state === 'uncertain') throw new Error('Confirm what happened to the last run before changing who it’s assigned to.'); }
+  function idle(s) { if (busy(s) || s.queuedInput || s.flow && !['completed', 'cancelled'].includes(s.flow.status)) throw new Error('Finish, stop, or cancel the current work before changing which ticket this chat works on.'); if (s.assignment?.state === 'uncertain') throw new Error('Confirm what happened to the last run before changing who it’s assigned to.'); }
   function bind(s, t) {
-    if (s.activeTicketId && s.activeTicketId !== t.id) throw new Error('This session already has an active assignment. Release it before taking another ticket.');
+    if (s.activeTicketId && s.activeTicketId !== t.id) throw new Error('This chat is already working on a ticket. Release it before taking another ticket.');
     const other = sessionFor(t);
     if (other && other.id !== s.id && other.activeTicketId === t.id) throw new Error('Ticket is already assigned to another session.');
     if (s.projectId && s.projectId !== t.projectId) throw new Error('This session retains another project’s context. Delegate to a new session instead.');
@@ -78,7 +78,7 @@ export function createConversations({ state, catalog, save, event, makeSession, 
       await authorizeStart(s);
       if (c.mode === 'continue') {
         if (c.requestId && s.requests.includes(c.requestId) && s.activeTicketId === t.id) return { ticketId: t.id, sessionId: s.id, existing: true };
-        if (s.activeTicketId && s.activeTicketId !== t.id) throw new Error('This session already has an active assignment. Release it before taking another ticket.');
+        if (s.activeTicketId && s.activeTicketId !== t.id) throw new Error('This chat is already working on a ticket. Release it before taking another ticket.');
         if (!fromAgent) idle(s);
         bind(s, t); await save();
         if (!fromAgent) await start(s, brief, c.requestId ?? randomUUID());
@@ -87,7 +87,7 @@ export function createConversations({ state, catalog, save, event, makeSession, 
       const existing = sessionFor(t);
       if (existing?.activeTicketId === t.id) {
         if (existing.parentSessionId === s.id) return { ticketId: t.id, sessionId: existing.id, conversationId: existing.conversationId, mode: 'delegate', existing: true };
-        throw new Error('Ticket is already assigned. Release its existing assignment before delegating.');
+        throw new Error('This ticket is already assigned. Release it before handing it to someone else.');
       }
       const childConversation = await create({ title: t.title, projectId: t.projectId, requestId: `delegate-${s.id}-${t.id}-${c.requestId ?? randomUUID()}`.slice(0, 100) });
       const child = state.sessions[childConversation.sessionId];
