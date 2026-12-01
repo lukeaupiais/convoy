@@ -167,7 +167,6 @@
 
 .runtime-page .integration-settings {
   color: var(--color-text);
-  width: 100%;
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
   --surface: var(--color-surface-raised);

@@ -1,7 +1,8 @@
 .capability-library {
   display: grid;
   gap: 22px;
-  max-width: 1080px;
+  /* Same reading width as the other settings tabs. */
+  max-width: 900px;
 }
 .capability-tabs {
   display: flex;
@@ -170,7 +171,6 @@ details.capability-editor:not([open]) {
   --accent: var(--color-accent);
   color-scheme: dark;
   color: var(--color-text);
-  max-width: none;
   gap: 20px;
 }
 .runtime-page .capability-library [hidden] {
