@@ -36,7 +36,7 @@
 }
 /* Keep section actions next to the fields they belong to. */
 .runtime-page.project-settings-page > * {
-  max-width: 800px;
+  max-width: 900px;
 }
 /* The tabs name the page, so the form starts where the other settings tabs start. */
 .runtime-page.project-settings-page h1.sr-only + .runtime-form {
