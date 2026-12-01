@@ -340,7 +340,11 @@ export function BoardStudio({
                       ))}
                     {!boards.some((value) =>
                       value.name.toLowerCase().includes(boardQuery.toLowerCase()),
-                    ) && <span className="board-switcher-empty">No boards found</span>}
+                    ) && (
+                      <span className="board-switcher-empty" role="status">
+                        No boards found.
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
