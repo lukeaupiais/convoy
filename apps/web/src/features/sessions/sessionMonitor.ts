@@ -1,4 +1,5 @@
 import type { RuntimeState, Session } from '../../shared/api/runtime';
+import { toolName } from '../../shared/lib/tool-names';
 
 export type SessionBucket = 'active' | 'attention' | 'paused' | 'history' | 'idle';
 export function sessionBucket(s: Session): SessionBucket {
@@ -90,7 +91,7 @@ export function sessionReason(s: Session): string {
   if (s.interruption?.needsReview) return 'Stopped partway. Check what changed before resuming.';
   if (s.assignment?.state === 'uncertain')
     return 'Lost track of where this was running. Check that computer before continuing.';
-  if (s.pending) return `Approval needed: ${s.pending.tool}`;
+  if (s.pending) return `Approval needed: ${toolName(s.pending.tool)}`;
   if (s.pendingQuestion) return s.pendingQuestion.question;
   if (s.queueReason) return s.queueReason;
   if (s.terminals?.some((t) => t.state === 'running')) return 'A terminal is running.';

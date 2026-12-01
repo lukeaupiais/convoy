@@ -17,7 +17,7 @@ async function compile(file) {
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const compiled = (await compile('attention.ts')).replace(
   "from './sessionMonitor'",
-  `from '${url(await compile('sessionMonitor.ts'))}'`,
+  `from '${url((await compile('sessionMonitor.ts')).replace("from '../../shared/lib/tool-names'", `from '${url('export const toolName = (tool) => tool;')}'`))}'`,
 );
 const { attentionItems } = await import(url(compiled));
 const session = (id, status) => ({
