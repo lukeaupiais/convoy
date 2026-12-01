@@ -87,12 +87,6 @@ main {
   margin: 15px 0;
   line-height: 1.5;
 }
-.toast {
-  background: #35445b;
-  color: white;
-  font-size: 11px;
-  border-radius: 6px;
-}
 /* A neutral text hierarchy, shared by every workspace view. */
 .conversation-items button > span,
 .conversation-title > div > span,
@@ -127,9 +121,6 @@ main {
   }
   .project-tabs {
     padding-inline: 20px;
-  }
-  .project-tabs > div {
-    gap: 25px;
   }
   .project-tabs button {
     font-size: 12px;
@@ -196,16 +187,10 @@ main {
     padding: 0 18px;
     min-height: 43px;
   }
-  .project-tabs > div {
-    gap: 23px;
-  }
   .project-tabs button {
     font-size: 11px;
   }
   .conversation-title .secondary {
     padding: 6px 8px;
-  }
-  .project-tabs button > span {
-    display: none;
   }
 }
