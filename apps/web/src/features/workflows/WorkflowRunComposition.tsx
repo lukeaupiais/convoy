@@ -84,7 +84,7 @@ export function WorkflowRunComposition({
             </span>
           )}
           {composition.compensationStatus && (
-            <span>Compensation · {workflowStatusLabel(composition.compensationStatus)}</span>
+            <span>Undo · {workflowStatusLabel(composition.compensationStatus)}</span>
           )}
           <ul>
             {composition.slots.map((slot) => (
@@ -112,7 +112,7 @@ export function WorkflowRunComposition({
             ))}
           </ul>
           {(composition.compensations?.length ?? 0) > 0 && (
-            <ul aria-label="Compensation runs">
+            <ul aria-label="Undo runs">
               {composition.compensations?.map((slot) => (
                 <li key={`${slot.id}:${slot.runId}`}>
                   <div>

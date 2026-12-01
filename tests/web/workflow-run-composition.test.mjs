@@ -93,7 +93,7 @@ test('sub-runs are named by workflow and status, never by id or digest', () => {
   assert.match(html, /<strong>Fix tests<\/strong><span>Done<\/span>/);
   assert.match(html, /First to succeed · Fix tests/);
   assert.match(html, /Passed to this run · Failed/);
-  assert.match(html, /Compensation · Running/);
+  assert.match(html, /Undo · Running/);
   assert.match(html, /Undo deploy<\/strong><span>After a failure · Running/);
   assert.doesNotMatch(html, /wf-|effect-key|ddddd/);
 });
