@@ -72,17 +72,6 @@ summary:focus-visible {
   .runtime-row {
     gap: 10px;
   }
-  .runtime-details > summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .runtime-details > summary::before {
-    content: '›';
-  }
-  .runtime-details[open] > summary::before {
-    content: '⌄';
-  }
   .runtime-form {
     grid-template-columns: minmax(0, 1fr);
   }
