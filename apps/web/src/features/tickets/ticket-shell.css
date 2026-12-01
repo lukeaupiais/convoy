@@ -9,10 +9,6 @@
 .ticket-detail .detail-top {
   margin-bottom: 14px;
 }
-.ticket-detail .detail-top .task-id {
-  font-size: 12px;
-  color: var(--ink);
-}
 .ticket-detail .detail-top > button {
   width: 32px;
   height: 32px;
