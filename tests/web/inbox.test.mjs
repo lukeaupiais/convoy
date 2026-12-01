@@ -68,6 +68,10 @@ const pageJs = ts
   )
   .replace(/from ['"]\.\/inbox['"]/, `from '${stub(js)}'`)
   .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/time['"]/,
+    `from '${stub('export const formatDateTime = (value) => `on ${value}`;')}'`,
+  )
+  .replace(
     /from ['"](react\/jsx-runtime|react)['"]/g,
     (_, name) => `from '${import.meta.resolve(name)}'`,
   );
@@ -81,4 +85,31 @@ test('the Inbox says Loading only while loading, and nothing when Convoy is unre
   // The page-wide connection notice explains an unreachable Convoy; the Inbox stays quiet.
   const offline = page({ loading: true, disconnected: true });
   assert.doesNotMatch(offline, /Loading|Nothing needs you|Couldn’t/);
+});
+
+test('rows from the same workflow show when each one last changed', () => {
+  const html = page({
+    loading: false,
+    disconnected: false,
+    items: [
+      {
+        id: 'run:a',
+        title: 'Release notes',
+        status: 'Decision needed',
+        category: 'decision',
+        at: 'Mon',
+        target: { kind: 'workflow', id: 'a' },
+      },
+      {
+        id: 'run:b',
+        title: 'Release notes',
+        status: 'Decision needed',
+        category: 'decision',
+        at: 'Tue',
+        target: { kind: 'workflow', id: 'b' },
+      },
+    ],
+  });
+  assert.match(html, /Decision needed · <time dateTime="Mon">on Mon<\/time>/);
+  assert.match(html, /<time dateTime="Tue">on Tue<\/time>/);
 });

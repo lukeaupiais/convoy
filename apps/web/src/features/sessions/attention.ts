@@ -11,6 +11,8 @@ export type AttentionItem = {
   status: string;
   /** Detail beyond the status; left out when the row's action already says it. */
   reason?: string;
+  /** When it last changed; shown so rows from the same workflow can be told apart. */
+  at?: string;
   target: AttentionTarget;
 };
 
@@ -75,6 +77,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
             ? 'Inspect failure'
             : 'Waiting to continue',
       reason: uncertain?.message,
+      at: run.updatedAt ?? run.startedAt,
       target: { kind: 'workflow', id: run.id },
     });
   }

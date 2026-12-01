@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRuntime, type RuntimeState } from '../../shared/api/runtime';
+import { formatDateTime } from '../../shared/lib/time';
 import { attentionItems, type AttentionTarget } from './attention';
 import { inboxAction, inboxCategory, inboxDetail, inboxFilters, type InboxCategory } from './inbox';
 import './inbox.css';
@@ -63,7 +64,15 @@ export function InboxPage({
                 <span className="inbox-dot" aria-hidden="true" />
                 <span className="inbox-text">
                   <strong>{item.title}</strong>
-                  <small>{inboxDetail(item.status, item.reason)}</small>
+                  <small>
+                    {inboxDetail(item.status, item.reason)}
+                    {item.at && (
+                      <>
+                        {' · '}
+                        <time dateTime={item.at}>{formatDateTime(item.at)}</time>
+                      </>
+                    )}
+                  </small>
                 </span>
                 <span className="inbox-action">{inboxAction[item.category]}</span>
               </button>
