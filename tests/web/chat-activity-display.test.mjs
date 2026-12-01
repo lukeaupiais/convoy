@@ -58,6 +58,10 @@ const compiled = (await compile('ToolActivity.tsx'))
   .replace(
     "from '../../shared/lib/number'",
     `from '${dataUrl(await compile('../../shared/lib/number.ts'))}'`,
+  )
+  .replace(
+    "from '../../shared/lib/humanize'",
+    `from '${dataUrl(await compile('../../shared/lib/humanize.ts'))}'`,
   );
 const { ToolGroup } = await import(dataUrl(compiled));
 const tool = (status, path) => ({ key: path, seq: 1, tool: 'read_file', args: { path }, status });
