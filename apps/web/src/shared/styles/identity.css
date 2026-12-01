@@ -105,10 +105,6 @@ small {
   color: var(--muted);
 }
 /* Shared modal mechanics; each feature owns its dialog presentation. */
-.modal-backdrop {
-  background: var(--color-scrim);
-  backdrop-filter: none;
-}
 .app .terminal-preview {
   background: var(--color-canvas);
   color: var(--color-text);
