@@ -370,7 +370,9 @@ export function TicketExecution({
                 onChange={(e) => setModel(e.target.value)}
               >
                 {state.models.map((m) => (
-                  <option key={m.id}>{m.id}</option>
+                  <option key={m.id} value={m.id}>
+                    {m.name ?? m.id}
+                  </option>
                 ))}
               </Select>
             </label>
