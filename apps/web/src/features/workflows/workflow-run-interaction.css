@@ -7,8 +7,6 @@
   font-size: 12px;
 }
 .workflow-submission-summary {
-  margin: 8px 0 0;
-  white-space: pre-wrap;
   font-size: 13px;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -68,8 +66,6 @@
   line-height: 1.6;
 }
 .workflow-required-interaction {
-  display: grid;
-  gap: 10px;
   background: var(--surface-2);
 }
 .workflow-required-interaction textarea {
@@ -261,9 +257,6 @@
 .workflow-inspector-open {
   flex: 0 0 auto;
   width: auto;
-  padding: 4px 8px;
-  border-radius: 0;
-  font-size: 11px;
 }
 .workflow-required-interaction {
   display: grid;
