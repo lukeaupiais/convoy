@@ -1037,7 +1037,7 @@ export async function createRuntime({
     const run = s.workflowRunId ? state.workflowRuns?.[s.workflowRunId] : null;
     if (!run?.independentRun) return;
     if (!run.principal || principalKey(run.principal) !== principalKey(actor))
-      throw new Error('The linked workflow run is controlled by its stored execution principal.');
+      throw new Error('This workflow run is controlled by the person who started it.');
     await identity.assertPrincipalActive(run.principal);
     await requireProjectPermission(run.projectId, 'project.execute', run.principal);
     workflows.requireRunLease(run, { client, actorKey: principalKey(actor) });
@@ -2508,10 +2508,10 @@ export async function createRuntime({
       if (run.independentRun) workflows.requireRunLease(run, { client: command.client, actorKey: principalKey(actor) });
       else {
         const session = state.sessions[run.sessionId];
-        if (!session || session.workflowRunId !== run.id) throw new Error('Session-backed workflow control is unavailable.');
+        if (!session || session.workflowRunId !== run.id) throw new Error('This workflow run’s chat is unavailable.');
         if (!run.principal || principalKey(run.principal) !== principalKey(actor) ||
             session.lease?.actorKey !== principalKey(actor))
-          throw new Error('Session-backed workflow result control belongs to its stored principal.');
+          throw new Error('Only the person who started this workflow run can use its result.');
         await own(session, command.client, actor);
       }
       return workflows.readResult(run.id);
@@ -2523,7 +2523,7 @@ export async function createRuntime({
       if (run.independentRun) workflows.requireRunLease(run, { client: command.client, actorKey: principalKey(actor) });
       else {
         const session = run.sessionId && state.sessions[run.sessionId];
-        if (!session || session.workflowRunId !== run.id) throw new Error('Session-backed workflow control is unavailable.');
+        if (!session || session.workflowRunId !== run.id) throw new Error('This workflow run’s chat is unavailable.');
         await own(session, command.client, actor);
       }
       const gate = await requireWorkflowReviewer(run, actor);
@@ -2566,7 +2566,7 @@ export async function createRuntime({
         workflows.requireRunLease(run, { client: command.client, actorKey: principalKey(actor) });
       } else {
         const session = run.sessionId && state.sessions[run.sessionId];
-        if (!session || session.workflowRunId !== run.id) throw new Error('Session-backed workflow control is unavailable.');
+        if (!session || session.workflowRunId !== run.id) throw new Error('This workflow run’s chat is unavailable.');
         await own(session, command.client, actor);
       }
       const reservation = await workflows.reserveActivityIntent({ runId: run.id,
@@ -2579,7 +2579,7 @@ export async function createRuntime({
       if (!run?.projectId) throw new Error('Workflow run does not exist.');
       if (action === 'decideWorkflowRun' && !run.independentRun) {
         const session = run.sessionId && state.sessions[run.sessionId];
-        if (!session || session.workflowRunId !== run.id) throw new Error('Session-backed workflow control is unavailable.');
+        if (!session || session.workflowRunId !== run.id) throw new Error('This workflow run’s chat is unavailable.');
         if (command.outcomeId) await requireWorkflowReviewer(run, actor);
         else await requireProjectPermission(run.projectId, 'project.execute', actor);
         if (!run.principal) throw new Error('Workflow run has no governed execution principal.');
@@ -3065,7 +3065,7 @@ export async function createRuntime({
       await requireLinkedWorkflowLease(s, command.client, actor);
       const linkedRun = s.workflowRunId ? workflows.run(s.workflowRunId) : null;
       if (linkedRun?.principal && principalKey(linkedRun.principal) !== principalKey(actor))
-        throw new Error('The linked workflow run is controlled by its stored execution principal.');
+        throw new Error('This workflow run is controlled by the person who started it.');
       if (s.lease && s.lease.expiresAt > Date.now() &&
           (s.lease.client !== command.client || s.lease.actorKey && s.lease.actorKey !== principalKey(actor)))
         throw new Error(
