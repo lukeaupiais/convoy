@@ -20,6 +20,7 @@ const { agentChange, changeSize } = await import(
 const session = (fields) => ({
   title: 'New chat',
   checks: [],
+  events: [],
   workspace: { path: '/w', branch: 'convoy/cvy-16' },
   workflow: null,
   flow: null,
@@ -72,4 +73,18 @@ test('checks read plainly, latest first, and nothing is loaded before the first 
       ['npm test', 'passed', 'Passed'],
     ],
   );
+});
+
+test('the summary is the first paragraph of the agent’s last reply', () => {
+  const change = agentChange(
+    session({
+      events: [
+        { type: 'assistant', text: 'Earlier reply.' },
+        { type: 'user', text: 'Thanks' },
+        { type: 'assistant', text: 'Fixed the redirect.\n\nDetails follow.' },
+      ],
+    }),
+  );
+  assert.equal(change.summary, 'Fixed the redirect.');
+  assert.equal(agentChange(session({ events: [] })).summary, undefined);
 });

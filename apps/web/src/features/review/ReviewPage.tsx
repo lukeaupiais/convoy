@@ -15,7 +15,17 @@ function CheckIcon({ check }: { check: ReviewCheck }) {
   return <CircleSlash size={14} />;
 }
 
-function FileDiff({ file }: { file: ReviewFile }) {
+const viewedKey = (file: ReviewFile) => `${file.path}:${file.additions}:${file.deletions}`;
+
+function FileDiff({
+  file,
+  viewed,
+  setViewed,
+}: {
+  file: ReviewFile;
+  viewed: boolean;
+  setViewed: (viewed: boolean) => void;
+}) {
   return (
     <section className="review-diff" aria-label={`Changes to ${file.path}`}>
       <header>
@@ -30,6 +40,14 @@ function FileDiff({ file }: { file: ReviewFile }) {
             </>
           )}
         </small>
+        <label className="review-viewed">
+          <input
+            type="checkbox"
+            checked={viewed}
+            onChange={(event) => setViewed(event.target.checked)}
+          />
+          Viewed
+        </label>
       </header>
       {file.untracked ? (
         <p className="review-empty">This file is new. Its contents aren’t shown yet.</p>
@@ -75,6 +93,8 @@ export function ReviewPage({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedPath, setSelectedPath] = useState('');
+  // Files marked as viewed, by path and size, so a file that changes again needs another look.
+  const [viewed, setViewed] = useState<Set<string>>(() => new Set());
   const [deciding, setDeciding] = useState(false);
   // What should change, once Request changes is chosen; null while the choice isn't open.
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -202,6 +222,12 @@ export function ReviewPage({
           )}
         </div>
       </header>
+      {change.summary && (
+        <section className="review-summary" aria-label="What the agent did">
+          <h2>What the agent did</h2>
+          <p>{change.summary}</p>
+        </section>
+      )}
       {error && <p role="alert">{error}</p>}
       {decideInChat && (
         <p className="review-empty">
@@ -255,6 +281,7 @@ export function ReviewPage({
                   <li key={file.path}>
                     <button
                       type="button"
+                      className={viewed.has(viewedKey(file)) ? 'is-viewed' : undefined}
                       aria-current={file === selected ? 'true' : undefined}
                       onClick={() => setSelectedPath(file.path)}
                     >
@@ -298,7 +325,18 @@ export function ReviewPage({
           </aside>
           <div className="review-main">
             {selected ? (
-              <FileDiff file={selected} />
+              <FileDiff
+                file={selected}
+                viewed={viewed.has(viewedKey(selected))}
+                setViewed={(value) =>
+                  setViewed((current) => {
+                    const next = new Set(current);
+                    if (value) next.add(viewedKey(selected));
+                    else next.delete(viewedKey(selected));
+                    return next;
+                  })
+                }
+              />
             ) : (
               <p className="review-empty">
                 {change.loaded ? 'No changes yet.' : 'Looking for changes…'}

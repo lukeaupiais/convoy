@@ -17,12 +17,27 @@ export type ReviewChange = {
   /** Who made it and where it came from, such as the agent and its workflow step. */
   origin: string;
   branch?: string;
+  /** What the author says the change does, in their own words. */
+  summary?: string;
   files: ReviewFile[];
   checks: ReviewCheck[];
   /** False until the changes have been looked up at least once. */
   loaded: boolean;
   truncated: boolean;
 };
+
+/** The first paragraph of the agent's last reply, which usually says what it did. */
+function agentSummary(session: Session) {
+  const reply = [...session.events]
+    .reverse()
+    .find((event) => event.type === 'assistant' && event.text)?.text;
+  const paragraph = reply
+    ?.trim()
+    .split(/\n\s*\n/)[0]
+    ?.trim();
+  if (!paragraph) return undefined;
+  return paragraph.length > 400 ? `${paragraph.slice(0, 399).trimEnd()}…` : paragraph;
+}
 
 /** An agent's workspace as a change to review. */
 export function agentChange(session: Session, ticketTitle?: string): ReviewChange {
@@ -31,6 +46,7 @@ export function agentChange(session: Session, ticketTitle?: string): ReviewChang
     title: ticketTitle ?? session.title,
     origin: ['Agent', session.workflow?.name, step].filter(Boolean).join(' · '),
     branch: session.workspace?.branch,
+    summary: agentSummary(session),
     files: reviewFiles(session.review),
     // The latest run of each command first.
     checks: [...session.checks].reverse().map((check) => ({
