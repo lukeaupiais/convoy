@@ -2990,7 +2990,7 @@ function CompositionFields({
           <CompositionJsonField
             nodeId={node.id}
             name="inputBindings"
-            label="Input bindings JSON"
+            label="Inputs to send (JSON)"
             value={node.inputBindings}
             drafts={drafts}
             errors={errors}
@@ -3003,7 +3003,7 @@ function CompositionFields({
             <CompositionJsonField
               nodeId={node.id}
               name="outputSchema"
-              label="Output schema JSON"
+              label="Result fields (JSON)"
               value={node.outputSchema}
               drafts={drafts}
               errors={errors}
@@ -3033,7 +3033,7 @@ function CompositionFields({
           <CompositionJsonField
             nodeId={node.id}
             name="outputBindings"
-            label="Output bindings JSON"
+            label="Results to keep (JSON)"
             value={node.outputBindings}
             drafts={drafts}
             errors={errors}
@@ -3121,7 +3121,7 @@ function CompositionFields({
                 <CompositionJsonField
                   nodeId={node.id}
                   name={`branch:${branch.id}:input`}
-                  label="Input bindings JSON"
+                  label="Inputs to send (JSON)"
                   value={branch.inputBindings}
                   drafts={drafts}
                   errors={errors}
@@ -3133,7 +3133,7 @@ function CompositionFields({
                 <CompositionJsonField
                   nodeId={node.id}
                   name={`branch:${branch.id}:output`}
-                  label="Output bindings JSON"
+                  label="Results to keep (JSON)"
                   value={branch.outputBindings}
                   drafts={drafts}
                   errors={errors}
@@ -3205,7 +3205,7 @@ function CompositionFields({
             <CompositionJsonField
               nodeId={node.id}
               name="outputSchema"
-              label="Joined result schema JSON"
+              label="Combined result fields (JSON)"
               value={node.outputSchema}
               drafts={drafts}
               errors={errors}
@@ -3269,7 +3269,7 @@ function CompositionFields({
           <CompositionJsonField
             nodeId={node.id}
             name="itemsBinding"
-            label="Items binding JSON"
+            label="Items to run over (JSON)"
             value={node.itemsBinding}
             drafts={drafts}
             errors={errors}
@@ -3297,7 +3297,7 @@ function CompositionFields({
           <CompositionJsonField
             nodeId={node.id}
             name="inputBindings"
-            label="Child input bindings JSON"
+            label="Inputs for each item (JSON)"
             value={node.inputBindings}
             drafts={drafts}
             errors={errors}
@@ -3310,7 +3310,7 @@ function CompositionFields({
             <CompositionJsonField
               nodeId={node.id}
               name="outputSchema"
-              label="Output schema JSON"
+              label="Result fields (JSON)"
               value={node.outputSchema}
               drafts={drafts}
               errors={errors}
@@ -3343,7 +3343,7 @@ function CompositionFields({
           <CompositionJsonField
             nodeId={node.id}
             name="outputBindings"
-            label="Output bindings JSON"
+            label="Results to keep (JSON)"
             value={node.outputBindings}
             drafts={drafts}
             errors={errors}
@@ -3423,7 +3423,7 @@ function CompositionFields({
         <CompositionJsonField
           nodeId={node.id}
           name="compensations"
-          label="Compensation routes JSON"
+          label="Undo workflows (JSON)"
           value={node.compensations ?? []}
           drafts={drafts}
           errors={errors}
@@ -3439,16 +3439,8 @@ function CompositionFields({
           className="secondary"
           onClick={() => onPatch(node.id, { compensations: [] })}
         >
-          Add compensation route
+          Add undo workflow
         </button>
-      )}
-      {(node.workflowDigest || node.inputSchemaDigest || node.resultSchemaDigest) && (
-        <details>
-          <summary>Child workflow pins</summary>
-          {node.workflowDigest && <code>Workflow {node.workflowDigest}</code>}
-          {node.inputSchemaDigest && <code>Input {node.inputSchemaDigest}</code>}
-          {node.resultSchemaDigest && <code>Result {node.resultSchemaDigest}</code>}
-        </details>
       )}
     </details>
   );
