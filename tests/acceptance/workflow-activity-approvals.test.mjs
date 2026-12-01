@@ -164,7 +164,7 @@ test('exact prepared integration approval is tenant-scoped, restart-safe, and bo
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: 'stale-gate-instance', targetNodeId: 'apply' }, procurement), /no longer the active workflow step|changed/i);
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: purchaseGate.instance, targetNodeId: 'apply' }, standby), /controlled|lease|control/i);
   await assert.rejects(f.act('prepareWorkflowActivity', { workflowRunId: purchase.workflowRunId, gateInstance: purchaseGate.instance, targetNodeId: 'apply' }, outsider), /authorized|available|active/i);
-  await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve' }, procurement), /prepare.*exact activity intent/i);
+  await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve' }, procurement), /prepare and review the action/i);
   await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve', activityReservationId: 'forged', activityReservationDigest: '0'.repeat(64) }, outsider), /authorized|available|active/i);
   assert.equal((await f.act('getWorkflowRun', { workflowRunId: purchase.workflowRunId }, procurement)).status, 'waiting_gate');
   assert.equal(f.preparations.length, 0);
@@ -186,8 +186,8 @@ test('exact prepared integration approval is tenant-scoped, restart-safe, and bo
   assert.deepEqual(reservation.intent.request, { orderId: 'PO-442', amount: 1840, idempotencyKey: `${purchase.workflowRunId}:${reservation.targetInstance}` });
 
   await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: 'stale-instance', decision: 'approve', activityReservationId: prepared.id, activityReservationDigest: prepared.digest }, procurement), /changed|stale/i);
-  await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve', activityReservationId: prepared.id }, procurement), /exact prepared activity reservation/i);
-  await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve', activityReservationId: prepared.id, activityReservationDigest: 'f'.repeat(64) }, procurement), /exact prepared activity reservation/i);
+  await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve', activityReservationId: prepared.id }, procurement), /prepared action changed/i);
+  await assert.rejects(f.act('decideWorkflowRun', { workflowRunId: purchase.workflowRunId, instance: purchaseGate.instance, decision: 'approve', activityReservationId: prepared.id, activityReservationDigest: 'f'.repeat(64) }, procurement), /prepared action changed/i);
   assert.equal((await f.act('getWorkflowRun', { workflowRunId: purchase.workflowRunId }, procurement)).status, 'waiting_gate');
   assert.equal(f.dispatches.length, 0);
 
