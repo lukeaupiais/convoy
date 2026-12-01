@@ -1029,7 +1029,7 @@ export async function createRuntime({
   function get(id) {
     const key = taskId(id);
     const s = workExecution.sessionFor(catalog.ticket(key)) ?? state.sessions[key];
-    if (!s) throw new Error('Session does not exist. Open Chat first.');
+    if (!s) throw new Error('This chat no longer exists. Open Chat first.');
     return s;
   }
   let snapshot;
@@ -1048,7 +1048,7 @@ export async function createRuntime({
     if (!s.lease || s.lease.expiresAt < Date.now() || s.lease.client !== client)
       throw new Error('Claim session control first. Another terminal or tab may own it.');
     if (s.lease.actorKey !== principalKey(actor))
-      throw new Error('Session control belongs to another authenticated principal.');
+      throw new Error('Someone else is controlling this chat.');
     s.lease.expiresAt = Date.now() + 90000;
   }
   function idle(s) {
@@ -3057,7 +3057,7 @@ export async function createRuntime({
       return;
     }
     const s = command.sessionId ? state.sessions[taskId(command.sessionId)] : get(command.taskId);
-    if (!s) throw new Error('Session not found.');
+    if (!s) throw new Error('Chat not found.');
     if (!s.projectId) throw new Error('Not authorized.');
     await requireProjectPermission(s.projectId, 'project.write', actor);
     if (action === 'claim') {

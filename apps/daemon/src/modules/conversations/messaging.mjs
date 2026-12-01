@@ -32,7 +32,7 @@ export function createConversationMessaging({
           !['interrupted', 'failed', 'paused', 'awaiting_submission'].includes(session.status) &&
           !(session.pendingMessages ?? []).some((message) => message.held)
         )
-          throw new Error('Session is not stopped.');
+          throw new Error('This chat isn’t stopped.');
         await resume(session, command.acknowledge === true, command);
         return;
       }

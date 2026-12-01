@@ -14,7 +14,7 @@ export function createSteering(event) {
     if(typeof id!=='string'||!id.trim()||id.length>100)throw new Error('A valid message request ID is required.');
     s.steeringRequests??={};const hash=digest(JSON.stringify(payload));
     if(Object.hasOwn(s.steeringRequests,id)){if(s.steeringRequests[id]!==hash)throw new Error('Request ID already used for different input.');return false;}
-    if(Object.keys(s.steeringRequests).length>=2000)throw new Error('Session message request limit reached. Start a new conversation.');
+    if(Object.keys(s.steeringRequests).length>=2000)throw new Error('This chat has reached its message limit. Start a new chat.');
     s.steeringRequests[id]=hash;return true;
   }
   return {

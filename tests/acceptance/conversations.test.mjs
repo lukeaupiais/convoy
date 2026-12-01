@@ -220,7 +220,7 @@ test('continue here retains history and agent identity, uses placement and enfor
   assert.equal((await f.session()).currentAgentSessionId,identity);assert.equal((await f.session()).activeTicketId,ticket.id);assert.ok((await f.session()).workspace);
   assert.match(f.prompts[1].messages[0].content,/blue architecture/);assert.ok(f.prompts[1].tools.some(t=>t.name==='read_file'));
   assert.equal((await f.runtime.snapshot(ticket.id)).sessions[0].id,f.c.sessionId);
-  await assert.rejects(f.chat('requestExecution',{ticketId:second.id,mode:'continue',brief:'Do second'}),/active assignment/);
+  await assert.rejects(f.chat('requestExecution',{ticketId:second.id,mode:'continue',brief:'Do second'}),/another ticket/);
   await until(async()=>{try{await f.chat('releaseTicket');return true;}catch(e){if(!/Finish/.test(e.message))throw e;}});
   await f.chat('requestExecution',{ticketId:second.id,mode:'continue',brief:'Do second'});await f.done();
   assert.equal((await f.session()).currentAgentSessionId,identity);assert.equal((await f.session()).activeTicketId,second.id);
