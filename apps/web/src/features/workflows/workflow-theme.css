@@ -179,10 +179,10 @@
   border-left-color: var(--color-accent);
 }
 .runtime-page .workflow-studio .graph-node.node-branch {
-  border-left-color: #a999b9;
+  border-left-color: var(--color-text-muted);
 }
 .runtime-page .workflow-studio .graph-node.node-check {
-  border-left-color: #83a7be;
+  border-left-color: var(--color-info);
 }
 .runtime-page .workflow-studio .graph-node-head {
   background: var(--color-surface-raised);

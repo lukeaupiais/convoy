@@ -12,7 +12,7 @@
   white-space: nowrap;
 }
 .workflow-save-state.pending {
-  color: #7a6a45;
+  color: var(--color-warning);
 }
 .workflow-stage-shell {
   display: grid;
@@ -77,7 +77,7 @@
 .workflow-stage-grip {
   display: grid;
   place-items: center;
-  color: #74817d;
+  color: var(--color-text-subtle);
   cursor: grab;
 }
 .workflow-flow-node {
@@ -168,7 +168,7 @@
   display: flex;
   align-items: center;
   padding: 5px 7px;
-  border-right: 1px solid #77776e;
+  border-right: 1px solid var(--color-border-strong);
   font-size: 10px;
 }
 .workflow-flow-branch strong {
@@ -261,8 +261,8 @@
   }
 }
 .workflow-studio {
-  --wf-border: #dde4df;
-  --wf-ink: #293c34;
+  --wf-border: var(--color-border);
+  --wf-ink: var(--color-text);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -326,7 +326,7 @@
   background: transparent;
 }
 .workflow-studio .icon-button:hover {
-  background: #e9eeea;
+  background: var(--color-surface-hover);
 }
 .workflow-add-menu .ui-menu-trigger,
 .workflow-more-menu .ui-menu-trigger {
@@ -519,7 +519,7 @@
 }
 .workflow-edge {
   fill: none;
-  stroke: #8ca697;
+  stroke: var(--color-text-subtle);
   stroke-width: 1.5;
 }
 .workflow-edge-hit {
@@ -539,7 +539,7 @@
 .workflow-edge-group.selected .workflow-edge,
 .workflow-edge-group:focus .workflow-edge,
 .workflow-edge-group.traversed .workflow-edge {
-  stroke: #367a5c;
+  stroke: var(--color-teal);
   stroke-width: 2.5;
 }
 .graph-node {
@@ -566,7 +566,7 @@
   outline-offset: 3px;
 }
 .graph-node.connecting {
-  outline: 2px dashed #62997a;
+  outline: 2px dashed var(--color-teal);
   outline-offset: 3px;
 }
 .graph-node-head {
@@ -593,15 +593,6 @@
 }
 .graph-node > small {
   display: none;
-}
-.node-check {
-  border-left-color: #7997b5;
-}
-.node-branch {
-  border-left-color: #a48bae;
-}
-.node-action {
-  border-left-color: #819dae;
 }
 .node-route-actions {
   position: absolute;
@@ -720,7 +711,7 @@
 .workflow-presentation-binding {
   position: relative;
   padding: 1px 34px 12px 0;
-  border-bottom: 1px solid #edf1eb;
+  border-bottom: 1px solid var(--color-border);
 }
 .workflow-primary-binding {
   flex-direction: row !important;
@@ -770,7 +761,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 60px 28px;
-  color: #819483;
+  color: var(--color-text-subtle);
 }
 .workflow-runs {
   flex: 1;
