@@ -32,10 +32,10 @@ export function createSessionExecution({
   function executionAccess(session, runner = runnerFor(session)) {
     const grant = session.executionGrant ?? executionPolicy.resolve(session, runner);
     if (grant.runnerId && grant.runnerId !== runner.id)
-      throw new Error('Execution grant belongs to another runner. Reconcile the assignment first.');
+      throw new Error('These permissions belong to another runner. Confirm what happened on the earlier runner first.');
     if (session.assignment?.policyDigest && session.assignment.policyDigest !== grant.digest)
       throw new Error(
-        'Execution grant no longer matches the assignment lease. Reconcile it first.',
+        'These permissions changed since the work started. Confirm what happened first.',
       );
     if (grant.envelope.isolation === 'none')
       throw new Error('These permissions don’t allow running anything on a runner.');
@@ -340,7 +340,7 @@ export function createSessionExecution({
         if (!session.workspace || !session.runnerId)
           throw new Error('Assign a workspace before opening a terminal.');
         if (session.assignment?.state === 'uncertain')
-          throw new Error('Reconcile the original runner before opening a terminal.');
+          throw new Error('Confirm what happened on the original runner before opening a terminal.');
         const runner = runnerFor(session);
         const access = executionAccess(session, runner);
         if (!access.grant.envelope.process.terminal)

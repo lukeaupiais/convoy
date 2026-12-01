@@ -463,7 +463,7 @@ export function createAgentExecution({
           await store.save();
           if (signal.aborted) throw new Error('Stopped. Inspect the workspace before continuing.');
           if (s.assignment?.state === 'uncertain')
-            throw new Error('Stopped. Remote outcome is uncertain; reconcile before continuing.');
+            throw new Error('Stopped. It isn’t known what finished remotely, so confirm what happened before continuing.');
           return { submitted, output, isError };
         },
         afterRound: async ({ hasCalls, submitted }) => {

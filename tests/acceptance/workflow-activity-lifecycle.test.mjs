@@ -366,7 +366,7 @@ test('applied durable work cancelled before acknowledgement stays uncertain thro
   assert.equal(afterRestart.attempt.instance, active.instance);
   assert.equal((await f.state()).workflowRuns[workflowRunId].attempt.intent.requestKey, exactIntent.requestKey);
   await f.act('claimWorkflowRun', { workflowRunId });
-  await assert.rejects(f.act('continueWorkflowRun', { workflowRunId, instance: active.instance }), /uncertain|reconcile/i);
+  await assert.rejects(f.act('continueWorkflowRun', { workflowRunId, instance: active.instance }), /stopped agent did|confirm what happened/i);
   await assert.rejects(f.act('reconcileWorkflowRun', { workflowRunId, instance: active.instance,
     effectKey: `${workflowRunId}:${active.instance}:commit`, resolution: 'applied',
     result: { receiptId: 'forged', recordId: 'other', accepted: true } }), /does not match|canonical|receipt/i);
@@ -691,7 +691,7 @@ test('a required activity retry reuses its exact human approval only after adapt
   const effectKey = `${workflowRunId}:${exactInstance}:authorize`;
   assert.equal(exactReservationId, prepared.id);
   assert.equal(exactIdempotencyKey, `${workflowRunId}:${exactInstance}`);
-  await assert.rejects(f.act('continueWorkflowRun', { workflowRunId, instance: exactInstance }), /uncertain|reconcile/i,
+  await assert.rejects(f.act('continueWorkflowRun', { workflowRunId, instance: exactInstance }), /stopped agent did|confirm what happened/i,
     'the run cannot retry until the adapter gives canonical non-application proof');
   await assert.rejects(f.act('reconcileWorkflowRun', { workflowRunId, instance: exactInstance, effectKey, resolution: 'not_applied' }),
     /cannot confirm|canonical/i, 'an unknown adapter outcome cannot authorize a retry');

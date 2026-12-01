@@ -2163,7 +2163,7 @@ export function createWorkflows({
     async continueRun(run, context, command) {
       if (!run?.independentRun || state.workflowRuns?.[run.id] !== run) throw new Error('Workflow run is not available.');
       if (run.attempt?.status === 'uncertain' || context.assignment?.state === 'uncertain' || context.interruption?.needsReview)
-        throw new Error('Inspect and reconcile the interrupted agent activity before continuing the workflow.');
+        throw new Error('Check what the stopped agent did before continuing the workflow.');
       if (run.flow?.instance !== command.instance) throw new Error('This workflow step has changed. Refresh before acting.');
       await engine.decide(context, { action: 'continueWorkflow', instance: command.instance });
     },

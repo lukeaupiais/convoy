@@ -1777,7 +1777,7 @@ export async function createRuntime({
   async function resumeSession(s, acknowledge = false, request) {
     idle(s);
     if (s.assignment?.state === 'uncertain')
-      throw new Error('Reconcile the original runner before resuming.');
+      throw new Error('Confirm what happened on the original runner before resuming.');
     if (s.interruption?.needsReview && !acknowledge)
       throw new Error(
         'Inspect the interrupted operation and acknowledge its possible partial effects before resuming.',
