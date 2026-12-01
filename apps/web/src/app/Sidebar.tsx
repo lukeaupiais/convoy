@@ -47,8 +47,9 @@ export function Sidebar({
   openProject,
   inboxCount,
 }: Props) {
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const isExpanded = (id: string) => (id === projectId) !== expanded.includes(id);
+  // Projects the person opened or closed by hand; the others follow the current project.
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const isExpanded = (id: string) => expanded[id] ?? id === projectId;
   const ref = useRef<HTMLElement>(null);
   const [small, setSmall] = useState(() => matchMedia('(max-width:800px)').matches);
   useEffect(() => {
@@ -151,11 +152,7 @@ export function Sidebar({
               title={project.name}
               aria-expanded={isExpanded(project.id)}
               onClick={() =>
-                setExpanded((ids) =>
-                  ids.includes(project.id)
-                    ? ids.filter((id) => id !== project.id)
-                    : [...ids, project.id],
-                )
+                setExpanded((ids) => ({ ...ids, [project.id]: !isExpanded(project.id) }))
               }
             >
               {isExpanded(project.id) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
