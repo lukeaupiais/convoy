@@ -76,10 +76,10 @@ export function createTicketRun({
     assertAvailable(assigned, command.client, actor);
 
     if (selected?.projectId && selected.projectId !== ticket.projectId) {
-      throw new Error('Session belongs to another project. Start a new session.');
+      throw new Error('This chat belongs to another project. Start a new chat.');
     }
     if (selected?.activeTicketId && selected.activeTicketId !== ticket.id) {
-      throw new Error('Session already has another active assignment.');
+      throw new Error('This chat is already working on another ticket.');
     }
     if (assigned && selected && assigned.id !== selected.id) {
       throw new Error('Use the assigned session or explicitly start a new session.');

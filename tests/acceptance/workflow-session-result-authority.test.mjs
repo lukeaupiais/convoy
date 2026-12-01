@@ -83,7 +83,7 @@ test('session-backed result reads and control remain bound to the authenticated 
   const foreignRead = await act('getWorkflowRun', { workflowRunId }, second);
   assert.equal(foreignRead.workflowRunResultEligible, false);
   await assert.rejects(act('claim', { sessionId: conversation.sessionId }, second), /stored execution principal|controlled/i);
-  await assert.rejects(act('release', { sessionId: conversation.sessionId }, second), /another authenticated principal/i);
+  await assert.rejects(act('release', { sessionId: conversation.sessionId }, second), /someone else is controlling/i);
   await assert.rejects(act('getWorkflowRunResult', { workflowRunId }, second), /stored principal|authenticated principal/i);
   const afterForeignControl = persistence.store.data.sessions[conversation.sessionId].lease;
   assert.equal(afterForeignControl.expiresAt, beforeForeignControl, 'rejected foreign control does not renew or replace the owner lease');
@@ -96,8 +96,8 @@ test('session-backed result reads and control remain bound to the authenticated 
   await assert.rejects(act('getWorkflowRunResult', { workflowRunId }, first), /stored principal|authenticated principal/i);
   const unboundBeforeControl = structuredClone(persistence.store.data.sessions[conversation.sessionId].lease);
   for (const principal of [first, second]) {
-    await assert.rejects(act('release', { sessionId: conversation.sessionId }, principal), /authenticated principal/i);
-    await assert.rejects(act('heartbeat', { sessionId: conversation.sessionId }, principal), /authenticated principal/i);
+    await assert.rejects(act('release', { sessionId: conversation.sessionId }, principal), /someone else is controlling/i);
+    await assert.rejects(act('heartbeat', { sessionId: conversation.sessionId }, principal), /someone else is controlling/i);
   }
   const unboundAfterControl = persistence.store.data.sessions[conversation.sessionId].lease;
   assert.equal(unboundAfterControl.actorKey, undefined);
