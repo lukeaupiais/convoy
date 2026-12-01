@@ -118,7 +118,7 @@ export function createSkillSources({ state, now = () => new Date().toISOString()
     const instance=state.skillSourceInstances.find(i=>i.id===instanceId&&i.sourceId===sourceId&&(!scope.runnerId||i.runnerId===scope.runnerId)&&(!scope.workspaceId||i.workspaceId===scope.workspaceId));
     if (!instance || instance.state!=='current' || !instance.package || instance.digest!==expectedDigest) throw new Error('This skill source changed or is unavailable. Check it before saving a copy.');
     if (instance.relevanceBoundary && (!scope.cwd || !within(scope.cwd, `${scope.repositoryPath ?? r.path}/${instance.relevanceBoundary}`))) throw new Error('Skill source is outside its nested directory relevance boundary.');
-    if (!r.trusted) throw new Error('Skill source requires trust review before execution.');
+    if (!r.trusted) throw new Error('Review and trust this skill source before using it.');
     const id=key(sourceId,instance.id,instance.digest,instance.repositoryRevision);
     let value=state.skillSnapshots.find(s=>s.id===id);
     if (!value) {value={id,sourceId,rootId:r.id,organizationId:r.organizationId,scope:r.scope,ownerUserId:r.ownerUserId,projectId:r.projectId,digest:instance.digest,...clone(instance.package),trusted:r.trusted,runnerId:instance.runnerId,workspaceId:instance.workspaceId,instanceId:instance.id,path:instance.path,repositoryRevision:instance.repositoryRevision,capturedAt:now()};state.skillSnapshots.push(value);}

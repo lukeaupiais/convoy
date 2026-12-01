@@ -69,5 +69,5 @@ test('workflow publication validates and preserves a bounded explicit agent dead
   ], edges: [] });
   assert.equal(normalizeWorkflow(workflow(7200)).nodes[0].executionTimeoutSeconds, 7200);
   for (const value of [0, -1, 1.5, 43201, '90'])
-    assert.throws(() => normalizeWorkflow(workflow(value)), /execution timeout/i);
+    assert.throws(() => normalizeWorkflow(workflow(value)), /time limit/i);
 });

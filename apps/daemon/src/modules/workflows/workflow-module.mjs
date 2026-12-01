@@ -2092,7 +2092,7 @@ export function createWorkflows({
           nodeId: node.id, instance: command.instance, responseId: response.id, responseDigest: response.digest, evidence, outcomeId: outcome.id,
           ...(reservation ? { reservationId: reservation.id, reservationDigest: reservation.digest, preview: reservation.preview } : {}) });
         if (materialDigest !== command.reviewedMaterialDigest) throw new Error('Human review material changed. Prepare and review the current response again.');
-        if (outcome.effect === 'approve_activity' && (!reservation || review.reservationDigest !== reservation.digest || !edge)) throw new Error('Prepare and review the exact effect intent before choosing this outcome.');
+        if (outcome.effect === 'approve_activity' && (!reservation || review.reservationDigest !== reservation.digest || !edge)) throw new Error('Prepare and review the action before choosing this outcome.');
       }
       const context = state.sessions[run.sessionId] ?? run;
       await engine.decide(context, { action, instance: command.instance, feedback: command.feedback, actor: command.actor, principal: command.principal,
@@ -2363,7 +2363,7 @@ export function createWorkflows({
       const descriptorDigest = activityDigest(descriptor);
       if (pinnedNode.activityDescriptorDigest && pinnedNode.activityDescriptorDigest !== descriptorDigest ||
           run.attempt.activityRef && run.attempt.activityDescriptorDigest && run.attempt.activityDescriptorDigest !== descriptorDigest)
-        throw new Error('Pinned activity metadata changed; execution is blocked.');
+        throw new Error('This action’s settings changed. Prepare it again.');
       const checkedInput = legacy ? structuredClone(input) : validateActivityValue(input, descriptor.inputSchema);
       const intentValue = checkedActivityIntent(intent);
       const inputDigest = activityDigest(checkedInput);
@@ -2423,7 +2423,7 @@ export function createWorkflows({
       const run = context?.independentRun ? context : state.workflowRuns?.[context?.workflowRunId];
       if (!run || state.workflowRuns?.[run.id] !== run || run.attempt?.instance !== instance || run.attempt?.nodeId !== nodeId ||
           activityDigest(run.attempt.activityRef) !== activityDigest(ref) || !run.attempt.intent)
-        throw new Error('Workflow activity changed before dispatch started.');
+        throw new Error('This step changed before it started. Try again.');
       if (run.attempt.status !== 'ready') throw new Error('Workflow activity is not ready to dispatch.');
       const eventCursor = eventJournal.cursor();
       run.eventEligibilityCursor = eventCursor;
