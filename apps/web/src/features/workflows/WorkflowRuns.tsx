@@ -1047,7 +1047,7 @@ export function WorkflowRuns({
               </section>
             )}
             <details className="workflow-run-history">
-              <summary>Diagnostics</summary>
+              <summary>Run details</summary>
               <dl className="workflow-run-facts">
                 <div>
                   <dt>Project</dt>
