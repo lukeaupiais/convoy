@@ -176,7 +176,8 @@ function App() {
           setPageState((current) => (current === 'Wiki' ? 'Project board' : current));
         return;
       }
-      setPageState('Wiki');
+      // Without an event this is a runtime refresh, which must not pull the page back to the wiki.
+      if (event) setPageState('Wiki');
       showProject(route.projectId);
     };
     followWikiLink();
@@ -221,14 +222,15 @@ function App() {
   // A short message at the foot of the page; a failure shows as an alert, not a tick.
   const [toast, setToastValue] = useState<{ text: string; error: boolean } | null>(null);
   const setToast = (text: string, error = false) => setToastValue(text ? { text, error } : null);
-  async function selectContext(context: ContextRef) {
+  async function selectContext(context: ContextRef, followWiki = true) {
     if (runtimeStale) return;
     if (!canLeaveAgents()) return;
     if (!window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true }))) return;
     try {
       await command('selectActiveContext', { context });
       setProjectId(context.projectId);
-      if (page === 'Wiki') window.location.hash = wikiHref({ projectId: context.projectId });
+      if (followWiki && page === 'Wiki')
+        window.location.hash = wikiHref({ projectId: context.projectId });
     } catch (error) {
       setToast(errorMessage(error, 'Context selection failed.'), true);
     }
@@ -408,7 +410,7 @@ function App() {
   async function openProject(id: string, next: string) {
     const choice =
       liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
-    if (choice && id !== project?.id) await selectContext(choice.context);
+    if (choice && id !== project?.id) await selectContext(choice.context, false);
     navigate(next);
   }
   async function openChat(id: number) {
