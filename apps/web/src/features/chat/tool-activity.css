@@ -147,12 +147,12 @@
   white-space: pre-wrap;
 }
 .tool-diff .diff-add {
-  color: #bbdfb7;
-  background: #344e353f;
+  color: var(--color-text);
+  background: var(--color-success-bg);
 }
 .tool-diff .diff-remove {
-  color: #f1b7a6;
-  background: #673b3540;
+  color: var(--color-text);
+  background: var(--color-danger-bg);
 }
 .tool-spinner {
   animation: tool-spin 1.2s linear infinite;

@@ -230,7 +230,7 @@ body .new-task.dialog :is(input, textarea) {
   }
 }
 body .new-task.dialog :is(label, h2, h3, legend, .task-id, .field-hint) {
-  color: #d3dcd8;
+  color: var(--color-text);
 }
 body .new-task.dialog .primary {
   margin-left: auto;
@@ -243,7 +243,7 @@ body .new-task.dialog .primary {
 /* Ticket reading surface. The shell, controls, and portalled selects share tokens. */
 body .detail.task-detail.ticket-detail {
   --ink: var(--color-text);
-  --muted: #b2c1c5;
+  --muted: var(--color-text-muted);
   --accent: var(--color-teal);
   --accent-hover: var(--color-teal-hover);
   --sea: var(--color-teal);
@@ -252,7 +252,7 @@ body .detail.task-detail.ticket-detail {
   --surface-2: var(--color-surface-hover);
   --line: var(--color-border);
   --line-strong: var(--color-border-strong);
-  --danger: #e1b4a6;
+  --danger: var(--color-danger);
   --raised: none;
   --inset: none;
   padding: 0;
