@@ -632,11 +632,14 @@ export function BoardStudio({
                     aria-label={`Column ${i + 1} most tickets`}
                     type="number"
                     min="1"
+                    max="10000"
                     placeholder="Any"
                     value={c.wipLimit ?? ''}
                     onChange={(e) =>
                       patchColumn(c.id, {
-                        wipLimit: e.target.value ? Number(e.target.value) : null,
+                        wipLimit: e.target.value
+                          ? Math.min(10000, Math.max(1, Math.round(Number(e.target.value)) || 1))
+                          : null,
                       })
                     }
                   />
