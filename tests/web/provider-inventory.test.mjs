@@ -39,6 +39,7 @@ test('provider inventory exposes governed metadata without secret references', (
       },
     ],
     [{ id: 'offering-1', providerConnectionId: 'connection-1', availability: 'available' }],
+    false,
   );
 
   assert.deepEqual(rows, [
@@ -75,10 +76,28 @@ test('provider rows leave out defaults and show only unavailable models', () => 
       { id: 'a', providerConnectionId: 'connection-2', availability: 'available' },
       { id: 'b', providerConnectionId: 'connection-2', availability: 'degraded' },
     ],
+    true,
   );
   assert.equal(row.endpoint, '');
   assert.equal(row.governance, '');
   assert.equal(row.offeringSummary, '2 models · 1 available');
+});
+
+test('a subscription connection reads as not signed in until someone signs in', () => {
+  const connection = {
+    id: 'subscription',
+    providerId: 'openai-codex-subscription',
+    displayName: 'ChatGPT subscription',
+    owner: { kind: 'user', userId: 'u' },
+    credentialRef: { kind: 'subscription', reference: 'chatgpt-oauth' },
+    state: 'ready',
+    governance: {},
+  };
+  const [signedOut] = providerConnectionRows([connection], [], false);
+  assert.equal(signedOut.state, 'pending');
+  assert.equal(signedOut.stateLabel, 'Not signed in');
+  const [signedIn] = providerConnectionRows([connection], [], true);
+  assert.equal(signedIn.stateLabel, 'Ready');
 });
 
 test('model route inventory summarizes fallback and candidate health without mutation controls', () => {

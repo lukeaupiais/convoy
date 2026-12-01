@@ -22,7 +22,9 @@ export function AuthControls({ state }: { state: RuntimeState }) {
   }
   return (
     <details className="disclosure runtime-details">
-      <summary>Codex subscription · {state.auth.connected ? 'connected' : 'not connected'}</summary>
+      <summary>
+        ChatGPT subscription · {state.auth.connected ? 'signed in' : 'not signed in'}
+      </summary>
       <div className="runtime-toolbar">
         {state.auth.connected ? (
           <button className="secondary" disabled={working} onClick={() => act('disconnect')}>

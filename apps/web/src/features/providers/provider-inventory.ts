@@ -20,8 +20,11 @@ function ownerLabel(owner: ProviderConnection['owner']) {
 export function providerConnectionRows(
   connections: ProviderConnection[],
   offerings: ModelOffering[],
+  subscriptionSignedIn: boolean,
 ) {
   return connections.map((connection) => {
+    // A subscription connection only works once someone has signed in to it.
+    const signedOut = connection.credentialRef.kind === 'subscription' && !subscriptionSignedIn;
     const models = offerings.filter((offering) => offering.providerConnectionId === connection.id);
     const available = models.filter((offering) => offering.availability === 'available').length;
     const limits = [
@@ -40,8 +43,8 @@ export function providerConnectionRows(
       endpoint: connection.endpoint
         ? [connection.endpoint.origin, connection.endpoint.region].filter(Boolean).join(' · ')
         : '',
-      state: connection.state,
-      stateLabel: sentence(connection.state),
+      state: signedOut ? 'pending' : connection.state,
+      stateLabel: signedOut ? 'Not signed in' : sentence(connection.state),
       // Defaults (provider's own endpoint, every model available, no limits) are left out.
       offeringSummary: `${countLabel(models.length, 'model')}${available === models.length ? '' : ` · ${available} available`}`,
       governance: limits.join(' · '),

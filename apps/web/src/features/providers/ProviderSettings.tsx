@@ -137,6 +137,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
   const connections = providerConnectionRows(
     state.providerConnections ?? [],
     state.modelOfferings ?? [],
+    state.auth.connected,
   );
   const routes = modelRouteRows(state.modelRoutes ?? [], state.modelOfferings ?? []);
   const administration = providerAdministrationModel(state);
