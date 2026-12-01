@@ -63,13 +63,6 @@
   align-items: center;
   gap: 4px;
 }
-.workspace-context-body {
-  padding: 12px 0;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .workspace-context-body p {
   margin: 0;
 }
@@ -103,6 +96,10 @@
   margin-top: 5px;
 }
 .workspace-context-body {
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   border-top: 1px solid var(--line);
 }
 @media (max-width: 600px) {

@@ -145,14 +145,6 @@
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
 }
-.board-columns {
-  display: grid;
-  grid-template-columns: repeat(var(--column-count), minmax(178px, 1fr));
-  gap: 14px;
-  min-width: 0;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
 .custom-column {
   min-width: 0;
 }
@@ -377,6 +369,12 @@
   text-transform: capitalize;
 }
 .board-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--column-count), minmax(178px, 1fr));
+  gap: 14px;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
   grid-column: 1/-1;
 }
 .board-column-head {

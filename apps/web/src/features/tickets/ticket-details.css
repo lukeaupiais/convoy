@@ -55,12 +55,6 @@
   border-radius: 6px;
   background: var(--surface);
 }
-.ticket-activity-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
 .ticket-thread-selector {
   display: flex;
   align-items: center;
@@ -228,6 +222,8 @@
   overflow-wrap: anywhere;
 }
 .ticket-activity-actions {
+  align-items: center;
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 6px;

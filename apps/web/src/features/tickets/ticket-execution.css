@@ -79,12 +79,8 @@
   text-underline-offset: 0.15em;
 }
 .execution-evidence {
-  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 9px;
   min-width: 0;
-}
-.execution-evidence {
   padding: 0;
   border-radius: 4px;
 }

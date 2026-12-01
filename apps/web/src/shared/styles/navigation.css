@@ -107,16 +107,6 @@
   justify-content: center;
 }
 
-/* Solid maritime colours, quiet typography, and a pixel wordmark. */
-.app > main {
-  background: var(--color-canvas);
-}
-.app .app-navigation {
-  padding: 16px 12px;
-  background: var(--color-canvas);
-  border-right: 1px solid var(--color-border);
-  box-shadow: none;
-}
 .app.nav-collapsed .app-navigation {
   width: 58px;
   padding: 16px 8px;
@@ -174,21 +164,6 @@
   box-shadow: none;
   padding-top: 12px;
 }
-.app .topbar {
-  background: var(--color-canvas);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: none;
-  min-height: 58px;
-  height: 58px;
-}
-.app .topbar .primary {
-  font: 600 12px/1.5 var(--font-sans);
-  background: var(--color-accent);
-  color: var(--color-canvas);
-  border: 1px solid var(--color-accent);
-  box-shadow: none;
-}
 .app .drawer-close {
   background: var(--color-surface-hover);
   color: var(--color-text);
@@ -196,12 +171,17 @@
   box-shadow: none;
 }
 .app .app-navigation {
+  padding: 16px 12px;
+  background: var(--color-canvas);
+  border-right: 1px solid var(--color-border);
+  box-shadow: none;
   width: 220px;
   font-family: var(--font-sans);
   color: var(--color-text-muted);
   overflow-x: hidden;
 }
 .app > main {
+  background: var(--color-canvas);
   margin-left: 220px;
 }
 .app.nav-collapsed > main {
@@ -254,6 +234,12 @@
   letter-spacing: 0;
 }
 .app .topbar {
+  background: var(--color-canvas);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: none;
+  min-height: 58px;
+  height: 58px;
   font-family: var(--font-sans);
 }
 .app .topbar .icon-button {
@@ -266,6 +252,11 @@
   background: var(--color-surface-selected);
 }
 .app .topbar .primary {
+  font: 600 12px/1.5 var(--font-sans);
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  border: 1px solid var(--color-accent);
+  box-shadow: none;
   border-radius: 0;
 }
 @media (max-width: 800px) {

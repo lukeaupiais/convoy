@@ -252,14 +252,6 @@ details.capability-editor:not([open]) {
   padding: 0;
   background: var(--color-surface);
 }
-.runtime-page .capability-library .capability-cards > details > summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  padding: 18px 12px;
-  min-height: 60px;
-  list-style: none;
-}
 .runtime-page .capability-library .capability-cards > details > summary:hover {
   background: var(--color-surface-raised);
 }
@@ -338,6 +330,12 @@ details.capability-editor:not([open]) {
   min-height: 40px;
 }
 .runtime-page .capability-library .capability-cards > details > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 18px 12px;
+  min-height: 60px;
+  list-style: none;
   position: relative;
   padding-right: 36px;
 }
