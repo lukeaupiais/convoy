@@ -57,3 +57,8 @@
   flex-wrap: wrap;
   gap: 0.55rem;
 }
+
+.workflow-human-instructions {
+  margin: 0;
+  white-space: pre-wrap;
+}

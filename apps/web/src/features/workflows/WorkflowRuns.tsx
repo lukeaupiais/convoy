@@ -937,6 +937,10 @@ export function WorkflowRuns({
             />
             {currentDetail.status === 'waiting_gate' && currentNode?.kind === 'human' && (
               <section className="workflow-human-task" aria-label="Human task">
+                {/* The step's instructions say what the person is deciding. */}
+                {currentNode.prompt && (
+                  <p className="workflow-human-instructions">{currentNode.prompt}</p>
+                )}
                 {currentDetail.humanTaskDueAt &&
                   Date.parse(currentDetail.humanTaskDueAt) <= Date.now() && (
                     <span role="status">
