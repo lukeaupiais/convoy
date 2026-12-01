@@ -5,11 +5,11 @@ body .detail.task-detail.ticket-detail.ticket-workspace-dialog {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  --workspace-sea: #99c9b6;
+  --workspace-sea: var(--color-teal);
   background: var(--paper);
   border-color: color-mix(in srgb, var(--workspace-sea) 35%, var(--line));
   box-shadow:
-    0 28px 90px #050e1890,
+    0 28px 90px var(--color-scrim),
     inset 0 2px 0 var(--color-accent);
 }
 .ticket-workspace-dialog > .detail-top {
@@ -212,20 +212,11 @@ body .ticket-titlebar h1 {
   flex: 0 1 auto;
 }
 .ticket-panel :is(.workflow-output-fields, .workflow-primary-detail) {
-  --ink: #243a36;
-  --muted: #51685f;
-  --line: #bdc7b9;
-  --surface: #eae7db;
-  --surface-2: #dedfd1;
-  --accent: #356b5a;
   padding: 24px 26px;
-  border: 1px solid #c5cdbf;
+  border: 1px solid var(--line);
   border-left: 3px solid var(--workspace-sea);
-  border-radius: 6px;
-  background: linear-gradient(135deg, #eeece2, #e2e2d3);
-  box-shadow:
-    0 8px 24px #07131b30,
-    inset 0 1px 0 #ffffffa6;
+  border-radius: 0;
+  background: var(--surface);
   color: var(--ink);
 }
 .ticket-panel :is(.workflow-output-fields dt, .workflow-primary-detail > strong) {
@@ -401,7 +392,7 @@ body .ticket-workspace-dialog .primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
-  box-shadow: inset 0 1px 0 #fff4cf80;
+  box-shadow: none;
 }
 body .ticket-workspace-dialog .primary:enabled:hover {
   border-color: var(--color-accent-hover);
