@@ -12,6 +12,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { newId } from '../../shared/lib/browser';
+import { humanize } from '../../shared/lib/humanize';
 import { kindLabels, outcomesFor, type GraphWorkflow, type NodeKind } from './workflow-codec';
 
 const kindIcon: Record<NodeKind, typeof Zap> = {
@@ -232,7 +233,7 @@ export function WorkflowCanvas({
                     y={(y1 + y2) / 2 + offset * 0.75 - 8}
                     className="workflow-edge-label"
                   >
-                    {edge.outcome.replaceAll('_', ' ')}
+                    {humanize(edge.outcome)}
                   </text>
                 )}
               </g>
@@ -290,14 +291,14 @@ export function WorkflowCanvas({
                   {outcomesFor(node).map((outcome) => (
                     <button
                       key={outcome}
-                      aria-label={`Connect ${outcome.replaceAll('_', ' ')} from ${node.name}`}
+                      aria-label={`Connect ${humanize(outcome)} from ${node.name}`}
                       onClick={(event) => {
                         event.stopPropagation();
                         onBeginConnection(node.id, outcome);
                       }}
                     >
                       <Link2 size={12} />
-                      {outcome.replaceAll('_', ' ')}
+                      {humanize(outcome)}
                     </button>
                   ))}
                 </div>

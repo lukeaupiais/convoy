@@ -609,7 +609,7 @@ export function WorkflowEditor({
     setConnecting({ from, outcome: selectedOutcome });
     setSelectedId(null);
     setSelectedEdgeId(null);
-    setMessage(`Choose the step that “${selectedOutcome.replaceAll('_', ' ')}” goes to.`);
+    setMessage(`Choose the step that “${humanize(selectedOutcome)}” goes to.`);
   }
   function connect(to: string) {
     setMessageError(false);
@@ -2843,7 +2843,7 @@ function NodeInspector({
           <option value="">Send an outcome to…</option>
           {outcomesFor(node).map((outcome) => (
             <option key={outcome} value={outcome}>
-              {outcome.replaceAll('_', ' ')}
+              {humanize(outcome)}
             </option>
           ))}
         </Select>

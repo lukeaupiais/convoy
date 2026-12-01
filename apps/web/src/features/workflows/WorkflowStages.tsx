@@ -7,6 +7,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { humanize } from '../../shared/lib/humanize';
 import {
   kindLabels,
   outcomesFor,
@@ -132,7 +133,7 @@ export function WorkflowStages({
                 <div className="workflow-stage-routes">
                   {alternateRoutes.map((route) => (
                     <div className="workflow-flow-branch" key={route.id}>
-                      <span>{routeLabel(route.outcome)}</span>
+                      <span>{humanize(route.outcome)}</span>
                       <strong>
                         {(positionById.get(route.to) ?? 0) <= index ? (
                           <CornerUpLeft size={12} />
@@ -193,10 +194,6 @@ export function WorkflowStages({
       )}
     </div>
   );
-}
-
-function routeLabel(outcome: string) {
-  return outcome.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
 }
 
 function stageOutput(node: GraphNode) {
