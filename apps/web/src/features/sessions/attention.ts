@@ -61,12 +61,17 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     if (!uncertain && run.status === 'waiting_gate' && run.humanTaskReviewerEligible === false)
       continue;
     runIds.add(run.id);
+    const workflow = state.workflows.find(
+      (value) => value.id === run.workflowId && value.version === run.workflowVersion,
+    );
+    // Runs of one workflow wait on different steps; the step's name says which decision it is.
+    const step =
+      run.status === 'waiting_gate'
+        ? workflow?.nodes.find((node) => node.id === run.nodeId)?.name
+        : undefined;
     items.push({
       id: `run:${run.id}`,
-      title:
-        state.workflows.find(
-          (workflow) => workflow.id === run.workflowId && workflow.version === run.workflowVersion,
-        )?.name ?? 'Workflow run',
+      title: workflow?.name ?? 'Workflow run',
       status: uncertain
         ? uncertain.status === 'blocked'
           ? 'Recovery needed'
@@ -76,7 +81,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
           : ['failed', 'interrupted'].includes(run.status)
             ? 'Inspect failure'
             : 'Waiting to continue',
-      reason: uncertain?.message,
+      reason: uncertain?.message ?? step,
       at: run.updatedAt ?? run.startedAt,
       target: { kind: 'workflow', id: run.id },
     });

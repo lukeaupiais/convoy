@@ -55,7 +55,14 @@ test('attention excludes ordinary progress and completed replies and persists un
 
 test('independent decisions and sessionless failures have direct targets and no duplicate effects', () => {
   const snapshot = state({
-    workflows: [{ id: 'audit', version: 4, name: 'Document audit' }],
+    workflows: [
+      {
+        id: 'audit',
+        version: 4,
+        name: 'Document audit',
+        nodes: [{ id: 'sign', name: 'Sign off' }],
+      },
+    ],
     workflowRuns: [
       {
         id: 'review',
@@ -63,6 +70,7 @@ test('independent decisions and sessionless failures have direct targets and no 
         workflowId: 'audit',
         workflowVersion: 4,
         status: 'waiting_gate',
+        nodeId: 'sign',
       },
       {
         id: 'uncertain',
@@ -96,6 +104,8 @@ test('independent decisions and sessionless failures have direct targets and no 
     ],
   );
   assert.equal(items[0].title, 'Document audit');
+  // The step names the decision, so runs of one workflow can be told apart.
+  assert.equal(items[0].reason, 'Sign off');
   assert.equal(items[1].status, 'Check what happened');
 });
 
