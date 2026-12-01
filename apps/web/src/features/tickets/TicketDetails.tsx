@@ -733,6 +733,13 @@ export function TicketDetails({
                   {descriptionContent}
                 </InlineTicketDescription>
               </section>
+              {/* Attachments belong to the description, so they sit above the activity. */}
+              <TicketFiles
+                ticket={ticket}
+                editing={false}
+                runtimeAvailable={runtimeAvailable}
+                revisionChanged={setRevision}
+              />
               <TicketTimeline
                 state={state}
                 ticket={ticket}
@@ -988,12 +995,6 @@ export function TicketDetails({
                   )}
                 </section>
               )}
-              <TicketFiles
-                ticket={ticket}
-                editing={false}
-                runtimeAvailable={runtimeAvailable}
-                revisionChanged={setRevision}
-              />
             </section>
             {session?.flow && (
               <section
