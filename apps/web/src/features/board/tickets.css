@@ -54,7 +54,7 @@
   height: 16px;
   gap: 8px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--text-xs);
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -76,7 +76,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
 }
 .ticket-assignee {
   display: inline-flex;
