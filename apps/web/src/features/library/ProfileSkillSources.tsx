@@ -97,7 +97,7 @@ export function ProfileSkillSources({
                 ).values(),
               ].map((instance) => (
                 <option key={instance.workspaceId} value={instance.workspaceId}>
-                  {instance.path} {instance.repositoryRevision?.slice(0, 8)}
+                  {instance.path} {instance.repositoryRevision?.slice(0, 7)}
                 </option>
               ))}
             </Select>
