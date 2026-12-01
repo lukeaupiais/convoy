@@ -60,6 +60,8 @@ export function WorkflowRuns({
   const [selectedRunId, setSelectedRunId] = useState('');
   const [detail, setDetail] = useState<WorkflowRun | null>(null);
   const [busy, setBusy] = useState(false);
+  // What to change, for the run step it was written on; null until Request changes is chosen.
+  const [changes, setChanges] = useState<{ context: string; text: string } | null>(null);
   const [actionError, setActionError] = useState('');
   const [refreshError, setRefreshError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -1022,31 +1024,69 @@ export function WorkflowRuns({
                       type="button"
                       className="secondary"
                       disabled={!canReviewTask || busy}
-                      onClick={async () => {
-                        if (!currentDetail.instance) return;
-                        setBusy(true);
-                        setActionError('');
-                        try {
-                          await ensureReviewer();
-                          await command('decideWorkflowRun', {
-                            workflowRunId: currentDetail.id,
-                            instance: currentDetail.instance,
-                            decision: 'requestChanges',
-                            feedback: 'Changes requested',
-                          });
-                          setRefreshKey((value) => value + 1);
-                        } catch (caught) {
-                          setActionError(errorMessage(caught));
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
+                      aria-expanded={changes?.context === humanContextKey}
+                      onClick={() => setChanges({ context: humanContextKey, text: '' })}
                     >
                       {currentNode.humanTask?.outcomes.find(
                         (outcome) => outcome.id === 'changes_requested',
                       )?.label ?? 'Request changes'}
                     </button>
                   </div>
+                )}
+                {!hasConfiguredHumanTask(currentNode) && changes?.context === humanContextKey && (
+                  <form
+                    className="workflow-human-changes"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      const feedback = changes.text.trim();
+                      if (!currentDetail.instance || !feedback) return;
+                      setBusy(true);
+                      setActionError('');
+                      try {
+                        await ensureReviewer();
+                        await command('decideWorkflowRun', {
+                          workflowRunId: currentDetail.id,
+                          instance: currentDetail.instance,
+                          decision: 'requestChanges',
+                          feedback,
+                        });
+                        setChanges(null);
+                        setRefreshKey((value) => value + 1);
+                      } catch (caught) {
+                        setActionError(errorMessage(caught));
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    <label>
+                      What should change?
+                      <textarea
+                        autoFocus
+                        rows={3}
+                        value={changes.text}
+                        onChange={(event) =>
+                          setChanges({ context: humanContextKey, text: event.target.value })
+                        }
+                      />
+                    </label>
+                    <div className="workflow-human-decision">
+                      <button
+                        className="primary"
+                        disabled={!canReviewTask || busy || !changes.text.trim()}
+                      >
+                        Send changes
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => setChanges(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
                 )}
               </section>
             )}
