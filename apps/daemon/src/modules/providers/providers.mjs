@@ -797,7 +797,7 @@ export function createProviders({
       const { digest: recordedDigest, ...unsigned } = grant;
       if (digest(unsigned) !== recordedDigest) throw new Error('Provider grant digest is invalid.');
       if (Date.parse(now()) >= Date.parse(grant.expiresAt))
-        throw new Error('Provider grant expired.');
+        throw new Error('Model access expired. Try again.');
       const route = tenantRecord(
         state.modelRoutes,
         grant.organizationId,
@@ -822,9 +822,9 @@ export function createProviders({
         connection.revision !== grant.connectionRevision ||
         offering.catalogRevision !== grant.catalogRevision
       )
-        throw new Error('Provider grant authority changed before dispatch.');
+        throw new Error('Model access changed before the request was sent. Try again.');
       if (current.policyRevision && current.policyRevision !== grant.policyRevision)
-        throw new Error('Provider policy changed before dispatch.');
+        throw new Error('Model settings changed before the request was sent. Try again.');
       return {
         grant: clone(grant),
         connection: {
