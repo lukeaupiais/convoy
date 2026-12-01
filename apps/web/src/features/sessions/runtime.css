@@ -86,10 +86,29 @@
   overflow-wrap: anywhere;
 }
 .run-status {
-  font-size: 10px;
-  padding: 3px 7px;
-  border-radius: 4px;
+  font-size: var(--text-xs);
+  padding: 4px 9px;
   white-space: nowrap;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+}
+.run-status:is(.running, .accepted, .ready) {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.run-status:is(.waiting_approval, .awaiting_review, .pending, .degraded) {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+.run-status:is(.failed, .interrupted, .revoked) {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.run-status.queued {
+  background: var(--color-info-bg);
+  color: var(--color-info);
 }
 .runtime-form {
   display: grid;

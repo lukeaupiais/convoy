@@ -41,11 +41,6 @@
   border-radius: 8px;
   color: var(--ink);
 }
-.run-status {
-  border-radius: 6px;
-  font-size: 11px;
-  padding: 4px 9px;
-}
 .approval-card {
   border-radius: 12px;
 }
