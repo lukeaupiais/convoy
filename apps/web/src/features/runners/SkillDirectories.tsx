@@ -70,7 +70,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
       <h2>Skill directories</h2>
       {error && <p role="alert">{error}</p>}
       <details
-        className="runtime-details"
+        className="disclosure runtime-details"
         open={adding}
         onToggle={(event) => setAdding(event.currentTarget.open)}
       >
@@ -217,7 +217,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           </p>
         )}
         {catalogue.roots.map((root) => (
-          <details key={root.id} className="runtime-details">
+          <details key={root.id} className="disclosure runtime-details">
             <summary>
               {root.scope[0].toUpperCase() + root.scope.slice(1)} · {root.path}
             </summary>
@@ -254,7 +254,7 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
               )}
             </dl>
             {root.manageable && (
-              <details className="skill-directory-policy">
+              <details className="disclosure skill-directory-policy">
                 <summary>Access policy</summary>
                 <div className="skill-directory-actions">
                   <button

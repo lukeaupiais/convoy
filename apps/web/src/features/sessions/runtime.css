@@ -142,23 +142,6 @@
   cursor: pointer;
   color: var(--color-text-muted);
 }
-/* One chevron for every settings disclosure, at every width. */
-:is(.runtime-details, .provider-admin) > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  list-style: none;
-}
-:is(.runtime-details, .provider-admin) > summary::-webkit-details-marker {
-  display: none;
-}
-:is(.runtime-details, .provider-admin) > summary::before {
-  content: '›';
-  transition: transform 0.15s;
-}
-:is(.runtime-details, .provider-admin)[open] > summary::before {
-  transform: rotate(90deg);
-}
 .runtime-details p {
   color: var(--color-text-muted);
 }

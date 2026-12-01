@@ -276,7 +276,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
       )}
 
       {administration.canManage ? (
-        <details className="provider-admin" open={!connections.length}>
+        <details className="disclosure provider-admin" open={!connections.length}>
           <summary>Add an API, gateway, local, or self-hosted connection</summary>
           <form className="runtime-form" onSubmit={createConnection}>
             <label>
@@ -346,7 +346,10 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
       )}
 
       {administration.canManage && (
-        <details className="provider-admin" open={!routes.length && candidateOptions.length > 0}>
+        <details
+          className="disclosure provider-admin"
+          open={!routes.length && candidateOptions.length > 0}
+        >
           <summary>Add a model route</summary>
           {candidateOptions.length ? (
             <form className="runtime-form" onSubmit={createRoute}>

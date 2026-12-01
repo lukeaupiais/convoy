@@ -142,7 +142,7 @@ export function SessionCapabilities({
     ['running', 'queued', 'waiting_approval', 'waiting_question'].includes(s.status) ||
     (!!s.flow && !['completed', 'cancelled'].includes(s.flow.status));
   return (
-    <details className="runtime-details capability-session">
+    <details className="disclosure runtime-details capability-session">
       <summary>
         Tools & skills
         {s.capabilityProfile && ` · ${s.capabilityProfile.name} v${s.capabilityProfile.version}`}
@@ -586,7 +586,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                   }}
                 />
               </label>
-              <details className="profile-section">
+              <details className="disclosure profile-section">
                 <summary>
                   Tools <span>{tools.length} selected</span>
                 </summary>
@@ -669,7 +669,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                   </div>
                 </div>
               </details>
-              <details className="profile-section">
+              <details className="disclosure profile-section">
                 <summary>
                   Plugins and MCP servers <span>{extensions.length} selected</span>
                 </summary>
@@ -790,7 +790,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                     ))}
                 </div>
               </details>
-              <details className="profile-section">
+              <details className="disclosure profile-section">
                 <summary>
                   Skills <span>{skills.length + skillSelections.length} selected</span>
                 </summary>
@@ -914,7 +914,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                     ))}
                 </div>
               </details>
-              <details className="profile-section">
+              <details className="disclosure profile-section">
                 <summary>Advanced</summary>
                 <div>
                   <label>

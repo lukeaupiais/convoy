@@ -259,7 +259,7 @@ export function SessionControls({
           Manage profiles
         </button>
       )}
-      <details className="runtime-details">
+      <details className="disclosure runtime-details">
         <summary>
           {settingsOnly ? 'Instructions in use' : 'Workspace, workflow and instructions'}
         </summary>
@@ -295,7 +295,7 @@ export function SessionControls({
         </p>
       </details>
       {s.workflow && (
-        <details className="runtime-details">
+        <details className="disclosure runtime-details">
           <summary>Workflow steps · version {s.workflow.version}</summary>
           <ol>
             {s.workflow.steps.map((step, index) => (
@@ -311,7 +311,7 @@ export function SessionControls({
         </details>
       )}
       {!s.flow && s.workspace && (
-        <details className="runtime-details">
+        <details className="disclosure runtime-details">
           <summary>Review changes and checks</summary>
           <button
             className="secondary"
@@ -422,7 +422,7 @@ export function SessionControls({
         </details>
       )}
       {(pendingEffect || triggerFailures.length > 0) && (
-        <details className="runtime-details workflow-recovery" open={openRecovery}>
+        <details className="disclosure runtime-details workflow-recovery" open={openRecovery}>
           <summary>A run needs your help to continue</summary>
           {pendingEffect &&
             (pendingEffect.status === 'blocked' ? (
@@ -624,7 +624,7 @@ export function SessionControls({
         <WorkflowActivityHistory session={s} />
       )}
       {!interactionOnly && showWorkflowInteraction && s.flow && (
-        <details className="runtime-details" open={openRecovery}>
+        <details className="disclosure runtime-details" open={openRecovery}>
           <summary>Run details</summary>
           {s.flow.instance &&
             ['paused', 'interrupted', 'failed', 'awaiting_submission'].includes(s.flow.status) && (

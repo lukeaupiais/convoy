@@ -88,7 +88,7 @@ export function ProjectSettings({
         {message && <p role="status">{message}</p>}
         {error && <p role="alert">{error}</p>}
       </form>
-      <details>
+      <details className="disclosure check-environment-add">
         <summary>Add a check environment</summary>
         <form
           className="runtime-form"

@@ -383,7 +383,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
               {!pages.length && !error && <p className="wiki-muted">No published pages yet.</p>}
             </>
           )}
-          <details className="wiki-nav-manage">
+          <details className="disclosure wiki-nav-manage">
             <summary>Manage</summary>
             <label>
               <input

@@ -21,7 +21,7 @@ export function AuthControls({ state }: { state: RuntimeState }) {
     }
   }
   return (
-    <details className="runtime-details">
+    <details className="disclosure runtime-details">
       <summary>Codex subscription · {state.auth.connected ? 'connected' : 'not connected'}</summary>
       <div className="runtime-toolbar">
         {state.auth.connected ? (
