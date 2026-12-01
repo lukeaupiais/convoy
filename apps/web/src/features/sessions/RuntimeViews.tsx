@@ -284,15 +284,7 @@ export function SessionControls({
         ))}
         {s.provenance && (
           <details>
-            <summary>
-              Context {s.provenance.contextEpoch?.id ?? 'legacy'} · {s.provenance.hash.slice(0, 12)}
-            </summary>
-            <p>
-              Stable prefix {s.provenance.contextEpoch?.baselineHash.slice(0, 12) ?? 'not recorded'}
-              {s.provenance.contextUpdates?.length
-                ? ` · updates: ${s.provenance.contextUpdates.map((update) => update.kind).join(', ')}`
-                : ''}
-            </p>
+            <summary>Instructions sent to the model</summary>
             <pre>{s.provenance.systemPrompt}</pre>
           </details>
         )}
