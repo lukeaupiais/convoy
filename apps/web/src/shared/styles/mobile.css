@@ -185,9 +185,6 @@ summary:focus-visible {
   .project-tabs {
     padding-inline: 12px;
   }
-  .project-tabs > div {
-    gap: 18px;
-  }
   .runtime-page {
     padding-inline: 12px;
   }

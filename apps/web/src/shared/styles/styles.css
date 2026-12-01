@@ -140,10 +140,6 @@ h1 {
   justify-content: space-between;
   align-items: center;
 }
-.project-tabs > div {
-  display: flex;
-  gap: 28px;
-}
 .project-tabs button {
   padding: 13px 0 16px;
   display: flex;
@@ -151,18 +147,6 @@ h1 {
   gap: 7px;
   font-size: 11px;
   border-bottom: 2px solid transparent;
-}
-.project-tabs button.selected {
-  color: #7663c9;
-  border-color: #8974db;
-  font-weight: 550;
-}
-.project-tabs button > span {
-  background: #f0eef7;
-  border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 9px;
-  color: #8b80a8;
 }
 .task-id {
   font-size: 9px;
@@ -283,13 +267,13 @@ h1 {
   bottom: 25px;
   left: 50%;
   transform: translateX(-50%);
-  background: #51435c;
-  color: #f7f0fc;
-  box-shadow: 0 6px 30px #46365030;
+  background: var(--color-surface-selected);
+  color: var(--color-text);
+  box-shadow: 0 6px 30px var(--color-scrim);
   z-index: 100;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 14px 20px;
-  font-size: 12px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -327,7 +311,7 @@ h1 {
     display: block;
     position: fixed;
     inset: 0;
-    background: #30213f55;
+    background: var(--color-scrim);
     z-index: 19;
   }
   main {
@@ -340,14 +324,8 @@ h1 {
   .topbar {
     height: 60px;
   }
-  .project-tabs > div {
-    gap: 22px;
-  }
   .project-tabs button {
     font-size: 10px;
-  }
-  .project-tabs button svg {
-    display: none;
   }
 }
 @media (max-width: 480px) {
@@ -363,9 +341,6 @@ h1 {
   }
   .project-tabs {
     margin-inline: 18px;
-  }
-  .project-tabs > div {
-    gap: 16px;
   }
   .project-tabs button {
     font-size: 9px;
