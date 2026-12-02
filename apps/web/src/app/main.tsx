@@ -11,7 +11,7 @@ import '../shared/styles/tokens.css';
 import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
-import { ReviewPage } from '../features/review';
+import { PullRequestReview, ReviewPage } from '../features/review';
 import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, parseWikiLocation, wikiHref } from '../features/knowledge';
@@ -777,7 +777,14 @@ function App() {
         )}
         {page === 'Review' &&
           liveRuntime &&
-          (reviewId ? (
+          (reviewId.startsWith('pull-') ? (
+            <PullRequestReview
+              key={reviewId}
+              state={liveRuntime}
+              linkId={reviewId.slice('pull-'.length)}
+              runtimeAvailable={!runtimeStale}
+            />
+          ) : reviewId ? (
             <ReviewPage
               key={reviewId}
               state={liveRuntime}

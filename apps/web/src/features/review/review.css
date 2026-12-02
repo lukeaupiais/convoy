@@ -38,6 +38,7 @@
 }
 .review-actions button {
   display: inline-flex;
+  white-space: nowrap;
   gap: 6px;
   align-items: center;
 }
@@ -250,4 +251,25 @@
   .review-line {
     grid-template-columns: 36px 36px minmax(0, 1fr);
   }
+}
+.review-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.review-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--space-4);
+  color: inherit;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.review-checks .review-check-row small {
+  margin: 0 0 0 auto;
+  color: var(--color-text-subtle);
+}
+a.review-check-row:hover code {
+  text-decoration: underline;
 }

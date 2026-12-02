@@ -162,6 +162,8 @@ export type PullRequestLink = {
   number: number;
   url: string;
   title: string;
+  /** The pull request's description, cut to 4,000 characters. */
+  description: string;
   author: { login: string };
   branch: string;
   base: string;
