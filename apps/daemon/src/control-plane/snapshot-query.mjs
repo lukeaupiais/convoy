@@ -88,7 +88,7 @@ export function createSnapshotQuery({
       status: jobs.has(session.id) && session.status === 'awaiting_review' ? 'running' : session.status,
       updatedAt: session.updatedAt,
       queueReason: session.queueReason,
-      pending: session.pending ? { tool: session.pending.tool } : null,
+      pending: session.pending ? { id: session.pending.id, tool: session.pending.tool } : null,
       pendingQuestion: session.pendingQuestion ? { question: session.pendingQuestion.question } : null,
       assignment: session.assignment ? { state: session.assignment.state } : null,
       interruption: session.interruption ? { needsReview: session.interruption.needsReview } : null,

@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { useRuntime, type RuntimeState } from '../../shared/api/runtime';
+import {
+  command,
+  useRuntime,
+  type RuntimeAction,
+  type RuntimeState,
+} from '../../shared/api/runtime';
+import { errorMessage } from '../../shared/lib/error';
 import { formatDateTime } from '../../shared/lib/time';
-import { attentionItems, type AttentionTarget } from './attention';
+import { attentionItems, type AttentionItem, type AttentionTarget } from './attention';
 import { inboxAction, inboxCategory, inboxDetail, inboxFilters, type InboxCategory } from './inbox';
 import './inbox.css';
 
@@ -24,8 +30,75 @@ export function InboxPage({
   open: (target: AttentionTarget) => void;
 }) {
   const [filter, setFilter] = useState<InboxCategory | 'all'>('all');
+  const [busy, setBusy] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const items = inbox.items.map((item) => ({ ...item, category: inboxCategory(item.status) }));
   const shown = items.filter((item) => filter === 'all' || item.category === filter);
+
+  /** Answer a row in place: take control of its run, then allow, deny or approve. */
+  async function answer(item: AttentionItem, action: RuntimeAction, input: object) {
+    const sessionId = item.answer!.sessionId;
+    setBusy(item.id);
+    setErrors(({ [item.id]: _, ...rest }) => rest);
+    try {
+      await command('claim', { sessionId, label: 'Inbox' });
+      await command(action, { sessionId, ...input });
+    } catch (caught) {
+      setErrors((current) => ({ ...current, [item.id]: errorMessage(caught) }));
+    } finally {
+      setBusy('');
+    }
+  }
+  function actions(item: AttentionItem & { category: InboxCategory }) {
+    const quick = item.answer;
+    const disabled = busy === item.id;
+    if (quick?.approvalId)
+      return (
+        <>
+          <button
+            type="button"
+            className="primary"
+            disabled={disabled}
+            onClick={() =>
+              void answer(item, 'decide', { approvalId: quick.approvalId, allow: true })
+            }
+          >
+            Allow
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={disabled}
+            onClick={() =>
+              void answer(item, 'decide', { approvalId: quick.approvalId, allow: false })
+            }
+          >
+            Deny
+          </button>
+        </>
+      );
+    if (quick?.instance)
+      return (
+        <>
+          <button
+            type="button"
+            className="primary"
+            disabled={disabled}
+            onClick={() => void answer(item, 'approveGate', { instance: quick.instance })}
+          >
+            Approve
+          </button>
+          <button type="button" className="secondary" onClick={() => open(item.target)}>
+            Request changes
+          </button>
+        </>
+      );
+    return (
+      <button type="button" className="secondary inbox-action" onClick={() => open(item.target)}>
+        {inboxAction(item.category, item.status)}
+      </button>
+    );
+  }
   return (
     <section className="inbox-page" aria-label="Inbox">
       <header>
@@ -60,7 +133,7 @@ export function InboxPage({
         <ul>
           {shown.map((item) => (
             <li key={item.id} className={`inbox-${item.category}`}>
-              <button type="button" onClick={() => open(item.target)}>
+              <button type="button" className="inbox-open" onClick={() => open(item.target)}>
                 <span className="inbox-dot" aria-hidden="true" />
                 <span className="inbox-text">
                   <strong>{item.title}</strong>
@@ -74,8 +147,13 @@ export function InboxPage({
                     )}
                   </small>
                 </span>
-                <span className="inbox-action">{inboxAction[item.category]}</span>
               </button>
+              <div className="inbox-actions">{actions(item)}</div>
+              {errors[item.id] && (
+                <p role="alert" className="inbox-error">
+                  {errors[item.id]}
+                </p>
+              )}
             </li>
           ))}
         </ul>
