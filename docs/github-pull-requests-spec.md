@@ -84,9 +84,10 @@ and an activity entry ("Sam opened pull request #42").
 Merging from Convoy, line comments, GitLab and Bitbucket, and opening pull
 requests for agent work. That last one is a separate, later step.
 
-## Open questions
+## Decided
 
-1. GitHub App or personal tokens first? An app gives per-person reviews and
-   webhooks with less setup for teams; a token is quicker for one person.
-2. Should a merged pull request move its ticket on the board, or only add
-   activity?
+1. Personal access tokens come first. A connection names the server
+   environment variable (`CONVOY_GITHUB_TOKEN_*`) that holds a fine-grained
+   token. A GitHub App can be added later behind the same connection.
+2. A merged pull request leaves its ticket where it is. Merging shows on the
+   ticket; people move the ticket themselves.
