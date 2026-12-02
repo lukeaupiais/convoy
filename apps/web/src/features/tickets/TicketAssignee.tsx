@@ -2,19 +2,14 @@ import { useState } from 'react';
 import { command, type RuntimeState, type Ticket } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { Select } from '../../shared/ui/Select';
+import { AgentSetupDialog } from './AgentSetupDialog';
 import { AssignAgentDialog } from './AssignAgentDialog';
-import { delegation, delegationHint, type DelegationGap } from './delegate';
+import { delegation, delegationHint } from './delegate';
 import { handOff } from './hand-off';
 import { assigneeChoices, assigneeValue, parseAssignee, ticketAssignee } from './ticket-assignee';
 
 /** The picker entry that opens the options for handing the ticket to an agent. */
 const withOptions = 'agent-options';
-
-const gapMessages: Record<DelegationGap, string> = {
-  model: 'Connect a model in Settings first.',
-  runner: 'Choose where agents run in the project’s settings first.',
-  workflow: 'Publish a workflow for this project first.',
-};
 
 /**
  * The ticket's assignee, changed in place. Assigning an agent hands it the ticket: the ticket moves
@@ -35,6 +30,8 @@ export function TicketAssignee({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(false);
+  /** The agent waiting on the project's setup before it can take the ticket. */
+  const [settingUp, setSettingUp] = useState('');
   const members = (state.projectMembers ?? []).filter(
     (member) => member.projectId === ticket.projectId,
   );
@@ -46,10 +43,7 @@ export function TicketAssignee({
     setError('');
     if (value === withOptions) return setChoosing(true);
     const next = parseAssignee(value);
-    if (next?.kind === 'agent' && plan.missing.length) {
-      setError(gapMessages[plan.missing[0]]);
-      return;
-    }
+    if (next?.kind === 'agent' && plan.missing.length) return setSettingUp(next.name);
     setBusy(true);
     try {
       if (next?.kind === 'agent')
@@ -117,6 +111,15 @@ export function TicketAssignee({
           ticket={ticket}
           runtimeAvailable={runtimeAvailable}
           close={() => setChoosing(false)}
+        />
+      )}
+      {settingUp && (
+        <AgentSetupDialog
+          state={state}
+          ticket={ticket}
+          agent={settingUp}
+          runtimeAvailable={runtimeAvailable}
+          close={() => setSettingUp('')}
         />
       )}
     </>
