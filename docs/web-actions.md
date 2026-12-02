@@ -122,6 +122,7 @@ item.
 ### Header and menu
 
 - Ticket options (⋯); Close ticket: visible.
+- Copy link (the ticket's address): menu.
 - Pin to sidebar or Unpin: menu.
 - Open chat, or one entry per linked conversation: menu.
 - Execution details: menu.
@@ -160,7 +161,8 @@ item.
 
 ### Sidebar
 
-- Status (the board column), Priority, Assignee, Reviewer, and Label and custom
+- Status (the board column, in its colour), Priority, Assignee, Reviewer,
+  Reporter (who created it), and Label and custom
   fields when set: shown; Edit properties (pencil, on hover) opens edit mode.
 - Assignee: changed in place, to a project member, an agent or nobody.
   Assigning an agent moves the ticket to In progress and starts the project's
