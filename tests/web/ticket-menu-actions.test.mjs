@@ -54,8 +54,8 @@ const render = (props) =>
   );
 const items = (html) => [...html.matchAll(/role="menuitem"[^>]*>([^<]+)</g)].map((m) => m[1]);
 
-test('a ticket without a run only offers its run details', () => {
-  assert.deepEqual(items(render({})), ['Run details']);
+test('a ticket without a run offers no run actions', () => {
+  assert.deepEqual(items(render({})), []);
 });
 
 test('an active run can be paused or cancelled', () => {

@@ -152,7 +152,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     return kind === 'priority' ? (
       <Flag size={13} />
     ) : kind === 'agent' ? (
-      group === 'Agents' ? (
+      group === 'Agents' || /^agents?$/i.test(label) ? (
         <Bot size={14} />
       ) : (
         <UserRound size={14} />

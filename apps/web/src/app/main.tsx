@@ -387,20 +387,6 @@ function App() {
       session.id === currentTicket?.executionSessionId &&
       session.activeTicketId === currentTicket?.id,
   );
-  const currentFlowStatus = currentExecution?.flow?.status;
-  const runLabel = !currentExecution
-    ? 'Start workflow'
-    : currentFlowStatus === 'waiting_gate'
-      ? 'Review result'
-      : currentFlowStatus === 'completed'
-        ? 'View workflow'
-        : currentFlowStatus === 'failed' ||
-            currentExecution.status === 'failed' ||
-            currentExecution.status === 'interrupted'
-          ? 'View workflow'
-          : currentFlowStatus && currentFlowStatus !== 'cancelled'
-            ? 'View workflow'
-            : 'Start workflow';
   const linkedConversations =
     liveRuntime?.conversations?.filter((conversation) =>
       conversation.linkedTicketIds.includes(current?.id ?? -1),
@@ -953,8 +939,6 @@ function App() {
                   key={current.id}
                   state={liveRuntime}
                   ticket={currentTicket}
-                  runLabel={runLabel}
-                  onRun={() => dispatchTicketNavigation({ type: 'show', view: 'execution' })}
                   onOpenWorkflowRun={openWorkflowRun}
                   onOpenReview={openReview}
                   runtimeAvailable={!runtimeStale}
