@@ -167,6 +167,7 @@ export async function createRuntime({
   runners,
   boards,
   externalTickets,
+  github,
   credentialBroker,
   credentialBrokerFactory,
   enterpriseIdentity = {},
@@ -307,6 +308,7 @@ export async function createRuntime({
     execution: workExecution,
     validateRuntimeSelection: (projectId, selection) => execution.verification.resolve(projectId, selection),
     externalTickets,
+    github,
     referencedColumn: workflowReferences.column,
     referencedBoard: (boardId) =>
       workflowReferences.board(boardId) ||
@@ -1845,6 +1847,7 @@ export async function createRuntime({
         .then(async () => {
           if (closing) return;
           await pollTicketImports();
+          await work.pullRequests.poll();
           await workflows.processDue(eventNow(), { limit: 100 });
           await processWorkflowEventDecisions();
           await dispatch();

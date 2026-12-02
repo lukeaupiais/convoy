@@ -140,6 +140,31 @@ export function createCommandAuthorization({
       await organization(command.organizationId, 'organization.manage', command, actor);
       return;
     }
+    if (command.action === 'saveGithubConnection') {
+      const existing = command.id ? state.githubConnections?.find((value) => value.id === command.id) : undefined;
+      if (command.id && !existing) denied();
+      if (existing && existing.organizationId !== command.organizationId) denied();
+      await organization(command.organizationId, 'organization.manage', command, actor);
+      return;
+    }
+    if (['deleteGithubConnection', 'probeGithubConnection', 'syncGithubConnection'].includes(command.action)) {
+      const existing = state.githubConnections?.find((value) => value.id === command.id);
+      if (!existing) denied();
+      await organization(existing.organizationId, 'organization.manage', command, actor);
+      return;
+    }
+    if (command.action === 'linkPullRequest') {
+      const value = await ticketId(command.ticketId, 'project.write', command, actor);
+      const connection = state.githubConnections?.find((item) => item.id === command.connectionId);
+      if (!connection || project(value.projectId)?.organizationId !== connection.organizationId) denied();
+      return;
+    }
+    if (['unlinkPullRequest', 'pullRequestDiff', 'reviewPullRequest'].includes(command.action)) {
+      const link = state.pullRequests?.find((value) => value.id === command.id);
+      if (!link) denied();
+      await ticketId(link.ticketId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'createRelatedTicket' || command.action === 'linkTickets') {
       const source = await ticketId(command.sourceTicketId, 'project.write', command, actor);
       if (command.action === 'linkTickets') {

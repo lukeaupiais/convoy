@@ -12,15 +12,6 @@ function repositoryPath(repository) {
   return `/repos/${repository}`;
 }
 
-/** Finds the ticket a pull request belongs to from a `CVY-16` style ID in its branch or title. */
-export function linkedTicketId(pull) {
-  for (const text of [pull.branch, pull.title]) {
-    const match = /(?:^|[^a-z0-9])cvy-(\d+)(?![0-9])/i.exec(text ?? '');
-    if (match) return Number(match[1]);
-  }
-  return undefined;
-}
-
 const checkState = (run) => {
   if (run.status !== 'completed') return 'pending';
   if (['success', 'neutral'].includes(run.conclusion)) return 'passed';
