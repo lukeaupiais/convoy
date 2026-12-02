@@ -34,6 +34,7 @@ import {
   workflowHumanTaskActions,
 } from '../workflows';
 import { ticketWorkflowActions } from './workflow-actions';
+import { TicketAssignee } from './TicketAssignee';
 import {
   clearSubmittedTicketReplyDraft,
   forgetTicketReplyRequestId,
@@ -56,13 +57,7 @@ import { ticketRunRow } from './ticket-run-row';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
-import {
-  assigneeChoices,
-  assigneeName,
-  assigneeValue,
-  parseAssignee,
-  ticketAssignee,
-} from './ticket-assignee';
+import { assigneeName } from './ticket-assignee';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
@@ -453,7 +448,6 @@ export function TicketDetails({
   const members = (state.projectMembers ?? []).filter(
     (member) => member.projectId === ticket.projectId,
   );
-  const assignee = ticketAssignee(ticket);
   const statusColumnLocked =
     !!statusPlacement && !!sourceOwnsBoardField(statusPlacement.board, ticket, state);
   const availableConnections = (state.ticketConnections ?? []).filter(
@@ -1157,7 +1151,16 @@ export function TicketDetails({
                 </div>
                 <div>
                   <dt>Assignee</dt>
-                  <dd>{assigneeName(assignee, members)}</dd>
+                  <dd>
+                    <TicketAssignee
+                      state={state}
+                      ticket={ticket}
+                      runtimeAvailable={runtimeAvailable}
+                      locked={
+                        !!session?.flow && !['completed', 'cancelled'].includes(session.flow.status)
+                      }
+                    />
+                  </dd>
                 </div>
                 {ticket.reviewerId && (
                   <div>
@@ -1690,7 +1693,6 @@ export function TicketDetails({
               label: String(form.get('label') ?? ''),
               priority: String(form.get('priority') ?? '') as Ticket['priority'],
               status: statusPlacement ? ticket.status : String(form.get('status') ?? ''),
-              assignee: parseAssignee(String(form.get('assignee') ?? '')),
               reviewerId: String(form.get('reviewerId') ?? '') || null,
               customFields,
             },
@@ -1766,17 +1768,7 @@ export function TicketDetails({
                 />
               )}
             </label>
-            <label>
-              Assignee
-              <Select name="assignee" defaultValue={assigneeValue(assignee)}>
-                <option value="">Unassigned</option>
-                {assigneeChoices(assignee, members).map((choice) => (
-                  <option key={choice.value} value={choice.value} data-description={choice.group}>
-                    {choice.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
+
             <label>
               Reviewer
               <Select name="reviewerId" defaultValue={ticket.reviewerId ?? ''}>

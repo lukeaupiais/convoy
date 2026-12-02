@@ -293,6 +293,33 @@ body .ticket-titlebar h1 {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.ticket-property-picker,
+.select-control.ticket-property-picker .select-trigger {
+  width: 100%;
+}
+.select-control.ticket-property-picker .select-trigger {
+  min-height: 0;
+  margin: -5px -7px;
+  padding: 4px 6px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.select-control.ticket-property-picker .select-trigger:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+.select-control.ticket-property-picker .select-trigger:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.select-control.ticket-property-picker .select-trigger > svg:last-child {
+  display: none;
+}
+.ticket-property-error {
+  margin: 6px 0 0;
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
 .ticket-property-list .ticket-status {
   justify-self: start;
   padding: 3px 8px;

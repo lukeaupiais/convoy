@@ -156,6 +156,10 @@ item.
 
 - Status (the board column), Priority, Assignee, Reviewer, and Label and custom
   fields when set: shown; Edit properties (pencil, on hover) opens edit mode.
+- Assignee: changed in place, to a project member, an agent or nobody.
+  Assigning an agent moves the ticket to In progress and starts the project's
+  default workflow on the project's runner; it's fixed while a run holds the
+  ticket.
 - Add field: Related ticket (when there are none), or Label or custom field
   (opens edit mode).
 - Related tickets: shown when there are any; open one; Add (link an existing
@@ -171,8 +175,8 @@ item.
 ### Edit mode
 
 - Add and remove files.
-- Properties: Status (the board column; changing it moves the card), Assignee
-  (a project member or an agent), Reviewer (a project member), Label, Priority.
+- Properties: Status (the board column; changing it moves the card), Reviewer
+  (a project member), Label, Priority.
 - Custom fields (collapsed): edit, add, remove.
 - Execution environment (collapsed): permissions and where agents run, each with
   its own save.
