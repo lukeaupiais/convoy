@@ -8,6 +8,7 @@ import {
   WorkflowActivityHistory,
   WorkflowRunDetails,
   WorkflowRunInteraction,
+  hasRunPage,
   requiredGateActivityTarget,
   workflowHumanTaskActions,
   workflowStepKindLabels,
@@ -553,6 +554,7 @@ export function SessionControls({
           activityReservation={preparedActivityReservation}
           working={working || !canAct || !runtimeAvailable}
           onOpenWorkflowRun={onOpenWorkflowRun}
+          hasRunPage={hasRunPage(state, s.workflowRunId ?? s.flow.id)}
           actions={{
             ...controlledHumanActions,
             requiresActivityReservation: !!approvalTargetNodeId,

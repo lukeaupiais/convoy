@@ -22,6 +22,7 @@ const js = ts
   })
   .outputText.replace("'./workflow-status'", `'${workflowStatus}'`);
 const {
+  hasRunPage,
   independentWorkflowRuns,
   workflowsForProject,
   workflowOverview,
@@ -426,4 +427,17 @@ test('a decision reads "Decision needed" unless someone else makes it', () => {
   );
   assert.equal(workflowRunLabel({ status: 'awaiting_continue' }), 'Ready to continue');
   assert.equal(workflowRunLabel({ status: 'completed' }), 'Completed');
+});
+
+test('only runs started on their own open the run page', () => {
+  const state = {
+    workflowRuns: [
+      { id: 'own', independent: true },
+      { id: 'ticket', independent: false },
+    ],
+  };
+  assert.equal(hasRunPage(state, 'own'), true);
+  assert.equal(hasRunPage(state, 'ticket'), false);
+  // A run left out of a long list is assumed to have its page.
+  assert.equal(hasRunPage(state, 'older'), true);
 });
