@@ -152,10 +152,19 @@ test('a waiting tool call or decision step is answered from its row', () => {
         category: 'failed',
         target: { kind: 'conversation', id: 'c' },
       },
+      {
+        id: 'session:d',
+        title: 'Cache project list',
+        status: 'Failed',
+        category: 'failed',
+        answer: { sessionId: 'd', instance: 'two', retry: true },
+        target: { kind: 'conversation', id: 'd' },
+      },
     ],
   });
   assert.match(html, />Allow<\/button>.*>Deny<\/button>/);
   assert.match(html, />Approve<\/button>.*>Request changes<\/button>/);
   assert.match(html, /inbox-failed.*>Inspect<\/button>/);
-  assert.match(html, /Reviews <span>2<\/span>.*Failed <span>1<\/span>/);
+  assert.match(html, /Cache project list.*>Retry<\/button>/);
+  assert.match(html, /Reviews <span>2<\/span>.*Failed <span>2<\/span>/);
 });
