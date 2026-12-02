@@ -1,7 +1,14 @@
-import { useId, useLayoutEffect, useRef, useState, type SelectHTMLAttributes } from 'react';
+import {
+  Fragment,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type SelectHTMLAttributes,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Circle, Flag, Search, UserRound, X } from 'lucide-react';
-import { visibleOptions, type SelectOption } from './select-options';
+import { Bot, Check, ChevronDown, Circle, Flag, Search, UserRound, X } from 'lucide-react';
+import { groupHeading, visibleOptions, type SelectOption } from './select-options';
 import './select.css';
 
 // Keep the native form contract (including FormData and change handlers), while
@@ -27,6 +34,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
         value: o.value,
         label: o.text,
         description: o.dataset.description,
+        group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
         older: o.dataset.older !== undefined,
         disabled:
           o.disabled ||
@@ -63,7 +71,9 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     if (!open) return;
     const update = () => {
       const r = trigger.current!.getBoundingClientRect();
-      const width = Math.min(Math.max(r.width, 240), window.innerWidth - 24);
+      // Options with a line under them get room to keep it on one line.
+      const least = options.some((o) => o.description) ? 300 : 240;
+      const width = Math.min(Math.max(r.width, least), window.innerWidth - 24);
       const below = window.innerHeight - r.bottom - 16;
       const above = r.top - 16;
       const height = Math.min(
@@ -138,11 +148,15 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       window.removeEventListener('scroll', update, true);
     };
   }, [open]);
-  function mark(text: string) {
+  function mark(text: string, group?: string) {
     return kind === 'priority' ? (
       <Flag size={13} />
     ) : kind === 'agent' ? (
-      <UserRound size={14} />
+      group === 'Agents' ? (
+        <Bot size={14} />
+      ) : (
+        <UserRound size={14} />
+      )
     ) : kind === 'status' ? (
       <Circle
         size={11}
@@ -190,7 +204,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
           }
         }}
       >
-        {mark(current?.label ?? '')}
+        {mark(current?.label ?? '', current?.group)}
         <span>{current?.label || 'Choose…'}</span>
         <ChevronDown size={13} />
       </button>
@@ -226,21 +240,27 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
               )}
               <div role="listbox" aria-label={label} className="select-options">
                 {shown.map((o, index) => (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={o.value === selected}
-                    disabled={o.disabled}
-                    key={`${o.value}-${index}`}
-                    onClick={() => choose(o.value)}
-                  >
-                    {mark(o.label)}
-                    <span>
-                      {o.label}
-                      {o.description && <small>{o.description}</small>}
-                    </span>
-                    {o.value === selected && <Check size={14} />}
-                  </button>
+                  <Fragment key={`${o.value}-${index}`}>
+                    {groupHeading(shown, index) && (
+                      <p role="presentation" className="select-group">
+                        {o.group}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={o.value === selected}
+                      disabled={o.disabled}
+                      onClick={() => choose(o.value)}
+                    >
+                      {mark(o.label, o.group)}
+                      <span>
+                        {o.label}
+                        {o.description && <small>{o.description}</small>}
+                      </span>
+                      {o.value === selected && <Check size={14} />}
+                    </button>
+                  </Fragment>
                 ))}
                 {!shown.length && <p role="status">No matches.</p>}
                 {hiddenOlder > 0 && (

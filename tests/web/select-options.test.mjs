@@ -10,7 +10,7 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { visibleOptions, latestVersionsFirst } = await import(
+const { visibleOptions, latestVersionsFirst, groupHeading } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
@@ -54,5 +54,18 @@ test('each item lists its latest version first and older versions last', () => {
   assert.deepEqual(
     ranked.map((item) => `${item.id}${item.version}${item.older ? ' older' : ''}`),
     ['b1', 'a3', 'a2 older', 'a1 older'],
+  );
+});
+
+test('a group heading shows once, above the first option of each group', () => {
+  const options = [
+    { ...option('Unassigned') },
+    { ...option('Luke'), group: 'People' },
+    { ...option('Maya'), group: 'People' },
+    { ...option('Claude Code'), group: 'Agents' },
+  ];
+  assert.deepEqual(
+    options.map((_, index) => groupHeading(options, index)),
+    [undefined, 'People', undefined, 'Agents'],
   );
 });
