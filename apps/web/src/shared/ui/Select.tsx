@@ -13,8 +13,8 @@ import './select.css';
 
 // Keep the native form contract (including FormData and change handlers), while
 // presenting a keyboard-operable picker outside scroll/overflow containers.
-// An option's `data-description` shows under its label, and `data-older`
-// options stay behind "Show older versions".
+// An option's `data-description` shows under its label, `data-color` colours a status's
+// mark (its board column's colour), and `data-older` options stay behind "Show older versions".
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   const native = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -34,6 +34,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
         value: o.value,
         label: o.text,
         description: o.dataset.description,
+        color: o.dataset.color,
         group: o.parentElement instanceof HTMLOptGroupElement ? o.parentElement.label : undefined,
         older: o.dataset.older !== undefined,
         disabled:
@@ -148,7 +149,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       window.removeEventListener('scroll', update, true);
     };
   }, [open]);
-  function mark(text: string, group?: string) {
+  function mark(group?: string, color?: string) {
     return kind === 'priority' ? (
       <Flag size={13} />
     ) : kind === 'agent' ? (
@@ -158,10 +159,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
         <UserRound size={14} />
       )
     ) : kind === 'status' ? (
-      <Circle
-        size={11}
-        className={`picker-status status-${text.toLowerCase().replaceAll(' ', '-')}`}
-      />
+      <Circle size={11} className="picker-status" style={color ? { color } : undefined} />
     ) : null;
   }
   return (
@@ -204,7 +202,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
           }
         }}
       >
-        {mark(current?.label ?? '', current?.group)}
+        {mark(current?.group, current?.color)}
         <span>{current?.label || 'Choose…'}</span>
         <ChevronDown size={13} />
       </button>
@@ -253,7 +251,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
                       disabled={o.disabled}
                       onClick={() => choose(o.value)}
                     >
-                      {mark(o.label, o.group)}
+                      {mark(o.group, o.color)}
                       <span>
                         {o.label}
                         {o.description && <small>{o.description}</small>}

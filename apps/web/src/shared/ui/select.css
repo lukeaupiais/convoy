@@ -173,15 +173,6 @@
   color: var(--color-text-subtle);
   fill: currentColor;
 }
-.picker-status.status-in-progress {
-  color: var(--color-warning);
-}
-.picker-status.status-in-review {
-  color: var(--color-info);
-}
-.picker-status.status-done {
-  color: var(--color-success);
-}
 .select-scrim {
   display: none;
 }
