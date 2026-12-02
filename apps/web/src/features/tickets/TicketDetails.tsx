@@ -33,6 +33,12 @@ import {
 } from '../workflows';
 import { ticketWorkflowActions } from './workflow-actions';
 import { TicketAssignee } from './TicketAssignee';
+import {
+  TicketLabelField,
+  TicketPriorityField,
+  TicketReviewerField,
+  TicketStatusField,
+} from './TicketPropertyFields';
 import { TicketRunSteps } from './TicketRunSteps';
 import {
   clearSubmittedTicketReplyDraft,
@@ -50,7 +56,7 @@ import {
 import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
-import { columnColor, sourceOwnsBoardField } from '../board';
+import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketTimeline } from './TicketTimeline';
@@ -1113,8 +1119,8 @@ export function TicketDetails({
                 type="button"
                 className="ticket-icon-action ticket-edit-properties"
                 disabled={!runtimeAvailable}
-                title="Edit properties"
-                aria-label="Edit properties"
+                title="Custom fields, files and agent settings"
+                aria-label="Edit custom fields, files and agent settings"
                 onClick={() => setEditing(true)}
               >
                 <Pencil size={14} aria-hidden="true" />
@@ -1122,22 +1128,21 @@ export function TicketDetails({
               <dl className="ticket-property-list" aria-label="Ticket properties">
                 <div>
                   <dt>Status</dt>
-                  <dd
-                    className="ticket-status"
-                    style={
-                      statusPlacement
-                        ? ({
-                            '--status-color': columnColor(statusPlacement.column.color),
-                          } as React.CSSProperties)
-                        : undefined
-                    }
-                  >
-                    {statusPlacement?.column.name ?? ticket.status}
+                  <dd>
+                    <TicketStatusField
+                      ticket={ticket}
+                      placement={statusPlacement}
+                      choices={statusChoices}
+                      locked={sourceOwnsStatus || statusColumnLocked}
+                      runtimeAvailable={runtimeAvailable}
+                    />
                   </dd>
                 </div>
                 <div>
                   <dt>Priority</dt>
-                  <dd>{ticket.priority}</dd>
+                  <dd>
+                    <TicketPriorityField ticket={ticket} runtimeAvailable={runtimeAvailable} />
+                  </dd>
                 </div>
                 <div>
                   <dt>Assignee</dt>
@@ -1152,12 +1157,16 @@ export function TicketDetails({
                     />
                   </dd>
                 </div>
-                {ticket.reviewerId && (
-                  <div>
-                    <dt>Reviewer</dt>
-                    <dd>{assigneeName({ kind: 'user', id: ticket.reviewerId }, members)}</dd>
-                  </div>
-                )}
+                <div>
+                  <dt>Reviewer</dt>
+                  <dd>
+                    <TicketReviewerField
+                      ticket={ticket}
+                      members={members}
+                      runtimeAvailable={runtimeAvailable}
+                    />
+                  </dd>
+                </div>
                 {ticket.reporterId && (
                   <div>
                     <dt>Reporter</dt>
@@ -1168,12 +1177,12 @@ export function TicketDetails({
                     </dd>
                   </div>
                 )}
-                {ticket.label && (
-                  <div>
-                    <dt>Label</dt>
-                    <dd>{ticket.label}</dd>
-                  </div>
-                )}
+                <div>
+                  <dt>Label</dt>
+                  <dd>
+                    <TicketLabelField ticket={ticket} runtimeAvailable={runtimeAvailable} />
+                  </dd>
+                </div>
                 {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
                   <div key={key}>
                     <dt>{key}</dt>
@@ -1207,7 +1216,7 @@ export function TicketDetails({
                   disabled={!runtimeAvailable}
                   onClick={() => setEditing(true)}
                 >
-                  {ticket.label ? 'Custom field' : 'Label or custom field'}
+                  Custom field
                 </button>
               </Menu>
             </section>
@@ -1676,31 +1685,13 @@ export function TicketDetails({
         setSaving(true);
         setMessage('');
         setError('');
-        const form = new FormData(event.currentTarget);
         try {
           const response = await command('updateTicket', {
             taskId: ticket.id,
             revision,
-            patch: {
-              label: String(form.get('label') ?? ''),
-              priority: String(form.get('priority') ?? '') as Ticket['priority'],
-              status: statusPlacement ? ticket.status : String(form.get('status') ?? ''),
-              reviewerId: String(form.get('reviewerId') ?? '') || null,
-              customFields,
-            },
+            patch: { customFields },
           });
-          let next = response.result.revision;
-          const columnId = String(form.get('column') ?? '');
-          if (statusPlacement && columnId && columnId !== statusPlacement.column.id) {
-            const moved = await command('setBoardPlacement', {
-              boardId: statusPlacement.board.id,
-              ticketId: ticket.id,
-              revision: next,
-              placement: { columnId },
-            });
-            next = moved.result.revision;
-          }
-          setRevision(next);
+          setRevision(response.result.revision);
           setEditing(false);
         } catch (reason) {
           setError(errorMessage(reason));
@@ -1722,86 +1713,6 @@ export function TicketDetails({
         />
         <details className="ticket-properties" open>
           <summary>Properties</summary>
-          <div className="ticket-property-grid">
-            <label>
-              Status
-              {statusPlacement ? (
-                <Select
-                  name={statusColumnLocked ? undefined : 'column'}
-                  disabled={statusColumnLocked}
-                  defaultValue={statusPlacement.column.id}
-                >
-                  {statusPlacement.board.columns.map((column) => (
-                    <option key={column.id} value={column.id}>
-                      {column.name}
-                    </option>
-                  ))}
-                </Select>
-              ) : sourceOwnsStatus ? (
-                <>
-                  <input type="hidden" name="status" value={ticket.status} />
-                  <input disabled defaultValue={ticket.status} />
-                </>
-              ) : statusBoards.length ? (
-                <Select
-                  name={sourceOwnsStatus ? undefined : 'status'}
-                  disabled={sourceOwnsStatus}
-                  defaultValue={ticket.status}
-                >
-                  {statusChoices.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </Select>
-              ) : (
-                <input
-                  name={sourceOwnsStatus ? undefined : 'status'}
-                  disabled={sourceOwnsStatus}
-                  defaultValue={ticket.status}
-                />
-              )}
-            </label>
-
-            <label>
-              Reviewer
-              <Select name="reviewerId" defaultValue={ticket.reviewerId ?? ''}>
-                <option value="">No reviewer</option>
-                {ticket.reviewerId &&
-                  !members.some((member) => member.userId === ticket.reviewerId) && (
-                    <option value={ticket.reviewerId}>Unavailable person</option>
-                  )}
-                {members.map((member) => (
-                  <option key={member.userId} value={member.userId}>
-                    {member.displayName}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label>
-              Label
-              <input name="label" defaultValue={ticket.label} />
-            </label>
-            <label>
-              Priority
-              {ticket.externalLinks?.some(
-                (link) => link.fieldOwnership?.priority === 'external',
-              ) && <input type="hidden" name="priority" value={ticket.priority} />}
-              <Select
-                name={
-                  ticket.externalLinks?.some((link) => link.fieldOwnership?.priority === 'external')
-                    ? undefined
-                    : 'priority'
-                }
-                disabled={ticket.externalLinks?.some(
-                  (link) => link.fieldOwnership?.priority === 'external',
-                )}
-                defaultValue={ticket.priority}
-              >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-              </Select>
-            </label>
-          </div>
           <details className="ticket-extra-fields">
             <summary>Custom fields</summary>
             <fieldset className="ticket-custom-fields">
