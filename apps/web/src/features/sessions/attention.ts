@@ -3,7 +3,7 @@ import { liveModel, sessionReason, sessionStatus } from './sessionMonitor';
 
 export type AttentionTarget =
   | { kind: 'conversation'; id: string }
-  /** A chat whose workspace changes wait on a review. */
+  /** A chat whose workspace changes wait on a review, or a pull request (`pull-<link id>`). */
   | { kind: 'review'; id: string }
   | { kind: 'workflow'; id?: string }
   | { kind: 'ticket'; id: number };
@@ -117,6 +117,27 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       target: session
         ? { kind: 'conversation', id: session.conversationId ?? session.id }
         : { kind: 'workflow', id: run?.independent ? run.id : undefined },
+    });
+  }
+  for (const pull of state.pullRequests ?? []) {
+    const login = state.githubConnections?.find(
+      (connection) => connection.id === pull.connectionId,
+    )?.login;
+    // Requested of the connection's account and not yet reviewed at the latest commit.
+    if (
+      pull.state !== 'open' ||
+      !login ||
+      !pull.requestedReviewers.includes(login) ||
+      pull.reviews.some((review) => review.login === login && review.sha === pull.headSha)
+    )
+      continue;
+    items.push({
+      id: `pull:${pull.id}`,
+      title: pull.title,
+      status: 'Review requested',
+      reason: `${pull.author.login} · pull request #${pull.number}`,
+      at: pull.updatedAt,
+      target: { kind: 'review', id: `pull-${pull.id}` },
     });
   }
   return items;

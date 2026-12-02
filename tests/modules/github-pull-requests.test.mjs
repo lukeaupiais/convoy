@@ -76,6 +76,11 @@ test('pull request details include reviews and checks for the head', withToken(a
   assert.deepEqual(details.checks.map((c) => c.state), ['passed', 'failed', 'pending']);
 }));
 
+test('the viewer is the login the token acts as', withToken(async () => {
+  const { fetcher } = fake({ 'GET /user': { login: 'luke' } });
+  assert.equal(await createGithubPullRequests({ fetcher }).viewer(connection), 'luke');
+}));
+
 test('diff is requested as a unified diff', withToken(async () => {
   const { calls, fetcher } = fake({ 'GET /repos/acme/app/pulls/42': 'diff --git a/x b/x\n' });
   const diff = await createGithubPullRequests({ fetcher }).pullRequestDiff(connection, 'acme/app', 42);
