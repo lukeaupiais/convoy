@@ -20,10 +20,9 @@ export function ReviewPage({
   runtimeAvailable: boolean;
   openChat: (conversationId: string) => void;
 }) {
-  const { session } = useSessionStream(
-    sessionId,
-    state.sessions.find((value) => value.id === sessionId),
-  );
+  // The page waits for the session's own stream: the app-wide snapshot can hold only a summary
+  // of it, without its checks or messages.
+  const { session } = useSessionStream(sessionId);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [deciding, setDeciding] = useState(false);
