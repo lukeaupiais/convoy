@@ -78,6 +78,8 @@ export type RuntimeSnapshot = {
   ticketImportBindings?: TicketImportBinding[];
   githubConnections?: import('./model/work').GithubConnection[];
   pullRequests?: import('./model/work').PullRequestLink[];
+  /** Mentions waiting on the signed-in person. */
+  mentions?: import('./model/work').Mention[];
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];

@@ -1,6 +1,7 @@
 import { createCatalog } from './catalog.mjs';
 import { createTicketActivity } from './activity.mjs';
 import { createPullRequests } from './pull-requests.mjs';
+import { createMentions } from './mentions.mjs';
 import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
 const commands = [
@@ -54,7 +55,8 @@ export function createWork({
   ...dependencies
 }) {
   const catalog = createCatalog(dependencies);
-  const activity = createTicketActivity(dependencies);
+  const mentions = createMentions({ ...dependencies, isProjectMember });
+  const activity = createTicketActivity({ ...dependencies, mentions });
   const pullRequests = createPullRequests(dependencies);
   const { state, save } = dependencies;
   migrateAssignees(state);
@@ -100,7 +102,7 @@ export function createWork({
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   return {
     id: 'work',
-    commands: [...commands, ...pullRequests.commands],
+    commands: [...commands, ...pullRequests.commands, ...mentions.commands],
     catalog,
     pullRequests,
     activity,
@@ -119,10 +121,12 @@ export function createWork({
         ticketSource: wait.ticketSource ?? 'active_ticket', relationKind: wait.relationKind, status: wait.status,
         acceptedStatus: accepted.payload?.status });
     },
-    snapshot({ id, scope } = {}) {
+    snapshot({ id, scope, principal } = {}) {
       const catalogValue = {
         ...catalog.snapshot(),
         githubConnections: structuredClone(state.githubConnections),
+        // Each person sees only the mentions waiting on them.
+        mentions: principal?.kind === 'user' ? structuredClone(mentions.open(principal.userId)) : [],
         pullRequests: structuredClone(state.pullRequests),
       };
       // Tickets created by imports or older paths read their assignee from the agent label.
@@ -175,6 +179,8 @@ export function createWork({
         githubConnections: value.githubConnections.filter((connection) =>
           value.projects.some((project) => projectIds.has(project.id) && project.organizationId === connection.organizationId),
         ),
+        mentions: value.mentions.filter((mention) =>
+          projectIds.has(value.tickets.find((ticket) => ticket.id === mention.ticketId)?.projectId)),
         pullRequests: value.pullRequests.filter((pull) =>
           projectIds.has(value.tickets.find((ticket) => ticket.id === pull.ticketId)?.projectId)),
         ...(ticketActivity ? { ticketActivity } : {}),
@@ -183,6 +189,11 @@ export function createWork({
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
       if (pullRequests.commands.includes(command.action)) return pullRequests.command(command);
+      if (mentions.commands.includes(command.action)) {
+        const result = await mentions.command(command, context);
+        await save();
+        return result;
+      }
       const assigned = await assigneeChange(command);
       const accepted = assigned?.command ?? command;
       const before = activity.before(accepted);

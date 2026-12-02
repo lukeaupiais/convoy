@@ -51,3 +51,8 @@ request links when its branch or title holds a ticket ID such as `CVY-16`, or
 when someone links it by hand. Sync polls every five minutes and keeps only the
 last known state; GitHub stays the record, and reviews are posted to GitHub
 through the injected client.
+
+Ticket comments can mention project members as `@[Name](user:<id>)`
+(`mentions.mjs`). Each mentioned member other than the author gets one mention
+per comment, kept until they mark it done. Snapshots carry only the signed-in
+person's open mentions.
