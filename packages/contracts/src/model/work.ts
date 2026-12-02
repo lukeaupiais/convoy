@@ -215,6 +215,19 @@ export type TicketThread = {
   syncedAt: string;
 };
 /** One immutable entry in a ticket's activity; a deleted comment keeps its place. */
+/** Someone named a person in a ticket comment; it waits in their Inbox until they mark it done. */
+export type Mention = {
+  id: string;
+  userId: string;
+  ticketId: number;
+  /** The comment's activity entry. */
+  entryId: string;
+  by: TicketActivityEntry['actor'];
+  at: string;
+  /** The comment as plain text, cut to 280 characters. */
+  excerpt: string;
+  doneAt?: string;
+};
 export type TicketActivityEntry = {
   id: string;
   ticketId: number;

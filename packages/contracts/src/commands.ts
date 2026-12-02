@@ -371,6 +371,7 @@ export type RuntimeCommandInputMap = {
   editTicketComment: { entryId: string; body: string };
   deleteTicketComment: { entryId: string };
   readTicketActivity: { ticketId: number; beforeSequence: number };
+  dismissMention: { id: string };
   saveTicketConnection: Partial<Pick<TicketConnection, 'id' | 'revision' | 'enabled'>> &
     Pick<TicketConnection, 'organizationId' | 'name'> &
     (
@@ -877,6 +878,7 @@ type RuntimeCommandKnownResults = {
   editTicketComment: import('./model/work').TicketActivityEntry;
   deleteTicketComment: import('./model/work').TicketActivityEntry;
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
+  dismissMention: import('./model/work').Mention;
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
   saveGithubConnection: GithubConnection;

@@ -181,6 +181,12 @@ export function createCommandAuthorization({
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;
     }
+    if (command.action === 'dismissMention') {
+      const mention = state.mentions?.find((value) => value.id === command.id);
+      if (!mention) denied();
+      await ticketId(mention.ticketId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'editTicketComment' || command.action === 'deleteTicketComment') {
       const entry = state.ticketActivity?.find((value) => value.id === command.entryId);
       if (!entry) denied();

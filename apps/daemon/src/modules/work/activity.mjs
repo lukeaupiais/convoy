@@ -22,7 +22,7 @@ const sameActor = (a, b) => a.kind === b.kind && a.id === b.id;
  * other kinds record changes Work has already made. Entries are never removed:
  * a deleted comment keeps its place as a tombstone.
  */
-export function createTicketActivity({ state, save, now = () => new Date().toISOString() }) {
+export function createTicketActivity({ state, save, mentions, now = () => new Date().toISOString() }) {
   state.ticketActivity ??= [];
   const ticket = (id) => state.tickets.find((value) => value.id === id);
   function append(ticketId, actor, kind, data = {}) {
@@ -66,6 +66,7 @@ export function createTicketActivity({ state, save, now = () => new Date().toISO
         }
         const entry = append(c.ticketId, actor, 'comment', { body: body(c.body) });
         entry.requestId = c.requestId;
+        await mentions?.recordComment(entry);
         await save();
         return entry;
       }
@@ -75,6 +76,7 @@ export function createTicketActivity({ state, save, now = () => new Date().toISO
       } else {
         entry.data = { deleted: true, deletedAt: now() };
       }
+      await mentions?.recordComment(entry);
       await save();
       return entry;
     },
