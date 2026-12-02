@@ -161,7 +161,11 @@ item.
 - Assignee: changed in place, to a project member, an agent or nobody.
   Assigning an agent moves the ticket to In progress and starts the project's
   default workflow on the project's runner; it's fixed while a run holds the
-  ticket. Assign an agent with options (last in the picker) opens a dialog:
+  ticket. When the project isn't ready for agents, assigning one opens a setup
+  checklist instead: Connect a model (link to Providers), Choose where agents
+  run (Use the first runner, or a link to add one) and Pick a workflow (link to
+  Workflows), each ticked off as it's done; Assign and start once all are.
+  Assign an agent with options (last in the picker) opens a dialog:
   Agent, Workflow, Model and Runs on, each starting at the project default;
   More options holds permissions, tools and skills, and continuing an earlier
   chat; Assign and start.
