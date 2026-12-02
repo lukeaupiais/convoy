@@ -16,15 +16,26 @@ export type AttentionItem = {
   /** When it last changed; shown so rows from the same workflow can be told apart. */
   at?: string;
   target: AttentionTarget;
-  /** What the row can answer in place: a tool call to allow, or a step's decision to approve. */
-  answer?: { sessionId: string; approvalId?: string; instance?: string };
+  /**
+   * What the row can answer in place: a tool call to allow, a step's decision to approve, or a
+   * failed step to run again.
+   */
+  answer?: { sessionId: string; approvalId?: string; instance?: string; retry?: true };
 };
 
-/** A waiting tool call or decision step that the Inbox row can answer without opening the run. */
+/** A waiting tool call, decision step or failed step that the Inbox row can answer in place. */
 function quickAnswer(session: RuntimeState['sessions'][number]): AttentionItem['answer'] {
   if (session.pending?.id) return { sessionId: session.id, approvalId: session.pending.id };
   if (session.flow?.status === 'waiting_gate' && !session.pendingQuestion && session.flow.instance)
     return { sessionId: session.id, instance: session.flow.instance };
+  // Retrying is only safe once nothing may still be running the earlier attempt.
+  if (
+    ['failed', 'interrupted'].includes(session.flow?.status ?? '') &&
+    session.flow?.instance &&
+    session.assignment?.state !== 'uncertain' &&
+    !session.interruption?.needsReview
+  )
+    return { sessionId: session.id, instance: session.flow.instance, retry: true };
   return undefined;
 }
 

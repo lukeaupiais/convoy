@@ -77,6 +77,17 @@ export function InboxPage({
           </button>
         </>
       );
+    if (quick?.retry)
+      return (
+        <button
+          type="button"
+          className="secondary"
+          disabled={disabled}
+          onClick={() => void answer(item, 'continueWorkflow', { instance: quick.instance })}
+        >
+          Retry
+        </button>
+      );
     if (quick?.instance)
       return (
         <>
