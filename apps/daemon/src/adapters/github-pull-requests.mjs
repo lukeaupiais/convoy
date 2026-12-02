@@ -46,6 +46,7 @@ export function createGithubPullRequests({ fetcher = fetch } = {}) {
     number: pull.number,
     url: pull.html_url,
     title: pull.title,
+    description: (pull.body ?? '').slice(0, 4000),
     author: { login: pull.user?.login ?? 'unknown' },
     branch: pull.head?.ref ?? '',
     base: pull.base?.ref ?? '',
