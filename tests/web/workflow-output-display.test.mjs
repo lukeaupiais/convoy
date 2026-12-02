@@ -382,7 +382,7 @@ const sessionImports = {
   '../../shared/ui/Select': stubUrl('export const Select = () => null;'),
   '../../shared/ui/ConfirmDialog': stubUrl('export const confirmAction = async () => true;'),
   '../workflows': stubUrl(
-    'export const WorkflowActivityHistory = () => null; export const WorkflowRunDetails = () => null; export const WorkflowRunInteraction = () => null; export const requiredGateActivityTarget = () => undefined; export const workflowHumanTaskActions = () => ({}); export const workflowStepKindLabels = {};',
+    'export const WorkflowActivityHistory = () => null; export const WorkflowRunDetails = () => null; export const WorkflowRunInteraction = () => null; export const requiredGateActivityTarget = () => undefined; export const workflowHumanTaskActions = () => ({}); export const workflowStepKindLabels = {}; export const hasRunPage = () => true;',
   ),
 };
 sessionJs = sessionJs.replace(
