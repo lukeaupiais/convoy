@@ -283,3 +283,7 @@
     min-height: 44px;
   }
 }
+.integration-add label small {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}

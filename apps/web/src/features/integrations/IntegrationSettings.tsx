@@ -7,6 +7,7 @@ import {
 } from '../../shared/api/runtime';
 import './integrations.css';
 import { ExtensionSettings } from './ExtensionSettings';
+import { GithubSettings } from './GithubSettings';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
@@ -497,6 +498,13 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
         </button>
         <button
           type="button"
+          aria-pressed={section === 'github'}
+          onClick={() => setSection('github')}
+        >
+          GitHub
+        </button>
+        <button
+          type="button"
           aria-pressed={section === 'extensions'}
           onClick={() => setSection('extensions')}
         >
@@ -504,6 +512,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
         </button>
       </nav>
       {section === 'extensions' && <ExtensionSettings state={state} />}
+      {section === 'github' && <GithubSettings state={state} organizationId={organizationId} />}
 
       <div className="integration-workspace" hidden={section !== 'connections'}>
         <div className="integration-list">
