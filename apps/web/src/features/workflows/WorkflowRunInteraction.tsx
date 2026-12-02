@@ -615,6 +615,7 @@ export function WorkflowRunInteraction({
   activityReservation,
   onRecovery,
   onOpenWorkflowRun,
+  hasRunPage = true,
   actionError,
   showHistory = false,
   workflowLabel,
@@ -625,6 +626,8 @@ export function WorkflowRunInteraction({
   activityReservation?: WorkflowActivityReservation;
   onRecovery?: () => void;
   onOpenWorkflowRun?: (runId: string) => void;
+  /** False when the run is a ticket's or chat's own, which has no run page to open. */
+  hasRunPage?: boolean;
   actionError?: string;
   showHistory?: boolean;
   workflowLabel?: (workflowId: string) => string | undefined;
@@ -1465,7 +1468,7 @@ export function WorkflowRunInteraction({
         </details>
       )}
       {showHistory && <WorkflowActivityHistory session={session} />}
-      {onOpenWorkflowRun && associatedWorkflowRunId && (
+      {onOpenWorkflowRun && hasRunPage && associatedWorkflowRunId && (
         <button
           type="button"
           className="workflow-run-link"

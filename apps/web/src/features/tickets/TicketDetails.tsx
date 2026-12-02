@@ -28,6 +28,7 @@ import { ExecutionProfileEditor, PlacementEditor } from '../projects';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import {
   WorkflowRunInteraction,
+  hasRunPage,
   workflowAttentionLabel,
   requiredGateActivityTarget,
   workflowHumanTaskActions,
@@ -1063,6 +1064,7 @@ export function TicketDetails({
                           actionError={workflowError}
                           onRecovery={() => setRecovering(true)}
                           onOpenWorkflowRun={onOpenWorkflowRun}
+                          hasRunPage={hasRunPage(state, session.workflowRunId ?? session.flow.id)}
                           actions={{
                             ...ticketWorkflowActions(
                               session,

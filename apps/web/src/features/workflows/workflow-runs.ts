@@ -7,6 +7,14 @@ export function independentWorkflowRuns(state: RuntimeState, projectId?: string)
   );
 }
 
+/**
+ * Whether a run has a page of its own. A ticket's or chat's run is shown where it started, so
+ * only runs started on their own open on the run page. A run missing from the list is assumed to.
+ */
+export function hasRunPage(state: RuntimeState, runId: string) {
+  return state.workflowRuns?.find((run) => run.id === runId)?.independent !== false;
+}
+
 export function workflowsForProject(state: RuntimeState, projectId: string) {
   const project = state.projects.find((value) => value.id === projectId);
   if (!project) return [];
