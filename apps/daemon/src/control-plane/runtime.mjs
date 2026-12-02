@@ -70,6 +70,7 @@ import {
 import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
+import { stepMessage } from './step-message.mjs';
 
 const text = (value, max = 12000) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
@@ -1432,7 +1433,12 @@ export async function createRuntime({
     launch: (s, step, instance) =>
       launch(
         s,
-        `${step.prompt}${s.flow.lastSubmission ? `\nPrevious step handoff: ${JSON.stringify(s.flow.lastSubmission)}` : ''}${s.flow.feedback ? `\nReview feedback: ${s.flow.feedback}` : ''}`,
+        stepMessage({
+          prompt: step.prompt,
+          ticket: s.activeTicketId == null ? null : catalog.ticket(s.activeTicketId),
+          previous: s.flow.lastSubmission,
+          feedback: s.flow.feedback,
+        }),
         step,
         instance,
       ),

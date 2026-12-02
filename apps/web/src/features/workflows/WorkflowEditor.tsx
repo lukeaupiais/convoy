@@ -167,6 +167,18 @@ function workflowUpstreamIds(workflow: GraphWorkflow, targetId: string) {
   return upstream;
 }
 
+/** What each template's agent steps ask, so a template runs without edits. */
+const templatePrompts: Record<string, string> = {
+  'Plan ticket':
+    'Read the ticket and the code without changing anything. Write plan.md with the approach and the acceptance criteria, then submit.',
+  'Implement ticket':
+    'Implement the approved plan. Keep to the ticket’s scope, and don’t push, merge or deploy.',
+  Diagnose:
+    'Find the cause of the bug in the ticket. Reproduce it if you can, but don’t fix it yet. Submit what you found.',
+  Fix: 'Fix the cause you found, with a test that fails without the fix. Don’t push, merge or deploy.',
+  Implement: 'Make the change the ticket asks for. Keep it small, and don’t push, merge or deploy.',
+};
+
 function templateWorkflow(template: WorkflowTemplate): GraphWorkflow {
   if (template === 'blank') return blankWorkflow();
   const types: NodeKind[] =
@@ -181,7 +193,11 @@ function templateWorkflow(template: WorkflowTemplate): GraphWorkflow {
       : template === 'bug-fix'
         ? ['Diagnose', 'Fix', 'Regression check', 'Review changes']
         : ['Implement', 'Verify', 'Review changes'];
-  const nodes = types.map((type, index) => ({ ...fresh(type, index), name: names[index] }));
+  const nodes = types.map((type, index) => ({
+    ...fresh(type, index),
+    name: names[index],
+    ...(templatePrompts[names[index]] ? { prompt: templatePrompts[names[index]] } : {}),
+  }));
   if (template === 'team-delivery')
     nodes[0].artifact = { path: 'plan.md', headings: ['Approach', 'Acceptance criteria'] };
   const edges = nodes.slice(0, -1).map((node, index) => ({
