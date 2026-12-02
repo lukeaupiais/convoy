@@ -215,7 +215,8 @@ item.
 - Back to the ticket.
 - Continue workflow: when the run is paused, interrupted, failed or waiting for
   submission.
-- Take control or Release control: when a session exists.
+- Open in another window: shown when another window holds the run; actions
+  here wait for it. Any action takes control of the run on its own.
 - Stop run: while the run is running or waiting.
 - Answer a question: when the agent asks one outside a workflow.
 - Sort out an uncertain outcome (confirm the earlier work stopped, say whether
