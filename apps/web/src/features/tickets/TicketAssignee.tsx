@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { command, type RuntimeState, type Ticket } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
-import { newId } from '../../shared/lib/browser';
 import { Select } from '../../shared/ui/Select';
-import { delegation, delegationHint, startColumn, type DelegationGap } from './delegate';
+import { AssignAgentDialog } from './AssignAgentDialog';
+import { delegation, delegationHint, type DelegationGap } from './delegate';
+import { handOff } from './hand-off';
 import { assigneeChoices, assigneeValue, parseAssignee, ticketAssignee } from './ticket-assignee';
-import { ticketStatusPlacement } from './ticket-status';
+
+/** The picker entry that opens the options for handing the ticket to an agent. */
+const withOptions = 'agent-options';
 
 const gapMessages: Record<DelegationGap, string> = {
   model: 'Connect a model in Settings first.',
@@ -31,6 +34,7 @@ export function TicketAssignee({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [choosing, setChoosing] = useState(false);
   const members = (state.projectMembers ?? []).filter(
     (member) => member.projectId === ticket.projectId,
   );
@@ -39,44 +43,28 @@ export function TicketAssignee({
   const choices = assigneeChoices(assignee, members);
 
   async function assign(value: string) {
-    const next = parseAssignee(value);
     setError('');
+    if (value === withOptions) return setChoosing(true);
+    const next = parseAssignee(value);
     if (next?.kind === 'agent' && plan.missing.length) {
       setError(gapMessages[plan.missing[0]]);
       return;
     }
     setBusy(true);
     try {
-      let revision = (
+      if (next?.kind === 'agent')
+        await handOff(state, ticket, next.name, {
+          workflowId: plan.workflow!.id,
+          workflowVersion: plan.workflow!.version ?? 1,
+          model: plan.model,
+          placement: { mode: 'inherit' },
+        });
+      else
         await command('updateTicket', {
           taskId: ticket.id,
           revision: ticket.revision,
           patch: { assignee: next },
-        })
-      ).result.revision;
-      if (next?.kind === 'agent') {
-        const placement = ticketStatusPlacement(ticket, state.boards);
-        const column = placement && startColumn(placement.board, placement.column.id);
-        if (placement && column)
-          revision = (
-            await command('setBoardPlacement', {
-              boardId: placement.board.id,
-              ticketId: ticket.id,
-              revision,
-              placement: { columnId: column.id },
-            })
-          ).result.revision;
-        await command('runTicket', {
-          ticketId: ticket.id,
-          revision,
-          requestId: newId(),
-          mode: 'new',
-          workflowId: plan.workflow!.id,
-          workflowVersion: plan.workflow!.version ?? 1,
-          placement: { mode: 'inherit' },
-          model: plan.model,
         });
-      }
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -116,11 +104,20 @@ export function TicketAssignee({
               </option>
             ))}
         </optgroup>
+        <option value={withOptions}>Assign an agent with options…</option>
       </Select>
       {error && (
         <p role="alert" className="ticket-property-error">
           {error}
         </p>
+      )}
+      {choosing && (
+        <AssignAgentDialog
+          state={state}
+          ticket={ticket}
+          runtimeAvailable={runtimeAvailable}
+          close={() => setChoosing(false)}
+        />
       )}
     </>
   );

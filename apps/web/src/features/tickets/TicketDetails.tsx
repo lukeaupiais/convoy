@@ -241,8 +241,6 @@ function TicketFiles({
 export function TicketDetails({
   state,
   ticket,
-  runLabel,
-  onRun,
   runtimeAvailable = true,
   onSelectTicket,
   onOpenWorkflowRun,
@@ -250,8 +248,6 @@ export function TicketDetails({
 }: {
   state: RuntimeState;
   ticket: Ticket;
-  runLabel: string;
-  onRun: () => void;
   runtimeAvailable?: boolean;
   onSelectTicket: (id: number) => void;
   onOpenWorkflowRun?: (runId: string) => void;
@@ -1397,14 +1393,6 @@ export function TicketDetails({
                     </div>
                   )}
                 </div>
-              </section>
-            )}
-            {!session?.flow && (
-              <section className="ticket-context-group">
-                <h3>Workflow</h3>
-                <button className="ticket-context-action" onClick={onRun}>
-                  {runLabel} →
-                </button>
               </section>
             )}
             {(sourceLink || hasDetails) && (

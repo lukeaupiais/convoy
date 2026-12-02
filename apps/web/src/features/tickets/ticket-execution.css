@@ -46,37 +46,11 @@
   vertical-align: middle;
   content: '';
 }
-.execution-setup > summary {
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-.execution-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-}
-.execution-fields label {
-  display: grid;
-  gap: 6px;
-  color: var(--ink);
-  font-size: 12px;
-  min-width: 0;
-}
-.execution-fields .select-trigger {
-  background: var(--surface);
-}
 .execution-note {
   font-size: 12px;
   line-height: 1.65;
   color: var(--muted);
   overflow-wrap: anywhere;
-}
-.execution-provider a {
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 .execution-evidence {
   border: 1px solid var(--line);
@@ -164,9 +138,4 @@
   padding: 0;
   background: transparent;
   color: inherit;
-}
-@media (max-width: 600px) {
-  .execution-fields {
-    grid-template-columns: 1fr;
-  }
 }
