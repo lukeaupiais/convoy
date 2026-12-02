@@ -76,6 +76,8 @@ export function createPullRequests({ state, save, github, now = () => new Date()
   async function sync(source) {
     const client = ready();
     try {
+      // Whose reviews are requested: the token's own account.
+      source.login = await client.viewer(source);
       const seen = new Set();
       for (const repository of source.repositories) {
         for (const pull of await client.listPullRequests(source, repository)) {

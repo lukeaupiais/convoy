@@ -25,6 +25,7 @@ function setup(listed) {
   };
   const calls = [];
   const github = {
+    async viewer() { return 'luke'; },
     async listPullRequests() { return listed; },
     async getPullRequest(_c, repository, number) {
       calls.push(['get', number]);
@@ -68,6 +69,7 @@ test('sync links pull requests by ticket ID within the organization only', async
   assert.deepEqual(state.pullRequests.map((value) => [value.number, value.ticketId, value.linkedBy]), [[1, 16, 'id'], [4, 18, 'id']]);
   assert.deepEqual(state.pullRequests[0].checks, [{ name: 'test', state: 'passed' }]);
   assert.equal(state.githubConnections[0].lastSyncedAt, '2026-12-01T12:00:00.000Z');
+  assert.equal(state.githubConnections[0].login, 'luke');
 });
 
 test('a hand link keeps its ticket and reviews post to GitHub', async () => {
@@ -97,7 +99,7 @@ test('a failed sync is recorded on the connection and polling waits five minutes
     state,
     save: async () => {},
     now: () => now,
-    github: { async listPullRequests() { throw new Error('GitHub rejected the credential.'); } },
+    github: { async viewer() { throw new Error('GitHub rejected the credential.'); } },
   });
   await failing.poll();
   assert.equal(state.githubConnections[0].lastError, 'GitHub rejected the credential.');

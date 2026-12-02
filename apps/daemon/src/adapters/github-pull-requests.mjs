@@ -67,6 +67,10 @@ export function createGithubPullRequests({ fetcher = fetch } = {}) {
       for (const repository of connection.repositories) await request(connection, repositoryPath(repository));
       return { login: user.login, repositoryCount: connection.repositories.length };
     },
+    /** The GitHub login the credential acts as. */
+    async viewer(connection) {
+      return (await request(connection, '/user')).login;
+    },
     /** Recently updated pull requests, newest first. */
     async listPullRequests(connection, repository, limit = 50) {
       const pulls = await request(connection, `${repositoryPath(repository)}/pulls?state=all&sort=updated&direction=desc&per_page=${Math.min(limit, 100)}`);

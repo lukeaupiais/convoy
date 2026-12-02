@@ -148,6 +148,8 @@ export type GithubConnection = {
   credentialEnv: string;
   enabled: boolean;
   revision: number;
+  /** The GitHub account the token acts as, learned on sync; reviews post as it. */
+  login?: string;
   lastSyncedAt?: string;
   lastAttemptAt?: string;
   lastError?: string;

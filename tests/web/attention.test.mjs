@@ -143,3 +143,37 @@ test('workspace changes waiting on a review open the review page', () => {
     [['Review needed', { kind: 'review', id: 'chat-done' }]],
   );
 });
+
+test('a pull request asks for review when the connection account is requested and has not reviewed the head', () => {
+  const pull = {
+    id: 'l1',
+    connectionId: 'gh',
+    title: 'Keep the query string',
+    number: 42,
+    author: { login: 'sam' },
+    state: 'open',
+    headSha: 'new',
+    requestedReviewers: ['luke'],
+    reviews: [{ login: 'luke', state: 'approved', sha: 'old' }],
+    updatedAt: '2026-12-02T10:00:00Z',
+  };
+  const connection = { id: 'gh', login: 'luke' };
+  const items = attentionItems(state({ githubConnections: [connection], pullRequests: [pull] }));
+  assert.deepEqual(
+    items.map((item) => [item.status, item.reason, item.target]),
+    [['Review requested', 'sam · pull request #42', { kind: 'review', id: 'pull-l1' }]],
+  );
+  for (const other of [
+    { ...pull, state: 'merged' },
+    { ...pull, requestedReviewers: ['kim'] },
+    { ...pull, reviews: [{ login: 'luke', state: 'commented', sha: 'new' }] },
+  ])
+    assert.equal(
+      attentionItems(state({ githubConnections: [connection], pullRequests: [other] })).length,
+      0,
+    );
+  assert.equal(
+    attentionItems(state({ githubConnections: [{ id: 'gh' }], pullRequests: [pull] })).length,
+    0,
+  );
+});
