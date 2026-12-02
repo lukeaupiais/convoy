@@ -2,8 +2,6 @@ import { writableTicketStatuses } from '../integrations';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
-  CircleAlert,
   FileText,
   Paperclip,
   Pencil,
@@ -35,6 +33,7 @@ import {
 } from '../workflows';
 import { ticketWorkflowActions } from './workflow-actions';
 import { TicketAssignee } from './TicketAssignee';
+import { TicketRunSteps } from './TicketRunSteps';
 import {
   clearSubmittedTicketReplyDraft,
   forgetTicketReplyRequestId,
@@ -53,7 +52,6 @@ import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
-import { ticketRunRow } from './ticket-run-row';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
@@ -467,9 +465,6 @@ export function TicketDetails({
   const session = state.sessions.find(
     (value) => value.id === ticket.executionSessionId && value.activeTicketId === ticket.id,
   );
-  const runRow = session?.flow
-    ? ticketRunRow(workflowAttentionLabel(session), session.flow.status)
-    : null;
   const approvalTargetNodeId = session
     ? requiredGateActivityTarget(session, state.workflowActivities)
     : undefined;
@@ -696,35 +691,23 @@ export function TicketDetails({
               aria-labelledby={session?.flow ? `ticket-overview-tab-${ticket.id}` : undefined}
               hidden={!!session?.flow && activePanel !== 'overview'}
             >
-              {runRow && (
-                <div
-                  className={runRow.action ? 'ticket-run-row ticket-run-waiting' : 'ticket-run-row'}
-                  role="status"
-                >
-                  {runRow.action ? (
-                    <CircleAlert size={16} aria-hidden="true" />
-                  ) : (
-                    <Workflow size={16} aria-hidden="true" />
-                  )}
-                  <strong>{ticket.workflow?.name ?? 'Workflow'}</strong>
-                  <span>{runRow.state}</span>
-                  <button
-                    type="button"
-                    className={runRow.action ? 'primary' : 'ticket-text-action'}
-                    onClick={() => {
-                      // Changes in a workspace are reviewed on their own page.
-                      if (runRow.action === 'Review changes' && session?.workspace && onOpenReview)
-                        return onOpenReview(session.id);
-                      setActivePanel('workflow');
-                      requestAnimationFrame(() =>
-                        document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
-                      );
-                    }}
-                  >
-                    {runRow.action ?? 'Open'}
-                    {!runRow.action && <ArrowRight size={14} aria-hidden="true" />}
-                  </button>
-                </div>
+              {session?.flow && (
+                <TicketRunSteps
+                  state={state}
+                  ticket={ticket}
+                  session={session}
+                  working={workflowWorking || !runtimeAvailable}
+                  act={actWorkflow}
+                  openDetails={() => {
+                    setActivePanel('workflow');
+                    requestAnimationFrame(() =>
+                      document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
+                    );
+                  }}
+                  openReview={
+                    session.workspace && onOpenReview ? () => onOpenReview(session.id) : undefined
+                  }
+                />
               )}
               <section className="ticket-record-content" aria-label="Ticket description">
                 <InlineTicketDescription

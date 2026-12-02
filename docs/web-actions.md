@@ -139,9 +139,11 @@ item.
   sync failed.
 - Show more or Show less: when the description is long.
 - Overview and Workflow tabs: when the ticket has a workflow run.
-- Run row: the workflow's name and state; when the run waits on a person, its
-  one primary action (Review changes, Answer question, Review request or
-  Recover run), otherwise Open.
+- Run: the workflow's name, when it started and where it runs; Details (opens
+  the Workflow tab); Stop while it's active. Each step shows done, running,
+  waiting for you, failed or not started, with its duration. The step waiting
+  on you opens in place: Allow once or Deny a tool; Answer a question; or
+  Approve, Request changes and Review changes; Recover run when it failed.
 - Open an attachment, then Download: when files are attached.
 
 ### Conversation with the external source
