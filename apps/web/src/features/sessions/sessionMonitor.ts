@@ -50,7 +50,7 @@ export function sessionStatus(s: Session, uncertainEffect = false): string {
   if (s.pendingQuestion || s.status === 'waiting_question') return 'Question';
   if (s.status === 'waiting_gate' || s.flow?.status === 'waiting_gate') return 'Decision needed';
   if (s.status === 'awaiting_review') return 'Review needed';
-  if (s.status === 'failed' || s.status === 'interrupted') return 'Inspect failure';
+  if (s.status === 'failed' || s.status === 'interrupted') return 'Failed';
   if (s.status === 'awaiting_submission' || s.status === 'awaiting_continue')
     return 'Waiting to continue';
   if (s.status === 'queued' || s.status === 'ready') return 'Queued';

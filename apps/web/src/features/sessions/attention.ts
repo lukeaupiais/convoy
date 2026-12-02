@@ -16,7 +16,17 @@ export type AttentionItem = {
   /** When it last changed; shown so rows from the same workflow can be told apart. */
   at?: string;
   target: AttentionTarget;
+  /** What the row can answer in place: a tool call to allow, or a step's decision to approve. */
+  answer?: { sessionId: string; approvalId?: string; instance?: string };
 };
+
+/** A waiting tool call or decision step that the Inbox row can answer without opening the run. */
+function quickAnswer(session: RuntimeState['sessions'][number]): AttentionItem['answer'] {
+  if (session.pending?.id) return { sessionId: session.id, approvalId: session.pending.id };
+  if (session.flow?.status === 'waiting_gate' && !session.pendingQuestion && session.flow.instance)
+    return { sessionId: session.id, instance: session.flow.instance };
+  return undefined;
+}
 
 export function attentionItems(state: RuntimeState): AttentionItem[] {
   const model = liveModel(state);
@@ -40,6 +50,8 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     reason: model.uncertainEffectFor(session)
       ? 'Check what happened before retrying.'
       : sessionReason(session),
+    at: session.updatedAt,
+    ...(model.uncertainEffectFor(session) ? {} : { answer: quickAnswer(session) }),
     target:
       session.workspace && sessionStatus(session) === 'Review needed'
         ? { kind: 'review', id: session.id }
@@ -84,7 +96,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
         : run.status === 'waiting_gate'
           ? 'Decision needed'
           : ['failed', 'interrupted'].includes(run.status)
-            ? 'Inspect failure'
+            ? 'Failed'
             : 'Waiting to continue',
       reason: uncertain?.message ?? step,
       at: run.updatedAt ?? run.startedAt,

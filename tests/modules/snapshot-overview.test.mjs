@@ -57,7 +57,7 @@ test('attention polling retains decision state without accumulated session paylo
   const value = attention.sessions[0];
   assert.equal(value.id, session.id);
   assert.equal(value.conversationId, session.conversationId);
-  assert.equal(value.pending.tool, 'shell');
+  assert.deepEqual(value.pending, { id: undefined, tool: 'shell' });
   assert.equal(value.pendingQuestion.question, 'Proceed?');
   assert.equal(value.assignment.state, 'uncertain');
   assert.equal(value.interruption.needsReview, true);

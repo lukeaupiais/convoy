@@ -53,22 +53,29 @@
   padding: 0;
   list-style: none;
 }
-.inbox-page li > button {
+.inbox-page li {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.inbox-page li:hover,
+.inbox-page li:focus-within {
+  background: var(--color-surface-raised);
+}
+.inbox-open {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
   width: 100%;
   padding: var(--space-3) var(--space-2);
   border: 0;
-  border-bottom: 1px solid var(--color-border);
   background: transparent;
   box-shadow: none;
   text-align: left;
-}
-.inbox-page li > button:hover,
-.inbox-page li > button:focus-visible {
-  background: var(--color-surface-raised);
 }
 .inbox-dot {
   width: 8px;
@@ -76,10 +83,7 @@
   border-radius: 50%;
   background: var(--color-accent);
 }
-.inbox-decision .inbox-dot {
-  background: var(--color-warning);
-}
-.inbox-failure .inbox-dot {
+.inbox-failed .inbox-dot {
   background: var(--color-danger);
 }
 .inbox-text {
@@ -99,20 +103,27 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+.inbox-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+/* A row's only action is its title's link too, so it shows on hover. */
 .inbox-action {
-  padding: 3px var(--space-2);
-  border: 1px solid var(--color-accent);
-  color: var(--color-accent);
-  font-size: var(--text-xs);
   opacity: 0;
 }
-.inbox-page li > button:is(:hover, :focus-visible) .inbox-action {
+.inbox-page li:is(:hover, :focus-within) .inbox-action {
   opacity: 1;
 }
 @media (hover: none) {
   .inbox-action {
     opacity: 1;
   }
+}
+.inbox-error {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-2) 32px;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
 }
 .inbox-page > p {
   color: var(--color-text-muted);

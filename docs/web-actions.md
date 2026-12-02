@@ -26,8 +26,11 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 - Inbox (with a count), My work, Chat and Wiki: visible. My work lists open
   tickets assigned to you or waiting for your review, by project; each opens
   its ticket.
-- The Inbox lists what needs a person, filtered by Reviews, Decisions or
-  Failures; each row opens its conversation, ticket or workflow run.
+- The Inbox lists what needs a person, filtered by Reviews (anything waiting on
+  you) or Failed; each row opens its conversation, ticket or workflow run. A
+  waiting tool call is answered in place (Allow, Deny) and a decision step too
+  (Approve; Request changes opens the run); other rows offer Review changes,
+  Answer, Open or Inspect.
 - Projects: every project, expandable; the current one starts open. Each open
   project shows Board and Workflows, which switch to that project.
 - Open a pinned ticket; Unpin: when tickets are pinned.

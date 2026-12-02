@@ -14,26 +14,31 @@ const { inboxCategory, inboxAction, inboxDetail } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
-test('attention statuses sort into Reviews, Decisions and Failures', () => {
-  assert.equal(inboxCategory('Review needed'), 'review');
-  assert.equal(inboxCategory('Decision needed'), 'decision');
-  assert.equal(inboxCategory('Answer needed'), 'decision');
-  assert.equal(inboxCategory('Approval needed'), 'decision');
+test('anything waiting on a person is a review; only what went wrong is Failed', () => {
   for (const status of [
-    'Inspect failure',
+    'Review needed',
+    'Decision needed',
+    'Question',
+    'Approval needed',
+    'Waiting to continue',
+    'Review requested',
+  ])
+    assert.equal(inboxCategory(status), 'review', status);
+  for (const status of [
+    'Failed',
     'Workflow start failed',
+    'Workflow start blocked',
     'Recovery needed',
     'Check what happened',
   ])
-    assert.equal(inboxCategory(status), 'failure');
+    assert.equal(inboxCategory(status), 'failed', status);
 });
 
-test('each category offers one plain action', () => {
-  assert.deepEqual(inboxAction, {
-    review: 'Review changes',
-    decision: 'Decide',
-    failure: 'Inspect',
-  });
+test('a row that can’t be answered in place offers one plain action', () => {
+  assert.equal(inboxAction('review', 'Review needed'), 'Review changes');
+  assert.equal(inboxAction('review', 'Question'), 'Answer');
+  assert.equal(inboxAction('review', 'Waiting to continue'), 'Open');
+  assert.equal(inboxAction('failed', 'Failed'), 'Inspect');
 });
 
 test('the detail line never repeats the status', () => {
@@ -60,13 +65,17 @@ const pageJs = ts
   .outputText.replace(/import ['"]\.\/inbox\.css['"];\n/, '')
   .replace(
     /from ['"]\.\.\/\.\.\/shared\/api\/runtime['"]/,
-    `from '${stub('export const useRuntime = () => ({});')}'`,
+    `from '${stub('export const useRuntime = () => ({}); export const command = async () => {};')}'`,
   )
   .replace(
     /from ['"]\.\/attention['"]/,
     `from '${stub('export const attentionItems = () => [];')}'`,
   )
   .replace(/from ['"]\.\/inbox['"]/, `from '${stub(js)}'`)
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/error['"]/,
+    `from '${stub('export const errorMessage = (error) => String(error);')}'`,
+  )
   .replace(
     /from ['"]\.\.\/\.\.\/shared\/lib\/time['"]/,
     `from '${stub('export const formatDateTime = (value) => `on ${value}`;')}'`,
@@ -96,7 +105,7 @@ test('rows from the same workflow show when each one last changed', () => {
         id: 'run:a',
         title: 'Release notes',
         status: 'Decision needed',
-        category: 'decision',
+        category: 'review',
         at: 'Mon',
         target: { kind: 'workflow', id: 'a' },
       },
@@ -104,7 +113,7 @@ test('rows from the same workflow show when each one last changed', () => {
         id: 'run:b',
         title: 'Release notes',
         status: 'Decision needed',
-        category: 'decision',
+        category: 'review',
         at: 'Tue',
         target: { kind: 'workflow', id: 'b' },
       },
@@ -112,4 +121,41 @@ test('rows from the same workflow show when each one last changed', () => {
   });
   assert.match(html, /Decision needed · <time dateTime="Mon">on Mon<\/time>/);
   assert.match(html, /<time dateTime="Tue">on Tue<\/time>/);
+});
+
+test('a waiting tool call or decision step is answered from its row', () => {
+  const html = page({
+    loading: false,
+    disconnected: false,
+    items: [
+      {
+        id: 'session:a',
+        title: 'Migrate billing',
+        status: 'Approval needed',
+        reason: 'Approval needed: Write file',
+        category: 'review',
+        answer: { sessionId: 'a', approvalId: 'p1' },
+        target: { kind: 'conversation', id: 'a' },
+      },
+      {
+        id: 'session:b',
+        title: 'Fix flaky test',
+        status: 'Decision needed',
+        category: 'review',
+        answer: { sessionId: 'b', instance: 'one' },
+        target: { kind: 'conversation', id: 'b' },
+      },
+      {
+        id: 'session:c',
+        title: 'Add rate limiting',
+        status: 'Failed',
+        category: 'failed',
+        target: { kind: 'conversation', id: 'c' },
+      },
+    ],
+  });
+  assert.match(html, />Allow<\/button>.*>Deny<\/button>/);
+  assert.match(html, />Approve<\/button>.*>Request changes<\/button>/);
+  assert.match(html, /inbox-failed.*>Inspect<\/button>/);
+  assert.match(html, /Reviews <span>2<\/span>.*Failed <span>1<\/span>/);
 });
