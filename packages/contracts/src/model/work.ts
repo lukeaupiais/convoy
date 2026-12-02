@@ -139,6 +139,41 @@ export type TicketConnection = TicketConnectionBase &
         credentialEnv?: never;
       }
   );
+/** A GitHub token connection that links pull requests to tickets. */
+export type GithubConnection = {
+  id: string;
+  organizationId: string;
+  name: string;
+  repositories: string[];
+  credentialEnv: string;
+  enabled: boolean;
+  revision: number;
+  lastSyncedAt?: string;
+  lastAttemptAt?: string;
+  lastError?: string;
+};
+/** The last synced state of a GitHub pull request linked to a ticket. GitHub stays the record. */
+export type PullRequestLink = {
+  id: string;
+  connectionId: string;
+  ticketId: number;
+  linkedBy: 'id' | 'hand';
+  repository: string;
+  number: number;
+  url: string;
+  title: string;
+  author: { login: string };
+  branch: string;
+  base: string;
+  state: 'open' | 'closed' | 'merged';
+  draft: boolean;
+  headSha: string;
+  requestedReviewers: string[];
+  checks: { name: string; state: 'passed' | 'failed' | 'pending' | 'skipped'; url?: string }[];
+  reviews: { login: string; state: 'approved' | 'changes_requested' | 'commented'; sha: string }[];
+  updatedAt: string;
+  syncedAt: string;
+};
 export type TicketImportBinding = {
   id: string;
   connectionId: string;

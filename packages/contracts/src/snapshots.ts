@@ -76,6 +76,8 @@ export type RuntimeSnapshot = {
   ticketRelations?: TicketRelation[];
   ticketConnections?: TicketConnection[];
   ticketImportBindings?: TicketImportBinding[];
+  githubConnections?: import('./model/work').GithubConnection[];
+  pullRequests?: import('./model/work').PullRequestLink[];
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];

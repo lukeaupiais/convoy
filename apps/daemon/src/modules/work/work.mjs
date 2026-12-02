@@ -1,5 +1,6 @@
 import { createCatalog } from './catalog.mjs';
 import { createTicketActivity } from './activity.mjs';
+import { createPullRequests } from './pull-requests.mjs';
 import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
 const commands = [
@@ -54,6 +55,7 @@ export function createWork({
 }) {
   const catalog = createCatalog(dependencies);
   const activity = createTicketActivity(dependencies);
+  const pullRequests = createPullRequests(dependencies);
   const { state, save } = dependencies;
   migrateAssignees(state);
   const ticket = (id) => state.tickets.find((value) => value.id === id);
@@ -98,8 +100,9 @@ export function createWork({
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   return {
     id: 'work',
-    commands,
+    commands: [...commands, ...pullRequests.commands],
     catalog,
+    pullRequests,
     activity,
     workflowEvents: catalog.workflowEvents,
     validateWorkflowWait({ descriptor, wait }) {
@@ -117,7 +120,11 @@ export function createWork({
         acceptedStatus: accepted.payload?.status });
     },
     snapshot({ id, scope } = {}) {
-      const catalogValue = catalog.snapshot();
+      const catalogValue = {
+        ...catalog.snapshot(),
+        githubConnections: structuredClone(state.githubConnections),
+        pullRequests: structuredClone(state.pullRequests),
+      };
       // Tickets created by imports or older paths read their assignee from the agent label.
       const value = {
         ...catalogValue,
@@ -165,11 +172,17 @@ export function createWork({
             ),
           })),
         boardTemplates: value.boardTemplates,
+        githubConnections: value.githubConnections.filter((connection) =>
+          value.projects.some((project) => projectIds.has(project.id) && project.organizationId === connection.organizationId),
+        ),
+        pullRequests: value.pullRequests.filter((pull) =>
+          projectIds.has(value.tickets.find((ticket) => ticket.id === pull.ticketId)?.projectId)),
         ...(ticketActivity ? { ticketActivity } : {}),
       };
     },
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
+      if (pullRequests.commands.includes(command.action)) return pullRequests.command(command);
       const assigned = await assigneeChange(command);
       const accepted = assigned?.command ?? command;
       const before = activity.before(accepted);

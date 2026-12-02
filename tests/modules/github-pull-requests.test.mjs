@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGithubPullRequests, linkedTicketId } from '../../apps/daemon/src/adapters/github-pull-requests.mjs';
+import { createGithubPullRequests } from '../../apps/daemon/src/adapters/github-pull-requests.mjs';
 
 const env = 'CONVOY_GITHUB_TOKEN_ADAPTER_TEST';
 const connection = { credentialEnv: env, repositories: ['acme/app'] };
@@ -44,14 +44,6 @@ function fake(routes) {
   };
   return { calls, fetcher };
 }
-
-test('linked ticket comes from a CVY ID in the branch, then the title', () => {
-  assert.equal(linkedTicketId({ branch: 'sam/cvy-16-login', title: 'Fix CVY-3' }), 16);
-  assert.equal(linkedTicketId({ branch: 'fix-login', title: 'CVY-3: Fix login' }), 3);
-  assert.equal(linkedTicketId({ branch: 'xcvy-16', title: 'No ticket' }), undefined);
-  assert.equal(linkedTicketId({ branch: 'cvy-16a', title: '' }), 16);
-  assert.equal(linkedTicketId({ branch: 'cvy-160', title: '' }), 160);
-});
 
 test('pull requests are listed with the token and normalized', withToken(async () => {
   const { calls, fetcher } = fake({

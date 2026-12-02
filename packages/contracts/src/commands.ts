@@ -46,6 +46,8 @@ import type {
   Project,
   Ticket,
   TicketConnection,
+  GithubConnection,
+  PullRequestLink,
 } from './model/work';
 import type {
   WorkflowDefinition,
@@ -377,6 +379,20 @@ export type RuntimeCommandInputMap = {
     );
   deleteTicketConnection: { id: string; revision: number };
   probeTicketConnection: { id: string };
+  saveGithubConnection: Partial<Pick<GithubConnection, 'id' | 'revision' | 'enabled'>> &
+    Pick<GithubConnection, 'organizationId' | 'name' | 'repositories' | 'credentialEnv'>;
+  deleteGithubConnection: { id: string; revision: number };
+  probeGithubConnection: { id: string };
+  syncGithubConnection: { id: string };
+  linkPullRequest: { ticketId: number; connectionId: string; repository: string; number: number };
+  unlinkPullRequest: { id: string };
+  pullRequestDiff: { id: string };
+  reviewPullRequest: {
+    id: string;
+    decision: 'approve' | 'requestChanges';
+    headSha: string;
+    body?: string;
+  };
   previewExternalTickets: { connectionId: string; projectId: string; limit?: number };
   publishTicket: RequestIdentity & { ticketId: number; revision: number; connectionId: string };
   reconcileTicketPublish: {
@@ -863,6 +879,14 @@ type RuntimeCommandKnownResults = {
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
+  saveGithubConnection: GithubConnection;
+  deleteGithubConnection: { id: string; deleted: true };
+  probeGithubConnection: { login: string; repositoryCount: number };
+  syncGithubConnection: { id: string; lastSyncedAt?: string };
+  linkPullRequest: PullRequestLink;
+  unlinkPullRequest: { id: string; deleted: true };
+  pullRequestDiff: { id: string; headSha: string; diff: string };
+  reviewPullRequest: PullRequestLink;
   probeTicketConnection: {
     sourceName: string;
     itemCount?: number;

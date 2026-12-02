@@ -45,3 +45,9 @@ for a new message. Outbound replies record intent before transmission
 and require reconciliation if the result is uncertain. Confirmation matches the
 recorded remote message ID and body, requires outbound direction, and checks the
 source delivery state. A queued reply is not a delivery receipt.
+
+GitHub connections link pull requests to tickets (`pull-requests.mjs`). A pull
+request links when its branch or title holds a ticket ID such as `CVY-16`, or
+when someone links it by hand. Sync polls every five minutes and keeps only the
+last known state; GitHub stays the record, and reviews are posted to GitHub
+through the injected client.
