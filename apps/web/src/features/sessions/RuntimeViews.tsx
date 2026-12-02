@@ -61,7 +61,9 @@ export function SessionControls({
   const busy = ['running', 'waiting_approval', 'waiting_question'].includes(s.status);
   const owned = owns(s);
   const compact = interactionOnly || settingsOnly;
-  const canAct = owned || compact;
+  /** Another window holds the run; actions here would be refused until it lets go. */
+  const elsewhere = !owned && !!s.lease && s.lease.expiresAt > Date.now();
+  const canAct = !elsewhere || compact;
   const activeNodeId = s.flow?.nodeId;
   const approvalTargetNodeId = requiredGateActivityTarget(s, state.workflowActivities);
   const preparedActivityReservation =
@@ -76,7 +78,7 @@ export function SessionControls({
           !value.consumedAt,
       );
   async function ensureControl() {
-    if (compact && !owned) await command('claim', { sessionId: s.id, label: 'Web chat' });
+    if (!owned) await command('claim', { sessionId: s.id, label: 'Web chat' });
   }
   async function withControl<T>(action: () => Promise<T>) {
     await ensureControl();
@@ -297,7 +299,7 @@ export function SessionControls({
       </details>
       {s.workflow && (
         <details className="disclosure runtime-details">
-          <summary>Workflow steps · version {s.workflow.version}</summary>
+          <summary>Workflow steps</summary>
           <ol>
             {s.workflow.steps.map((step, index) => (
               <li key={step.id ?? `step-${index}`}>
@@ -350,20 +352,7 @@ export function SessionControls({
       {!compact && (
         <div className="runtime-toolbar">
           {!compact && <span className={`run-status ${s.status}`}>{sessionStatus(s)}</span>}
-          {!compact && (
-            <span className="muted">
-              {s.lease && s.lease.expiresAt > Date.now()
-                ? `Controlled by ${s.lease.label}`
-                : 'No one in control'}
-            </span>
-          )}
-          <button
-            className="secondary"
-            disabled={working || !runtimeAvailable}
-            onClick={() => act(owned ? 'release' : 'claim', { label: 'Web chat' })}
-          >
-            {owned ? 'Release control' : 'Take control'}
-          </button>
+          {elsewhere && <span className="muted">Open in another window</span>}
           {busy && (
             <button
               className="secondary"
