@@ -63,3 +63,10 @@ with AES-256-GCM, bound to its project, ID and name; the key lives in a 0600
 file apart from runtime state. Snapshots and command results carry names only.
 Values leave the module only through `forRun`, and changing them needs
 `project.manage`.
+
+Sprints work as in Jira Scrum (`sprints.mjs`). A project plans sprints, runs at
+most one active sprint, and completes it; completing moves the sprint's
+unfinished tickets to a planned sprint or back to the backlog. A ticket with no
+`sprintId` is in the backlog. For the roadmap, a ticket can have an epic parent
+(a ticket whose work type is `epic`) and start and due dates. These planning
+fields travel in `updateTicket` and are checked here before the catalog runs.

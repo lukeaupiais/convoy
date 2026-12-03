@@ -3,6 +3,7 @@ import { createTicketActivity } from './activity.mjs';
 import { createPullRequests } from './pull-requests.mjs';
 import { createMentions } from './mentions.mjs';
 import { createProjectSecrets } from './secrets.mjs';
+import { createSprints } from './sprints.mjs';
 import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
 const commands = [
@@ -60,6 +61,7 @@ export function createWork({
   const activity = createTicketActivity({ ...dependencies, mentions });
   const pullRequests = createPullRequests(dependencies);
   const secrets = createProjectSecrets(dependencies);
+  const sprints = createSprints(dependencies);
   const { state, save } = dependencies;
   migrateAssignees(state);
   const ticket = (id) => state.tickets.find((value) => value.id === id);
@@ -104,7 +106,7 @@ export function createWork({
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   return {
     id: 'work',
-    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...secrets.commands],
+    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...sprints.commands, ...secrets.commands],
     catalog,
     pullRequests,
     secrets,
@@ -132,6 +134,7 @@ export function createWork({
         mentions: principal?.kind === 'user' ? structuredClone(mentions.open(principal.userId)) : [],
         pullRequests: structuredClone(state.pullRequests),
         projectSecrets: secrets.list(),
+        sprints: structuredClone(state.sprints),
       };
       // Tickets created by imports or older paths read their assignee from the agent label.
       const value = {
@@ -162,6 +165,7 @@ export function createWork({
           value.ticketImportBindings.some((binding) => binding.id === membership.bindingId && projectIds.has(binding.projectId))),
         ticketThreads: value.ticketThreads.filter((thread) => projectIds.has(value.tickets.find((ticket) => ticket.id === thread.ticketId)?.projectId)),
         ticketReplies: value.ticketReplies.filter((reply) => projectIds.has(value.tickets.find((ticket) => ticket.id === reply.ticketId)?.projectId)),
+        sprints: value.sprints.filter((sprint) => projectIds.has(sprint.projectId)),
         ticketStatusChanges: value.ticketStatusChanges.filter((change) => projectIds.has(value.tickets.find((ticket) => ticket.id === change.ticketId)?.projectId)),
         boards: value.boards
           .filter(
@@ -199,13 +203,20 @@ export function createWork({
         await save();
         return result;
       }
-      const assigned = await assigneeChange(command);
-      const accepted = assigned?.command ?? command;
+      if (sprints.commands.includes(command.action)) {
+        const result = sprints.command(command);
+        await save();
+        return result;
+      }
+      const planned = sprints.planningChange(command);
+      const assigned = await assigneeChange(planned?.command ?? command);
+      const accepted = assigned?.command ?? planned?.command ?? command;
       const before = activity.before(accepted);
       const result = await (boardCommands.has(accepted.action)
         ? catalog.boards.command(accepted)
         : catalog.command(accepted));
       applyAssignees(accepted, result, before, assigned, context?.principal);
+      sprints.applyPlanning(accepted, planned);
       await save();
       await activity.observe(accepted, result, before, context?.principal);
       await catalog.workflowEvents.recordCommand(accepted, result);

@@ -365,6 +365,8 @@ export type RuntimeCommandInputMap = {
     agent?: string;
     priority?: 'Low' | 'Medium' | 'High';
     customFields?: Record<string, string | number | boolean | null>;
+    /** Only 'epic' overrides the board's work type. */
+    workType?: 'epic';
   };
   createRelatedTicket: RequestIdentity & {
     sourceTicketId: number;
@@ -398,6 +400,18 @@ export type RuntimeCommandInputMap = {
     environmentIds?: string[];
   };
   deleteProjectSecret: { id: string };
+  saveSprint: {
+    id?: string;
+    projectId?: string;
+    name?: string;
+    goal?: string;
+    startDate?: string | null;
+    endDate?: string | null;
+  };
+  deleteSprint: { id: string };
+  startSprint: { id: string };
+  /** Open tickets move to moveTo, a planned sprint, or to the backlog when it is null. */
+  completeSprint: { id: string; moveTo?: string | null };
   saveTicketConnection: Partial<Pick<TicketConnection, 'id' | 'revision' | 'enabled'>> &
     Pick<TicketConnection, 'organizationId' | 'name'> &
     (
@@ -862,7 +876,14 @@ export type RuntimeCommandInputMap = {
         Ticket,
         'title' | 'description' | 'status' | 'label' | 'agent' | 'priority' | 'customFields'
       >
-    > & { assignee?: import('./model/work').TicketAssignee; reviewerId?: string | null };
+    > & {
+      assignee?: import('./model/work').TicketAssignee;
+      reviewerId?: string | null;
+      sprintId?: string | null;
+      parentId?: number | null;
+      startDate?: string | null;
+      dueDate?: string | null;
+    };
   };
   validateSkill: { files: Record<string, string> };
 };
@@ -923,6 +944,10 @@ type RuntimeCommandKnownResults = {
   dismissMention: import('./model/work').Mention;
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
+  saveSprint: import('./model/work').Sprint;
+  deleteSprint: { id: string };
+  startSprint: import('./model/work').Sprint;
+  completeSprint: { sprint: import('./model/work').Sprint; moved: number };
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
   saveGithubConnection: GithubConnection;

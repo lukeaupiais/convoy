@@ -1,45 +1,3 @@
-.new-chat-dialog {
-  width: min(440px, calc(100vw - 32px));
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-height: calc(var(--viewport-height, 100dvh) - 32px);
-  overflow: auto;
-  box-shadow: var(--shadow-popover);
-}
-.new-chat-dialog header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.new-chat-dialog h2 {
-  margin: 0;
-  font-size: 19px;
-}
-.new-chat-dialog label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-}
-.new-chat-dialog p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.new-chat-dialog footer {
-  display: flex;
-  justify-content: flex-end;
-}
-.chat-repository-path {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
 .chat-workspace-context {
   flex: none;
   margin: 0 18px 4px;
@@ -106,9 +64,6 @@
   .chat-workspace-context {
     margin-inline: 12px;
   }
-  .new-chat-dialog {
-    padding: 20px;
-  }
   .workspace-context-body {
     max-height: 32dvh;
     overflow: auto;
@@ -131,23 +86,4 @@
     grid-column: 4;
     grid-row: 1;
   }
-}
-
-.new-chat-dialog {
-  --ink: var(--color-text);
-  --muted: var(--color-text-muted);
-  --surface: var(--color-surface-raised);
-  --line: var(--color-border);
-  font-family: var(--font-sans);
-  color: var(--ink);
-}
-.new-chat-dialog .primary {
-  background: var(--color-accent);
-  color: var(--color-canvas);
-  border-color: var(--color-accent);
-  box-shadow: none;
-}
-/* The dialog role sits on a wrapper, because a form can't take it; the wrapper takes no space. */
-.new-chat-dialog-frame {
-  display: contents;
 }

@@ -1,14 +1,18 @@
-import { X } from 'lucide-react';
+import { Blocks, Files, X } from 'lucide-react';
+import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { command, type BranchSync } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { BranchMenu, type AgentBranch } from './BranchMenu';
 import { CodeEditor } from './CodeEditor';
+import { ExtensionPage } from './ExtensionPage';
+import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileTree } from './FileTree';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { changes as parseChanges, type Change } from './changes';
+import { catalog, loadEnabled, readInstalled, writeInstalled, type Installed } from './extensions';
 import { fileTree, parentFolders } from './file-tree';
 import './code.css';
 
@@ -37,6 +41,42 @@ export function CodePage({
   const [error, setError] = useState('');
   const [changes, setChanges] = useState<Change[]>([]);
   const [sync, setSync] = useState<BranchSync>();
+  const [sidebar, setSidebar] = useState<'files' | 'extensions'>('files');
+  const [installed, setInstalled] = useState<Installed>(readInstalled);
+  const [loaded, setLoaded] = useState<EditorExtension[]>([]);
+  // One extension page at a time, as VS Code's preview tab; it is active when `active` names it.
+  const [extensionTab, setExtensionTab] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    void loadEnabled(installed).then((next) => live && setLoaded(next));
+    return () => {
+      live = false;
+    };
+  }, [installed]);
+  function changeInstalled(change: (current: Installed) => Installed) {
+    setInstalled((current) => {
+      const next = change(current);
+      writeInstalled(next);
+      return next;
+    });
+  }
+  const extensionActions: ExtensionActions = {
+    install: (id) => changeInstalled((current) => ({ ...current, [id]: { enabled: true } })),
+    setEnabled: (id, enabled) => changeInstalled((current) => ({ ...current, [id]: { enabled } })),
+    uninstall: (id) =>
+      changeInstalled((current) => {
+        const { [id]: _removed, ...rest } = current;
+        return rest;
+      }),
+  };
+  function showExtension(id: string) {
+    setExtensionTab(id);
+    setActive(`extension:${id}`);
+  }
+  function closeExtension() {
+    if (active === `extension:${extensionTab}`) setActive(tabs.at(-1)?.path);
+    setExtensionTab(undefined);
+  }
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
@@ -230,34 +270,73 @@ export function CodePage({
     void openFile(path);
   };
   const tab = tabs.find((value) => value.path === active);
+  const extension =
+    active === `extension:${extensionTab}`
+      ? catalog.find((value) => value.id === extensionTab)
+      : undefined;
+  const extensionTabFor = catalog.find((value) => value.id === extensionTab);
   return (
     <div className="code-page">
       <div className="code-work">
-        <nav className="code-explorer" aria-label="Explorer">
-          <div className="code-files">
-            <FileTree
-              nodes={tree}
-              open={folders}
-              toggle={toggle}
-              selected={active}
-              select={reveal}
-              letters={letters}
+        <div className="code-activity" role="tablist" aria-label="Views">
+          <button
+            role="tab"
+            aria-selected={sidebar === 'files'}
+            aria-label="Explorer"
+            title="Explorer"
+            onClick={() => setSidebar('files')}
+          >
+            <Files size={20} />
+          </button>
+          <button
+            role="tab"
+            aria-selected={sidebar === 'extensions'}
+            aria-label="Extensions"
+            title="Extensions"
+            onClick={() => setSidebar('extensions')}
+          >
+            <Blocks size={20} />
+          </button>
+        </div>
+        <nav
+          className={sidebar === 'files' ? 'code-explorer' : 'code-explorer is-extensions'}
+          aria-label={sidebar === 'files' ? 'Explorer' : 'Extensions'}
+        >
+          {sidebar === 'extensions' ? (
+            <ExtensionsView
+              installed={installed}
+              selected={extensionTab}
+              select={showExtension}
+              actions={extensionActions}
             />
-            {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
-          </div>
-          {!viewing && (
-            <SourceControl
-              changes={changes}
-              sync={sync}
-              active={active}
-              reveal={reveal}
-              commit={commit}
-              push={push}
-            />
+          ) : (
+            <>
+              <div className="code-files">
+                <FileTree
+                  nodes={tree}
+                  open={folders}
+                  toggle={toggle}
+                  selected={active}
+                  select={reveal}
+                  letters={letters}
+                />
+                {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
+              </div>
+              {!viewing && (
+                <SourceControl
+                  changes={changes}
+                  sync={sync}
+                  active={active}
+                  reveal={reveal}
+                  commit={commit}
+                  push={push}
+                />
+              )}
+            </>
           )}
         </nav>
         <section className="code-editor-area" aria-label="Editor">
-          {tabs.length > 0 && (
+          {(tabs.length > 0 || extensionTabFor) && (
             <div className="code-tabs" role="tablist">
               {tabs.map((value) => (
                 <div
@@ -286,6 +365,24 @@ export function CodePage({
                   </button>
                 </div>
               ))}
+              {extensionTabFor && (
+                <div
+                  className="code-tab is-extension"
+                  role="tab"
+                  aria-selected={extension === extensionTabFor}
+                >
+                  <button onClick={() => showExtension(extensionTabFor.id)}>
+                    Extension: {extensionTabFor.name}
+                  </button>
+                  <button
+                    className="code-tab-close"
+                    aria-label={`Close Extension: ${extensionTabFor.name}`}
+                    onClick={closeExtension}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {error && (
@@ -303,8 +400,11 @@ export function CodePage({
                 onChange={(draft) => edit(tab.path, draft)}
                 onSave={() => void save(tab.path)}
                 readOnly={!!viewing}
+                extensions={loaded}
               />
             </>
+          ) : extension ? (
+            <ExtensionPage extension={extension} installed={installed} actions={extensionActions} />
           ) : (
             !error && (
               <p className="code-empty">

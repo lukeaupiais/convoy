@@ -1,10 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { basicSetup } from 'codemirror';
-import { Compartment, EditorState, Prec } from '@codemirror/state';
+import {
+  Compartment,
+  EditorState,
+  Prec,
+  type Extension as EditorExtension,
+} from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { tags } from '@lezer/highlight';
+import { editorSave } from './extensions';
 
 const theme = EditorView.theme(
   {
@@ -48,23 +54,29 @@ export function CodeEditor({
   onChange,
   onSave,
   readOnly = false,
+  extensions = [],
 }: {
   path: string;
   text: string;
   onChange: (text: string) => void;
   onSave: () => void;
   readOnly?: boolean;
+  /** Installed extensions, which apply to open editors as soon as they change. */
+  extensions?: EditorExtension[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onChange, onSave });
   handlers.current = { onChange, onSave };
+  const added = useRef<{ view: EditorView; compartment: Compartment }>(undefined);
   useEffect(() => {
     const language = new Compartment();
+    const compartment = new Compartment();
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
         doc: text,
         extensions: [
+          compartment.of(extensions),
           basicSetup,
           theme,
           syntaxHighlighting(highlight),
@@ -87,6 +99,8 @@ export function CodeEditor({
         ],
       }),
     });
+    editorSave.set(view, () => handlers.current.onSave());
+    added.current = { view, compartment };
     let live = true;
     void LanguageDescription.matchFilename(languages, path)
       ?.load()
@@ -101,5 +115,9 @@ export function CodeEditor({
     // `text` is only where editing starts; the open editor keeps its own document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
+  useEffect(() => {
+    const current = added.current;
+    current?.view.dispatch({ effects: current.compartment.reconfigure(extensions) });
+  }, [extensions]);
   return <div className="code-editor" ref={host} />;
 }

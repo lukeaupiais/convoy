@@ -81,6 +81,7 @@ export type RuntimeSnapshot = {
   projectSecrets?: import('./model/work').ProjectSecret[];
   /** Mentions waiting on the signed-in person. */
   mentions?: import('./model/work').Mention[];
+  sprints?: import('./model/work').Sprint[];
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];

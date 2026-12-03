@@ -1,4 +1,5 @@
 import type { RuntimeState, Session } from '../../shared/api/runtime';
+import { type RunWord, sessionRunWord } from '../../shared/lib/run-state';
 import { toolName } from '../../shared/lib/tool-names';
 
 export type SessionBucket = 'active' | 'attention' | 'paused' | 'history' | 'idle';
@@ -42,21 +43,9 @@ export function sessionBucket(s: Session): SessionBucket {
   return 'idle';
 }
 
-export function sessionStatus(s: Session, uncertainEffect = false): string {
-  if (uncertainEffect) return 'Check what happened';
-  if (s.assignment?.state === 'uncertain' || s.interruption?.needsReview)
-    return 'Check what happened';
-  if (s.pending || s.status === 'waiting_approval') return 'Approval needed';
-  if (s.pendingQuestion || s.status === 'waiting_question') return 'Answer needed';
-  if (s.status === 'waiting_gate' || s.flow?.status === 'waiting_gate') return 'Decision needed';
-  if (s.status === 'awaiting_review') return 'Review needed';
-  if (s.status === 'failed' || s.status === 'interrupted') return 'Failed';
-  if (s.status === 'awaiting_submission' || s.status === 'awaiting_continue')
-    return 'Waiting to continue';
-  if (s.status === 'queued' || s.status === 'ready') return 'Queued';
-  if (s.status === 'paused') return 'Paused';
-  if (s.terminals?.some((t) => t.state === 'running')) return 'Terminal running';
-  return 'Running';
+/** The run's state in the one word every screen uses; see shared/lib/run-state. */
+export function sessionStatus(s: Session, uncertainEffect = false): RunWord {
+  return sessionRunWord(s, uncertainEffect);
 }
 
 export function liveModel(state: RuntimeState) {
@@ -101,12 +90,18 @@ export function sessionReason(s: Session): string {
       ? 'Finished. Review the changes before accepting them.'
       : 'Replied.';
   if (s.status === 'failed' || s.status === 'interrupted')
-    return 'Check the last result before continuing.';
+    return `${stepName(s) ?? 'The run'} failed. Check the last result before continuing.`;
   if (s.status === 'paused') return 'Paused. Resume when ready.';
-  if (s.status === 'awaiting_submission') return 'Waiting for the agent to finish this step.';
+  if (s.status === 'awaiting_submission')
+    return `${stepName(s) ?? 'The step'} ended without its result.`;
   if (s.status === 'awaiting_continue') return 'Step done. Continue when ready.';
   return (
     s.workflow?.steps[s.step]?.name ??
     (s.status === 'running' ? 'Agent is working.' : 'Finished earlier.')
   );
+}
+
+function stepName(s: Session) {
+  const nodes = s.workflow?.nodes ?? s.workflow?.steps ?? [];
+  return nodes.find((node) => node.id === s.flow?.nodeId)?.name;
 }

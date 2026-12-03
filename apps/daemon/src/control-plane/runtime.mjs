@@ -3136,11 +3136,11 @@ export async function createRuntime({
       const linkedRun = s.workflowRunId ? workflows.run(s.workflowRunId) : null;
       if (linkedRun?.principal && principalKey(linkedRun.principal) !== principalKey(actor))
         throw new Error('This workflow run is controlled by the person who started it.');
+      // The same person may take over from another tab or device, as when answering from the
+      // Inbox while the ticket that started the run is open elsewhere. Only another person blocks.
       if (s.lease && s.lease.expiresAt > Date.now() &&
-          (s.lease.client !== command.client || s.lease.actorKey && s.lease.actorKey !== principalKey(actor)))
-        throw new Error(
-          `Session controlled by ${s.lease.label}. Release it there or wait for the 90-second lease to expire.`,
-        );
+          s.lease.actorKey && s.lease.actorKey !== principalKey(actor))
+        throw new Error('Someone else is working on this right now. Try again in a minute.');
       s.lease = {
         id: randomUUID(),
         client: command.client,
