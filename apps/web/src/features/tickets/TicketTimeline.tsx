@@ -16,6 +16,8 @@ import {
 import { errorMessage } from '../../shared/lib/error';
 import { formatDateTime } from '../../shared/lib/time';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { MentionTextarea } from './MentionTextarea';
+import { editableComment, mentionCandidates, storedComment, type Mentioned } from './mentions';
 
 /** The ticket's activity, oldest first, ending in a comment box. */
 export function TicketTimeline({
@@ -30,8 +32,14 @@ export function TicketTimeline({
   onError: (message: string) => void;
 }) {
   const [draft, setDraft] = useState('');
+  // The people picked from the suggestions, so their `@Name` is stored as a mention.
+  const [picked, setPicked] = useState<Mentioned[]>([]);
   const [requestId, setRequestId] = useState(newId);
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  const [editing, setEditing] = useState<{
+    id: string;
+    body: string;
+    picked: Mentioned[];
+  } | null>(null);
   // Which action is running, so its button can say so.
   const [pending, setPending] = useState<'' | 'post' | 'save' | 'other'>('');
   const busy = pending !== '';
@@ -61,6 +69,16 @@ export function TicketTimeline({
       (id === state.currentUser?.id ? state.currentUser.displayName : undefined),
   };
   const now = Date.now();
+  const candidates = (query: string) =>
+    mentionCandidates(
+      (state.projectMembers ?? []).filter((member) => member.projectId === ticket.projectId),
+      {
+        assigneeId: ticket.assignee?.kind === 'user' ? ticket.assignee.id : undefined,
+        reviewerId: ticket.reviewerId,
+        currentUserId: state.currentUser?.id,
+      },
+      query,
+    );
   async function run(action: () => Promise<unknown>, kind: 'post' | 'save' | 'other' = 'other') {
     setPending(kind);
     try {
@@ -76,18 +94,28 @@ export function TicketTimeline({
   async function send() {
     if (!draft.trim()) return;
     const sent = await run(
-      () => command('addTicketComment', { ticketId: ticket.id, body: draft, requestId }),
+      () =>
+        command('addTicketComment', {
+          ticketId: ticket.id,
+          body: storedComment(draft, picked),
+          requestId,
+        }),
       'post',
     );
     if (sent) {
       setDraft('');
+      setPicked([]);
       setRequestId(newId());
     }
   }
   async function saveEdit() {
     if (!editing?.body.trim()) return;
     const saved = await run(
-      () => command('editTicketComment', { entryId: editing.id, body: editing.body }),
+      () =>
+        command('editTicketComment', {
+          entryId: editing.id,
+          body: storedComment(editing.body, editing.picked),
+        }),
       'save',
     );
     if (saved) setEditing(null);
@@ -135,7 +163,8 @@ export function TicketTimeline({
                       onClick={() => {
                         if (!('body' in entry.data)) return;
                         editedId.current = entry.id;
-                        setEditing({ id: entry.id, body: entry.data.body });
+                        const { text, picked } = editableComment(entry.data.body);
+                        setEditing({ id: entry.id, body: text, picked });
                       }}
                     >
                       Edit
@@ -160,11 +189,17 @@ export function TicketTimeline({
                 <p className="ticket-timeline-deleted">Comment deleted.</p>
               ) : editing?.id === entry.id ? (
                 <div className="ticket-comment-box">
-                  <textarea
+                  <MentionTextarea
                     aria-label="Edit comment"
                     autoFocus
                     value={editing.body}
-                    onChange={(event) => setEditing({ id: entry.id, body: event.target.value })}
+                    candidates={candidates}
+                    onChange={(body) => setEditing((current) => current && { ...current, body })}
+                    onPick={(person) =>
+                      setEditing(
+                        (current) => current && { ...current, picked: [...current.picked, person] },
+                      )
+                    }
                     onKeyDown={(event) => {
                       if (event.key === 'Escape') {
                         // Escape cancels the edit instead of closing the whole ticket.
@@ -206,12 +241,14 @@ export function TicketTimeline({
         )}
       </ol>
       <div className="ticket-comment-box">
-        <textarea
+        <MentionTextarea
           aria-label="Leave a comment"
-          placeholder="Leave a comment…"
+          placeholder="Leave a comment… Type @ to mention someone."
           value={draft}
           disabled={!runtimeAvailable}
-          onChange={(event) => setDraft(event.target.value)}
+          candidates={candidates}
+          onChange={setDraft}
+          onPick={(person) => setPicked((current) => [...current, person])}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();

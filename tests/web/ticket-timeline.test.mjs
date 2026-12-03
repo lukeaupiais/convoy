@@ -32,6 +32,13 @@ const stubs = {
   '../../shared/ui/ConfirmDialog': 'export const confirmAction = async () => true;',
   '../../shared/lib/time': 'export const formatDateTime = (value) => value;',
 };
+stubs['./mentions'] = url(await transpile('../../apps/web/src/features/tickets/mentions.ts'));
+stubs['./MentionTextarea'] = url(
+  (await transpile('../../apps/web/src/features/tickets/MentionTextarea.tsx')).replace(
+    /from ['"]\.\/mentions['"]/,
+    `from '${stubs['./mentions']}'`,
+  ),
+);
 const js = (await transpile('../../apps/web/src/features/tickets/TicketTimeline.tsx')).replace(
   /from ['"](\.\.?\/[^'"]+)['"]/g,
   (match, path) =>

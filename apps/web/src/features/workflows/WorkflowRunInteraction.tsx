@@ -148,13 +148,22 @@ export function workflowHumanTaskActions(session: Session): Partial<WorkflowInte
 function InlineMarkdown({ text }: { text: string }) {
   return (
     <>
-      {text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((part, index) => {
-        if (part.startsWith('`') && part.endsWith('`'))
-          return <code key={index}>{part.slice(1, -1)}</code>;
-        if (part.startsWith('**') && part.endsWith('**'))
-          return <strong key={index}>{part.slice(2, -2)}</strong>;
-        return part;
-      })}
+      {text
+        .split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|@\[[^\]\n]{1,100}\]\(user:[\w.@-]{1,200}\))/g)
+        .map((part, index) => {
+          // A comment's `@[Name](user:id)` shows as the name, marked as a mention.
+          if (part.startsWith('@['))
+            return (
+              <span key={index} className="markdown-mention">
+                @{part.slice(2, part.indexOf(']('))}
+              </span>
+            );
+          if (part.startsWith('`') && part.endsWith('`'))
+            return <code key={index}>{part.slice(1, -1)}</code>;
+          if (part.startsWith('**') && part.endsWith('**'))
+            return <strong key={index}>{part.slice(2, -2)}</strong>;
+          return part;
+        })}
     </>
   );
 }
