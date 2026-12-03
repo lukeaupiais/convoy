@@ -3,8 +3,11 @@ import { createBoards } from './boards.mjs';
 import { requiredText as text } from '../../shared/validation.mjs';
 export const phases = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
-  state.projects ??= [{ id: 'agent-platform', organizationId: 'personal', name: 'Workspace', description: '', revision: 1, placement: { mode: 'none' }, executionProfile: 'ask' }];
+  state.projects ??= [{ id: 'agent-platform', organizationId: 'personal', name: 'My project', description: '', revision: 1, placement: { mode: 'none' }, executionProfile: 'ask' }];
   for (const value of state.projects) value.organizationId ??= 'personal';
+  // The first project used to be called "Workspace", the same word as the settings above it.
+  // Like Asana and ClickUp, it is now "My project" until someone renames it.
+  for (const value of state.projects) if (value.id === 'agent-platform' && value.name === 'Workspace') value.name = 'My project';
   state.ticketRelations ??= [];
   state.workflowMutationReceipts ??= {};
   state.tickets ??= []; state.ticketRequests ??= {};
