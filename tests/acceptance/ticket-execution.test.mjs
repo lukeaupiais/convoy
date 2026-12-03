@@ -222,7 +222,7 @@ test('ticket run: validation and foreign controller prevent side effects', async
   });
   await assert.rejects(
     f.act('runTicket', { ...f.launch, mode: 'continue', sessionId: c.sessionId }),
-    /controlled/,
+    /open in another window/,
   );
   const state = await f.snapshot();
   assert.equal(state.sessions.length, 1);
