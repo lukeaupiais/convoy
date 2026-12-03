@@ -10,6 +10,8 @@ import {
 } from '../../shared/api/runtime';
 import { WikiMarkdown } from './WikiMarkdown';
 import { WikiEditor, unspecifiedLanguage } from './WikiEditor';
+import { usePresence } from '../../shared/api/presence';
+import { PresenceStack } from '../../shared/ui/PresenceStack';
 import { CollectionSettings } from './CollectionSettings';
 import { TreeMenu, WikiTree, type NewPagePlace } from './WikiTree';
 import { WikiMoveDialog, type MoveTarget } from './WikiMoveDialog';
@@ -70,6 +72,12 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
   const drawerToggle = useRef<HTMLButtonElement>(null);
   // Editors and settings replace the page, so focus goes back to whatever opened them.
   const opener = useRef<HTMLElement | null>(null);
+  const presencePageId =
+    mode === 'edit' ? draft?.id : mode === 'read' ? reading?.pageId : undefined;
+  usePresence(
+    presencePageId ? { pageId: presencePageId } : null,
+    mode === 'edit' ? 'page' : undefined,
+  );
   useEffect(() => {
     if (mode !== 'read') return;
     const target = opener.current;
@@ -497,6 +505,15 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                         year: 'numeric',
                       })}
                     </span>
+                    <PresenceStack
+                      entries={(state.presence ?? [])
+                        .filter((entry) => entry.pageId === reading.pageId)
+                        .map((entry) => ({
+                          key: entry.userId,
+                          name: entry.displayName,
+                          doing: entry.editing ? 'Editing' : 'Viewing',
+                        }))}
+                    />
                     <button disabled={busy} onClick={() => void edit(reading.pageId)}>
                       Edit
                     </button>
