@@ -507,3 +507,19 @@
 .data-tables .data-query-delete:focus-visible {
   opacity: 1;
 }
+
+.data-connect-url {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.data-connect-url input {
+  font-family: var(--font-mono);
+}
+
+.data-connect-url small {
+  color: var(--color-text-subtle);
+}

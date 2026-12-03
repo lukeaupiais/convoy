@@ -24,6 +24,7 @@ export function createExecutionSessionModule({
   channelGrants,
   resetVerificationRuntime,
   project,
+  secret,
   openPreview,
 }) {
   const codeFiles = createCodeFiles({
@@ -31,7 +32,7 @@ export function createExecutionSessionModule({
     asPerson: sessionExecution.asPerson,
     openPreview,
   });
-  const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project });
+  const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project, secret });
   return {
     id: 'execution',
     sessionCommands,

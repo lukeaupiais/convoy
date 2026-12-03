@@ -4,6 +4,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.mjs';
+import { createSecretSealer } from '../../apps/daemon/src/adapters/auth/secret-sealer.mjs';
 
 const credential = { token: async () => 'test-token', status: async () => ({ connected: true }) };
 
@@ -14,11 +15,20 @@ async function fixture({ placed = true, previews } = {}) {
     execute: async (_runner, request) => {
       requests.push(request);
       if (request.action === 'probe')
-        return { repository: '/fixture', tools: ['read_file', 'list_files', 'write_file'], shell: true };
+        return {
+          repository: '/fixture',
+          tools: ['read_file', 'list_files', 'write_file'],
+          shell: true,
+        };
       if (request.action === 'provision')
-        return { path: `/fixture/.convoy-worktrees/${request.workspaceId}`, branch: `convoy/${request.workspaceId}` };
-      if (request.action === 'diff') return { status: '', diff: '', digest: 'none', truncated: false };
-      if (request.action === 'commit') return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
+        return {
+          path: `/fixture/.convoy-worktrees/${request.workspaceId}`,
+          branch: `convoy/${request.workspaceId}`,
+        };
+      if (request.action === 'diff')
+        return { status: '', diff: '', digest: 'none', truncated: false };
+      if (request.action === 'commit')
+        return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
       if (request.action === 'preview_fetch') return { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
@@ -51,12 +61,19 @@ async function fixture({ placed = true, previews } = {}) {
     },
     close: async () => {},
   };
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-code-test-'));
   const runtime = await createRuntime({
-    directory: await mkdtemp(join(tmpdir(), 'convoy-code-test-')),
+    directory,
+    secretSealer: await createSecretSealer(directory),
     generate: async function* () {
       yield {
         type: 'result',
-        message: { role: 'assistant', content: [{ type: 'text', text: 'done' }], timestamp: Date.now(), stopReason: 'stop' },
+        message: {
+          role: 'assistant',
+          content: [{ type: 'text', text: 'done' }],
+          timestamp: Date.now(),
+          stopReason: 'stop',
+        },
       };
     },
     runners,
@@ -64,15 +81,21 @@ async function fixture({ placed = true, previews } = {}) {
     models: [{ id: 'test-model' }],
     auth: credential,
   });
-  const act = (action, input = {}) => runtime.command({ action, client: 'test-web-client', ...input });
+  const act = (action, input = {}) =>
+    runtime.command({ action, client: 'test-web-client', ...input });
   const projectId = (await runtime.snapshot()).projects[0].id;
-  const runner = await act('registerRunner', { name: 'Local', kind: 'local', repository: '/fixture' });
-  const project = (await runtime.snapshot()).projects[0];
-  if (placed) await act('setPlacement', {
-    projectId,
-    revision: project.revision,
-    placement: { mode: 'pinned', runnerId: runner.id },
+  const runner = await act('registerRunner', {
+    name: 'Local',
+    kind: 'local',
+    repository: '/fixture',
   });
+  const project = (await runtime.snapshot()).projects[0];
+  if (placed)
+    await act('setPlacement', {
+      projectId,
+      revision: project.revision,
+      placement: { mode: 'pinned', runnerId: runner.id },
+    });
   return { runtime, act, projectId, files, requests, runner };
 }
 
@@ -94,7 +117,12 @@ test('a person opens their own code workspace and reads and saves its files', as
   assert.deepEqual(await f.act('listFiles', session), { paths: ['src/a.ts'], truncated: false });
   const file = await f.act('readFile', { ...session, path: 'src/a.ts' });
   assert.deepEqual(file, { text: 'one\ntwo\n', hash: 'hash:one\ntwo\n' });
-  const saved = await f.act('writeFile', { ...session, path: 'src/a.ts', content: 'three\n', baseHash: file.hash });
+  const saved = await f.act('writeFile', {
+    ...session,
+    path: 'src/a.ts',
+    content: 'three\n',
+    baseHash: file.hash,
+  });
   assert.equal(saved.hash, 'hash:three\n');
   assert.equal(f.files.get('src/a.ts'), 'three\n');
   await assert.rejects(
@@ -112,8 +140,16 @@ test('a person opens their own code workspace and reads and saves its files', as
   assert.deepEqual(
     sent.map(({ action, workspace, message }) => ({ action, workspace, message })),
     [
-      { action: 'commit', workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`, message: 'Change a' },
-      { action: 'push', workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`, message: undefined },
+      {
+        action: 'commit',
+        workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`,
+        message: 'Change a',
+      },
+      {
+        action: 'push',
+        workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`,
+        message: undefined,
+      },
     ],
   );
 
@@ -127,15 +163,25 @@ test('a project that verifies in throwaway copies still opens code', async (t) =
   const f = await fixture();
   t.after(() => f.runtime.close());
   const project = (await f.runtime.snapshot()).projects[0];
-  await f.act('setExecutionProfile', { projectId: f.projectId, revision: project.revision, profile: 'verify' });
+  await f.act('setExecutionProfile', {
+    projectId: f.projectId,
+    revision: project.revision,
+    profile: 'verify',
+  });
   const opened = await f.act('openCode', { projectId: f.projectId });
-  assert.deepEqual(await f.act('listFiles', { sessionId: opened.sessionId }), { paths: ['src/a.ts'], truncated: false });
+  assert.deepEqual(await f.act('listFiles', { sessionId: opened.sessionId }), {
+    paths: ['src/a.ts'],
+    truncated: false,
+  });
 });
 
 test('a project without a runner has no code workspace', async (t) => {
   const f = await fixture({ placed: false });
   t.after(() => f.runtime.close());
-  await assert.rejects(f.act('openCode', { projectId: f.projectId }), /no runner with its repository/);
+  await assert.rejects(
+    f.act('openCode', { projectId: f.projectId }),
+    /no runner with its repository/,
+  );
 });
 
 test('only your own code workspace can be changed', async (t) => {
@@ -147,10 +193,17 @@ test('only your own code workspace can be changed', async (t) => {
     f.act('writeFile', { sessionId: chat.sessionId, path: 'a', content: '', baseHash: '' }),
     /Only your own code workspace/,
   );
-  await assert.rejects(f.act('pushCode', { sessionId: chat.sessionId }), /Only your own code workspace/);
+  await assert.rejects(
+    f.act('pushCode', { sessionId: chat.sessionId }),
+    /Only your own code workspace/,
+  );
   // Reading another session's worktree needs no control of it, only a worktree.
   await assert.rejects(
-    f.runtime.command({ action: 'listFiles', client: 'other-tab-client', sessionId: chat.sessionId }),
+    f.runtime.command({
+      action: 'listFiles',
+      client: 'other-tab-client',
+      sessionId: chat.sessionId,
+    }),
     /isn’t ready yet/,
   );
 });
@@ -174,9 +227,18 @@ test('Code lists the branches agents work on and opens them read-only', async (t
     paths: ['src/a.ts'],
     truncated: false,
   });
-  assert.equal((await f.runtime.command({ action: 'readFile', ...reader, path: 'src/a.ts' })).text, 'one\ntwo\n');
+  assert.equal(
+    (await f.runtime.command({ action: 'readFile', ...reader, path: 'src/a.ts' })).text,
+    'one\ntwo\n',
+  );
   await assert.rejects(
-    f.runtime.command({ action: 'writeFile', ...reader, path: 'src/a.ts', content: 'x', baseHash: '' }),
+    f.runtime.command({
+      action: 'writeFile',
+      ...reader,
+      path: 'src/a.ts',
+      content: 'x',
+      baseHash: '',
+    }),
     /Claim session control|Only your own code workspace/,
   );
   await assert.rejects(
@@ -195,42 +257,113 @@ test('Data queries the project database through your own workspace, never with a
   const project = (await f.runtime.snapshot()).projects[0];
   const env = { source: 'env', file: '.env', key: 'DATABASE_URL', label: 'app_dev' };
   await assert.rejects(
-    f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { ...env, file: '../secrets' } }),
+    f.act('setProjectDatabase', {
+      projectId: f.projectId,
+      revision: project.revision,
+      database: { ...env, file: '../secrets' },
+    }),
     /env file/,
   );
   await assert.rejects(
-    f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { source: 'sqlite', path: '../x.db', label: 'x' } }),
+    f.act('setProjectDatabase', {
+      projectId: f.projectId,
+      revision: project.revision,
+      database: { source: 'sqlite', path: '../x.db', label: 'x' },
+    }),
     /in the repository/,
   );
-  const saved = await f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: env });
+  const saved = await f.act('setProjectDatabase', {
+    projectId: f.projectId,
+    revision: project.revision,
+    database: env,
+  });
   assert.deepEqual(saved.database, { ...env, readOnly: true });
   const table = { schema: 'public', name: 'users' };
-  const asked = await f.act('dataTable', { sessionId, table, filter: { column: 'email', op: 'contains', value: 'ada' }, offset: 50 });
+  const asked = await f.act('dataTable', {
+    sessionId,
+    table,
+    filter: { column: 'email', op: 'contains', value: 'ada' },
+    offset: 50,
+  });
   assert.deepEqual(asked, {
-    asked: { op: 'table', database: saved.database, table, filter: { column: 'email', op: 'contains', value: 'ada' }, sort: undefined, offset: 50 },
+    asked: {
+      op: 'table',
+      database: saved.database,
+      table,
+      filter: { column: 'email', op: 'contains', value: 'ada' },
+      sort: undefined,
+      offset: 50,
+    },
   });
   assert.equal((await f.act('runQuery', { sessionId, sql: 'select 1' })).asked.sql, 'select 1');
   await assert.rejects(f.act('runQuery', { sessionId, sql: ' ' }), /Write a query/);
   // Someone else's tab can't run queries in your workspace.
-  await assert.rejects(f.runtime.command({ action: 'runQuery', client: 'other-client', sessionId, sql: 'select 1' }), /Claim session control/);
-  const saved1 = await f.act('saveDataQuery', { projectId: f.projectId, name: 'overdue.sql', sql: 'select 1' });
-  assert.deepEqual(saved1.queries.map((q) => [q.name, q.sql]), [['overdue', 'select 1']]);
+  await assert.rejects(
+    f.runtime.command({ action: 'runQuery', client: 'other-client', sessionId, sql: 'select 1' }),
+    /Claim session control/,
+  );
+  const saved1 = await f.act('saveDataQuery', {
+    projectId: f.projectId,
+    name: 'overdue.sql',
+    sql: 'select 1',
+  });
+  assert.deepEqual(
+    saved1.queries.map((q) => [q.name, q.sql]),
+    [['overdue', 'select 1']],
+  );
   const id = saved1.queries[0].id;
   await f.act('saveDataQuery', { projectId: f.projectId, id, name: 'late', sql: 'select 2' });
-  assert.deepEqual((await f.runtime.snapshot()).projects[0].queries, [{ id, name: 'late', sql: 'select 2' }]);
+  assert.deepEqual((await f.runtime.snapshot()).projects[0].queries, [
+    { id, name: 'late', sql: 'select 2' },
+  ]);
   assert.deepEqual((await f.act('deleteDataQuery', { projectId: f.projectId, id })).queries, []);
-  const cleared = await f.act('setProjectDatabase', { projectId: f.projectId, revision: saved.revision, database: null });
+  // A pasted URL is a project secret; the runner gets it only with the request.
+  await f.act('saveProjectSecret', {
+    projectId: f.projectId,
+    name: 'DATABASE_URL',
+    value: 'postgres://app:pw@db/app',
+  });
+  const fromSecret = await f.act('setProjectDatabase', {
+    projectId: f.projectId,
+    revision: saved.revision,
+    database: { source: 'secret', name: 'DATABASE_URL', label: 'app' },
+  });
+  assert.deepEqual(fromSecret.database, {
+    source: 'secret',
+    name: 'DATABASE_URL',
+    label: 'app',
+    readOnly: true,
+  });
+  assert.equal(
+    (await f.act('dataTables', { sessionId })).asked.database.url,
+    'postgres://app:pw@db/app',
+  );
+  assert.doesNotMatch(JSON.stringify(await f.runtime.snapshot()), /app:pw@db/);
+  const cleared = await f.act('setProjectDatabase', {
+    projectId: f.projectId,
+    revision: fromSecret.revision,
+    database: null,
+  });
   assert.equal(cleared.database, undefined);
 });
 
 test('a preview opens only on a runner with full access, for the person controlling Code', async (t) => {
   const opened = [];
-  const previews = { open: async (input) => (opened.push(input), { origin: 'http://127.0.0.1:1', url: 'http://127.0.0.1:1/x' }) };
+  const previews = {
+    open: async (input) => (
+      opened.push(input),
+      { origin: 'http://127.0.0.1:1', url: 'http://127.0.0.1:1/x' }
+    ),
+  };
   const f = await fixture({ previews });
   t.after(() => f.runtime.close());
   await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
   const project = (await f.runtime.snapshot()).projects[0];
-  await f.act('setExecutionProfile', { projectId: f.projectId, revision: project.revision, profile: 'full-access' });
+  await f.act('setExecutionProfile', {
+    projectId: f.projectId,
+    revision: project.revision,
+    profile: 'full-access',
+  });
   const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
   await assert.rejects(f.act('openPreview', { ...session, port: 70000 }), /port from 1 to 65535/);
   assert.deepEqual(await f.act('openPreview', { ...session, port: 5173, path: '/login' }), {
