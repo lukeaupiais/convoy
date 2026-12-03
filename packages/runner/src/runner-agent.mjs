@@ -28,6 +28,7 @@ import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
 import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
+import { languageServer } from './language-servers.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -452,6 +453,13 @@ const runnerContracts = {
       'executionProfile',
     ],
   },
+  language_start: {
+    required: ['workspace', 'language'],
+    optional: ['operationId', 'workingDirectory', 'accessMode'],
+  },
+  language_send: { required: ['workspace', 'serverId', 'messages'], optional: ['operationId'] },
+  language_read: { required: ['workspace', 'serverId'], optional: ['operationId', 'cursor', 'waitMs'] },
+  language_stop: { required: ['workspace', 'serverId'], optional: ['operationId'] },
   terminal_status: { required: ['workspace', 'terminalId'], optional: ['operationId'] },
   terminal_stop: { required: ['workspace', 'terminalId'], optional: ['operationId'] },
   terminal_read: { required: ['workspace', 'terminalId'], optional: ['operationId', 'cursor', 'raw'] },
@@ -1257,6 +1265,13 @@ export async function executeRunner(
   if (request.execution?.grant.profileId === 'verify' && action === 'tool' && nameNotCommand(request.name)) return runtimeTool(root, request.execution, request.name, request.workingDirectory&&typeof request.args.path==='string'&&!request.args.path.startsWith('/') ? {...request.args,path:`${request.workingDirectory}/${request.args.path}`} : request.args);
   if (request.execution?.grant.profileId === 'verify' && action === 'diff') return {status:'',diff:'',digest:request.execution.grant.runtime.definition.digest,truncated:false};
   if (action === 'workspace_guidance') return readWorkspaceGuidance(root);
+  if (action.startsWith('language_'))
+    return languageServer(request, root, workingRoot, signal, {
+      accessMode: executionAccess(request.accessMode),
+      sandboxArgs: (command) => sandboxArgs(root, command, false, false, false, false, request.workingDirectory),
+      safeEnv,
+      trustedEnv: trustedEnvironment,
+    });
   if (request.action.startsWith('terminal_')) {
     if (!terminals) throw new Error('Native terminal supervisor unavailable.');
     if (request.action === 'terminal_status') return terminals.status(request.terminalId, root);
