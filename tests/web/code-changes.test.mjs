@@ -10,8 +10,8 @@ const load = async (path) => {
   }).outputText;
   return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 };
-const { changes } = await load('../../apps/web/src/features/code/changes.ts');
-const { fileTree, parentFolders, staleFolder } = await load('../../apps/web/src/features/code/file-tree.ts');
+const { changes, treeLetters } = await load('../../apps/web/src/features/code/changes.ts');
+const { fileTree, parentFolders, staleFolder, movedPath, folderOf, within } = await load('../../apps/web/src/features/code/file-tree.ts');
 
 test('source control letters follow git status', () => {
   assert.deepEqual(
@@ -54,4 +54,32 @@ test('the file tree shows each loaded folder and leaves unopened ones empty', ()
   assert.equal(staleFolder(listings, 'lib/x.ts', false), undefined);
   assert.equal(staleFolder(listings, 'docs/', false), '');
   assert.equal(staleFolder(listings, 'src/deep/gone.ts', true), undefined);
+});
+
+test('the explorer colours changed files and the folders that hold them, modified first', () => {
+  const letters = treeLetters([
+    { path: 'src/new.ts', letter: 'U' },
+    { path: 'src/lib/a.ts', letter: 'M' },
+    { path: 'docs/old.md', letter: 'D' },
+    { path: 'top.ts', letter: 'A' },
+  ]);
+  assert.deepEqual(Object.fromEntries(letters), {
+    'src/new.ts': 'U',
+    src: 'M',
+    'src/lib/a.ts': 'M',
+    'src/lib': 'M',
+    'docs/old.md': 'D',
+    docs: 'D',
+    'top.ts': 'A',
+  });
+});
+
+test('moving a folder carries the paths inside it, and nothing else', () => {
+  assert.equal(movedPath('src/lib/a.ts', 'src/lib', 'src/util'), 'src/util/a.ts');
+  assert.equal(movedPath('src/lib', 'src/lib', 'src/util'), 'src/util');
+  assert.equal(movedPath('src/library/a.ts', 'src/lib', 'src/util'), 'src/library/a.ts');
+  assert.equal(folderOf('src/lib/a.ts'), 'src/lib');
+  assert.equal(folderOf('a.ts'), '');
+  assert.ok(within('src/lib/a.ts', 'src'));
+  assert.ok(!within('srcs/a.ts', 'src'));
 });
