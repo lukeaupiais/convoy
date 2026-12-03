@@ -25,6 +25,7 @@ import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
+import { sessionRunWord } from '../../shared/lib/run-state';
 import { defaultModel, modelChoices } from '../../shared/lib/models';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
@@ -139,27 +140,15 @@ export function SessionChat({
     (['interrupted', 'failed', 'paused', 'awaiting_submission'].includes(session.status) ||
       (!!session.pendingMessages?.some((m) => m.held) && !running));
   const canResume = stopped && !running && !stopping && session?.assignment?.state !== 'uncertain';
+  // A run says the word every screen uses; a plain chat that has replied is Finished.
+  const word = session && sessionRunWord(session);
   const status = stopping
     ? 'Stopping…'
-    : session?.assignment?.state === 'uncertain'
-      ? 'Check what happened'
-      : session?.pending
-        ? 'Approval needed'
-        : session?.pendingQuestion
-          ? 'Answer needed'
-          : session?.flow?.status === 'waiting_gate'
-            ? 'Decision needed'
-            : session?.status === 'queued'
-              ? 'Queued'
-              : running
-                ? 'Running'
-                : stopped
-                  ? session?.status === 'failed'
-                    ? 'Failed'
-                    : 'Stopped'
-                  : session?.events.some((e) => e.type === 'assistant')
-                    ? 'Finished'
-                    : 'Ready';
+    : word && (word !== 'Done' || session.workflow || session.activeTicketId)
+      ? word
+      : session?.events.some((e) => e.type === 'assistant')
+        ? 'Finished'
+        : 'Ready';
   const [viewSession, setViewSession] = useState('all');
   const [controlsOpen, setControlsOpen] = useState(false);
   const [workflowOpen, setWorkflowOpen] = useState(false);

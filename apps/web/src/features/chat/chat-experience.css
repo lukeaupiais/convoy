@@ -909,8 +909,7 @@
 }
 
 /* Solid controls and readable content across dialogs, menus, and attachments. */
-.app .chat-workspace :is(.select-trigger, input, textarea, .secondary),
-.new-chat-dialog :is(.select-trigger, input, textarea, .secondary) {
+.app .chat-workspace :is(.select-trigger, input, textarea, .secondary) {
   background: var(--color-surface-raised);
   color: var(--color-text);
   border-color: var(--color-border-strong);

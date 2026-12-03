@@ -52,6 +52,7 @@ sections are design requirements, not evidence of a shipped capability.
 - [GitHub pull requests](github-pull-requests-spec.md)
 - [Code workbench](code-workbench-spec.md)
 - [App preview](app-preview-spec.md)
+- [Data view](data-view-spec.md)
 
 Reusable configuration and browser resources live in `docs/examples/` and the
 example files alongside these guides. Tests verify behavior at the corresponding

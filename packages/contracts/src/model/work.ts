@@ -311,6 +311,24 @@ export type Ticket = {
   runnerId?: string;
   workflow?: { id: string; name: string; version: number } | null;
   executionStatus?: string;
+  /** The sprint this ticket is planned in; absent means the backlog. */
+  sprintId?: string;
+  /** The epic this ticket belongs to. */
+  parentId?: number;
+  /** Roadmap dates, as YYYY-MM-DD. */
+  startDate?: string;
+  dueDate?: string;
+};
+/** A Jira-style sprint: planned, then active (at most one per project), then closed. */
+export type Sprint = {
+  id: string;
+  projectId: string;
+  name: string;
+  goal: string;
+  startDate: string | null;
+  endDate: string | null;
+  state: 'planned' | 'active' | 'closed';
+  completedAt?: string;
 };
 /** Direction records provenance; kind is an opaque project/workflow-defined value. */
 export type TicketRelation = {

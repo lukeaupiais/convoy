@@ -6,6 +6,7 @@ import { formatDateTime } from '../../shared/lib/time';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
 import './chat-experience.css';
+import { sessionRunWord } from '../../shared/lib/run-state';
 
 export function ChatWorkspace({
   state,
@@ -76,10 +77,9 @@ export function ChatWorkspace({
                   const conversationSession = state.sessions.find(
                     (session) => session.id === c.sessionId,
                   );
-                  const live = ['running', 'queued'].includes(conversationSession?.status ?? '');
-                  const attention = ['waiting_approval', 'waiting_question'].includes(
-                    conversationSession?.status ?? '',
-                  );
+                  const word = conversationSession && sessionRunWord(conversationSession);
+                  const live = word === 'Working' || word === 'Queued';
+                  const attention = word === 'Needs you' || word === 'Failed';
                   return (
                     <span
                       className={`conversation-state${live ? ' is-live' : ''}${attention ? ' needs-attention' : ''}`}
@@ -93,12 +93,9 @@ export function ChatWorkspace({
                     const conversationSession = state.sessions.find(
                       (session) => session.id === c.sessionId,
                     );
-                    if (conversationSession?.status === 'waiting_approval')
-                      return 'Approval needed';
-                    if (conversationSession?.status === 'waiting_question')
-                      return 'Question waiting';
-                    if (['running', 'queued'].includes(conversationSession?.status ?? ''))
-                      return 'Working';
+                    // A run's state in the word every screen uses; a quiet chat says where it is.
+                    const word = conversationSession && sessionRunWord(conversationSession);
+                    if (word && !['Done', 'Paused', 'Cancelled'].includes(word)) return word;
                     const place =
                       state.projects.find((p) => p.id === c.projectId)?.name ?? 'Personal chat';
                     return c.updatedAt ? `${place} · ${formatDateTime(c.updatedAt)}` : place;
