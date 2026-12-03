@@ -26,6 +26,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { branchSync, commitAll, pushBranch } from './code-git.mjs';
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
+import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -335,10 +336,11 @@ async function executeCommand(
     };
   return processRun('/bin/sh', ['-c', command], { cwd: workingDirectory ? join(root,workingDirectory) : root, env, signal, timeout: timeoutMs });
 }
-const git = (root, args, signal) =>
+const git = async (root, args, signal) =>
   processRun(
     'git',
     [
+      ...(await ownWorkTreeArgs(root)),
       '-c',
       'core.hooksPath=/dev/null',
       '-c',
@@ -374,10 +376,10 @@ async function newFileDiffs(root, ignoreArtifact, signal) {
   return output;
 }
 // Commit and push run with the computer's own Git identity and credentials (see code-git.mjs).
-const personGit = (root, args, signal, input, timeout) =>
+const personGit = async (root, args, signal, input, timeout) =>
   processRun(
     'git',
-    ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.pager=cat', ...args],
+    [...(await ownWorkTreeArgs(root)), '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.pager=cat', ...args],
     { cwd: root, signal, input, timeout, env: trustedEnvironment() },
   );
 const runnerContracts = {
@@ -1050,10 +1052,7 @@ export async function executeRunner(
   extensionAdapters ??= ['probe', 'extension'].includes(action) ? await installedDeepThoughtAdapters(signal, request.repository ?? request.workspace) : {};
   if (action === 'probe') {
     const accessMode = executionAccess(request.accessMode);
-    const root = await realpath(request.repository);
-    const check = await git(root, ['rev-parse', '--show-toplevel'], signal);
-    if (check.code !== 0 || check.output.trim() !== root)
-      throw new Error('Select the top-level directory of a Git repository.');
+    const root = await repositoryCheckout(git, request.repository, signal);
     let shell = false;
     try {
       shell =
@@ -1175,7 +1174,7 @@ export async function executeRunner(
     };
   }
   if (action === 'provision') {
-    const root = await realpath(request.repository);
+    const root = await repositoryCheckout(git, request.repository, signal);
     if (!/^[a-z0-9-]{1,80}$/.test(request.workspaceId))
       throw new Error('Invalid workspace identifier.');
     const folder = join(root, '.convoy-worktrees');
