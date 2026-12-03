@@ -154,6 +154,13 @@ export function CodeEditor({
     const extension = settingsExtensions(settings, current.view.state.doc.toString());
     current.view.dispatch({ effects: current.configured.reconfigure(extension) });
   }, [settings]);
+  // The same file open in a split editor changes this one's text; the editor being typed in
+  // already has it.
+  useEffect(() => {
+    const view = added.current?.view;
+    if (!view || view.hasFocus || view.state.doc.toString() === text) return;
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+  }, [text]);
   useEffect(() => {
     const current = added.current;
     if (current && reveal) goTo(current.view, reveal.line, reveal.column);

@@ -168,6 +168,8 @@ export function CodePage({
   }
   const [settings, setSettings] = useState<CodeSettings>(readSettings);
   const [cursor, setCursor] = useState<Cursor>();
+  // A file open in a second editor group to the right (⌘\\), sharing its tab's text.
+  const [split, setSplit] = useState<string>();
   const changeSettings = (change: (current: CodeSettings) => CodeSettings) =>
     setSettings((current) => {
       const next = change(current);
@@ -529,6 +531,7 @@ export function CodePage({
     const rest = tabs.filter((tab) => tab.path !== path);
     setTabs(rest);
     if (active === path) setActive(rest[Math.min(index, rest.length - 1)]?.path);
+    if (split === path) setSplit(undefined);
   }
   const portsRef = useRef(ports);
   function noticePort({ port }: LocalAddress) {
@@ -606,7 +609,10 @@ export function CodePage({
       if (mod && key === 'p' && !event.altKey) opened = event.shiftKey ? '>' : '';
       else if (mod && key === 'o' && event.shiftKey && !event.altKey) opened = '@';
       else if (event.key === 'F1') opened = '>';
-      else if (mod && key === ',') {
+      else if (mod && event.key === '\\') {
+        event.preventDefault();
+        return splitRef.current();
+      } else if (mod && key === ',') {
         event.preventDefault();
         return openSettings();
       } else if (event.altKey && !mod && event.code === 'KeyZ') {
@@ -625,6 +631,10 @@ export function CodePage({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
+  const splitRef = useRef(() => {});
+  splitRef.current = () => {
+    if (tab) setSplit(tab.path);
+  };
   const openChangesRef = useRef(() => {});
   openChangesRef.current = () => {
     if (tab) void openChanges(tab.path);
@@ -702,6 +712,13 @@ export function CodePage({
         run: () => changeSettings((current) => ({ ...current, wordWrap: !current.wordWrap })),
       }),
       registerCodeCommand({
+        id: 'workbench.splitEditor',
+        title: 'Split Editor',
+        category: 'View',
+        keys: keyLabel('Mod-\\'),
+        run: () => splitRef.current(),
+      }),
+      registerCodeCommand({
         id: 'git.openChange',
         title: 'Open Changes',
         category: 'Git',
@@ -718,6 +735,7 @@ export function CodePage({
   }, []);
 
   const tree = useMemo(() => fileTree(listings), [listings]);
+  const splitTab = tabs.find((value) => value.path === split);
   // The status bar's indentation and language for the open file, as VS Code names them.
   const indentation = useMemo(() => {
     const detected = settings.detectIndentation && tab ? detectIndentation(tab.text) : undefined;
@@ -969,6 +987,34 @@ ${tab?.draft ?? ''}`}
                 )
               )}
             </div>
+            {splitTab && (
+              <div className="code-editor-group code-split" aria-label="Second editor group">
+                <div className="code-tabs" role="tablist">
+                  <div className="code-tab" role="tab" aria-selected="true">
+                    <button title={splitTab.path}>{splitTab.path.split('/').at(-1)}</button>
+                    <button
+                      className="code-tab-close"
+                      aria-label={`Close ${splitTab.path} in the second group`}
+                      onClick={() => setSplit(undefined)}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                </div>
+                <CodeEditor
+                  key={`${splitTab.path}:${splitTab.version ?? 0}`}
+                  path={splitTab.path}
+                  text={splitTab.draft}
+                  onChange={(draft) => edit(splitTab.path, draft)}
+                  onSave={(text) => void save(splitTab.path, text)}
+                  readOnly={!!viewing}
+                  extensions={loaded}
+                  colorTheme={colorTheme}
+                  readFile={readOther}
+                  settings={settings}
+                />
+              </div>
+            )}
             {appPreview && !viewing && (
               <PreviewPane
                 address={appPreview}

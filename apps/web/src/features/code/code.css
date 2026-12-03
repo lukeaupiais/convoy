@@ -1592,3 +1592,8 @@
 .code-symbol-icon.is-kind-14 {
   color: var(--color-teal);
 }
+
+/* The second editor group, beside the first. */
+.code-split {
+  border-left: 1px solid var(--color-border);
+}
