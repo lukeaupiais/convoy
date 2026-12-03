@@ -33,8 +33,23 @@ export function ChatWorkspace({
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
   const conversations = state.conversations ?? [];
+  // Chats that need you come first, then the most recent; with none chosen, the top one opens.
+  const ordered = [...conversations].sort((a, b) => {
+    const attention = (id: string) => {
+      const status = state.sessions.find((session) => session.id === id)?.status;
+      return ['waiting_approval', 'waiting_question'].includes(status ?? '')
+        ? 0
+        : ['running', 'queued'].includes(status ?? '')
+          ? 1
+          : 2;
+    };
+    return (
+      attention(a.sessionId) - attention(b.sessionId) ||
+      (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
+    );
+  });
   const current =
-    conversations.find((c) => c.id === selectedId) ?? (!selectedId ? conversations[0] : undefined);
+    conversations.find((c) => c.id === selectedId) ?? (!selectedId ? ordered[0] : undefined);
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
   return (
     <section className="chat-workspace" aria-label="Chat">
@@ -50,21 +65,7 @@ export function ChatWorkspace({
           />
         </div>
         <div className="conversation-items">
-          {[...conversations]
-            .sort((a, b) => {
-              const attention = (id: string) => {
-                const status = state.sessions.find((session) => session.id === id)?.status;
-                return ['waiting_approval', 'waiting_question'].includes(status ?? '')
-                  ? 0
-                  : ['running', 'queued'].includes(status ?? '')
-                    ? 1
-                    : 2;
-              };
-              return (
-                attention(a.sessionId) - attention(b.sessionId) ||
-                (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
-              );
-            })
+          {ordered
             .filter((c) => c.title.toLowerCase().includes(query.toLowerCase()))
             .map((c) => (
               <button
