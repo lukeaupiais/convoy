@@ -29,7 +29,7 @@ type Props = {
   unpin: (id: number) => void;
   projects: { id: string; name: string }[];
   projectId?: string;
-  openProject: (id: string, page: 'Project board' | 'Workflows') => void;
+  openProject: (id: string, page: 'Project board' | 'Workflows' | 'Wiki') => void;
   inboxCount: number;
 };
 export function Sidebar({
@@ -85,6 +85,7 @@ export function Sidebar({
   const projectViews = [
     ['Project board', 'Board', LayoutGrid],
     ['Workflows', 'Workflows', Workflow],
+    ['Wiki', 'Wiki', BookOpen],
   ] as const;
   const navButton = (id: string, label: string, Icon: typeof BookOpen) => (
     <button
@@ -174,10 +175,6 @@ export function Sidebar({
               ))}
           </div>
         ))}
-        <div className="nav-section-label">
-          <span className="nav-label-text">Workspace</span>
-        </div>
-        {navButton('Wiki', 'Wiki', BookOpen)}
       </nav>
       {pins.length > 0 && (
         <section className="sidebar-pins" aria-label="Pinned tickets">

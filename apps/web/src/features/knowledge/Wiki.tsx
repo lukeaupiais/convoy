@@ -1,15 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  BookOpen,
-  Check,
-  Search,
-  Plus,
-  PanelLeft,
-  X,
-  FileText,
-  ArrowRight,
-  MoreHorizontal,
-} from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { BookOpen, Check, PanelLeft, X, FileText, ArrowRight, MoreHorizontal } from 'lucide-react';
 import {
   command,
   type RuntimeState,
@@ -21,11 +11,16 @@ import {
 import { WikiMarkdown } from './WikiMarkdown';
 import { WikiEditor, unspecifiedLanguage } from './WikiEditor';
 import { CollectionSettings } from './CollectionSettings';
-import { parseWikiLocation, wikiHref, type WikiLocation } from './wiki-navigation';
+import { TreeMenu, WikiTree, type NewPagePlace } from './WikiTree';
+import {
+  newWikiPageEvent,
+  parseWikiLocation,
+  wikiHref,
+  type WikiLocation,
+} from './wiki-navigation';
 import { copyText } from '../../shared/lib/browser';
 import { Menu } from '../../shared/ui/Menu';
 import './wiki.css';
-import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { useTransient } from '../../shared/ui/useTransient';
@@ -55,9 +50,9 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     [pages, setPages] = useState<KnowledgePageSummary[]>([]);
   const [mode, setMode] = useState<'read' | 'edit' | 'settings' | 'create-collection'>('read');
   const [draft, setDraft] = useState<KnowledgePage | null>(null),
+    [place, setPlace] = useState<NewPagePlace>({}),
     [linkPages, setLinkPages] = useState<KnowledgePageSummary[]>([]);
-  const [query, setQuery] = useState(''),
-    [searchCollection, setSearchCollection] = useState('');
+  const [query, setQuery] = useState('');
   const [hits, setHits] = useState<KnowledgeHit[] | null>(null),
     [moreHits, setMoreHits] = useState(false),
     [searchLimit, setSearchLimit] = useState(8);
@@ -65,8 +60,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false);
   const [drawer, setDrawer] = useState(false),
-    [manage, setManage] = useState(false),
-    [showArchived, setShowArchived] = useState(false);
+    [settingsId, setSettingsId] = useState('');
   const [refresh, setRefresh] = useState(0),
     [revision, setRevision] = useState(1);
   const [linkCopied, setLinkCopied] = useTransient<boolean>(3500);
@@ -96,7 +90,6 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     collections.find((c) => c.state === 'active')?.id ??
     '';
   const collection = collections.find((c) => c.id === collectionId);
-  const project = state.projects.find((p) => p.id === projectId);
   const location = { projectId, collectionId, pageId: reading?.pageId, version: route.version };
   const latest = pages.find((p) => p.id === reading?.pageId)?.publishedVersion;
   const href = (values: WikiLocation = {}) => wikiHref({ projectId, collectionId, ...values });
@@ -144,13 +137,12 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       const first = (
         await command('readKnowledgePage', {
           pageId: route.pageId!,
+          projectId,
           version: route.version,
           limit: 12000,
         })
       ).result;
       if (!('content' in first)) throw new Error('Published page unavailable.');
-      if (active && !collections.some((c) => c.id === first.collectionId))
-        throw new Error('Page is outside this project.');
       let content = first.content,
         next = first.nextOffset;
       while (next !== null) {
@@ -187,31 +179,36 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       active = false;
     };
   }, [projectId, route.pageId, route.version, refresh]);
+  // The tree shows every page, drafts included. People who can only read see published pages.
   useEffect(() => {
     let active = true;
     setPages([]);
-    if (projectId && collectionId)
-      void listPages(projectId, collectionId, manage)
+    if (projectId)
+      void listPages(projectId, undefined, true)
+        .catch(() => listPages(projectId))
         .then((p) => {
           if (active) setPages(p);
         })
         .catch((e) => {
-          if (active) {
-            setError(errorMessage(e));
-            if (manage) setManage(false);
-          }
+          if (active) setError(errorMessage(e));
         });
     return () => {
       active = false;
     };
-  }, [projectId, collectionId, manage, refresh, collection?.revision]);
+  }, [projectId, refresh, collections.map((c) => c.revision).join()]);
+  useEffect(() => {
+    const start = () => void edit();
+    window.addEventListener(newWikiPageEvent, start);
+    return () => window.removeEventListener(newWikiPageEvent, start);
+  });
   useEffect(() => {
     if (!reading) return;
     if (route.section)
       document.getElementById(`wiki-section-${route.section}`)?.scrollIntoView({ block: 'start' });
     else document.getElementById('main-content')?.scrollTo({ top: 0 });
   }, [reading, route.section]);
-  async function edit(pageId?: string) {
+  async function edit(pageId?: string, where: NewPagePlace = {}) {
+    if (!window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true }))) return;
     await perform(async () => {
       const current = generation.current;
       const links = await listPages(projectId!);
@@ -221,6 +218,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       if (p && !('draft' in p)) throw new Error('Draft unavailable.');
       if (current !== generation.current) return;
       setDraft(p);
+      setPlace(where);
       setLinkPages(links);
       setHits(null);
       setMode('edit');
@@ -234,7 +232,6 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
         projectId: projectId!,
         query,
         limit,
-        ...(searchCollection ? { collectionId: searchCollection } : {}),
       });
       if (current !== generation.current) return;
       setHits(r.result.results);
@@ -250,7 +247,49 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
         <p>Select a project to open its wiki.</p>
       </section>
     );
-  const visiblePages = pages.filter((p) => showArchived || p.state !== 'archived');
+  const activeCollections = collections.filter((c) => c.state === 'active');
+  const collectionPages = pages.filter(
+    (p) => p.collectionId === collectionId && p.publishedVersion && p.state === 'active',
+  );
+  const archive = (pageId: string) =>
+    void perform(async () => {
+      if (
+        !(await confirmAction(
+          'Archive this page? It will no longer be available to readers or agents.',
+          { confirmLabel: 'Archive' },
+        ))
+      )
+        return;
+      const r = (await command('readKnowledgePage', { pageId, draft: true })).result;
+      if ('draft' in r)
+        await command('setKnowledgePageState', {
+          pageId: r.id,
+          expectedRevision: r.revision,
+          state: 'archived',
+        });
+      setRefresh((n) => n + 1);
+      if (reading?.pageId === pageId) navigate();
+    });
+  const copyLink = (values: WikiLocation) =>
+    void perform(async () => {
+      await copyText(new URL(href(values), window.location.href).href);
+      setLinkCopied(true);
+    });
+  const openSettings = (id: string) => {
+    if (!window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true }))) return;
+    setSettingsId(id);
+    setMode('settings');
+    setDrawer(false);
+  };
+  const ancestors = (pageId: string) => {
+    const chain: KnowledgePageSummary[] = [];
+    let at = pages.find((p) => p.id === pageId);
+    while (at?.parentId && chain.length < 50) {
+      at = pages.find((p) => p.id === at!.parentId && p.publishedVersion && p.state === 'active');
+      if (at) chain.unshift(at);
+    }
+    return chain;
+  };
   const startPages = (collection?.startPageIds ?? [])
     .map((id) => pages.find((p) => p.id === id && p.state === 'active' && p.publishedVersion))
     .filter((p): p is KnowledgePageSummary => !!p);
@@ -262,7 +301,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
         if (mode === 'read') opener.current = event.target as HTMLElement;
       }}
     >
-      <header className="wiki-topbar">
+      <div className="wiki-mobile-bar">
         <button
           ref={drawerToggle}
           className="wiki-mobile-nav"
@@ -271,57 +310,9 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
           onClick={() => setDrawer(!drawer)}
         >
           {drawer ? <X size={18} /> : <PanelLeft size={18} />}
+          Pages
         </button>
-        <a className="wiki-brand" href={wikiHref({ projectId })}>
-          <BookOpen size={20} />
-          <span>
-            {project?.name} <span className="wiki-muted">/ Wiki</span>
-          </span>
-        </a>
-        <form
-          className="wiki-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true })))
-              void search();
-          }}
-        >
-          <Search size={17} />
-          <input
-            aria-label="Search wiki"
-            placeholder="Search the wiki…"
-            required
-            maxLength={300}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Select
-            aria-label="Search scope"
-            value={searchCollection}
-            onChange={(e) => setSearchCollection(e.target.value)}
-          >
-            <option value="">All collections</option>
-            {collections
-              .filter((c) => c.state === 'active')
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </Select>
-          <button disabled={busy}>Search</button>
-        </form>
-        {collection?.state === 'active' && (
-          <button
-            className="wiki-new primary"
-            disabled={busy || mode === 'edit'}
-            onClick={() => void edit()}
-          >
-            <Plus size={16} />
-            New page
-          </button>
-        )}
-      </header>
+      </div>
       {linkCopied && (
         <div role="status" className="toast">
           <Check size={16} />
@@ -335,113 +326,61 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       )}
       <div className="wiki-layout">
         <nav className={`wiki-navigation ${drawer ? 'is-open' : ''}`} aria-label="Wiki pages">
-          <label className="wiki-collection-label">
-            Collection
-            <Select
-              aria-label="Wiki collection"
-              value={collectionId}
-              onChange={(e) => navigate({ collectionId: e.target.value })}
-            >
-              <option value="" disabled>
-                Select collection
-              </option>
-              {collections
-                .filter((c) => showArchived || c.state === 'active')
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                    {c.state === 'archived' ? ' · archived' : ''}
-                  </option>
-                ))}
-            </Select>
-          </label>
-          {collection && (
-            <>
-              <a href={href()} aria-current={!reading && !route.pageId ? 'page' : undefined}>
-                <BookOpen size={16} />
-                Overview
-              </a>
-              <div className="wiki-nav-label">Pages</div>
-              {visiblePages.map((p) =>
-                p.publishedVersion && p.state === 'active' ? (
-                  <a
-                    key={p.id}
-                    href={href({ pageId: p.id })}
-                    aria-current={reading?.pageId === p.id ? 'page' : undefined}
-                  >
-                    <FileText size={15} />
-                    <span>{p.title}</span>
-                  </a>
-                ) : (
-                  <button key={p.id} onClick={() => void edit(p.id)}>
-                    <FileText size={15} />
-                    {p.title}
-                    <small>{p.state === 'archived' ? 'Archived' : 'Draft'}</small>
-                  </button>
-                ),
-              )}
-              {!pages.length && !error && <p className="wiki-muted">No published pages yet.</p>}
-            </>
-          )}
-          <details className="disclosure wiki-nav-manage">
-            <summary>Manage</summary>
-            <label>
-              <input
-                type="checkbox"
-                checked={manage}
-                onChange={(e) => {
-                  setManage(e.target.checked);
-                  if (!e.target.checked) setShowArchived(false);
-                }}
-              />
-              Show drafts
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(e) => {
-                  setShowArchived(e.target.checked);
-                  if (e.target.checked) setManage(true);
-                }}
-              />
-              Show archived
-            </label>
-            <button
-              onClick={() => {
-                if (window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true }))) {
-                  setMode('create-collection');
-                  setDrawer(false);
-                }
-              }}
-            >
-              New collection
-            </button>
-            {collection && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void perform(async () => {
-                    if (!window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true })))
-                      return;
-                    const p = await listPages(projectId, collectionId, true);
-                    setLinkPages(p);
-                    setMode('settings');
-                    setDrawer(false);
-                  })
-                }
-              >
-                Collection settings
-              </button>
+          <WikiTree
+            collections={activeCollections}
+            pages={pages}
+            currentPageId={reading?.pageId}
+            currentCollectionId={route.collectionId}
+            query={query}
+            busy={busy}
+            href={href}
+            onQuery={setQuery}
+            onSearch={() => {
+              if (window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true })))
+                void search();
+            }}
+            onNew={(where) => void edit(undefined, where)}
+            onEdit={(id) => void edit(id)}
+            pageMenu={(p) => (
+              <TreeMenu label={`Actions for ${p.title}`}>
+                {!!p.publishedVersion && (
+                  <button onClick={() => copyLink({ pageId: p.id })}>Copy link</button>
+                )}
+                <button onClick={() => void edit(p.id)}>Edit</button>
+                <button onClick={() => archive(p.id)}>Archive</button>
+              </TreeMenu>
             )}
-          </details>
+            collectionMenu={(c) => (
+              <TreeMenu label={`Actions for ${c.name}`}>
+                <button onClick={() => openSettings(c.id)}>Collection settings</button>
+                <button
+                  onClick={() => {
+                    if (
+                      window.dispatchEvent(new Event('convoy-wiki-leave', { cancelable: true }))
+                    ) {
+                      setMode('create-collection');
+                      setDrawer(false);
+                    }
+                  }}
+                >
+                  New collection
+                </button>
+              </TreeMenu>
+            )}
+            archivedHref={
+              pages.some((p) => p.state === 'archived') ||
+              collections.some((c) => c.state === 'archived')
+                ? wikiHref({ projectId, archived: true })
+                : undefined
+            }
+          />
         </nav>
         <div className="wiki-main" aria-busy={busy || loading}>
           {mode === 'edit' ? (
             <WikiEditor
               key={draft?.id ?? 'new'}
               initial={draft}
-              collectionId={draft?.collectionId ?? collectionId}
+              place={place}
               projectId={projectId}
               pages={linkPages}
               onClose={() => setMode('read')}
@@ -455,9 +394,11 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
             />
           ) : mode === 'settings' || mode === 'create-collection' ? (
             <CollectionSettings
-              key={mode + collectionId}
-              collection={mode === 'settings' ? collection : undefined}
-              pages={mode === 'settings' ? linkPages : []}
+              key={mode + settingsId}
+              collection={
+                mode === 'settings' ? collections.find((c) => c.id === settingsId) : undefined
+              }
+              pages={mode === 'settings' ? pages.filter((p) => p.collectionId === settingsId) : []}
               projectId={projectId}
               onDone={(id) => {
                 setMode('read');
@@ -493,7 +434,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                   <p>{h.excerpt}</p>
                 </a>
               ))}
-              {!hits.length && <p>No matches. Try a different term or search all collections.</p>}
+              {!hits.length && <p>No matches. Try a different term.</p>}
               {moreHits && searchLimit < 20 && (
                 <button disabled={busy} onClick={() => void search(20)}>
                   {busy ? 'Loading…' : 'More results'}
@@ -513,7 +454,13 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
             <div className="wiki-article-layout">
               <article className="wiki-article">
                 <div className="wiki-breadcrumb">
-                  <a href={href()}>{collection?.name ?? 'Collection'}</a>
+                  <a href={href({ collectionId })}>{collection?.name ?? 'Collection'}</a>
+                  {ancestors(reading.pageId).map((p) => (
+                    <Fragment key={p.id}>
+                      <span>/</span>
+                      <a href={href({ pageId: p.id })}>{p.title}</a>
+                    </Fragment>
+                  ))}
                   <span>/</span>
                   <span>{reading.title}</span>
                 </div>
@@ -538,18 +485,10 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                     >
                       <button
                         onClick={() =>
-                          void perform(async () => {
-                            await copyText(
-                              new URL(
-                                href({
-                                  pageId: reading.pageId,
-                                  version: route.version,
-                                  section: route.section,
-                                }),
-                                window.location.href,
-                              ).href,
-                            );
-                            setLinkCopied(true);
+                          copyLink({
+                            pageId: reading.pageId,
+                            version: route.version,
+                            section: route.section,
                           })
                         }
                       >
@@ -575,34 +514,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                       >
                         Read revision
                       </button>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          void perform(async () => {
-                            if (
-                              !(await confirmAction(
-                                'Archive this page? It will no longer be available to readers or agents.',
-                                { confirmLabel: 'Archive' },
-                              ))
-                            )
-                              return;
-                            const r = (
-                              await command('readKnowledgePage', {
-                                pageId: reading.pageId,
-                                draft: true,
-                              })
-                            ).result;
-                            if ('draft' in r)
-                              await command('setKnowledgePageState', {
-                                pageId: r.id,
-                                expectedRevision: r.revision,
-                                state: 'archived',
-                              });
-                            setRefresh((n) => n + 1);
-                            navigate();
-                          })
-                        }
-                      >
+                      <button disabled={busy} onClick={() => archive(reading.pageId)}>
                         Archive page
                       </button>
                     </Menu>
@@ -693,17 +605,42 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
             <p className="wiki-loading">
               This page could not be opened. <a href={href()}>Return to overview</a>
             </p>
+          ) : route.archived ? (
+            <section className="wiki-overview">
+              <h1>Archived</h1>
+              <div className="wiki-page-list">
+                {collections
+                  .filter((c) => c.state === 'archived')
+                  .map((c) => (
+                    <button key={c.id} onClick={() => openSettings(c.id)}>
+                      <BookOpen size={18} />
+                      <span>{c.name}</span>
+                    </button>
+                  ))}
+                {pages
+                  .filter((p) => p.state === 'archived')
+                  .map((p) => (
+                    <button key={p.id} onClick={() => void edit(p.id)}>
+                      <FileText size={18} />
+                      <span>{p.title}</span>
+                    </button>
+                  ))}
+              </div>
+            </section>
+          ) : !collection ? (
+            <section className="wiki-overview wiki-empty">
+              <h1>No pages yet</h1>
+              <p className="wiki-muted">
+                Write down how this project works, for your team and its agents.
+              </p>
+            </section>
           ) : (
             <section className="wiki-overview">
-              <div className="wiki-eyebrow">
-                <BookOpen size={18} />
-                Wiki
-              </div>
-              <h1>{collection?.name ?? 'Your project wiki'}</h1>
-              {collection?.state === 'archived' && (
+              <h1>{collection.name}</h1>
+              {collection.state === 'archived' && (
                 <p className="wiki-notice">This collection is archived.</p>
               )}
-              {collection?.description && (
+              {collection.description && (
                 <p className="wiki-introduction">{collection.description}</p>
               )}
               {startPages.length > 0 && (
@@ -720,41 +657,17 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                   </div>
                 </>
               )}
-              <h2>{collection ? 'All pages' : 'Collections'}</h2>
+              <h2>All pages</h2>
               <div className="wiki-page-list">
-                {collection
-                  ? pages
-                      .filter((p) => p.publishedVersion && p.state === 'active')
-                      .map((p) => (
-                        <a key={p.id} href={href({ pageId: p.id })}>
-                          <FileText size={18} />
-                          <span>{p.title}</span>
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </a>
-                      ))
-                  : collections
-                      .filter((c) => c.state === 'active')
-                      .map((c) => (
-                        <a key={c.id} href={href({ collectionId: c.id })}>
-                          {c.name}
-                        </a>
-                      ))}
+                {collectionPages.map((p) => (
+                  <a key={p.id} href={href({ pageId: p.id })}>
+                    <FileText size={18} />
+                    <span>{p.title}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </a>
+                ))}
               </div>
-              {collection && !pages.some((p) => p.publishedVersion && p.state === 'active') && (
-                <p className="wiki-muted">No pages yet. Use New page to write the first one.</p>
-              )}
-              {!collections.length && (
-                <>
-                  <p className="wiki-muted">Create a collection to start your project wiki.</p>
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => setMode('create-collection')}
-                  >
-                    New collection
-                  </button>
-                </>
-              )}
+              {!collectionPages.length && <p className="wiki-muted">No published pages yet.</p>}
             </section>
           )}
         </div>

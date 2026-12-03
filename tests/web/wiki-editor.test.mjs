@@ -53,7 +53,7 @@ const render = (initial, pages = []) =>
   renderToStaticMarkup(
     createElement(WikiEditor, {
       initial,
-      collectionId: 'c1',
+      place: {},
       projectId: 'p1',
       pages,
       onSaved: () => {},
