@@ -17,14 +17,12 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
   const readers = views.map((view) => {
     const id = view.startsWith('session:') ? view.slice('session:'.length) : undefined;
     const options = ['overview', 'attention'].includes(view) ? { view } : {};
-    return { view, read: () => runtime.snapshot(id, client, principal, options) };
+    // One unreadable view (a deleted session) must not take the others down.
+    return { view, read: () => runtime.snapshot(id, client, principal, options).catch(() => null) };
   });
-  let states;
-  try {
-    states = await Promise.all(readers.map((reader) => reader.read()));
-  } catch {
-    return false;
-  }
+  const readAll = () => Promise.all(readers.map((reader) => reader.read()));
+  let states = await readAll();
+  if (states.every((state) => !state)) return false;
   if (req.destroyed || res.destroyed) return true;
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -33,7 +31,11 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders();
-  let sent = states.map(encode);
+  const sent = states.map((state) => (state ? encode(state) : null));
+  const frame = (index) =>
+    states[index]
+      ? ['snapshot', { view: readers[index].view, state: states[index] }]
+      : ['unavailable', { view: readers[index].view }];
   let closed = false;
   let blocked = false;
   let stale = false;
@@ -58,7 +60,7 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
     }
   };
   res.on('drain', drain);
-  readers.forEach(({ view }, index) => write('snapshot', { view, state: states[index] }));
+  readers.forEach((_, index) => write(...frame(index)));
 
   async function refresh() {
     timer = undefined;
@@ -69,18 +71,22 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
     }
     reading = true;
     try {
-      states = await Promise.all(readers.map((reader) => reader.read()));
+      states = await readAll();
+      // Nothing readable any more (access revoked): let the client reconnect.
+      if (states.every((state) => !state)) return void res.destroy();
       // A slow socket only needs the newest state, so skip until it drains.
       if (blocked) stale = true;
       else
         states.forEach((state, index) => {
-          const next = encode(state);
-          const patch = diff(sent[index], next, state);
+          const next = state ? encode(state) : null;
+          if (!next || !sent[index]) {
+            if (Boolean(next) !== Boolean(sent[index])) write(...frame(index));
+          } else {
+            const patch = diff(sent[index], next, state);
+            if (patch) write('patch', { view: readers[index].view, ...patch });
+          }
           sent[index] = next;
-          if (patch) write('patch', { view: readers[index].view, ...patch });
         });
-    } catch {
-      res.destroy();
     } finally {
       reading = false;
       if (dirty) {
@@ -94,7 +100,7 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
   }
   const visible = (projectId) =>
     projectId === undefined ||
-    states.some((state) => (state.projects ?? []).some((project) => project.id === projectId));
+    states.some((state) => (state?.projects ?? []).some((project) => project.id === projectId));
   const unsubscribe = runtime.subscribe((change) => {
     if (change.type === 'change') schedule();
     else if (change.type === 'signal' && visible(change.projectId)) write(change.event, change.data);

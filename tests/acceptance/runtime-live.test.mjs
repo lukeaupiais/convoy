@@ -46,6 +46,14 @@ test('one connection carries several views, each patched on its own',async t=>{
   await until(()=>stream.frames.some(frame=>frame.type==='patch'&&frame.data.view==='overview'&&frame.data.set.tickets));
 });
 
+test('a view that cannot be read is reported without closing the others',async t=>{
+  const f=await fixture(t);
+  const stream=await f.open('?client=live-test-client&view=full&view=session:99');t.after(stream.close);
+  assert.equal(stream.status,200);
+  await until(()=>stream.frames.length===2);
+  assert.deepEqual(stream.frames.map(frame=>[frame.type,frame.data.view]),[['snapshot','full'],['unavailable','session:99']]);
+});
+
 test('signals reach connections that can see the project',async t=>{
   const f=await fixture(t);
   const stream=await f.open('?client=live-test-client');t.after(stream.close);
