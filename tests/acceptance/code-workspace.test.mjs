@@ -120,6 +120,15 @@ test('a person opens their own code workspace and reads and saves its files', as
   assert.ok(!snapshot.conversations?.some((c) => c.sessionId === opened.sessionId));
 });
 
+test('a project that verifies in throwaway copies still opens code', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const project = (await f.runtime.snapshot()).projects[0];
+  await f.act('setExecutionProfile', { projectId: f.projectId, revision: project.revision, profile: 'verify' });
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(await f.act('listFiles', { sessionId: opened.sessionId }), { paths: ['src/a.ts'], truncated: false });
+});
+
 test('a project without a runner has no code workspace', async (t) => {
   const f = await fixture({ placed: false });
   t.after(() => f.runtime.close());

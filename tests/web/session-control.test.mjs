@@ -1,12 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
-const source = await readFile(new URL('../../apps/web/src/shared/api/runtime.ts', import.meta.url), 'utf8');
-const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
-  .replace(/from 'react'/g, `from '${import.meta.resolve('react')}'`)
-  .replace(/import \{ newId \} from '[^']+';/, "const newId = () => 'browser-client';");
-const { command } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+import { loadWebRuntime } from '../support/load-web-runtime.mjs';
+const { command } = await loadWebRuntime({ client: 'browser-client' });
 function fixture(t, { independent = true, owned = false, conflict = false, stale = false } = {}) {
   const calls = []; let runOwned = owned;
   t.mock.method(globalThis, 'fetch', async (url, options) => {

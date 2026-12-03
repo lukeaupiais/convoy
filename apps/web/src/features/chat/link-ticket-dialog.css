@@ -1,0 +1,68 @@
+.link-ticket-dialog {
+  width: min(520px, calc(100vw - 24px));
+  margin-top: 15vh;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: var(--shadow-popover);
+}
+.link-ticket-dialog::backdrop {
+  background: var(--color-scrim);
+}
+.link-ticket-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+.link-ticket-search input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  outline: none;
+}
+.link-ticket-dialog ul {
+  max-height: 320px;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow: auto;
+  list-style: none;
+}
+.link-ticket-dialog li button {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 8px var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.link-ticket-dialog li button:is(:hover, :focus-visible) {
+  background: var(--color-surface-selected);
+}
+.link-ticket-dialog li span {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.link-ticket-dialog p {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.link-ticket-dialog .link-ticket-search input:focus,
+.link-ticket-dialog .link-ticket-search input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}

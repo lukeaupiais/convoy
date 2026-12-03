@@ -12,14 +12,12 @@ async function compile(file) {
     { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
   ).outputText;
 }
+const runState = `data:text/javascript;base64,${Buffer.from(ts.transpileModule(await readFile(new URL('../../apps/web/src/shared/lib/run-state.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const compiled = (await compile('project-runs.ts')).replace(
   "from './workflow-runs'",
   `from '${url(
-    (await compile('workflow-runs.ts')).replace(
-      "'./workflow-status'",
-      `'${url(await compile('workflow-status.ts'))}'`,
-    ),
+    (await compile('workflow-runs.ts')).replace("'../../shared/lib/run-state'", `'${runState}'`),
   )}'`,
 );
 const { projectRuns } = await import(url(compiled));
@@ -57,10 +55,10 @@ test('runs that need you come first, then the most recently changed', () => {
   assert.deepEqual(
     rows.map((row) => [row.run.id, row.needsYou, row.status]),
     [
-      ['gate', true, 'Decision needed'],
+      ['gate', true, 'Needs you'],
       ['failed', true, 'Failed'],
-      ['done', false, 'Completed'],
-      ['running', false, 'Running'],
+      ['done', false, 'Done'],
+      ['running', false, 'Working'],
     ],
   );
   assert.equal(rows[0].name, 'Code review');
@@ -80,7 +78,7 @@ test('a decision someone else makes does not need you; an uncertain effect does'
   assert.deepEqual(
     rows.map((row) => [row.run.id, row.needsYou, row.status]),
     [
-      ['effect', true, 'Recovery needed'],
+      ['effect', true, 'Failed'],
       ['theirs', false, 'Waiting for review'],
     ],
   );
@@ -123,6 +121,10 @@ const tsx = ts
   .replace(
     /from ['"]\.\.\/\.\.\/shared\/lib\/time['"]/,
     `from '${url('export const formatDateTime = (at) => at;')}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/ui\/RunWord['"]/,
+    `from '${url('export const RunWord = ({ word }) => word;')}'`,
   )
   .replace(
     /from ['"](react\/jsx-runtime|react)['"]/g,

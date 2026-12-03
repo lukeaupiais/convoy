@@ -55,6 +55,7 @@ export type WorkerRequest =
   | (WorkspaceRequest & ExecutionAccess & { action: 'diff'; ignoreArtifact?: string })
   | (WorkspaceRequest & { action: 'commit'; message: string })
   | (WorkspaceRequest & { action: 'push' })
+  | (WorkspaceRequest & { action: 'data'; request: Record<string, unknown> })
   | (WorkspaceRequest &
       ExecutionAccess & {
         action: 'tool';

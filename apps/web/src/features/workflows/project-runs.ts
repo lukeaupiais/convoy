@@ -1,5 +1,6 @@
 import type { RuntimeState, WorkflowRun } from '../../shared/api/runtime';
 import { workflowForRun, workflowRunLabel } from './workflow-runs';
+import type { RunWord } from '../../shared/lib/run-state';
 
 /** Runs started for a ticket open on the ticket; the rest open in Workflows. */
 export type ProjectRunTarget = { kind: 'run'; id: string } | { kind: 'ticket'; id: number };
@@ -8,7 +9,7 @@ export type ProjectRunRow = {
   run: WorkflowRun;
   name: string;
   ticket?: { id: number; title: string };
-  status: string;
+  status: RunWord;
   needsYou: boolean;
   at: string;
   target: ProjectRunTarget;
@@ -43,8 +44,8 @@ export function projectRuns(state: RuntimeState, projectId: string): ProjectRunR
         ticket: ticket && { id: ticket.id, title: ticket.title },
         status: effect
           ? effect.status === 'blocked'
-            ? 'Recovery needed'
-            : 'Check what happened'
+            ? 'Failed'
+            : 'Needs you'
           : workflowRunLabel(run),
         needsYou,
         at: run.updatedAt ?? run.startedAt,

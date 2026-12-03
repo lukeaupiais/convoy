@@ -8,6 +8,7 @@ import { assigneeFilters, matchesAssignee, type AssigneeFilter } from './assigne
 import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
+import { Backlog } from './Backlog';
 import { sourceOwnsBoardField } from './board-fields';
 import type { Board, BoardColumn as Column, RuntimeState, Ticket } from '../../shared/api/runtime';
 import './studio.css';
@@ -138,7 +139,7 @@ export function BoardStudio({
   }, [boardMenuOpen]);
   const [draft, setDraft] = useState<Board>(board);
   const [editing, setEditing] = useState(false);
-  const [view, setView] = useState<'board' | 'list' | 'runs'>('board');
+  const [view, setView] = useState<'board' | 'list' | 'backlog' | 'runs'>('board');
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   // A failure shows as an alert in the danger colour; other notes are polite status text.
@@ -379,6 +380,12 @@ export function BoardStudio({
             onClick={() => setView('list')}
           >
             List
+          </button>
+          <button
+            aria-current={view === 'backlog' ? 'page' : undefined}
+            onClick={() => setView('backlog')}
+          >
+            Backlog
           </button>
           <button
             aria-current={view === 'runs' ? 'page' : undefined}
@@ -935,12 +942,27 @@ export function BoardStudio({
         </div>
       )}
       {view === 'runs' && <ProjectRuns state={state} projectId={projectId} onOpen={onOpenRun} />}
-      {view !== 'runs' && !board.tickets?.length && (
+      {view === 'backlog' && (
+        <Backlog
+          state={state}
+          projectId={projectId}
+          board={board}
+          tickets={authoritativeTickets.filter(
+            (t) =>
+              matchesAssignee(t, assigneeFilter, state.currentUser?.id) &&
+              t.title.toLowerCase().includes(query.trim().toLowerCase()),
+          )}
+          runtimeAvailable={runtimeAvailable}
+          onSelectTicket={onSelectTicket}
+          onError={(text) => setMessage(text, true)}
+        />
+      )}
+      {(view === 'board' || view === 'list') && !board.tickets?.length && (
         <p className="field-hint board-empty">
           No tickets yet. Use New ticket to add the first one.
         </p>
       )}
-      {view !== 'runs' &&
+      {(view === 'board' || view === 'list') &&
         [...new Set([board.id, ...recentBoards])].map((id) => {
           const source = available.find((value) => value.id === id);
           if (!source) return null;

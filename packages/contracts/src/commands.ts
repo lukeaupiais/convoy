@@ -390,6 +390,16 @@ export type RuntimeCommandInputMap = {
   deleteTicketComment: { entryId: string };
   readTicketActivity: { ticketId: number; beforeSequence: number };
   dismissMention: { id: string };
+  /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
+  saveProjectSecret: {
+    id?: string;
+    revision?: number;
+    projectId?: string;
+    name?: string;
+    value?: string;
+    environmentIds?: string[];
+  };
+  deleteProjectSecret: { id: string };
   saveSprint: {
     id?: string;
     projectId?: string;
@@ -932,6 +942,8 @@ type RuntimeCommandKnownResults = {
   deleteTicketComment: import('./model/work').TicketActivityEntry;
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
   dismissMention: import('./model/work').Mention;
+  saveProjectSecret: import('./model/work').ProjectSecret;
+  deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;
   deleteSprint: { id: string };
   startSprint: import('./model/work').Sprint;

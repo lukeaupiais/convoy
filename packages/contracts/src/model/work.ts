@@ -215,6 +215,17 @@ export type TicketThread = {
   syncedAt: string;
 };
 /** One immutable entry in a ticket's activity; a deleted comment keeps its place. */
+/** A value agents in a project get as an environment variable. Its value never leaves the daemon. */
+export type ProjectSecret = {
+  id: string;
+  projectId: string;
+  name: string;
+  /** The environments it is limited to; empty means every environment. */
+  environmentIds: string[];
+  revision: number;
+  updatedAt: string;
+  updatedBy: TicketActivityEntry['actor'];
+};
 /** Someone named a person in a ticket comment; it waits in their Inbox until they mark it done. */
 export type Mention = {
   id: string;

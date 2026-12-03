@@ -85,15 +85,6 @@ export function workflowFieldLabel(field: string, label?: string) {
   return label || humanize(field);
 }
 
-/** Required input and recovery state take precedence over execution progress. */
-export function workflowAttentionLabel(session: Session) {
-  if (session.pendingQuestion) return 'Answer needed';
-  if (session.pending) return 'Approval needed';
-  if (workflowNeedsRecovery(session)) return 'Recovery needed';
-  if (session.flow?.status === 'waiting_gate') return 'Decision needed';
-  return undefined;
-}
-
 /** Only known textual captures are eligible for inline preview. */
 export function workflowArtifactPreviewKind(
   artifact?: Pick<WorkflowSubmissionArtifact, 'mime' | 'name' | 'path'>,

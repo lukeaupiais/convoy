@@ -1,221 +1,149 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
+import { loadWebRuntime } from '../support/load-web-runtime.mjs';
 
-test('context selection clears old state and discards an in-flight snapshot from the previous context', async t => {
-  const values = [];
-  const cleanups = [];
-  const pending = [];
-  const callbacks = [];
-  const paths = [];
-  const originals = Object.fromEntries(['fetch', 'window', 'setTimeout', 'clearTimeout'].map(key => [key, globalThis[key]]));
-  t.after(() => { cleanups.forEach(cleanup => cleanup()); Object.assign(globalThis, originals); delete globalThis.__runtimeHookFixture; });
-  globalThis.window = new EventTarget();
-  globalThis.setTimeout = callback => { callbacks.push(callback); return callbacks.length; };
-  globalThis.clearTimeout = () => {};
-  globalThis.fetch = (path, options) => {
-    paths.push(path);
-    return options?.method === 'POST'
-      ? Promise.resolve({ ok: true, json: async () => ({ result: {} }) })
-      : new Promise(resolve => pending.push(resolve));
+// A fake EventSource the tests drive frame by frame.
+class FakeSource {
+  static all = [];
+  static CLOSED = 2;
+  constructor(url) { this.url = url; this.listeners = {}; this.readyState = 0; FakeSource.all.push(this); }
+  addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
+  close() { this.readyState = FakeSource.CLOSED; }
+  send(type, data) { for (const listener of this.listeners[type] ?? []) listener({ data: JSON.stringify(data) }); }
+  fail(closed = false) { if (closed) this.readyState = FakeSource.CLOSED; this.onerror?.(); }
+}
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+// Minimal hook runtime: one component, re-rendered by the test.
+function hooks() {
+  const values = []; let index = 0; let cleanup; let deps; let started = false;
+  return {
+    values,
+    fixture: {
+      useState(initial) {
+        const at = index++;
+        if (!(at in values)) values[at] = initial;
+        return [values[at], value => { values[at] = typeof value === 'function' ? value(values[at]) : value; }];
+      },
+      useEffect(effect, next) {
+        index++;
+        if (!started || next.some((value, at) => !Object.is(value, deps[at]))) { cleanup?.(); started = true; deps = next; cleanup = effect(); }
+      },
+    },
+    begin() { index = 0; },
+    unmount() { cleanup?.(); },
   };
-  globalThis.__runtimeHookFixture = {
-    useState(initial) { const index = values.push(initial) - 1; return [initial, value => { values[index] = value; }]; },
-    useRef(initial) { return { current: initial }; },
-    useEffect(effect) { cleanups.push(effect()); },
-  };
-  const source = (await readFile(new URL('../../apps/web/src/shared/api/runtime.ts', import.meta.url), 'utf8'))
-    .replace("import { useEffect, useRef, useState } from 'react';", 'const { useEffect, useRef, useState } = globalThis.__runtimeHookFixture;')
-    .replace("import { newId } from '../lib/browser';", "const newId = () => 'test-client';");
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const { useRuntime, command } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
-  useRuntime(undefined, true);
-  assert.equal(paths[0], '/api/runtime?view=overview');
-  await command('selectActiveContext', { context: { organizationId: 'editorial' } });
-  pending.shift()({ ok: true, json: async () => ({ activeContext: { organizationId: 'previous' } }) });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(values[0], null);
-  pending.shift()({ ok: true, json: async () => ({ activeContext: { organizationId: 'editorial' } }) });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(values[0].activeContext.organizationId, 'editorial');
-  useRuntime(7, true);
-  assert.equal(paths.at(-1), '/api/runtime/7');
-  useRuntime('chat-12345678-1234-1234-1234-123456789abc');
-  assert.equal(paths.at(-1), '/api/runtime/chat-12345678-1234-1234-1234-123456789abc',
-    'conversation detail must request its selected session rather than every session');
+}
+
+async function setup(t, client) {
+  const original = globalThis.EventSource;
+  FakeSource.all = [];
+  globalThis.EventSource = FakeSource;
+  const component = hooks();
+  globalThis.__runtimeHookFixture = component.fixture;
+  t.after(() => { component.unmount(); globalThis.EventSource = original; delete globalThis.__runtimeHookFixture; });
+  const runtime = await loadWebRuntime({ client, react: 'globalThis.__runtimeHookFixture' });
+  const render = (...args) => { component.begin(); return runtime.useRuntime(...args); };
+  return { runtime, render, latest: () => FakeSource.all.at(-1) };
+}
+
+test('a runtime view is pushed over one live connection and patched in place', async t => {
+  const { render, latest } = await setup(t, 'push-test');
+  let view = render(undefined, true);
+  await tick();
+  assert.equal(FakeSource.all.length, 1);
+  assert.equal(latest().url, '/api/runtime/live?client=push-test&view=overview');
+  assert.equal(view.isStale, true, 'No snapshot yet means mutations stay unavailable.');
+  latest().send('snapshot', { view: 'overview', state: { tickets: [], projects: ['p'] } });
+  view = render(undefined, true);
+  assert.deepEqual(view.state, { tickets: [], projects: ['p'] });
+  assert.equal(view.isStale, false);
+  latest().send('patch', { view: 'overview', set: { tickets: [{ id: 1 }] }, unset: ['projects'] });
+  view = render(undefined, true);
+  assert.deepEqual(view.state, { tickets: [{ id: 1 }] });
 });
 
-test('reconnect refresh retains stale data after failure and replaces it only with an authoritative snapshot', async t => {
-  const original = Object.fromEntries(['fetch', 'window', 'setTimeout', 'clearTimeout'].map(key => [key, globalThis[key]]));
-  const values = [];
-  let hookIndex = 0;
-  let cleanup;
-  let effectStarted = false;
-  let effectDependencies = [];
-  const requests = [];
-  const timers = [];
-  t.after(() => { cleanup?.(); Object.assign(globalThis, original); delete globalThis.__runtimeHookFixture; });
-  globalThis.window = new EventTarget();
-  globalThis.setTimeout = callback => { timers.push(callback); return timers.length; };
-  globalThis.clearTimeout = () => {};
-  globalThis.fetch = (path, options) => new Promise((resolve, reject) => requests.push({ path, options, resolve, reject }));
-  globalThis.__runtimeHookFixture = {
-    beginRender() { hookIndex = 0; },
-    useState(initial) {
-      const index = hookIndex++;
-      if (!(index in values)) values[index] = initial;
-      return [values[index], value => { values[index] = typeof value === 'function' ? value(values[index]) : value; }];
-    },
-    useRef(initial) {
-      const index = hookIndex++;
-      if (!(index in values)) values[index] = { current: initial };
-      return values[index];
-    },
-    useEffect(effect, dependencies) {
-      hookIndex++;
-      const changed = dependencies.some((value, index) => !Object.is(value, effectDependencies[index]));
-      if (!effectStarted || changed) {
-        cleanup?.();
-        effectStarted = true;
-        effectDependencies = dependencies;
-        cleanup = effect();
-      }
-    },
-  };
-  const source = (await readFile(new URL('../../apps/web/src/shared/api/runtime.ts', import.meta.url), 'utf8'))
-    .replace("import { useEffect, useRef, useState } from 'react';", 'const { useEffect, useRef, useState } = globalThis.__runtimeHookFixture;')
-    .replace("import { newId } from '../lib/browser';", "const newId = () => 'reconnect-test';");
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const { useRuntime } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
-  const render = () => { globalThis.__runtimeHookFixture.beginRender(); return useRuntime(); };
-
-  let runtime = render();
-  assert.equal(runtime.isStale, true, 'No confirmed snapshot means mutations stay unavailable.');
-  requests[0].resolve({ ok: true, json: async () => ({ marker: 'first' }) });
-  await new Promise(resolve => setImmediate(resolve));
-  runtime = render();
-  assert.equal(runtime.state.marker, 'first');
-  assert.equal(runtime.isStale, false);
-
-  timers.shift()();
-  requests[1].reject(new TypeError('offline'));
-  await new Promise(resolve => setImmediate(resolve));
-  runtime = render();
-  assert.equal(runtime.state.marker, 'first', 'A failed poll retains the last known snapshot.');
-  assert.equal(runtime.isStale, true);
-  assert.match(runtime.error, /may still be running/);
-
-  runtime.refresh();
-  assert.equal(requests.length, 3);
-  assert.equal(requests[2].path, '/api/runtime');
-  assert.notEqual(requests[2].options?.method, 'POST', 'Reconnect only reads an authoritative snapshot.');
-  runtime = render();
-  assert.equal(runtime.isRefreshing, true);
-  assert.equal(runtime.isStale, true);
-  requests[2].resolve({ ok: true, json: async () => ({ marker: 'refreshed' }) });
-  await new Promise(resolve => setImmediate(resolve));
-  runtime = render();
-  assert.equal(runtime.state.marker, 'refreshed');
-  assert.equal(runtime.error, '');
-  assert.equal(runtime.isRefreshing, false);
-  assert.equal(runtime.isStale, false);
-
-  runtime.refresh();
-  requests[3].reject(new TypeError('still offline'));
-  await new Promise(resolve => setImmediate(resolve));
-  runtime = render();
-  assert.equal(runtime.state.marker, 'refreshed', 'A failed manual refresh keeps the most recent snapshot.');
-  assert.equal(runtime.isRefreshing, false, 'A failed refresh ends its pending state.');
-  assert.equal(runtime.isStale, true);
+test('context selection clears old state and ignores frames from the old connection', async t => {
+  const { runtime, render, latest } = await setup(t, 'context-test');
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ result: {} }) });
+  render(undefined, true);
+  await tick();
+  const old = latest();
+  old.send('snapshot', { view: 'overview', state: { marker: 'previous' } });
+  await runtime.command('selectActiveContext', { context: { organizationId: 'editorial' } });
+  assert.equal(old.readyState, FakeSource.CLOSED);
+  assert.notEqual(latest(), old);
+  assert.equal(render(undefined, true).state, null);
+  old.send('snapshot', { view: 'overview', state: { marker: 'previous' } });
+  assert.equal(render(undefined, true).state, null, 'A frame from the old context is discarded.');
+  latest().send('snapshot', { view: 'overview', state: { marker: 'editorial' } });
+  assert.equal(render(undefined, true).state.marker, 'editorial');
 });
 
-test('scope changes keep retained data stale and discard a superseded reconnect response', async t => {
-  const original = Object.fromEntries(['fetch', 'window', 'setTimeout', 'clearTimeout'].map(key => [key, globalThis[key]]));
-  const values = [];
-  let hookIndex = 0;
-  let cleanup;
-  let effectDependencies = [];
-  let effectStarted = false;
-  const requests = [];
-  t.after(() => { cleanup?.(); Object.assign(globalThis, original); delete globalThis.__runtimeHookFixture; });
-  globalThis.window = new EventTarget();
-  globalThis.setTimeout = () => 1;
-  globalThis.clearTimeout = () => {};
-  globalThis.fetch = (path, options) => new Promise((resolve, reject) => requests.push({ path, options, resolve, reject }));
-  globalThis.__runtimeHookFixture = {
-    beginRender() { hookIndex = 0; },
-    useState(initial) {
-      const index = hookIndex++;
-      if (!(index in values)) values[index] = initial;
-      return [values[index], value => { values[index] = typeof value === 'function' ? value(values[index]) : value; }];
-    },
-    useRef(initial) {
-      const index = hookIndex++;
-      if (!(index in values)) values[index] = { current: initial };
-      return values[index];
-    },
-    useEffect(effect, dependencies) {
-      hookIndex++;
-      const changed = dependencies.some((value, index) => !Object.is(value, effectDependencies[index]));
-      if (!effectStarted || changed) {
-        cleanup?.();
-        effectStarted = true;
-        effectDependencies = dependencies;
-        cleanup = effect();
-      }
-    },
-  };
-  const source = (await readFile(new URL('../../apps/web/src/shared/api/runtime.ts', import.meta.url), 'utf8'))
-    .replace("import { useEffect, useRef, useState } from 'react';", 'const { useEffect, useRef, useState } = globalThis.__runtimeHookFixture;')
-    .replace("import { newId } from '../lib/browser';", "const newId = () => 'scope-switch-test';");
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const { useRuntime } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
-  const render = (taskId) => { globalThis.__runtimeHookFixture.beginRender(); return useRuntime(taskId); };
+test('a lost connection keeps the last state stale until Reconnect gets a fresh snapshot', async t => {
+  const { render, latest } = await setup(t, 'reconnect-test');
+  render();
+  await tick();
+  assert.match(latest().url, /view=full$/);
+  latest().send('snapshot', { view: 'full', state: { marker: 'first' } });
+  latest().fail();
+  let view = render();
+  assert.equal(view.state.marker, 'first', 'A dropped stream retains the last known snapshot.');
+  assert.equal(view.isStale, true);
+  assert.match(view.error, /may still be running/);
+  view.refresh();
+  view = render();
+  assert.equal(view.isRefreshing, true);
+  assert.equal(FakeSource.all.length, 2);
+  latest().send('snapshot', { view: 'full', state: { marker: 'refreshed' } });
+  view = render();
+  assert.equal(view.state.marker, 'refreshed');
+  assert.equal(view.error, '');
+  assert.equal(view.isRefreshing, false);
+  assert.equal(view.isStale, false);
+});
 
-  let runtime = render(undefined);
-  requests[0].resolve({ ok: true, json: async () => ({ marker: 'overview' }) });
-  await new Promise(resolve => setImmediate(resolve));
-  runtime = render(undefined);
-  assert.equal(runtime.isStale, false);
+test('switching scope keeps the old state visible but stale until the new view arrives', async t => {
+  const { render, latest } = await setup(t, 'scope-test');
+  render();
+  await tick();
+  latest().send('snapshot', { view: 'full', state: { marker: 'overview' } });
+  let view = render(9);
+  await tick();
+  assert.match(latest().url, /view=session%3A9$/);
+  assert.equal(view.state.marker, 'overview', 'The old snapshot stays visible while the new scope loads.');
+  assert.equal(view.isStale, true, 'A snapshot from another scope cannot authorize actions.');
+  latest().send('snapshot', { view: 'session:9', state: { marker: 'ticket-9' } });
+  view = render(9);
+  assert.equal(view.state.marker, 'ticket-9');
+  assert.equal(view.isStale, false);
+});
 
-  runtime.refresh();
-  runtime = render(undefined);
-  assert.equal(runtime.isRefreshing, true);
-  runtime = render(9);
-  assert.equal(requests[2].path, '/api/runtime/9');
-  assert.equal(runtime.state.marker, 'overview', 'The old snapshot stays visible while the new scope loads.');
-  assert.equal(runtime.isStale, true, 'A snapshot from another scope cannot authorize actions.');
-
-  requests[1].resolve({ ok: true, json: async () => ({ marker: 'superseded' }) });
-  requests[2].resolve({ ok: true, json: async () => ({ marker: 'ticket-9' }) });
-  await new Promise(resolve => setImmediate(resolve));
-  runtime = render(9);
-  assert.equal(runtime.state.marker, 'ticket-9');
-  assert.equal(runtime.isRefreshing, false);
-  assert.equal(runtime.isStale, false);
+test('an unreadable view is reported as lost without dropping the connection', async t => {
+  const { render, latest } = await setup(t, 'unavailable-test');
+  render('chat-12345678-1234-1234-1234-123456789abc');
+  await tick();
+  latest().send('unavailable', { view: 'session:chat-12345678-1234-1234-1234-123456789abc' });
+  const view = render('chat-12345678-1234-1234-1234-123456789abc');
+  assert.equal(view.isStale, true);
+  assert.match(view.error, /Connection lost/);
+  assert.equal(FakeSource.all.length, 1);
 });
 
 test('runtime failures retain an uncertainty code for explicit save recovery', async t => {
   const originalFetch=globalThis.fetch;
   t.after(()=>{globalThis.fetch=originalFetch;});
   globalThis.fetch=async()=>({ok:false,json:async()=>({error:'Save outcome is uncertain.',code:'UNCERTAIN'})});
-  const source=(await readFile(new URL('../../apps/web/src/shared/api/runtime.ts',import.meta.url),'utf8'))
-    .replace("import { useEffect, useRef, useState } from 'react';",'const useEffect=()=>{},useState=()=>{},useRef=initial=>({current:initial});')
-    .replace("import { newId } from '../lib/browser';","const newId=()=> 'uncertainty-test';");
-  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-  const {api,RuntimeApiError}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+  const {api,RuntimeApiError}=await loadWebRuntime({client:'uncertainty-test'});
   await assert.rejects(api('/api/runtime',{action:'saveSkillSource'}),error=>error instanceof RuntimeApiError && error.code==='UNCERTAIN' && error.message==='Save outcome is uncertain.');
 });
 
 test('unknown file-backed skill mutation outcomes require inspection without replaying the request', async t => {
   const originalFetch=globalThis.fetch;
   t.after(()=>{globalThis.fetch=originalFetch;});
-  const source=(await readFile(new URL('../../apps/web/src/shared/api/runtime.ts',import.meta.url),'utf8'))
-    .replace("import { useEffect, useRef, useState } from 'react';",'const useEffect=()=>{},useState=()=>{},useRef=initial=>({current:initial});')
-    .replace("import { newId } from '../lib/browser';","const newId=()=> 'lost-reply-test';");
-  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-  const {command,RuntimeApiError}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+  const {command,RuntimeApiError}=await loadWebRuntime({client:'lost-reply-test'});
   for(const action of ['saveSkillSource','createSkillSource','provisionSkillSnapshot','saveStoredSkillToFolder']) {
     let calls=0;
     globalThis.fetch=async()=>{calls++;throw new TypeError('Failed to fetch');};

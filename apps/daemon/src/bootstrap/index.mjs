@@ -3,6 +3,7 @@ import { models, generate, provider } from '../adapters/providers/provider.mjs';
 import { createCodexSubscriptionProvider } from '../adapters/providers/codex-subscription.mjs';
 import { createAuth } from '../adapters/auth/auth.mjs';
 import { createCredentialBroker } from '../adapters/auth/credential-broker.mjs';
+import { createSecretSealer } from '../adapters/auth/secret-sealer.mjs';
 import { createDeploymentIdentity } from '../adapters/deployment/deployment.mjs';
 import { serverConfiguration } from '../adapters/deployment/server-config.mjs';
 import { createOpenAICompatibleProvider } from '../adapters/providers/openai-compatible.mjs';
@@ -116,6 +117,7 @@ async function main() {
     providerAdapters,
     credentialBrokerFactory: ({ authorize, resolveSubscription }) =>
       createCredentialBroker(join(root, 'credentials'), { authorize, resolveSubscription }),
+    secretSealer: await createSecretSealer(join(root, 'credentials')),
     onStartupPhase: startupPhase,
   });
   startupPhase('Starting HTTP server');

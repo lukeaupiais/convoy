@@ -20,7 +20,6 @@ import {
   workflowActivityHistory,
   workflowArtifactCollection,
   workflowArtifactPreviewKind,
-  workflowAttentionLabel,
   approvalControlInvalidated,
   workflowDecisionLabel,
   workflowDecisionCapabilities,
@@ -39,6 +38,8 @@ import { errorMessage } from '../../shared/lib/error';
 import { contentBefore } from '../../shared/lib/proposed-change';
 import { ProposedChange } from '../../shared/ui/ProposedChange';
 import { countLabel, fileSize } from '../../shared/lib/number';
+import { sessionRunWord } from '../../shared/lib/run-state';
+import { RunWord } from '../../shared/ui/RunWord';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -627,6 +628,7 @@ export function WorkflowRunInteraction({
   onRecovery,
   onOpenWorkflowRun,
   hasRunPage = true,
+  showState = true,
   actionError,
   workflowLabel,
 }: {
@@ -638,6 +640,8 @@ export function WorkflowRunInteraction({
   onOpenWorkflowRun?: (runId: string) => void;
   /** False when the run is a ticket's or chat's own, which has no run page to open. */
   hasRunPage?: boolean;
+  /** False where the run's word is already shown above, as on a ticket's run. */
+  showState?: boolean;
   actionError?: string;
   workflowLabel?: (workflowId: string) => string | undefined;
 }) {
@@ -724,7 +728,6 @@ export function WorkflowRunInteraction({
   const otherDetailEntries = Object.entries(details).filter(
     ([key]) => !visibleDetailBindings.some((binding) => binding.field === key),
   );
-  const statusText = flow ? workflowStatusLabel(flow.status) : undefined;
   const summaryBinding = bindings.find((binding) => binding.source === 'summary');
   const summaryLabel = summaryBinding?.label;
   const discloseSummary = Boolean(
@@ -1316,7 +1319,6 @@ export function WorkflowRunInteraction({
     </section>
   );
   if (!flow) return null;
-  const attentionLabel = workflowAttentionLabel(session);
   const associatedWorkflowRunId = session.workflowRunId ?? flow.id;
   return (
     <section
@@ -1329,9 +1331,9 @@ export function WorkflowRunInteraction({
           <h2>{node?.name ?? session.workflow?.name ?? 'Workflow step'}</h2>
         </div>
         <div className="workflow-state-labels">
-          {(!hasBlockingState || attentionLabel !== 'Recovery needed') && (
-            <span role="status" className={attentionLabel ? 'is-attention' : ''}>
-              {attentionLabel ?? (session.status === 'queued' ? 'Queued' : statusText)}
+          {showState && (
+            <span role="status">
+              <RunWord word={sessionRunWord(session)} />
             </span>
           )}
         </div>
@@ -1732,11 +1734,13 @@ export function WorkflowRecoveryNotice({
 }) {
   const uncertain = session.assignment?.state === 'uncertain';
   const message = workflowFailureMessage(session);
+  const nodes = session.workflow?.nodes ?? session.workflow?.steps ?? [];
+  const step = nodes.find((node) => node.id === session.flow?.nodeId)?.name ?? 'The step';
   const title = uncertain
     ? 'The earlier work may still be running'
     : session.flow?.status === 'awaiting_submission'
-      ? 'Step output required'
-      : `Step ${workflowStatusLabel(session.flow?.status ?? session.status).toLowerCase()}`;
+      ? `${step} ended without handing in its result`
+      : `${step} ${workflowStatusLabel(session.flow?.status ?? session.status).toLowerCase()}`;
   return (
     <section className="workflow-blocking-state" aria-label="Workflow recovery">
       <div className="workflow-recovery-reason">

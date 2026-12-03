@@ -5,6 +5,7 @@ import { Menu } from '../../shared/ui/Menu';
 import { formatDateTime } from '../../shared/lib/time';
 import type { Conversation, RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
+import { LinkTicketDialog } from './LinkTicketDialog';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
 
@@ -35,9 +36,25 @@ export function ChatWorkspace({
   const [query, setQuery] = useState('');
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
+  const [linking, setLinking] = useState(false);
   const conversations = state.conversations ?? [];
+  // Chats that need you come first, then the most recent; with none chosen, the top one opens.
+  const ordered = [...conversations].sort((a, b) => {
+    const attention = (id: string) => {
+      const status = state.sessions.find((session) => session.id === id)?.status;
+      return ['waiting_approval', 'waiting_question'].includes(status ?? '')
+        ? 0
+        : ['running', 'queued'].includes(status ?? '')
+          ? 1
+          : 2;
+    };
+    return (
+      attention(a.sessionId) - attention(b.sessionId) ||
+      (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
+    );
+  });
   const current =
-    conversations.find((c) => c.id === selectedId) ?? (!selectedId ? conversations[0] : undefined);
+    conversations.find((c) => c.id === selectedId) ?? (!selectedId ? ordered[0] : undefined);
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
   return (
     <section className="chat-workspace" aria-label="Chat">
@@ -53,21 +70,7 @@ export function ChatWorkspace({
           />
         </div>
         <div className="conversation-items">
-          {[...conversations]
-            .sort((a, b) => {
-              const attention = (id: string) => {
-                const status = state.sessions.find((session) => session.id === id)?.status;
-                return ['waiting_approval', 'waiting_question'].includes(status ?? '')
-                  ? 0
-                  : ['running', 'queued'].includes(status ?? '')
-                    ? 1
-                    : 2;
-              };
-              return (
-                attention(a.sessionId) - attention(b.sessionId) ||
-                (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
-              );
-            })
+          {ordered
             .filter((c) => c.title.toLowerCase().includes(query.toLowerCase()))
             .map((c) => (
               <button
@@ -162,6 +165,11 @@ export function ChatWorkspace({
                 >
                   <Settings size={15} aria-hidden="true" /> Settings
                 </button>
+                {current.projectId && (
+                  <button type="button" role="menuitem" onClick={() => setLinking(true)}>
+                    <Link2 size={15} aria-hidden="true" /> Link a ticket…
+                  </button>
+                )}
                 {tickets.length > 0 && (
                   <div role="group" aria-label="Related tickets">
                     <span className="ui-menu-heading">
@@ -197,6 +205,13 @@ export function ChatWorkspace({
               openAgents={openAgents}
               createTicket={createTicket && ((text) => createTicket(current, text))}
             />
+            {linking && (
+              <LinkTicketDialog
+                state={state}
+                conversation={current}
+                close={() => setLinking(false)}
+              />
+            )}
           </>
         )}
       </div>

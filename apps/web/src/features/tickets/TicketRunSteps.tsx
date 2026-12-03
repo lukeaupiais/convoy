@@ -1,7 +1,9 @@
 import { Check, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { RuntimeAction, RuntimeState, Session, Ticket } from '../../shared/api/runtime';
+import { sessionRunWord } from '../../shared/lib/run-state';
 import { toolName } from '../../shared/lib/tool-names';
+import { RunWord } from '../../shared/ui/RunWord';
 import { confirmCancelRun, workflowNeedsRecovery } from '../workflows';
 import { relativeTime } from './ticket-activity';
 import { formatDuration, formatLogTime, runSteps, stepLog, type RunStepState } from './run-steps';
@@ -77,6 +79,7 @@ export function TicketRunSteps({
             .filter(Boolean)
             .join(' · ')}
         </span>
+        <RunWord word={sessionRunWord(session)} />
         {openReview && (
           <button type="button" className="secondary" onClick={openReview}>
             Review changes

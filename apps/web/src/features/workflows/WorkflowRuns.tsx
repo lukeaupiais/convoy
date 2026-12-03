@@ -28,6 +28,7 @@ import { Select } from '../../shared/ui/Select';
 import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
 import { confirmCancelRun } from './cancel-run';
+import { RunWord } from '../../shared/ui/RunWord';
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -868,9 +869,7 @@ export function WorkflowRuns({
                     {ticket && workflowId && <small>{formatDateTime(run.startedAt)}</small>}
                   </strong>
                   {run.id !== selectedRunId && (
-                    <span className={`workflow-run-state is-${run.status}`}>
-                      {workflowRunLabel(run)}
-                    </span>
+                    <RunWord word={workflowRunLabel(run)} className="workflow-run-state" />
                   )}
                   {!run.independent && (
                     <small className="workflow-run-destination">

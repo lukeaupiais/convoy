@@ -62,6 +62,31 @@ test('audit records form an append-only digest chain and redact secret-shaped in
   assert.equal(Object.isFrozen(first), true);
 });
 
+test('audit history is verified once at startup and then as it grows', async () => {
+  const { state, audit } = fixture();
+  const input = {
+    organizationId: 'org_acme',
+    actor: { kind: 'user', userId: 'user_1' },
+    action: 'runner.dispatch',
+    resource: { kind: 'assignment', id: 'assignment_1' },
+    decision: 'allow',
+    outcome: 'started',
+  };
+  await audit.record(input);
+  await audit.record(input);
+  audit.verify();
+
+  // Tampered history is caught by the next process that loads it.
+  const tampered = structuredClone(state.securityAuditRecords);
+  tampered[0].outcome = 'completed';
+  const reloaded = createSecurityAudit({ state: { securityAuditRecords: tampered }, deploymentId: 'deployment_test' });
+  assert.throws(() => reloaded.verify(), /integrity/);
+
+  // A record appended outside the chain is caught as soon as it is seen.
+  state.securityAuditRecords.push({ ...state.securityAuditRecords.at(-1), sequence: 3 });
+  await assert.rejects(audit.record(input), /integrity/);
+});
+
 test('audit query and export are tenant scoped, bounded, and secret free', async () => {
   const { audit } = fixture();
   await audit.record({

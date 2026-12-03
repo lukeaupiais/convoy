@@ -64,6 +64,10 @@ export const BoardView = memo(function BoardView({
   onSelectTicket,
   onNewTicket,
 }: BoardViewProps) {
+  // Links show the source's own name, as the ticket does, not the provider kind.
+  const sourceName = (link: NonNullable<Ticket['externalLinks']>[number]) =>
+    state.ticketConnections?.find((source) => source.id === link.connectionId)?.name ??
+    link.provider;
   const boardTickets = useMemo(() => {
     const ids = new Set((board.tickets ?? []).map((p) => p.ticketId));
     const f = board.filters ?? {};
@@ -132,7 +136,7 @@ export const BoardView = memo(function BoardView({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {t.externalLinks[0].provider} ↗
+                      {sourceName(t.externalLinks[0])} ↗
                     </a>
                   )}
                 </div>
@@ -305,7 +309,7 @@ export const BoardView = memo(function BoardView({
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            {t.externalLinks[0].provider} ↗
+                            {sourceName(t.externalLinks[0])} ↗
                           </a>
                         )}
                       </article>

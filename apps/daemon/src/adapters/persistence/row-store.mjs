@@ -29,6 +29,16 @@ function itemKey(name, item) {
   return item?.id;
 }
 
+// Append-only collections never change an item once written, so each item is serialized once.
+const appendOnly = new Set(['securityAuditRecords']);
+const serialized = new WeakMap();
+function payload(name, item) {
+  if (!appendOnly.has(name) || !item || typeof item !== 'object') return JSON.stringify(item);
+  let value = serialized.get(item);
+  if (value === undefined) serialized.set(item, (value = JSON.stringify(item)));
+  return value;
+}
+
 function flatten(data) {
   const rows = new Map();
   for (const [name, value] of Object.entries(data)) {
@@ -41,7 +51,7 @@ function flatten(data) {
         if ((typeof key !== 'string' && typeof key !== 'number') || seen.has(String(key)))
           throw new Error(`Persisted collection ${name} needs unique item IDs.`);
         seen.add(String(key));
-        rows.set(identity(name, String(key)), { bucket: name, key: String(key), position, payload: JSON.stringify(item) });
+        rows.set(identity(name, String(key)), { bucket: name, key: String(key), position, payload: payload(name, item) });
       }
     } else if (name === 'sessions' && value && typeof value === 'object') {
       rows.set(identity('$meta', name), { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'map' }) });
