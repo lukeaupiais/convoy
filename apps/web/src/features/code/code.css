@@ -1081,3 +1081,72 @@
 .code-tree-name.is-git-D {
   color: var(--color-danger);
 }
+
+.code-problem-counts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-xs);
+}
+
+.code-problems,
+.code-problems ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.code-problems-file,
+.code-problem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.code-problem {
+  padding-left: 34px;
+}
+
+.code-problems-file:hover,
+.code-problem:hover {
+  background: var(--color-surface-hover);
+}
+
+.code-problem-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-problems-folder {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+
+.code-problem svg {
+  flex: none;
+}
+
+.code-problem-error {
+  color: var(--color-danger);
+}
+
+.code-problem-warning {
+  color: var(--color-warning);
+}
+
+.code-problem-info {
+  color: var(--color-info);
+}

@@ -1,4 +1,4 @@
-import { Blocks, Files, Globe, X } from 'lucide-react';
+import { Blocks, CircleX, Files, Globe, TriangleAlert, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { command, type BranchSync } from '../../shared/api/runtime';
@@ -13,7 +13,8 @@ import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
 import { QuickInput } from './QuickInput';
 import { SourceControl } from './SourceControl';
-import { TerminalPanel } from './TerminalPanel';
+import { ProblemsView, problemCounts } from './ProblemsView';
+import { TerminalPanel, type PanelView } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
 import { serverNames } from './lsp/languages';
 import { useLanguageServers } from './lsp/useLanguageServers';
@@ -307,6 +308,12 @@ export function CodePage({
     activePath: tab?.path,
   });
   const serverState = languageServers.server && languageServers.states[languageServers.server];
+  const problemFiles = useMemo(
+    () => Object.values(languageServers.problems),
+    [languageServers.problems],
+  );
+  const counts = problemCounts(problemFiles);
+  const [panelView, setPanelView] = useState<PanelView>('terminal');
   const [saving, setSaving] = useState(false);
   function edit(path: string, draft: string) {
     setTabs((list) => list.map((tab) => (tab.path === path ? { ...tab, draft } : tab)));
@@ -716,6 +723,17 @@ export function CodePage({
               onAddress={noticePort}
               preview={showPreview}
               openInTab={openInTab}
+              view={panelView}
+              setView={setPanelView}
+              problems={{
+                count: counts.errors + counts.warnings,
+                content: (
+                  <ProblemsView
+                    files={problemFiles}
+                    reveal={(file, item) => void languageServers.reveal(file, item)}
+                  />
+                ),
+              }}
             />
           )}
         </section>
@@ -762,6 +780,16 @@ export function CodePage({
             onClick={() => void push()}
           >
             {sync.behind}↓ {sync.ahead}↑
+          </button>
+        )}
+        {!viewing && (
+          <button
+            className="code-problem-counts"
+            title={`${counts.errors} errors and ${counts.warnings} warnings. Show Problems.`}
+            onClick={() => setPanelView('problems')}
+          >
+            <CircleX size={13} /> {counts.errors}
+            <TriangleAlert size={13} /> {counts.warnings}
           </button>
         )}
         {languageServers.server && serverState && (
