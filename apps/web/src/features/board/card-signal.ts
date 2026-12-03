@@ -1,24 +1,22 @@
-import type { Ticket } from '../../shared/api/runtime';
+import type { Session, Ticket } from '../../shared/api/runtime';
+import { sessionRunWord } from '../../shared/lib/run-state';
 
-export type CardSignal = { text: string; tone: 'attention' | 'danger' };
-
-const executionSignals: Record<string, CardSignal> = {
-  awaiting_review: { text: 'Needs your review', tone: 'attention' },
-  waiting_gate: { text: 'Needs your review', tone: 'attention' },
-  waiting_question: { text: 'Needs your answer', tone: 'attention' },
-  waiting_approval: { text: 'Needs your approval', tone: 'attention' },
-  failed: { text: 'Run failed', tone: 'danger' },
-  interrupted: { text: 'Run stopped', tone: 'danger' },
-};
+/** A card's one quiet line: its run's word when it needs you or failed, with the detail as a tip. */
+export type CardSignal = { word: 'Needs you' | 'Failed'; detail?: string };
 
 /** The one thing on a card that changes what the person does next, if anything. */
 export function cardSignal(
-  ticket: Pick<Ticket, 'executionStatus' | 'externalPublish' | 'externalLinks'>,
+  ticket: Pick<Ticket, 'id' | 'executionStatus' | 'externalPublish' | 'externalLinks'>,
+  session?: Session,
 ): CardSignal | null {
-  const execution = executionSignals[ticket.executionStatus ?? ''];
-  if (execution) return execution;
-  if (ticket.externalPublish) return { text: 'Publishing needs review', tone: 'danger' };
+  const word = session
+    ? sessionRunWord(session)
+    : ticket.executionStatus &&
+      sessionRunWord({ status: ticket.executionStatus, activeTicketId: ticket.id } as Session);
+  if (word === 'Needs you' || word === 'Failed')
+    return session?.queueReason ? { word, detail: session.queueReason } : { word };
+  if (ticket.externalPublish) return { word: 'Needs you', detail: 'Publishing needs review' };
   if (ticket.externalLinks?.some((link) => link.syncState === 'error'))
-    return { text: 'Sync failed', tone: 'danger' };
+    return { word: 'Failed', detail: 'Sync failed' };
   return null;
 }

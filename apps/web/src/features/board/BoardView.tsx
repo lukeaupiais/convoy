@@ -7,6 +7,7 @@ import type { Board, RuntimeState, Ticket } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
 import { cardSignal } from './card-signal';
+import { RunWord } from '../../shared/ui/RunWord';
 import { doneColumnId } from './done-column';
 import { assigneeLabel } from './assignee-filter';
 
@@ -91,8 +92,15 @@ export const BoardView = memo(function BoardView({
   const [doneOpen, setDoneOpen] = useState(false);
   const collapsed = (columnId: string) => columnId === doneId && !doneOpen;
   const signal = (ticket: Ticket) => {
-    const value = cardSignal(ticket);
-    return value && <span className={`card-signal card-signal-${value.tone}`}>{value.text}</span>;
+    const session = state.sessions.find((value) => value.id === ticket.executionSessionId);
+    const value = cardSignal(ticket, session);
+    return (
+      value && (
+        <span className="card-signal" title={value.detail}>
+          <RunWord word={value.word} />
+        </span>
+      )
+    );
   };
   const lanes = useMemo(() => {
     const mode = board.swimlanes?.mode ?? 'none';
