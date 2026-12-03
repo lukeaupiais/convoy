@@ -9,6 +9,7 @@ import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
 import { Backlog } from './Backlog';
+import { Timeline } from './Timeline';
 import { CompleteSprintDialog } from './CompleteSprintDialog';
 import { daysLeft, isEpic, openSprints } from './sprints';
 import { sourceOwnsBoardField } from './board-fields';
@@ -141,7 +142,7 @@ export function BoardStudio({
   }, [boardMenuOpen]);
   const [draft, setDraft] = useState<Board>(board);
   const [editing, setEditing] = useState(false);
-  const [view, setView] = useState<'board' | 'list' | 'backlog' | 'runs'>('board');
+  const [view, setView] = useState<'board' | 'list' | 'backlog' | 'timeline' | 'runs'>('board');
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   // Like a Jira Scrum board: the active sprint by default, once the project has sprints.
@@ -399,6 +400,12 @@ export function BoardStudio({
             Backlog
           </button>
           <button
+            aria-current={view === 'timeline' ? 'page' : undefined}
+            onClick={() => setView('timeline')}
+          >
+            Timeline
+          </button>
+          <button
             aria-current={view === 'runs' ? 'page' : undefined}
             onClick={() => setView('runs')}
           >
@@ -419,7 +426,7 @@ export function BoardStudio({
             board={board}
             runtimeAvailable={runtimeAvailable}
           />
-          {sprints.length > 0 && view !== 'backlog' && (
+          {sprints.length > 0 && (view === 'board' || view === 'list') && (
             <Select
               aria-label="Sprint"
               value={sprint?.id ?? 'all'}
@@ -434,17 +441,19 @@ export function BoardStudio({
               <option value="all">All tickets</option>
             </Select>
           )}
-          <Select
-            aria-label="Assignee filter"
-            value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value as AssigneeFilter)}
-          >
-            {assigneeFilters.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
+          {view !== 'timeline' && (
+            <Select
+              aria-label="Assignee filter"
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value as AssigneeFilter)}
+            >
+              {assigneeFilters.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
           {syncSource && syncBinding && (
             <button
               className="secondary"
@@ -1001,6 +1010,18 @@ export function BoardStudio({
             (t) =>
               matchesAssignee(t, assigneeFilter, state.currentUser?.id) &&
               t.title.toLowerCase().includes(query.trim().toLowerCase()),
+          )}
+          runtimeAvailable={runtimeAvailable}
+          onSelectTicket={onSelectTicket}
+          onError={(text) => setMessage(text, true)}
+        />
+      )}
+      {view === 'timeline' && (
+        <Timeline
+          state={state}
+          projectId={projectId}
+          tickets={authoritativeTickets.filter((t) =>
+            t.title.toLowerCase().includes(query.trim().toLowerCase()),
           )}
           runtimeAvailable={runtimeAvailable}
           onSelectTicket={onSelectTicket}
