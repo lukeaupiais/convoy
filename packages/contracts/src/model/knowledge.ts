@@ -24,6 +24,8 @@ export type KnowledgePage = {
   id: string;
   projectId: string;
   collectionId: string;
+  /** The page this one sits under in the page tree; missing or null at the top. */
+  parentId?: string | null;
   revision: number;
   publishedVersion: number | null;
   state: 'active' | 'archived';
