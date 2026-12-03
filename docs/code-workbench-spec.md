@@ -63,6 +63,9 @@ content hash it replaces and fails if the file changed since it was read.
 - Workspace changes reuse the existing `diff` session command. Its result also
   says how the branch stands against its remote (`sync`: upstream, ahead,
   behind).
+- `changeFiles { sessionId, operation, path, to }` makes a folder (`mkdir`),
+  renames or moves a file or folder to `to` (`move`), or deletes one
+  (`delete`), for the explorer. A new file is an empty `writeFile`.
 - `commitCode { sessionId, message }` commits every change in the workspace, as
   VS Code does when nothing is staged.
 - `pushCode { sessionId }` pushes the branch. The first push publishes it to

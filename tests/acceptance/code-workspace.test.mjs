@@ -33,6 +33,7 @@ async function fixture({ placed = true, previews } = {}) {
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action === 'data') return { asked: request.request };
+      if (request.action === 'explorer') return { path: request.to ?? request.path };
       if (request.action === 'worktree') {
         if (request.operation === 'list')
           return { worktrees: [{ path: '/fixture', branch: 'main' }, { path: '/codex/feature', branch: 'codex/feature' }] };
@@ -134,6 +135,20 @@ test('a person opens their own code workspace and reads and saves its files', as
   await assert.rejects(
     f.act('writeFile', { ...session, path: 'src/a.ts', content: 'stale\n', baseHash: file.hash }),
     /changed since it was read/,
+  );
+
+  // The explorer's folder, move and delete go to the runner as the person.
+  assert.deepEqual(
+    await f.act('changeFiles', { ...session, operation: 'move', path: 'src/a.ts', to: 'src/b.ts' }),
+    { path: 'src/b.ts' },
+  );
+  await assert.rejects(f.act('changeFiles', { ...session, operation: 'chmod', path: 'src' }), /Choose a new folder/);
+  await assert.rejects(f.act('changeFiles', { ...session, operation: 'move', path: 'src' }), /File path/);
+  assert.deepEqual(
+    f.requests
+      .filter((r) => r.action === 'explorer')
+      .map(({ operation, path, to }) => ({ operation, path, to })),
+    [{ operation: 'move', path: 'src/a.ts', to: 'src/b.ts' }],
   );
 
   // Commit and push go to the runner for this workspace's worktree.
@@ -245,6 +260,10 @@ test('Code lists the branches agents work on and opens them read-only', async (t
       content: 'x',
       baseHash: '',
     }),
+    /Claim session control|Only your own code workspace/,
+  );
+  await assert.rejects(
+    f.runtime.command({ action: 'changeFiles', ...reader, operation: 'delete', path: 'src' }),
     /Claim session control|Only your own code workspace/,
   );
   await assert.rejects(
