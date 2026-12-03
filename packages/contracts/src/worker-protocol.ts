@@ -55,6 +55,12 @@ export type WorkerRequest =
   | (WorkspaceRequest & ExecutionAccess & { action: 'diff'; ignoreArtifact?: string })
   | (WorkspaceRequest & { action: 'commit'; message: string })
   | (WorkspaceRequest & { action: 'push' })
+  | (WorkspaceRequest & {
+      action: 'explorer';
+      operation: 'mkdir' | 'move' | 'delete';
+      path: string;
+      to?: string;
+    })
   | (WorkspaceRequest & { action: 'data'; request: Record<string, unknown> })
   | (WorkspaceRequest & {
       action: 'worktree';
