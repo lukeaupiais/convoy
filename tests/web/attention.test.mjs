@@ -14,11 +14,12 @@ async function compile(file) {
     },
   ).outputText;
 }
+const runState = `data:text/javascript;base64,${Buffer.from(ts.transpileModule(await readFile(new URL('../../apps/web/src/shared/lib/run-state.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const compiled = (await compile('attention.ts')).replace(
   "from './sessionMonitor'",
-  `from '${url((await compile('sessionMonitor.ts')).replace("from '../../shared/lib/tool-names'", `from '${url('export const toolName = (tool) => tool;')}'`))}'`,
-);
+  `from '${url((await compile('sessionMonitor.ts')).replace("from '../../shared/lib/tool-names'", `from '${url('export const toolName = (tool) => tool;')}'`).replace("from '../../shared/lib/run-state'", `from '${runState}'`))}'`,
+).replace("from '../../shared/lib/run-state'", `from '${runState}'`);
 const { attentionItems } = await import(url(compiled));
 const session = (id, status) => ({
   id,
@@ -106,7 +107,7 @@ test('independent decisions and sessionless failures have direct targets and no 
   assert.equal(items[0].title, 'Document audit');
   // The step names the decision, so runs of one workflow can be told apart.
   assert.equal(items[0].reason, 'Sign off');
-  assert.equal(items[1].status, 'Check what happened');
+  assert.equal(items[1].status, 'Needs you');
 });
 
 test('a workflow represented by a conversation produces a single attention item', () => {
@@ -140,7 +141,7 @@ test('workspace changes waiting on a review open the review page', () => {
   });
   assert.deepEqual(
     attentionItems(snapshot).map((item) => [item.status, item.target]),
-    [['Review needed', { kind: 'review', id: 'chat-done' }]],
+    [['Needs you', { kind: 'review', id: 'chat-done' }]],
   );
 });
 
@@ -161,7 +162,7 @@ test('a pull request asks for review when the connection account is requested an
   const items = attentionItems(state({ githubConnections: [connection], pullRequests: [pull] }));
   assert.deepEqual(
     items.map((item) => [item.status, item.reason, item.target]),
-    [['Review requested', 'sam · pull request #42', { kind: 'review', id: 'pull-l1' }]],
+    [['Needs you', 'Review requested by sam · pull request #42', { kind: 'review', id: 'pull-l1' }]],
   );
   for (const other of [
     { ...pull, state: 'merged' },
