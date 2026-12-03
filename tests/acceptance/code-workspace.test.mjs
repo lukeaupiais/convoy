@@ -42,7 +42,13 @@ async function fixture({ placed = true, previews } = {}) {
       }
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
-      if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
+      if (name === 'list_files')
+        return {
+          paths: [...files.keys()]
+            .filter((path) => args.path === '.' || path.startsWith(`${args.path}/`))
+            .sort(),
+          truncated: false,
+        };
       if (name === 'read_file') {
         // Serve one line per page so the daemon has to page through the file.
         const lines = files.get(args.path).split('\n').slice(0, -1);
@@ -121,7 +127,22 @@ test('a person opens their own code workspace and reads and saves its files', as
     f.runtime.command({ action: 'listFiles', client: 'other-tab-client', ...session }),
     /Claim session control/,
   );
-  assert.deepEqual(await f.act('listFiles', session), { paths: ['src/a.ts'], truncated: false });
+  // A runner that can't list one folder answers with its file paths, which become entries.
+  assert.deepEqual(await f.act('listFiles', session), {
+    entries: [{ name: 'src', folder: true, ignored: false }],
+    truncated: false,
+  });
+  assert.deepEqual(await f.act('listFiles', { ...session, path: 'src' }), {
+    entries: [{ name: 'a.ts', folder: false, ignored: false }],
+    truncated: false,
+  });
+  assert.deepEqual(
+    f.requests.filter((r) => r.name === 'list_files').map((r) => r.args),
+    [
+      { path: '.', entries: true },
+      { path: 'src', entries: true },
+    ],
+  );
   const file = await f.act('readFile', { ...session, path: 'src/a.ts' });
   assert.deepEqual(file, { text: 'one\ntwo\n', hash: 'hash:one\ntwo\n' });
   const saved = await f.act('writeFile', {
@@ -191,7 +212,7 @@ test('a project that verifies in throwaway copies still opens code', async (t) =
   });
   const opened = await f.act('openCode', { projectId: f.projectId });
   assert.deepEqual(await f.act('listFiles', { sessionId: opened.sessionId }), {
-    paths: ['src/a.ts'],
+    entries: [{ name: 'src', folder: true, ignored: false }],
     truncated: false,
   });
 });
@@ -245,7 +266,7 @@ test('Code lists the branches agents work on and opens them read-only', async (t
   // Reading the agent's branch doesn't take its session from whoever controls it.
   const reader = { client: 'code-reader-client', sessionId: agent.id };
   assert.deepEqual(await f.runtime.command({ action: 'listFiles', ...reader }), {
-    paths: ['src/a.ts'],
+    entries: [{ name: 'src', folder: true, ignored: false }],
     truncated: false,
   });
   assert.equal(
@@ -421,7 +442,10 @@ test('Code lists the repository’s other worktrees and reads them through the p
     { path: '/codex/feature', branch: 'codex/feature' },
   ]);
   const worktree = '/codex/feature';
-  assert.deepEqual(await f.act('listFiles', { ...session, worktree }), { paths: ['codex.ts'], truncated: false });
+  assert.deepEqual(await f.act('listFiles', { ...session, worktree }), {
+    entries: [{ name: 'codex.ts', folder: false, ignored: false }],
+    truncated: false,
+  });
   assert.deepEqual(await f.act('readFile', { ...session, worktree, path: 'codex.ts' }), {
     text: 'codex\n',
     hash: 'hash:codex',
@@ -431,7 +455,7 @@ test('Code lists the repository’s other worktrees and reads them through the p
     f.requests.filter((r) => r.action === 'worktree').map(({ operation, workspace: at, worktree: from, path }) => ({ operation, at, from, path })),
     [
       { operation: 'list', at: workspace, from: undefined, path: undefined },
-      { operation: 'files', at: workspace, from: worktree, path: undefined },
+      { operation: 'files', at: workspace, from: worktree, path: '.' },
       { operation: 'read', at: workspace, from: worktree, path: 'codex.ts' },
     ],
   );
@@ -450,4 +474,15 @@ test('Code lists the repository’s other worktrees and reads them through the p
     f.act('listFiles', { sessionId: chat.sessionId, worktree }),
     /from your own code workspace/,
   );
+});
+
+test('Quick Open finds files by the letters of their names', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  const found = await f.act('findFiles', { sessionId, query: 'src/A.t' });
+  assert.ok(found.paths.includes('src/a.ts'));
+  const sent = f.requests.filter((r) => r.name === 'list_files').at(-1);
+  assert.deepEqual(sent.args, { path: '.', glob: '*[aA]*[.]*[tT]*', limit: 1000 });
+  await assert.rejects(f.act('findFiles', { sessionId, query: '[]' }), /part of a file name/);
 });

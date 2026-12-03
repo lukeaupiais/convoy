@@ -41,9 +41,13 @@ test('Code lists the repository’s other worktrees, leaving out Convoy’s own 
 test('Code reads a listed worktree’s files read-only, and nothing outside the listed worktrees', async () => {
   const { base, repository, codex, workspace } = await setup();
   const main = await executeRunner({ action: 'worktree', workspace, operation: 'files', worktree: repository });
-  assert.deepEqual(main.paths, ['a.txt'], 'Convoy’s own workspaces inside the main checkout stay out of its file tree');
+  assert.deepEqual(
+    main.entries.map((entry) => entry.name),
+    ['a.txt'],
+    'Convoy’s own workspaces inside the main checkout stay out of its file tree',
+  );
   const files = await executeRunner({ action: 'worktree', workspace, operation: 'files', worktree: codex });
-  assert.deepEqual(files.paths, ['a.txt']);
+  assert.deepEqual(files.entries, [{ name: 'a.txt', folder: false, ignored: false }]);
   const read = await executeRunner({ action: 'worktree', workspace, operation: 'read', worktree: codex, path: 'a.txt' });
   assert.equal(read.text, 'codex\n');
   assert.match(read.sha256, /^[0-9a-f]{64}$/);

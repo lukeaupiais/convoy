@@ -16,13 +16,14 @@ function Highlighted({ text, positions = [] }: { text: string; positions?: numbe
  */
 export function QuickInput({
   initial,
-  paths,
+  findFiles,
   recent,
   open,
   close,
 }: {
   initial: string;
-  paths: string[];
+  /** Files whose names hold the query's letters, from the repository. */
+  findFiles: (query: string) => Promise<string[]>;
   /** Files open in editor tabs, offered before typing. */
   recent: string[];
   open: (path: string, line?: number) => void;
@@ -32,6 +33,7 @@ export function QuickInput({
   const [index, setIndex] = useState(0);
   const commands = useCodeCommands();
   const [symbols, setSymbols] = useState<CodeSymbol[]>();
+  const [found, setFound] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const mode = value[0] === '>' || value[0] === ':' || value[0] === '@' ? value[0] : '';
@@ -48,6 +50,22 @@ export function QuickInput({
       live = false;
     };
   }, [mode]);
+  // `path:line` opens the file at that line, as in VS Code.
+  const [, name = query, line] = /^(.*?)(?::(\d+))?$/.exec(query) ?? [];
+  useEffect(() => {
+    if (mode || !name) return setFound([]);
+    let live = true;
+    const timer = setTimeout(() => {
+      findFiles(name)
+        .then((paths) => live && setFound(paths))
+        .catch(() => live && setFound([]));
+    }, 120);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, name]);
   const finish = (run: () => void) => () => {
     close();
     // The editor takes focus back once the input has gone.
@@ -108,19 +126,17 @@ export function QuickInput({
           }),
         }));
     }
-    // `path:line` opens the file at that line, as in VS Code.
-    const [, name = query, line] = /^(.*?)(?::(\d+))?$/.exec(query) ?? [];
-    const found = name
-      ? rankFiles(name, paths)
+    const files = name
+      ? rankFiles(name, found)
       : recent.map((path) => ({ path, positions: [] as number[] }));
-    return found.map(({ path, positions }) => ({
+    return files.map(({ path, positions }) => ({
       key: path,
       label: path,
       positions,
       run: finish(() => open(path, line ? Number(line) : undefined)),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, query, commands, symbols, paths, recent]);
+  }, [mode, query, commands, symbols, found, recent]);
   const at = Math.min(index, items.length - 1);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
