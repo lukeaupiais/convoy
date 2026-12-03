@@ -22,7 +22,8 @@ const compiled = ts
   })
   .outputText.replace("'../../shared/lib/tool-names'", `'${toolNames}'`)
   .replace("'../../shared/lib/number'", `'${libUrl(await libJs('number'))}'`);
-const { buildTimeline, lineDiff, toolGroupLabel, toolLabel } = await import(
+const { lineDiff, contentBefore } = await import(libUrl(await libJs('proposed-change')));
+const { buildTimeline, toolGroupLabel, toolLabel } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
 );
 const e = (seq, type, rest = {}) => ({ seq, type, at: 'now', agentSessionId: 'main', ...rest });
@@ -147,4 +148,21 @@ test('tool names come from the shared list, with a readable fallback', () => {
   assert.equal(name('stop_command'), 'Stop command');
   assert.equal(name('remember_context'), 'Remember context');
   assert.equal(name('github_create_issue'), 'Github create issue');
+});
+
+test('a pending write shows a diff against the read it is based on, in any view', () => {
+  const events = [
+    e(1, 'tool_requested', { callId: 'r', tool: 'read_file', args: { path: 'a.ts' } }),
+    e(2, 'tool_result', { callId: 'r', tool: 'read_file', output: { text: 'old', sha256: 'h1' } }),
+    e(3, 'approval_requested', {
+      approval: {
+        id: 'ap',
+        tool: 'write_file',
+        args: { path: 'a.ts', content: 'new', expectedHash: 'h1' },
+      },
+    }),
+  ];
+  assert.equal(contentBefore(events, 'ap'), 'old');
+  events[2].approval.args.expectedHash = 'other';
+  assert.equal(contentBefore(events, 'ap'), undefined);
 });

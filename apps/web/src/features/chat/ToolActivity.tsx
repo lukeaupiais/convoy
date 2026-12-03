@@ -15,33 +15,14 @@ import {
 } from 'lucide-react';
 import type { Session } from '../../shared/api/runtime';
 import { command, owns, type RuntimeAction } from '../../shared/api/runtime';
-import { lineDiff, toolGroupLabel, toolLabel, type ToolActivity } from './activity';
+import { toolGroupLabel, toolLabel, type ToolActivity } from './activity';
+import { ProposedChange } from '../../shared/ui/ProposedChange';
+import { readable } from '../../shared/lib/proposed-change';
 import './tool-activity.css';
 import { errorMessage } from '../../shared/lib/error';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { countLabel } from '../../shared/lib/number';
-import { humanize } from '../../shared/lib/humanize';
 
-const readable = (value: unknown) =>
-  typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-function patchPreview(before: string | undefined, value: unknown) {
-  if (before === undefined || !Array.isArray(value)) return undefined;
-  let next = before;
-  for (const edit of value) {
-    if (
-      !edit ||
-      typeof edit !== 'object' ||
-      typeof (edit as { oldText?: unknown }).oldText !== 'string' ||
-      typeof (edit as { newText?: unknown }).newText !== 'string'
-    )
-      return undefined;
-    const { oldText, newText } = edit as { oldText: string; newText: string };
-    const at = next.indexOf(oldText);
-    if (at < 0 || next.indexOf(oldText, at + 1) >= 0) return undefined;
-    next = next.slice(0, at) + newText + next.slice(at + oldText.length);
-  }
-  return next;
-}
 export function ToolGroup({
   tools,
   session,
@@ -145,7 +126,6 @@ function ToolCard({
   const [more, setMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [logError, setLogError] = useState('');
-  const proposedPatch = t.tool === 'apply_patch' ? patchPreview(t.before, t.args.edits) : undefined;
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setClock(Date.now()), 1000);
@@ -233,68 +213,7 @@ function ToolCard({
       )}
       {(pending || expanded) && (
         <div className="tool-card-content">
-          {t.tool === 'write_file' && typeof t.args.content === 'string' ? (
-            <>
-              <p className="tool-file-path">{String(t.args.path ?? '')}</p>
-              <p>
-                {t.before !== undefined
-                  ? 'Proposed diff'
-                  : t.args.expectedHash === ''
-                    ? 'New file contents'
-                    : 'Proposed replacement contents'}
-              </p>
-              {t.before !== undefined ? (
-                <pre className="tool-diff">
-                  {lineDiff(t.before, t.args.content).map((line, i) => (
-                    <span key={i} className={`diff-${line.kind}`}>
-                      {line.kind === 'add' ? '+' : line.kind === 'remove' ? '-' : ' '} {line.text}
-                      {'\n'}
-                    </span>
-                  ))}
-                </pre>
-              ) : (
-                <pre>{t.args.content}</pre>
-              )}
-              <small>
-                {t.args.expectedHash === ''
-                  ? 'Creates a new file.'
-                  : 'Only writes if the file hasn’t changed since the agent read it.'}
-              </small>
-            </>
-          ) : t.tool === 'apply_patch' && Array.isArray(t.args.edits) ? (
-            <>
-              <p className="tool-file-path">{String(t.args.path ?? '')}</p>
-              <p>{proposedPatch === undefined ? 'Proposed exact edits' : 'Proposed diff'}</p>
-              {proposedPatch === undefined ? (
-                <pre>{readable(t.args.edits)}</pre>
-              ) : (
-                <pre className="tool-diff">
-                  {lineDiff(t.before ?? '', proposedPatch).map((line, i) => (
-                    <span key={i} className={`diff-${line.kind}`}>
-                      {line.kind === 'add' ? '+' : line.kind === 'remove' ? '-' : ' '} {line.text}
-                      {'\n'}
-                    </span>
-                  ))}
-                </pre>
-              )}
-              <small>Applies only if the file hasn’t changed since the agent read it.</small>
-            </>
-          ) : (
-            <dl className="tool-arguments">
-              {Object.entries(t.args).map(([key, value]) => (
-                <div key={key}>
-                  <dt>{humanize(key)}</dt>
-                  <dd>
-                    {key === 'command' || (typeof value === 'string' && value.includes('\n')) ? (
-                      <pre>{readable(value)}</pre>
-                    ) : (
-                      readable(value)
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <ProposedChange tool={t.tool} args={t.args} before={t.before} />
           {output !== undefined && !running && (
             <div className="tool-output">
               <small>

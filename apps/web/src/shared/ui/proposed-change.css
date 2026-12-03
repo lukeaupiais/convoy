@@ -1,0 +1,32 @@
+.tool-arguments {
+  margin: 0;
+}
+.tool-arguments > div {
+  margin: 7px 0;
+}
+.tool-arguments dt {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.tool-arguments dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-file-path {
+  overflow-wrap: anywhere;
+  font-family: monospace;
+}
+.tool-diff span {
+  display: block;
+  white-space: pre-wrap;
+}
+.tool-diff .diff-add {
+  color: var(--color-text);
+  background: var(--color-success-bg);
+}
+.tool-diff .diff-remove {
+  color: var(--color-text);
+  background: var(--color-danger-bg);
+}

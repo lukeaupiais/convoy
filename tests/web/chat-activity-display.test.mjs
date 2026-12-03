@@ -35,6 +35,15 @@ const activity = dataUrl(
 const runtime = dataUrl(
   'export const owns = () => true; export const command = () => { throw new Error("Unexpected command"); };',
 );
+const proposedChangeLib = dataUrl(await compile('../../shared/lib/proposed-change.ts'));
+const proposedChange = dataUrl(
+  (await compile('../../shared/ui/ProposedChange.tsx'))
+    .replace(/import '\.\/proposed-change\.css';/, '')
+    .replace(/from "(react\/jsx-runtime)"/g, (_, name) => `from '${import.meta.resolve(name)}'`)
+    .replace(/from '(react\/jsx-runtime)'/g, (_, name) => `from '${import.meta.resolve(name)}'`)
+    .replace("from '../lib/humanize'", `from '${dataUrl(await compile('../../shared/lib/humanize.ts'))}'`)
+    .replace("from '../lib/proposed-change'", `from '${proposedChangeLib}'`),
+);
 const compiled = (await compile('ToolActivity.tsx'))
   .replace(/import '\.\/tool-activity\.css';/, '')
   .replace(
@@ -46,6 +55,8 @@ const compiled = (await compile('ToolActivity.tsx'))
     (_, name) => `from '${import.meta.resolve(name)}'`,
   )
   .replace("from './activity'", `from '${activity}'`)
+  .replace("from '../../shared/ui/ProposedChange'", `from '${proposedChange}'`)
+  .replace("from '../../shared/lib/proposed-change'", `from '${proposedChangeLib}'`)
   .replace("from '../../shared/api/runtime'", `from '${runtime}'`)
   .replace(
     "from '../../shared/lib/error'",
