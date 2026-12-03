@@ -323,3 +323,15 @@ test('board changes use optimistic ticket revisions and retain custom fields', a
   await assert.rejects(catalog.command({ action: 'setBoardPlacement', boardId: board.id, ticketId: 1, revision: 2, placement: { columnId: 'a' } }), /changed/);
   assert.equal(state.tickets[0].revision, 3);
 });
+
+test('the first project is called My project, and an untouched old "Workspace" name follows', () => {
+  const fresh = {};
+  createCatalog({ state: fresh, save: async () => {}, execution: noExecution() });
+  assert.equal(fresh.projects[0].name, 'My project');
+  const old = { projects: [{ id: 'agent-platform', name: 'Workspace' }, { id: 'other', name: 'Workspace' }] };
+  createCatalog({ state: old, save: async () => {}, execution: noExecution() });
+  assert.deepEqual(old.projects.map((project) => project.name), ['My project', 'Workspace']);
+  const renamed = { projects: [{ id: 'agent-platform', name: 'Payments' }] };
+  createCatalog({ state: renamed, save: async () => {}, execution: noExecution() });
+  assert.equal(renamed.projects[0].name, 'Payments');
+});

@@ -55,6 +55,7 @@
     "@xterm/xterm": "^6.0.0",
     "ajv": "^8.20.0",
     "lucide-react": "^0.468.0",
+    "material-icon-theme": "^5.40.0",
     "pg": "^8.23.0",
     "pg-cursor": "^2.22.1",
     "react": "^19.2.0",

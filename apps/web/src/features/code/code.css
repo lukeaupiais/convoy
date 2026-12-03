@@ -884,3 +884,15 @@
 .code-editor .cm-search button[name='close'] {
   color: var(--color-text-subtle);
 }
+
+.code-file-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.code-tab button:has(.code-file-icon) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
