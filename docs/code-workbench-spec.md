@@ -84,8 +84,21 @@ credentials, on contained runners too. Repository hooks stay disabled, so
 opening Code never runs code from the repository. Only the workspace's owner,
 holding its lease, can commit or push; agent branches stay read-only.
 
+## Extensions
+
+An Extensions view beside the file tree works like VS Code's: search, Installed,
+Available, and a folded Built-in list of the languages Code highlights. Each
+extension opens as an editor tab with Install, Disable and Uninstall.
+
+Extensions are a curated catalog of open-source CodeMirror packages that ship
+with Convoy and load only once installed: keymaps (Vim, Emacs), colour themes and
+editor features. They run in the browser and never touch the workspace or the
+runner. VS Code marketplace extensions are not supported, because they need VS
+Code's own extension host. Installs belong to the person and are kept in their
+browser, as VS Code keeps them per machine.
+
 ## Out of scope
 
-Pulling, switching and renaming your own branches from the UI, extensions,
+Pulling, switching and renaming your own branches from the UI, marketplace extensions,
 search across files, language servers, and more than one terminal. Each can be
 added later behind the same view.
