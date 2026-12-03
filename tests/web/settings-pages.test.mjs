@@ -17,7 +17,7 @@ const { settingsPages, isSettingsPage } = await import(
 test('the one Settings entry covers every former settings link', () => {
   assert.deepEqual(
     settingsPages.map(([id]) => id),
-    ['Project settings', 'Agents', 'Providers', 'Environments', 'Integrations'],
+    ['Project settings', 'Project agents', 'Agents', 'Providers', 'Environments', 'Integrations'],
   );
   assert.equal(isSettingsPage('Environments'), true);
   assert.equal(isSettingsPage('Project board'), false);

@@ -11,10 +11,13 @@ import { errorMessage } from '../../shared/lib/error';
 export function ProjectSettings({
   state,
   project,
+  section,
   onManageAgents,
 }: {
   state: RuntimeState;
   project: Project;
+  /** General is the project itself; Agents is how its agents behave and where they run. */
+  section: 'general' | 'agents';
   onManageAgents?: () => void;
 }) {
   const [message, setMessage] = useState('');
@@ -25,6 +28,22 @@ export function ProjectSettings({
   const [publishing, setPublishing] = useState(false);
   const [runtimeDraft, setRuntimeDraft] = useState('');
   const [revision, setRevision] = useState(project.revision);
+  if (section === 'agents')
+    return (
+      <div>
+        <h1 className="sr-only">Project agents</h1>
+        <ProjectAgentProfile state={state} projectId={project.id} onManage={onManageAgents} />
+        <InstructionSettings
+          key={`${project.id}-instructions`}
+          state={state}
+          projectId={project.id}
+        />
+        <h2>What agents can do</h2>
+        <ExecutionProfileEditor key={`${project.id}-profile`} state={state} target={project} />
+        <h2>Where agents run</h2>
+        <PlacementEditor key={project.id} state={state} target={project} />
+      </div>
+    );
   return (
     <div>
       <h1 className="sr-only">Project settings</h1>
@@ -141,16 +160,6 @@ export function ProjectSettings({
           {runtimeError && <p role="alert">{runtimeError}</p>}
         </form>
       </details>
-      <ProjectAgentProfile state={state} projectId={project.id} onManage={onManageAgents} />
-      <InstructionSettings
-        key={`${project.id}-instructions`}
-        state={state}
-        projectId={project.id}
-      />
-      <h2>What agents can do</h2>
-      <ExecutionProfileEditor key={`${project.id}-profile`} state={state} target={project} />
-      <h2>Where agents run</h2>
-      <PlacementEditor key={project.id} state={state} target={project} />
     </div>
   );
 }
