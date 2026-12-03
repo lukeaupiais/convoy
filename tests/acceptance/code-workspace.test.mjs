@@ -7,7 +7,7 @@ import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.m
 
 const credential = { token: async () => 'test-token', status: async () => ({ connected: true }) };
 
-async function fixture({ placed = true } = {}) {
+async function fixture({ placed = true, previews } = {}) {
   const files = new Map([['src/a.ts', 'one\ntwo\n']]);
   const requests = [];
   const runners = {
@@ -19,6 +19,7 @@ async function fixture({ placed = true } = {}) {
         return { path: `/fixture/.convoy-worktrees/${request.workspaceId}`, branch: `convoy/${request.workspaceId}` };
       if (request.action === 'diff') return { status: '', diff: '', digest: 'none', truncated: false };
       if (request.action === 'commit') return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
+      if (request.action === 'preview_fetch') return { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action === 'data') return { asked: request.request };
@@ -59,6 +60,7 @@ async function fixture({ placed = true } = {}) {
       };
     },
     runners,
+    previews,
     models: [{ id: 'test-model' }],
     auth: credential,
   });
@@ -71,7 +73,7 @@ async function fixture({ placed = true } = {}) {
     revision: project.revision,
     placement: { mode: 'pinned', runnerId: runner.id },
   });
-  return { runtime, act, projectId, files, requests };
+  return { runtime, act, projectId, files, requests, runner };
 }
 
 test('a person opens their own code workspace and reads and saves its files', async (t) => {
@@ -209,4 +211,34 @@ test('Data queries the project database through your own workspace, never with a
   await assert.rejects(f.runtime.command({ action: 'runQuery', client: 'other-client', sessionId, sql: 'select 1' }), /Claim session control/);
   const cleared = await f.act('setProjectDatabase', { projectId: f.projectId, revision: saved.revision, database: null });
   assert.equal(cleared.database, undefined);
+});
+
+test('a preview opens only on a runner with full access, for the person controlling Code', async (t) => {
+  const opened = [];
+  const previews = { open: async (input) => (opened.push(input), { origin: 'http://127.0.0.1:1', url: 'http://127.0.0.1:1/x' }) };
+  const f = await fixture({ previews });
+  t.after(() => f.runtime.close());
+  await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
+  const project = (await f.runtime.snapshot()).projects[0];
+  await f.act('setExecutionProfile', { projectId: f.projectId, revision: project.revision, profile: 'full-access' });
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await assert.rejects(f.act('openPreview', { ...session, port: 70000 }), /port from 1 to 65535/);
+  assert.deepEqual(await f.act('openPreview', { ...session, port: 5173, path: '/login' }), {
+    origin: 'http://127.0.0.1:1',
+    url: 'http://127.0.0.1:1/x',
+  });
+  assert.equal(opened[0].key, `${session.sessionId}:5173`);
+  assert.equal(opened[0].path, '/login');
+  await opened[0].forward({ method: 'GET', path: '/', headers: {} });
+  const fetched = f.requests.find((r) => r.action === 'preview_fetch');
+  assert.equal(fetched.port, 5173);
+  assert.equal(fetched.accessMode, 'trusted');
+  assert.match(fetched.workspace, /\.convoy-worktrees\/code-/);
+});
+
+test('a contained runner has no previews', async (t) => {
+  const f = await fixture({ previews: { open: async () => assert.fail('should not open') } });
+  t.after(() => f.runtime.close());
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await assert.rejects(f.act('openPreview', { ...session, port: 5173 }), /full access/);
 });

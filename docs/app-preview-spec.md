@@ -39,8 +39,12 @@ with back, forward, reload and an address bar. Convoy does the same.
 - Responses are buffered and capped at 5 MB, and a request times out after 30
   seconds. WebSockets aren't forwarded yet, so hot module reload falls back to
   Code reloading the preview on save.
-- A preview closes when its session's lease ends, when the daemon stops, or
-  after an hour without requests.
+- A preview stops answering once the person no longer controls the workspace
+  (its lease lapses when Code is closed). Its listener closes after an hour
+  without requests, or when the daemon stops.
+- Preview listeners use the host people reach Convoy by, on their own ports, so
+  the daemon must be reachable directly there, as it is on the desktop and on a
+  local server. Convoy's page allows frames from that host's ports only.
 
 ## Authority
 

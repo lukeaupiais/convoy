@@ -13,7 +13,9 @@ const contentTypes = {
 };
 
 /** Serves only the built UI's known paths from an explicit release directory. */
-export function createStaticAssets(directory) {
+export function createStaticAssets(directory, { previewFrames } = {}) {
+  // Code's app previews are frames on their own ports of the same host.
+  const frames = previewFrames ? ` frame-src http://${previewFrames.includes(':') ? `[${previewFrames}]` : previewFrames}:*;` : '';
   if (!isAbsolute(directory)) throw new Error('Static asset directory must be absolute.');
 
   return async (req, res) => {
@@ -53,7 +55,7 @@ export function createStaticAssets(directory) {
       'Content-Length': info.size,
       'Cache-Control': name === 'index.html' ? 'no-store' : 'public, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
+      'Content-Security-Policy': `default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';${frames}`,
     });
     if (req.method === 'HEAD') res.end();
     else createReadStream(file).on('error', () => res.destroy()).pipe(res);

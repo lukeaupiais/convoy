@@ -19,8 +19,18 @@ const sessionCommands = [
 ];
 
 /** Lease-authorized retained-command and native-terminal operations. */
-export function createExecutionSessionModule({ sessionExecution, channelGrants, resetVerificationRuntime, project }) {
-  const codeFiles = createCodeFiles({ tool: sessionExecution.tool, asPerson: sessionExecution.asPerson });
+export function createExecutionSessionModule({
+  sessionExecution,
+  channelGrants,
+  resetVerificationRuntime,
+  project,
+  openPreview,
+}) {
+  const codeFiles = createCodeFiles({
+    tool: sessionExecution.tool,
+    asPerson: sessionExecution.asPerson,
+    openPreview,
+  });
   const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project });
   return {
     id: 'execution',
