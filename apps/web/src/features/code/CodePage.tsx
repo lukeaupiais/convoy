@@ -75,11 +75,13 @@ export function CodePage({
   const [listings, setListings] = useState(new Map<string, FolderEntry[]>());
   const listingsRef = useRef(listings);
   listingsRef.current = listings;
+  const tabsRef = useRef<Tab[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [folders, setFolders] = useState(new Set<string>());
   const foldersRef = useRef(folders);
   foldersRef.current = folders;
   const [tabs, setTabs] = useState<Tab[]>([]);
+  tabsRef.current = tabs;
   const [active, setActive] = useState<string>();
   const [error, setError] = useState('');
   const [changes, setChanges] = useState<Change[]>([]);
@@ -354,6 +356,31 @@ export function CodePage({
     }
   }
   const tab = tabs.find((value) => value.path === active);
+  // A rename's change to a file not in the editor: its tab gets the change, unsaved, opening
+  // first when it isn't open.
+  async function editElsewhere(path: string, change: (text: string) => string) {
+    const open = tabsRef.current.find((value) => value.path === path);
+    let base = open?.draft;
+    let read: { text: string; hash: string } | undefined;
+    if (base === undefined) {
+      try {
+        read = (await withControl((sessionId) => command('readFile', { sessionId, path }))).result;
+        base = read.text;
+      } catch (caught) {
+        setError(errorMessage(caught));
+        return undefined;
+      }
+    }
+    const draft = change(base);
+    setTabs((list) =>
+      list.some((value) => value.path === path)
+        ? list.map((value) =>
+            value.path === path ? { ...value, draft: change(value.draft) } : value,
+          )
+        : [...list, { path, ...read!, draft }],
+    );
+    return draft;
+  }
   // Another file of the open branch, read for extensions; a missing one is undefined.
   async function readOther(path: string) {
     if (!workspace) return undefined;
@@ -366,7 +393,7 @@ export function CodePage({
   const languageServers = useLanguageServers({
     sessionId: viewing ? undefined : workspace?.sessionId,
     withControl,
-    tabs: { open: (path) => showInTree(path), read: readOther },
+    tabs: { open: (path) => showInTree(path), read: readOther, edit: editElsewhere },
     activePath: tab?.path,
   });
   const serverState = languageServers.server && languageServers.states[languageServers.server];
@@ -524,6 +551,7 @@ export function CodePage({
     const index = tabs.findIndex((tab) => tab.path === path);
     const rest = tabs.filter((tab) => tab.path !== path);
     setTabs(rest);
+    languageServers.closed(path);
     if (active === path) setActive(rest[Math.min(index, rest.length - 1)]?.path);
   }
   const portsRef = useRef(ports);
