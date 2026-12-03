@@ -178,6 +178,31 @@
   color-scheme: dark;
   resize: vertical;
 }
+.sprint-dialog-stats {
+  display: flex;
+  gap: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.sprint-dialog-stats strong {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--text-xl);
+}
+.board-sprint-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.board-sprint-bar strong {
+  color: var(--color-text);
+}
+.board-sprint-bar button {
+  margin-left: auto;
+}
 .sprint-dialog-dates {
   display: grid;
   grid-template-columns: 1fr 1fr;
