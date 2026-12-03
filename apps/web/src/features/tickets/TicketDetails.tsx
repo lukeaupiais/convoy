@@ -39,6 +39,7 @@ import {
   TicketReviewerField,
   TicketStatusField,
 } from './TicketPropertyFields';
+import { TicketPlanningFields } from './TicketPlanningFields';
 import { TicketRunSteps } from './TicketRunSteps';
 import {
   clearSubmittedTicketReplyDraft,
@@ -1204,6 +1205,11 @@ export function TicketDetails({
                     <TicketLabelField ticket={ticket} runtimeAvailable={runtimeAvailable} />
                   </dd>
                 </div>
+                <TicketPlanningFields
+                  state={state}
+                  ticket={ticket}
+                  runtimeAvailable={runtimeAvailable}
+                />
                 {session?.flow && (
                   <div>
                     <dt>Workflow</dt>
