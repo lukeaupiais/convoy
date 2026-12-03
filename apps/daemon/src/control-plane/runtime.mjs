@@ -901,11 +901,14 @@ export async function createRuntime({
       s = makeSession(`code-${randomUUID()}`, 'Code');
       // The workspace runs where the project's work runs.
       Object.assign(s, { kind: 'code', projectId, activeTicketId: null, codeOwner: owner, placement: { mode: 'inherit' } });
-      s.executionProfile = state.projects.find((p) => p.id === projectId)?.executionProfile ?? 'inherit';
       state.sessions[s.id] = s;
       state.codeSessions[key] = s.id;
       await store.save();
     }
+    // A person's worktree is long-lived, so a project that verifies in throwaway copies
+    // still opens it under the default profile.
+    const profile = catalog.project(projectId).executionProfile ?? 'inherit';
+    s.executionProfile = profile === 'verify' ? 'ask' : profile;
     if (!s.workspace) {
       s.executionPrincipal = structuredClone(actor);
       const placed = await placement.prepare(s);
