@@ -1133,6 +1133,8 @@ export async function createRuntime({
     save: () => store.save(),
     isClosing: () => closing,
     executionPolicy: execution.policy,
+    secretsFor: (session, runner) =>
+      work.secrets.forRun({ projectId: session.projectId, environmentId: runner.environmentId }),
   });
   const prepareGuidance = createGuidancePreparation({
     guidance: workspaceGuidance,
