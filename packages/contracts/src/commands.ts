@@ -32,6 +32,17 @@ import type {
 } from './model/access';
 import type { SecurityAuditQuery } from './model/audit';
 import type {
+  DataFilter,
+  DataPage,
+  DataQueryResult,
+  DataSort,
+  DataStructure,
+  DataTableRef,
+  DataTableSummary,
+  FoundDatabase,
+  ProjectDatabase,
+} from './model/data';
+import type {
   ModelRouteCandidate,
   ProviderConnectionOwner,
   SecretReference,
@@ -48,6 +59,10 @@ import type {
   TicketConnection,
   GithubConnection,
   PullRequestLink,
+  ProductionSource,
+  ProductionErrorSettings,
+  ProductionError,
+  ProductionErrorDetail,
 } from './model/work';
 import type {
   WorkflowDefinition,
@@ -390,6 +405,8 @@ export type RuntimeCommandInputMap = {
   deleteTicketComment: { entryId: string };
   readTicketActivity: { ticketId: number; beforeSequence: number };
   dismissMention: { id: string };
+  /** Where this tab is now; neither target means it left. Send again every few seconds to stay present. */
+  setPresence: { ticketId?: number; pageId?: string; editing?: 'description' | 'page' };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -434,6 +451,20 @@ export type RuntimeCommandInputMap = {
     headSha: string;
     body?: string;
   };
+  saveProductionSource: {
+    projectId: string;
+    revision?: number;
+    errors?: Omit<ProductionErrorSettings, 'host'> & { host?: string };
+  };
+  deleteProductionSource: { projectId: string; revision: number };
+  probeProductionSource: { projectId: string };
+  productionErrors: {
+    projectId: string;
+    environment?: string;
+    period?: '1h' | '24h' | '7d' | '14d';
+  };
+  productionError: { projectId: string; issueId: string };
+  createTicketFromError: { projectId: string; issueId: string };
   previewExternalTickets: { connectionId: string; projectId: string; limit?: number };
   publishTicket: RequestIdentity & { ticketId: number; revision: number; connectionId: string };
   reconcileTicketPublish: {
@@ -591,6 +622,22 @@ export type RuntimeCommandInputMap = {
   commitCode: SessionTarget & { message: string };
   /** Pushes a code workspace's branch, publishing it to origin the first time. */
   pushCode: SessionTarget;
+  /** Databases the repository points at, which Data's Connect offers. */
+  findDatabases: SessionTarget;
+  /** The tables and views of the project's database, run through the caller's code workspace. */
+  dataTables: SessionTarget;
+  /** 50 rows of a table, from `offset`. */
+  dataTable: SessionTarget & {
+    table: DataTableRef;
+    filter?: DataFilter;
+    sort?: DataSort;
+    offset?: number;
+  };
+  dataStructure: SessionTarget & { table: DataTableRef };
+  /** One statement; read-only unless the project's database allows writes. */
+  runQuery: SessionTarget & { sql: string };
+  /** `database: null` disconnects. */
+  setProjectDatabase: { projectId: string; revision: number; database: ProjectDatabase | null };
   pauseWorkflow: SessionTarget;
   probeModel: { model: string };
   probeRunner: { runnerId: string };
@@ -942,6 +989,7 @@ type RuntimeCommandKnownResults = {
   deleteTicketComment: import('./model/work').TicketActivityEntry;
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
   dismissMention: import('./model/work').Mention;
+  setPresence: undefined;
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;
@@ -958,6 +1006,12 @@ type RuntimeCommandKnownResults = {
   unlinkPullRequest: { id: string; deleted: true };
   pullRequestDiff: { id: string; headSha: string; diff: string };
   reviewPullRequest: PullRequestLink;
+  saveProductionSource: ProductionSource;
+  deleteProductionSource: { projectId: string; deleted: true };
+  probeProductionSource: { projectCount: number };
+  productionErrors: { errors: ProductionError[] };
+  productionError: ProductionErrorDetail;
+  createTicketFromError: Ticket;
   probeTicketConnection: {
     sourceName: string;
     itemCount?: number;
@@ -1019,6 +1073,12 @@ type RuntimeCommandKnownResults = {
   writeFile: { hash: string };
   commitCode: { commit: string; sync: BranchSync };
   pushCode: { sync: BranchSync };
+  findDatabases: { databases: FoundDatabase[] };
+  dataTables: { tables: DataTableSummary[] };
+  dataTable: DataPage;
+  dataStructure: DataStructure;
+  runQuery: DataQueryResult;
+  setProjectDatabase: Project;
   publishProfile: CapabilityProfile;
   publishSkill: SkillRevision;
   resetVerificationRuntime: { id: string; generation: number; state: string };

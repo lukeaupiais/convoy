@@ -72,6 +72,7 @@ import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
 import { stepMessage } from './step-message.mjs';
+import { createPresence } from './presence.mjs';
 
 const text = (value, max = 12000) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
@@ -91,6 +92,7 @@ const clientId = (value) => {
 const now = () => new Date().toISOString();
 const orchestrationCommands = [
   ...skillSourceCommands,
+  'setPresence',
   'querySecurityAudit',
   'exportSecurityAudit',
   'advance',
@@ -171,6 +173,7 @@ export async function createRuntime({
   boards,
   externalTickets,
   github,
+  errorSources,
   credentialBroker,
   credentialBrokerFactory,
   secretSealer,
@@ -233,6 +236,7 @@ export async function createRuntime({
         /* A disconnected observer must not stop execution. */
       }
   };
+  const presence = createPresence({ onChange: () => publish({ type: 'change' }) });
   const save = store.save.bind(store);
   let observeRuns = () => {};
   store.save = () => {
@@ -314,6 +318,7 @@ export async function createRuntime({
     validateRuntimeSelection: (projectId, selection) => execution.verification.resolve(projectId, selection),
     externalTickets,
     github,
+    errorSources,
     referencedColumn: workflowReferences.column,
     referencedBoard: (boardId) =>
       workflowReferences.board(boardId) ||
@@ -1130,6 +1135,8 @@ export async function createRuntime({
     save: () => store.save(),
     isClosing: () => closing,
     executionPolicy: execution.policy,
+    secretsFor: (session, runner) =>
+      work.secrets.forRun({ projectId: session.projectId, environmentId: runner.environmentId }),
   });
   const prepareGuidance = createGuidancePreparation({
     guidance: workspaceGuidance,
@@ -1142,6 +1149,7 @@ export async function createRuntime({
     sessionExecution,
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
+    project: (id) => state.projects.find((value) => value.id === id),
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({
@@ -2246,6 +2254,7 @@ export async function createRuntime({
           return { projectMembers };
         },
       },
+      { snapshot: ({ scope } = {}) => ({ presence: presence.list(scope?.projectIds, scope?.userId) }) },
       library,
       knowledge,
       work,
@@ -2349,6 +2358,37 @@ export async function createRuntime({
       traceId: command.traceId,
       correlationId: command.requestId,
     };
+  }
+
+  // Presence is a heartbeat view hint: it skips the command queue, persistence and the audit log.
+  async function setPresence(command, actor) {
+    await identity.assertPrincipalActive(actor);
+    if (actor.kind !== 'user') throw new Error('Only people report presence.');
+    clientId(command.client);
+    if (command.ticketId === undefined && command.pageId === undefined) return presence.set(command.client, null);
+    if (command.editing !== undefined && command.editing !== 'description' && command.editing !== 'page')
+      throw new Error('Presence editing must be description or page.');
+    const target =
+      command.ticketId !== undefined
+        ? { kind: 'ticket', id: Number(command.ticketId) }
+        : { kind: 'page', id: String(command.pageId) };
+    const projectId =
+      target.kind === 'ticket'
+        ? catalog.ticket(target.id)?.projectId
+        : knowledge.projectForCommand({ action: 'readKnowledgePage', pageId: target.id });
+    const project = state.projects.find((value) => value.id === projectId);
+    if (!project || contextFor(command.client, actor)?.organizationId !== project.organizationId)
+      throw new Error('Not authorized.');
+    await requireProjectPermission(project.id, 'project.read', actor);
+    const displayName =
+      identity.activeUsers().find((user) => user.id === actor.userId)?.displayName ?? 'Someone';
+    presence.set(command.client, {
+      userId: actor.userId,
+      displayName,
+      projectId,
+      target,
+      ...(command.editing ? { editing: command.editing } : {}),
+    });
   }
 
   async function executeAudited(command, actor = localPrincipal) {
@@ -3478,6 +3518,7 @@ export async function createRuntime({
     command(input, authenticatedPrincipal = localPrincipal) {
       if (closing) return Promise.reject(new Error('Daemon is shutting down.'));
       const command = validateRuntimeCommand(input);
+      if (command.action === 'setPresence') return setPresence(command, authenticatedPrincipal);
       if (
         [
           'stop',
@@ -3506,6 +3547,7 @@ export async function createRuntime({
       return (closePromise ??= (async () => {
         closing = true;
         clearInterval(dispatchTimer);
+        presence.close();
         skillSources.close();
         for (const job of jobs.values()) job.controller.abort();
         await queue.catch(() => {});

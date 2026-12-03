@@ -56,6 +56,7 @@ export async function driveCommand(
     ...(request.execution ? { execution: request.execution } : {}),
     ...(request.executionProfile ? { executionProfile: request.executionProfile } : {}),
     ...(request.accessMode ? { accessMode: request.accessMode } : {}),
+    ...(request.secretEnv ? { secretEnv: request.secretEnv } : {}),
   });
   let cursor = 0;
   const state = { output: '', head: '', total: 0 };

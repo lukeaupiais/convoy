@@ -314,7 +314,11 @@ export function createPlacement({
     if (r.organizationId !== organizationId || !r.projectIds.includes(projectId))
       return setup(`${name} isn't set up for this project. Add the project to it in Settings.`);
     if (!e.enabled || !r.enabled) return setup(`${name} is turned off. Turn it on in Settings to continue.`);
-    if (!r.online) return setup(`${name} is offline. ${step} starts when it's back.`);
+    if (!r.online) {
+      // The runner's last health error says what to fix, unlike a bare "offline".
+      const why = r.health?.lastError ? `: ${r.health.lastError.replace(/\.$/, '')}` : '';
+      return setup(`${name} is offline${why}. ${step} starts when it's back.`);
+    }
     if (!executionPolicy.supports(r, profile)) {
       if (profile === 'verify')
         return setup(`${step} needs Docker on ${name}. It runs checks in a throwaway container, and Docker isn't set up there.`);

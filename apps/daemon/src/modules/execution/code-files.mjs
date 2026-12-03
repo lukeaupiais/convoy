@@ -15,7 +15,7 @@ export const codeReadCommands = ['listFiles', 'readFile'];
  * execution grant, so every path and stale-write guard of the runner still applies.
  * Only a code workspace can be written, committed or pushed; an agent's worktree can only be read.
  */
-export function createCodeFiles({ tool, git }) {
+export function createCodeFiles({ tool, asPerson }) {
   function codeSession(session, action) {
     if (session.kind !== 'code' && !codeReadCommands.includes(action))
       throw new Error('Only your own code workspace can be changed.');
@@ -55,8 +55,8 @@ export function createCodeFiles({ tool, git }) {
         return { paths: result.paths, truncated: result.truncated };
       }
       if (input.action === 'readFile') return read(session, path(input.path));
-      if (input.action === 'commitCode') return git(session, { action: 'commit', message: input.message });
-      if (input.action === 'pushCode') return git(session, { action: 'push' });
+      if (input.action === 'commitCode') return asPerson(session, { action: 'commit', message: input.message });
+      if (input.action === 'pushCode') return asPerson(session, { action: 'push' });
       if (typeof input.content !== 'string' || typeof input.baseHash !== 'string')
         throw new Error('Saving needs the file’s content and the hash it was read with.');
       if (input.content.length > MAX_SAVE_CHARS)

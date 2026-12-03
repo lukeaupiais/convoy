@@ -13,3 +13,4 @@ export * from './model/providers';
 export * from './model/session';
 export * from './model/work';
 export * from './model/workflows';
+export * from './model/data';
