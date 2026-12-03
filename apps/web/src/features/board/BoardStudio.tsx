@@ -1,6 +1,6 @@
 import { Select } from '../../shared/ui/Select';
 import { ListInput } from '../../shared/ui/ListInput';
-import { BoardAutomationInspector, ProjectRuns, type ProjectRunTarget } from '../workflows/index';
+import { BoardRules, ProjectRuns, type ProjectRunTarget } from '../workflows/index';
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GripVertical, Plus, Settings2, Trash2, X } from 'lucide-react';
@@ -9,13 +9,7 @@ import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
 import { sourceOwnsBoardField } from './board-fields';
-import type {
-  Board,
-  BoardColumn as Column,
-  RuntimeState,
-  Ticket,
-  WorkflowReference,
-} from '../../shared/api/runtime';
+import type { Board, BoardColumn as Column, RuntimeState, Ticket } from '../../shared/api/runtime';
 import './studio.css';
 import './board-overrides.css';
 import './tickets.css';
@@ -32,9 +26,7 @@ type Props = {
   onSelectTicket: (id: number) => void;
   onNewTicket: (boardId: string, columnId: string) => void;
   onManageIntegrations: () => void;
-  onOpenWorkflow: (reference: WorkflowReference) => void;
   onOpenRun: (target: ProjectRunTarget) => void;
-  runtimeError?: string;
   runtimeAvailable?: boolean;
 };
 const starter: Board = {
@@ -65,9 +57,7 @@ export function BoardStudio({
   onSelectTicket,
   onNewTicket,
   onManageIntegrations,
-  onOpenWorkflow,
   onOpenRun,
-  runtimeError,
   runtimeAvailable = true,
 }: Props) {
   const boards = useMemo(
@@ -91,16 +81,14 @@ export function BoardStudio({
   const moves = useMemo(() => new BoardMoves(), [moveScope]);
   const currentMoves = useRef<BoardMoves | null>(moves);
   currentMoves.current = moves;
-  const viewActions = useRef({ state, projectName, onSelectTicket, onNewTicket, onOpenWorkflow });
-  viewActions.current = { state, projectName, onSelectTicket, onNewTicket, onOpenWorkflow };
+  const viewActions = useRef({ state, projectName, onSelectTicket, onNewTicket });
+  viewActions.current = { state, projectName, onSelectTicket, onNewTicket };
   const stableActions = useMemo(
     () => ({
       projectName: (id?: string) => viewActions.current.projectName(id),
       onSelectTicket: (id: number) => viewActions.current.onSelectTicket(id),
       onNewTicket: (boardId: string, columnId: string) =>
         viewActions.current.onNewTicket(boardId, columnId),
-      onOpenWorkflow: (reference: WorkflowReference) =>
-        viewActions.current.onOpenWorkflow(reference),
     }),
     [],
   );
@@ -407,13 +395,11 @@ export function BoardStudio({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <BoardAutomationInspector
+          <BoardRules
             key={board.id}
+            state={state}
             board={board}
-            view={state.boardAutomations?.[board.id]}
-            projects={state.projects}
-            error={runtimeError}
-            onOpen={onOpenWorkflow}
+            runtimeAvailable={runtimeAvailable}
           />
           <Select
             aria-label="Assignee filter"
@@ -972,7 +958,6 @@ export function BoardStudio({
                 query={query}
                 view={view}
                 runtimeAvailable={runtimeAvailable}
-                runtimeError={runtimeError}
                 moves={moves}
                 moveRevision={moveRevision}
                 {...stableActions}

@@ -17,12 +17,7 @@ import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
 import { SettingsPage } from './SettingsPage';
-import {
-  command,
-  useRuntime,
-  type ContextRef,
-  type WorkflowReference,
-} from '../shared/api/runtime';
+import { command, useRuntime, type ContextRef } from '../shared/api/runtime';
 import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
 import '../shared/styles/mobile.css';
@@ -185,7 +180,6 @@ function App() {
     window.addEventListener('hashchange', followWikiLink);
     return () => window.removeEventListener('hashchange', followWikiLink);
   }, [routeProjects, runtimeStale]);
-  const [workflowReference, setWorkflowReference] = useState<WorkflowReference>();
   const [workflowRunId, setWorkflowRunId] = useState<string | undefined>(initialRoute?.runId);
   const workflowContextKey = JSON.stringify([
     liveRuntime?.deployment?.id,
@@ -200,11 +194,9 @@ function App() {
     if (!liveRuntime) return;
     loadedWorkflowContext.current = workflowContextKey;
     if (previous === undefined || previous === workflowContextKey) return;
-    setWorkflowReference(undefined);
     setWorkflowRunId(undefined);
   }, [workflowContextKey]);
   function openWorkflowRun(runId: string) {
-    setWorkflowReference(undefined);
     setWorkflowRunId(runId);
     navigate('Workflows');
   }
@@ -290,7 +282,6 @@ function App() {
       if (route.page === 'Chat') setChatConversationId(route.conversationId ?? '');
       if (route.page === 'Review') setReviewId(route.reviewId ?? '');
       if (route.page === 'Workflows') {
-        setWorkflowReference(undefined);
         setWorkflowRunId(route.runId);
       }
     };
@@ -731,12 +722,7 @@ function App() {
               setNewTask('Backlog');
             }}
             onManageIntegrations={() => navigate('Integrations')}
-            runtimeError={runtimeError}
             runtimeAvailable={!runtimeStale}
-            onOpenWorkflow={(reference) => {
-              setWorkflowReference(reference);
-              navigate('Workflows');
-            }}
             onOpenRun={(target) =>
               target.kind === 'ticket' ? setSelected(target.id) : openWorkflowRun(target.id)
             }
@@ -796,9 +782,7 @@ function App() {
             runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
             view="Workflows"
             projectId={project?.id}
-            workflowReference={workflowReference}
             workflowRunId={workflowRunId}
-            onCloseReference={() => setWorkflowReference(undefined)}
             onOpenConversation={inspectConversation}
             onWorkflowRunChange={setWorkflowRunId}
           />

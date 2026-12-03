@@ -10,9 +10,9 @@ const callback=()=>{};
 const base={
  board:{id:'suppliers',columns:[{id:'intake',name:'Intake'}],tickets:[{ticketId:1,columnId:'intake'}],filters:{},cardFields:['priority']},
  tickets:[{id:1,title:'Review supplier',revision:1}],
- state:{projects:[{id:'p',name:'Purchasing'}],ticketConnections:[{id:'source',enabled:true}],ticketImportMemberships:[],boardAutomations:{suppliers:{relationships:[]}}},
+ state:{projects:[{id:'p',name:'Purchasing'}],ticketConnections:[{id:'source',enabled:true}],ticketImportMemberships:[],automations:[],workflows:[]},
  query:'',view:'board',runtimeAvailable:true,moves:{},moveRevision:0,
- projectName:callback,onMove:callback,onSelectTicket:callback,onNewTicket:callback,onOpenWorkflow:callback,
+ projectName:callback,onMove:callback,onSelectTicket:callback,onNewTicket:callback,
 };
 const copy=()=>({...structuredClone({board:base.board,tickets:base.tickets,state:base.state}),...Object.fromEntries(Object.entries(base).filter(([key])=>!['board','tickets','state'].includes(key)))});
 test('unchanged polling and unrelated provider activity preserve the board view',()=>{
@@ -28,10 +28,10 @@ test('ticket edits, placement, field configuration and automation changes always
   next=>next.state.projects[0].name='Publication',
   next=>next.state.ticketConnections[0].enabled=false,
   next=>next.state.ticketImportMemberships.push({ticketId:1,bindingId:'import'}),
-  next=>next.state.boardAutomations.suppliers.relationships.push({workflowId:'approval'}),
+  next=>next.state.automations.push({id:'rule'}),
  ]){const next=copy();change(next);assert.equal(sameBoardView(base,next),false);}
 });
 test('disconnect, error, pending moves, view selection and changed actions never get cached away',()=>{
- for(const patch of [{runtimeAvailable:false},{runtimeError:'Disconnected'},{moveRevision:1},{moves:{}},{query:'supplier'},{view:'list'},{onMove:()=>{}}])
+ for(const patch of [{runtimeAvailable:false},{moveRevision:1},{moves:{}},{query:'supplier'},{view:'list'},{onMove:()=>{}}])
   assert.equal(sameBoardView(base,{...copy(),...patch}),false);
 });

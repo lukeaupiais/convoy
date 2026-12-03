@@ -1,7 +1,6 @@
-export { BoardAutomationInspector } from './BoardAutomationInspector';
+export { BoardRules } from './BoardRules';
 export { ProjectRuns } from './ProjectRuns';
 export type { ProjectRunTarget } from './project-runs';
-export { WorkflowReferenceView } from './WorkflowReferenceView';
 export { WorkflowRuns } from './WorkflowRuns';
 export { confirmCancelRun } from './cancel-run';
 export { WorkflowWorkspace } from './WorkflowWorkspace';
