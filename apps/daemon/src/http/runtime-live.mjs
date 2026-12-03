@@ -1,14 +1,27 @@
 // Pushes the runtime read model to a browser instead of having it poll.
-// The first frame is the full snapshot; later frames carry only the top-level
-// keys whose value changed. Losing the connection never affects execution.
+// One connection carries every view a tab needs, so a tab holds one socket.
+// Each view's first frame is its full snapshot; later frames carry only the
+// top-level keys whose value changed. Losing the connection never affects execution.
 const coalesceMs = 100;
 const refreshMs = 15000;
+const maxViews = 4;
+const viewPattern = /^(full|overview|attention|session:(\d{1,10}|chat-[a-f0-9-]{36}))$/;
 
-export async function runtimeLive(req, res, runtime, { id, view, client, principal }) {
-  const read = () => runtime.snapshot(id, client, principal, view ? { view } : {});
-  let current;
+export function parseLiveViews(values) {
+  const views = [...new Set(values.length ? values : ['full'])];
+  if (views.length > maxViews || !views.every((view) => viewPattern.test(view))) return null;
+  return views;
+}
+
+export async function runtimeLive(req, res, runtime, { views, client, principal }) {
+  const readers = views.map((view) => {
+    const id = view.startsWith('session:') ? view.slice('session:'.length) : undefined;
+    const options = ['overview', 'attention'].includes(view) ? { view } : {};
+    return { view, read: () => runtime.snapshot(id, client, principal, options) };
+  });
+  let states;
   try {
-    current = await read();
+    states = await Promise.all(readers.map((reader) => reader.read()));
   } catch {
     return false;
   }
@@ -20,7 +33,7 @@ export async function runtimeLive(req, res, runtime, { id, view, client, princip
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders();
-  let sent = encode(current);
+  let sent = states.map(encode);
   let closed = false;
   let blocked = false;
   let stale = false;
@@ -31,9 +44,7 @@ export async function runtimeLive(req, res, runtime, { id, view, client, princip
   const write = (type, data) => {
     if (closed) return;
     if (blocked) {
-      // A slow socket only needs the newest state; signals keep their order.
-      if (type === 'patch') stale = true;
-      else queued.push([type, data]);
+      queued.push([type, data]);
       return;
     }
     blocked = !res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -47,7 +58,7 @@ export async function runtimeLive(req, res, runtime, { id, view, client, princip
     }
   };
   res.on('drain', drain);
-  write('snapshot', current);
+  readers.forEach(({ view }, index) => write('snapshot', { view, state: states[index] }));
 
   async function refresh() {
     timer = undefined;
@@ -58,16 +69,16 @@ export async function runtimeLive(req, res, runtime, { id, view, client, princip
     }
     reading = true;
     try {
-      current = await read();
-      const next = encode(current);
-      const patch = diff(sent, next, current);
-      if (patch) {
-        if (blocked) stale = true;
-        else {
-          sent = next;
-          write('patch', patch);
-        }
-      }
+      states = await Promise.all(readers.map((reader) => reader.read()));
+      // A slow socket only needs the newest state, so skip until it drains.
+      if (blocked) stale = true;
+      else
+        states.forEach((state, index) => {
+          const next = encode(state);
+          const patch = diff(sent[index], next, state);
+          sent[index] = next;
+          if (patch) write('patch', { view: readers[index].view, ...patch });
+        });
     } catch {
       res.destroy();
     } finally {
@@ -82,7 +93,8 @@ export async function runtimeLive(req, res, runtime, { id, view, client, princip
     if (!closed && !timer) timer = setTimeout(refresh, coalesceMs);
   }
   const visible = (projectId) =>
-    projectId === undefined || (current.projects ?? []).some((project) => project.id === projectId);
+    projectId === undefined ||
+    states.some((state) => (state.projects ?? []).some((project) => project.id === projectId));
   const unsubscribe = runtime.subscribe((change) => {
     if (change.type === 'change') schedule();
     else if (change.type === 'signal' && visible(change.projectId)) write(change.event, change.data);

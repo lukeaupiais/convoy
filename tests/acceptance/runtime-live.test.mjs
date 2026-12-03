@@ -27,19 +27,29 @@ test('live channel sends a snapshot, then only the keys that changed',async t=>{
   const stream=await f.open('?client=live-test-client');t.after(stream.close);
   assert.equal(stream.status,200);assert.match(stream.headers['content-type'],/event-stream/);
   const first=await until(()=>stream.frames.find(frame=>frame.type==='snapshot'));
-  assert.deepEqual(first.data.tickets,[]);
-  const project=first.data.projects[0].id;
+  assert.equal(first.data.view,'full');assert.deepEqual(first.data.state.tickets,[]);
+  const project=first.data.state.projects[0].id;
   await f.command('createTicket',{projectId:project,title:'Pushed, not polled',requestId:'live-1'});
   const patch=await until(()=>stream.frames.find(frame=>frame.type==='patch'&&frame.data.set.tickets?.length));
   assert.equal(patch.data.set.tickets[0].title,'Pushed, not polled');
   assert.ok(!('projects' in patch.data.set),'unchanged keys are not resent');
-  assert.deepEqual(patch.data.unset,[]);
+  assert.deepEqual(patch.data.unset,[]);assert.equal(patch.data.view,'full');
+});
+
+test('one connection carries several views, each patched on its own',async t=>{
+  const f=await fixture(t);
+  const stream=await f.open('?client=live-test-client&view=overview&view=attention');t.after(stream.close);
+  await until(()=>stream.frames.filter(frame=>frame.type==='snapshot').length===2);
+  assert.deepEqual(stream.frames.map(frame=>frame.data.view),['overview','attention']);
+  const project=stream.frames[0].data.state.projects[0].id;
+  await f.command('createTicket',{projectId:project,title:'Both views',requestId:'live-2'});
+  await until(()=>stream.frames.some(frame=>frame.type==='patch'&&frame.data.view==='overview'&&frame.data.set.tickets));
 });
 
 test('signals reach connections that can see the project',async t=>{
   const f=await fixture(t);
   const stream=await f.open('?client=live-test-client');t.after(stream.close);
-  const project=(await until(()=>stream.frames.find(frame=>frame.type==='snapshot'))).data.projects[0].id;
+  const project=(await until(()=>stream.frames.find(frame=>frame.type==='snapshot'))).data.state.projects[0].id;
   f.runtime.signal('presence',{who:'a'},{projectId:'someone-elses-project'});
   f.runtime.signal('presence',{who:'b'},{projectId:project});
   f.runtime.signal('presence',{who:'c'});
@@ -52,7 +62,8 @@ test('live channel validates its view and origin and survives disconnects',async
   const f=await fixture(t);
   const denied=await f.open('',{Origin:'https://evil.example'});assert.equal(denied.status,403);denied.close();
   const bad=await f.open('?view=everything');assert.equal(bad.status,400);bad.close();
-  const missing=await f.open('?session=99');assert.equal(missing.status,404);missing.close();
+  const tooMany=await f.open('?view=full&view=overview&view=attention&view=session:1&view=session:2');assert.equal(tooMany.status,400);tooMany.close();
+  const missing=await f.open('?view=session:99');assert.equal(missing.status,404);missing.close();
   const stream=await f.open();await until(()=>stream.frames.length);stream.close();
   await new Promise(r=>setTimeout(r,50));
   f.runtime.signal('presence',{});
