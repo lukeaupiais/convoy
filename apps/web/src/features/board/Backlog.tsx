@@ -1,12 +1,19 @@
 import { useState, type DragEvent } from 'react';
 import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
-import { command, type Board, type RuntimeState, type Ticket } from '../../shared/api/runtime';
+import {
+  command,
+  type Board,
+  type RuntimeState,
+  type Sprint,
+  type Ticket,
+} from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { Menu } from '../../shared/ui/Menu';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { assigneeLabel } from './assignee-filter';
 import { columnColor } from './column-colors';
 import { isDoneStatus, isEpic, openSprints, sprintDates } from './sprints';
+import { SprintDialog } from './SprintDialog';
 import './backlog.css';
 
 type Props = {
@@ -34,6 +41,7 @@ export function Backlog({
   // Moves wait here until the next snapshot carries them, so a dropped row stays put.
   const [moved, setMoved] = useState<Record<number, string | null>>({});
   const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const [dialog, setDialog] = useState<{ sprint: Sprint; starting: boolean } | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const sprintOf = (t: Ticket) => (t.id in moved ? moved[t.id] : (t.sprintId ?? null));
   const work = tickets.filter((t) => t.projectId === projectId && !isEpic(t));
@@ -134,12 +142,7 @@ export function Backlog({
                         ? 'Complete the active sprint first.'
                         : undefined
                     }
-                    onClick={() =>
-                      void run(
-                        () => command('startSprint', { id: sprint.id }),
-                        'Sprint did not start',
-                      )
-                    }
+                    onClick={() => setDialog({ sprint, starting: true })}
                   >
                     Start sprint
                   </button>
@@ -155,24 +158,29 @@ export function Backlog({
                     Create sprint
                   </button>
                 )}
-                {sprint?.state === 'planned' && (
+                {sprint && (
                   <Menu label={`${sprint.name} actions`}>
-                    <button
-                      onClick={async () => {
-                        if (
-                          await confirmAction(
-                            `Delete ${sprint.name}? Its tickets go back to the backlog.`,
-                            { confirmLabel: 'Delete' },
-                          )
-                        )
-                          void run(
-                            () => command('deleteSprint', { id: sprint.id }),
-                            'Sprint was not deleted',
-                          );
-                      }}
-                    >
-                      Delete sprint
+                    <button onClick={() => setDialog({ sprint, starting: false })}>
+                      Edit sprint
                     </button>
+                    {sprint.state === 'planned' && (
+                      <button
+                        onClick={async () => {
+                          if (
+                            await confirmAction(
+                              `Delete ${sprint.name}? Its tickets go back to the backlog.`,
+                              { confirmLabel: 'Delete' },
+                            )
+                          )
+                            void run(
+                              () => command('deleteSprint', { id: sprint.id }),
+                              'Sprint was not deleted',
+                            );
+                        }}
+                      >
+                        Delete sprint
+                      </button>
+                    )}
                   </Menu>
                 )}
               </span>
@@ -236,6 +244,14 @@ export function Backlog({
           </section>
         );
       })}
+      {dialog && (
+        <SprintDialog
+          key={dialog.sprint.id}
+          sprint={dialog.sprint}
+          starting={dialog.starting}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 }
