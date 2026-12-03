@@ -25,6 +25,7 @@ import { resolve, join, relative, dirname, isAbsolute } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { branchSync, commitAll, pushBranch } from './code-git.mjs';
 import { dataRequest, mainCheckout } from './data-access.mjs';
+import { previewFetch } from './code-preview.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -36,6 +37,17 @@ const safeEnv = {
 };
 const sensitiveEnvironmentName =
   /(?:^|_)(?:API_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|PRIVATE_?KEY)(?:_|$)/i;
+const secretNamePattern = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+/** Project secrets a request carries for its command, checked before they reach a process. */
+function secretEnvironment(value) {
+  if (value === undefined) return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid secrets.');
+  const entries = Object.entries(value);
+  if (entries.length > 100) throw new Error('Invalid secrets.');
+  for (const [name, secret] of entries)
+    if (!secretNamePattern.test(name) || typeof secret !== 'string') throw new Error('Invalid secrets.');
+  return Object.fromEntries(entries);
+}
 function trustedEnvironment() {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !sensitiveEnvironmentName.test(name)),
@@ -157,6 +169,7 @@ async function sandboxArgs(
   probe = false,
   probeControl = false,
   workingDirectory = '',
+  withSecrets = false,
 ) {
   const args = [
     '--unshare-all',
@@ -187,7 +200,9 @@ async function sandboxArgs(
     '/workspace',
     '--chdir',
     workingDirectory ? `/workspace/${workingDirectory}` : '/workspace',
-    '--clearenv',
+    // With secrets, bwrap starts from an environment holding only them (never its
+    // command line, which other users can read), so it must not clear it.
+    ...(withSecrets ? [] : ['--clearenv']),
     '--setenv',
     'PATH',
     '/usr/bin:/bin',
@@ -231,15 +246,18 @@ async function sandbox(
   probe = false,
   probeControl = false,
   workingDirectory = '',
+  secrets = {},
 ) {
-  const args = await sandboxArgs(root, command, false, inspect, probe, probeControl, workingDirectory);
+  const withSecrets = Object.keys(secrets).length > 0;
+  const args = await sandboxArgs(root, command, false, inspect, probe, probeControl, workingDirectory, withSecrets);
+  const env = withSecrets ? { PATH: safeEnv.PATH, ...secrets } : safeEnv;
   const filter = inspect && !probeControl ? openInspectionFilter() : null;
   try {
     if (supervisor)
       return {
         commandId: supervisor.start('bwrap', args, {
           signal,
-          env: safeEnv,
+          env,
           owner: root,
           timeoutMs,
           launchId,
@@ -249,6 +267,7 @@ async function sandbox(
       };
     const result = await processRun('bwrap', args, {
       signal,
+      env,
       timeout: timeoutMs,
       extraFd: filter?.fd,
     });
@@ -286,6 +305,7 @@ async function executeCommand(
   accessMode,
   execution,
   workingDirectory = '',
+  secrets = {},
 ) {
   if (execution?.grant.profileId === 'verify') return runtimeCommand(root, execution, command, {signal, timeoutMs, launchId, workingDirectory}, supervisor);
   if (executionAccess(accessMode) === 'contained')
@@ -298,9 +318,9 @@ async function executeCommand(
       launchId,
       lifetime,
       execution?.grant.profileId === 'inspect',
-      false, false, workingDirectory,
+      false, false, workingDirectory, secrets,
     );
-  const env = trustedEnvironment();
+  const env = { ...trustedEnvironment(), ...secrets };
   if (supervisor)
     return {
       commandId: supervisor.start('/bin/sh', ['-c', command], {
@@ -376,9 +396,13 @@ const runnerContracts = {
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
   push: { required: ['workspace'], optional: ['operationId'] },
   data: { required: ['workspace', 'request'], optional: ['operationId'] },
+  preview_fetch: {
+    required: ['workspace', 'port'],
+    optional: ['operationId', 'method', 'path', 'headers', 'body', 'accessMode'],
+  },
   tool: {
     required: ['workspace', 'name', 'args'],
-    optional: ['operationId', 'accessMode', 'execution', 'executionProfile', 'workingDirectory'],
+    optional: ['operationId', 'accessMode', 'execution', 'executionProfile', 'workingDirectory', 'secretEnv'],
   },
   extension: {
     required: ['workspace', 'extension', 'adapter', 'tool', 'args'],
@@ -394,6 +418,7 @@ const runnerContracts = {
       'accessMode',
       'execution',
       'executionProfile',
+      'secretEnv',
     ],
   },
   command_poll: {
@@ -1279,12 +1304,14 @@ export async function executeRunner(
       request.accessMode,
       request.execution,
       request.workingDirectory,
+      secretEnvironment(request.secretEnv),
     );
   }
   if (action === 'commit') return commitAll(personGit, root, request.message, signal);
   if (action === 'push') return pushBranch(personGit, root, signal);
   // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
   if (action === 'data') return dataRequest(await mainCheckout(git, root, signal), request.request);
+  if (action === 'preview_fetch') return previewFetch(request, signal);
   if (action === 'diff') {
     const changes = await git(root, ['status', '--short', '--untracked-files=all'], signal);
     const diff = await git(
@@ -1391,6 +1418,7 @@ export async function executeRunner(
       request.accessMode,
       request.execution,
       request.workingDirectory,
+      secretEnvironment(request.secretEnv),
     );
   }
   throw new Error('Unsupported runner operation.');

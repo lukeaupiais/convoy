@@ -496,12 +496,11 @@
 .card-signal {
   justify-self: start;
   font-size: var(--text-xs);
-  font-weight: 600;
 }
-.card-signal-attention {
-  color: var(--color-accent);
+.card-signal .is-attention {
+  color: var(--color-warning);
 }
-.card-signal-danger {
+.card-signal .is-failed {
   color: var(--color-danger);
 }
 .board-list-group > summary {

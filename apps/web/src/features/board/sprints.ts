@@ -28,3 +28,11 @@ export function sprintDates(sprint: Pick<Sprint, 'startDate' | 'endDate'>) {
   if (!sprint.startDate || !sprint.endDate) return '';
   return `${day(sprint.startDate)} – ${day(sprint.endDate)}`;
 }
+
+/** "11 days left", counted to the end of the sprint's last day. */
+export function daysLeft(endDate: string, today = new Date()) {
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((Date.parse(`${endDate}T00:00:00Z`) - start) / 86_400_000) + 1;
+  if (days < 1) return 'Ended';
+  return `${days} day${days === 1 ? '' : 's'} left`;
+}

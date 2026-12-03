@@ -141,6 +141,83 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sprint-dialog {
+  width: min(480px, calc(100vw - 24px));
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-popover);
+}
+.sprint-dialog::backdrop {
+  background: var(--color-scrim);
+}
+.sprint-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.sprint-dialog h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.sprint-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.sprint-dialog input,
+.sprint-dialog textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  color-scheme: dark;
+  resize: vertical;
+}
+.sprint-dialog-stats {
+  display: flex;
+  gap: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.sprint-dialog-stats strong {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--text-xl);
+}
+.board-sprint-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.board-sprint-bar strong {
+  color: var(--color-text);
+}
+.board-sprint-bar button {
+  margin-left: auto;
+}
+.sprint-dialog-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.sprint-dialog [role='alert'] {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.sprint-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
 @media (max-width: 800px) {
   .backlog-row {
     grid-template-columns: minmax(0, 1fr) 100px 28px;

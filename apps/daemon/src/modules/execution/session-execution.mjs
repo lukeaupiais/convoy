@@ -1,4 +1,5 @@
 import { requiredText } from '../../shared/validation.mjs';
+import { redactSecrets } from './redaction.mjs';
 
 const commandActions = new Set([
   'readCommandOutput',
@@ -26,6 +27,7 @@ export function createSessionExecution({
   save,
   isClosing,
   executionPolicy,
+  secretsFor = () => ({}),
 }) {
   const commandControls = new Map();
   const terminalControls = new Map();
@@ -267,6 +269,7 @@ export function createSessionExecution({
 
   async function tool(session, name, args, signal, execute = runners.execute.bind(runners)) {
     let activeId;
+    let secrets = {};
     try {
       const extension = extensionTool?.(session, name);
       const access = executionAccess(session);
@@ -277,7 +280,14 @@ export function createSessionExecution({
         (!access.execution || !executionPolicy.supports(runnerFor(session), 'inspect'))
       )
         throw new Error('Inspection requires a compatible assigned runner.');
-      return await execute(
+      // Project secrets reach shell commands as environment variables; their
+      // values are masked in everything that comes back, before it is kept or shown.
+      secrets = secretsFor(session, runnerFor(session));
+      const secretEnv =
+        !extension && ['shell', 'start_command'].includes(name) && Object.keys(secrets).length
+          ? { secretEnv: secrets }
+          : {};
+      const result = await execute(
         runnerFor(session),
         extension
           ? {
@@ -301,13 +311,15 @@ export function createSessionExecution({
               accessMode: access.accessMode,
               execution: access.execution,
               executionProfile: access.grant.profileId,
+              ...secretEnv,
             },
         signal,
         async (update, stop) => {
           activeId = update.commandId;
-          await commandProgress(session, args, update, stop);
+          await commandProgress(session, args, redactSecrets(update, secrets), stop);
         },
       );
+      return redactSecrets(result, secrets);
     } catch (error) {
       if (
         runnerFor(session).kind === 'ssh' &&
@@ -318,6 +330,7 @@ export function createSessionExecution({
           'Remote mutation outcome is uncertain. Inspect the original runner before continuing.',
         );
       }
+      if (error instanceof Error) error.message = redactSecrets(error.message, secrets);
       throw error;
     } finally {
       if (activeId && name !== 'start_command') {
@@ -464,6 +477,13 @@ export function createSessionExecution({
     }
   }
 
+  function previewRunner(session) {
+    const runner = runnerFor(session);
+    if (executionAccess(session, runner).accessMode !== 'trusted')
+      throw new Error('Previews need a runner with full access.');
+    return runner;
+  }
+
   async function readGuidance(session, signal) {
     if (!session.workspace || !['running', 'released'].includes(session.assignment?.state))
       throw new Error('Guidance requires a current, reconciled workspace assignment.');
@@ -484,6 +504,9 @@ export function createSessionExecution({
   }
   return {
     descriptor: session => executionAccess(session).execution,
+    /** Names of the project secrets this session's shell commands get. */
+    secretNames: (session) =>
+      session.workspace && session.runnerId ? Object.keys(secretsFor(session, runnerFor(session))).sort() : [],
     readGuidance,
     activeTerminal,
     concurrentWorkspaceExecution,
@@ -491,8 +514,19 @@ export function createSessionExecution({
     readCommandOutput,
     sendCommandInput,
     tool,
-    /** Commit and push in a code workspace, which the runner runs as the person, not in the sandbox. */
-    git: (session, request) =>
+    // An app the person started in their terminal listens on the runner's loopback only when
+    // the terminal runs directly on the computer; a contained terminal has no network.
+    assertPreview: (session) => void previewRunner(session),
+    preview(session, request) {
+      return runners.execute(previewRunner(session), {
+        ...request,
+        action: 'preview_fetch',
+        workspace: session.workspace.path,
+        accessMode: 'trusted',
+      });
+    },
+    /** Commit, push and Data queries in a code workspace, which the runner runs as the person, not in the sandbox. */
+    asPerson: (session, request) =>
       runners.execute(runnerFor(session), { ...request, workspace: session.workspace.path }),
     stopCommand,
     handles: (action) => commandActions.has(action),

@@ -21,13 +21,14 @@ export function createApp({
   deployment,
   access = { host: localHost, origin: localOrigin },
   staticDirectory,
+  previewFrames,
 }) {
   if (!runtime || !auth) throw new Error('HTTP transport requires runtime and auth ports.');
   if (!(access.host instanceof RegExp) || !(access.origin instanceof RegExp))
     throw new Error('HTTP access policy requires host and origin regular expressions.');
   if (access.requireAuthentication && !identitySessions?.authenticate)
     throw new Error('Remote HTTP access requires an identity session port.');
-  const serveStatic = staticDirectory ? createStaticAssets(staticDirectory) : null;
+  const serveStatic = staticDirectory ? createStaticAssets(staticDirectory, { previewFrames }) : null;
   return createServer(async (req, res) => {
     const json = (status, data, headers = {}) => {
       res.writeHead(status, {

@@ -2,7 +2,13 @@ import { Select } from '../shared/ui/Select';
 import { Menu } from '../shared/ui/Menu';
 import { useRestoreFocus } from '../shared/ui/useRestoreFocus';
 import { isSettingsPage } from './settings-pages';
-import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
+import {
+  MyWorkPage,
+  TicketDetails,
+  TicketExecution,
+  TicketMenuActions,
+  TicketPresence,
+} from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfirmHost } from '../shared/ui/ConfirmDialog';
@@ -13,6 +19,7 @@ import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
+import { DataPage } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { InboxPage, useInbox } from '../features/sessions';
@@ -22,6 +29,7 @@ import { SettingsPage } from './SettingsPage';
 import { command, useRuntime, type ContextRef } from '../shared/api/runtime';
 import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
+import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -469,6 +477,7 @@ function App() {
         'Project board': 'Board',
         'Project settings': 'General',
         'Project agents': 'Agents',
+        'Project secrets': 'Secrets',
         Agents: 'Agent profiles',
         Review: 'Review changes',
       } as Record<string, string>
@@ -598,6 +607,14 @@ function App() {
                 </span>
                 <span id="board-context-slot" />
               </>
+            ) : page === 'Data' ? (
+              <>
+                <strong>{pageTitle}</strong>
+                <span className="board-context-divider" aria-hidden="true">
+                  /
+                </span>
+                <span id="data-context-slot" />
+              </>
             ) : (
               <strong>{pageTitle}</strong>
             )}
@@ -702,6 +719,17 @@ function App() {
                 state={liveRuntime}
                 onManageAgents={() => navigate('Agents')}
               />
+            </fieldset>
+          </section>
+        )}
+        {page === 'Project secrets' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ProjectSecrets key={project.id} project={project} state={liveRuntime} />
             </fieldset>
           </section>
         )}
@@ -842,6 +870,11 @@ function App() {
             <CodePage key={project.id} projectId={project.id} runtimeAvailable={!runtimeStale} />
           </React.Suspense>
         )}
+        {page === 'Data' && project && (
+          <React.Suspense fallback={<p role="status">Loading data…</p>}>
+            <DataPage key={project.id} project={project} runtimeAvailable={!runtimeStale} />
+          </React.Suspense>
+        )}
         {page === 'Workflows' && (
           <SettingsPage
             key={`workflow-settings:${workflowContextKey}`}
@@ -907,6 +940,13 @@ function App() {
                 CVY-{current.id} · {projectName(current.projectId)}
               </span>
               <span className="ticket-window-controls">
+                {currentTicket && (
+                  <TicketPresence
+                    state={liveRuntime}
+                    ticket={currentTicket}
+                    session={currentExecution}
+                  />
+                )}
                 <Menu
                   label="Ticket options"
                   open={ticketMenuOpen}

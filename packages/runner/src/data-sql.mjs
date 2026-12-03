@@ -47,3 +47,34 @@ export function orderClause(sort, columns) {
   if (!columns.includes(sort.column)) throw new Error('Sort by one of the table’s columns.');
   return ` order by ${ident(sort.column)} ${sort.direction === 'desc' ? 'desc' : 'asc'}`;
 }
+
+/**
+ * True when the text holds one statement: nothing but space, comments or semicolons follows
+ * the first top-level semicolon. SQLite would otherwise run the first and drop the rest.
+ */
+export function oneStatement(sql) {
+  let i = 0;
+  let ended = false;
+  while (i < sql.length) {
+    const char = sql[i];
+    const next = sql[i + 1];
+    if (char === '-' && next === '-') {
+      const end = sql.indexOf('\n', i);
+      i = end < 0 ? sql.length : end + 1;
+    } else if (char === '/' && next === '*') {
+      const end = sql.indexOf('*/', i + 2);
+      i = end < 0 ? sql.length : end + 2;
+    } else if (/\s|;/.test(char)) {
+      if (char === ';') ended = true;
+      i++;
+    } else if (ended) return false;
+    else if (char === "'" || char === '"' || char === '`' || char === '[') {
+      const close = char === '[' ? ']' : char;
+      i++;
+      while (i < sql.length && !(sql[i] === close && sql[i + 1] !== close))
+        i += sql[i] === close ? 2 : 1;
+      i++;
+    } else i++;
+  }
+  return true;
+}

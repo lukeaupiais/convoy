@@ -177,6 +177,14 @@ export function createCommandAuthorization({
       }
       return;
     }
+    if (['saveProductionSource', 'deleteProductionSource', 'probeProductionSource'].includes(command.action)) {
+      await projectId(command.projectId, 'project.manage', command, actor);
+      return;
+    }
+    if (['productionErrors', 'productionError', 'productionDeploys', 'productionAlerts', 'createTicketFromError', 'createTicketFromAlert'].includes(command.action)) {
+      await projectId(command.projectId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'addTicketComment' || command.action === 'readTicketActivity') {
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;
@@ -393,6 +401,10 @@ export function createCommandAuthorization({
       if (existing && command.organizationId && command.organizationId !== organizationId) denied();
       if (resolvedRunners.some((value) => value.organizationId !== organizationId)) denied();
       await organization(organizationId, 'environment.manage', command, actor);
+      return;
+    }
+    if (command.action === 'setProjectDatabase') {
+      await projectId(command.projectId, 'project.manage', command, actor);
       return;
     }
     if (command.action === 'setPlacement' || command.action === 'setExecutionProfile') {

@@ -36,13 +36,20 @@ export function runSteps(
   // When each history entry's step began: when the one before it ended, or when the run started.
   const began = history.map((_, index) => time(index ? history[index - 1].at : startedAt));
   const lastEnded = time(history.at(-1)?.at ?? startedAt);
-  const waiting = !!(session.pending || session.pendingQuestion || flow.status === 'waiting_gate');
+  const waiting = !!(
+    session.pending ||
+    session.pendingQuestion ||
+    session.queueSetup ||
+    flow.status === 'waiting_gate'
+  );
+  // A step paused while it waits for a runner is queued, not stopped.
+  const queued = flow.status === 'paused' && !!session.queueReason;
   const finished = flow.status === 'completed';
   return nodes.map((node) => {
     const current = !finished && node.id === flow.nodeId;
     if (current) {
       const state: RunStepState =
-        needsRecovery || failedStatuses.includes(flow.status)
+        needsRecovery || (failedStatuses.includes(flow.status) && !queued)
           ? 'failed'
           : waiting
             ? 'waiting'

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Pencil } from 'lucide-react';
+import { useEditingPresence } from '../../shared/api/presence';
 import type { Ticket } from '../../shared/api/runtime';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import { inlineTextPatch, type InlineTextField, type InlineTextPatch } from './ticket-inline-edit';
@@ -111,6 +112,7 @@ export function InlineTicketDescription({
     save,
   );
   const [preview, setPreview] = useState(false);
+  useEditingPresence(draft !== null, 'description');
   const open = () => {
     setPreview(false);
     setDraft(ticket.description);

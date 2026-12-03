@@ -143,7 +143,8 @@ export function createRunners({
   }
   const isCommandTool = (request) =>
     request.action === 'tool' && ['shell', 'start_command'].includes(request.name);
-  const isCommandControl = (request) => request.action === 'command_input';
+  // Input and preview requests come often, so SSH runners reuse the workspace's worker connection.
+  const isCommandControl = (request) => ['command_input', 'preview_fetch'].includes(request.action);
   const isTerminal = (request) =>
     [
       'terminal_start',
@@ -156,7 +157,11 @@ export function createRunners({
       request.action,
     );
   const withExecutionAccess = (runner, request) => {
-    if (!['probe', 'tool', 'extension', 'command_start', 'terminal_start'].includes(request.action))
+    if (
+      !['probe', 'tool', 'extension', 'command_start', 'terminal_start', 'preview_fetch'].includes(
+        request.action,
+      )
+    )
       return request;
     const requested = request.accessMode ?? runner.accessMode ?? 'contained';
     if (requested === 'trusted' && runner.accessMode !== 'trusted')

@@ -21,6 +21,8 @@ export type Project = {
   revision: number;
   placement: Placement;
   executionProfile: ExecutionProfileId;
+  /** The database the Data view opens. */
+  database?: import('./data').ProjectDatabase;
 };
 export type TicketScalar = string | number | boolean | null;
 export type ExternalTicketLink = {
@@ -177,6 +179,127 @@ export type PullRequestLink = {
   reviews: { login: string; state: 'approved' | 'changes_requested' | 'commented'; sha: string }[];
   updatedAt: string;
   syncedAt: string;
+};
+export type ProductionErrorSettings = {
+  provider: 'sentry';
+  host: string;
+  organization: string;
+  projects: string[];
+  credentialEnv: string;
+};
+export type ProductionAlertSettings = {
+  provider: 'alertmanager';
+  url: string;
+  credentialEnv?: string;
+  /** Label matchers that pick the project's alerts, such as namespace=~"erp.*". */
+  matchers: string[];
+};
+/** A firing alert as the Alerts list shows it. */
+export type ProductionAlert = {
+  id: string;
+  /** The alerting tool's name, such as Alertmanager. */
+  source: string;
+  name: string;
+  severity: string;
+  summary: string;
+  description: string;
+  labels: { key: string; value: string }[];
+  startsAt: string;
+  url: string;
+  ticketId?: number;
+};
+export type ProductionDeploySettings =
+  | { provider: 'github'; githubConnectionId: string; repository: string }
+  | {
+      provider: 'argocd';
+      server: string;
+      credentialEnv: string;
+      /** Each Argo CD application and the environment it deploys, such as Production. */
+      applications: { name: string; environment: string }[];
+    };
+/** A deploy as the Deploys list shows it. */
+export type ProductionDeploy = {
+  id: string;
+  /** The deploy tool's name, such as Argo CD. */
+  source: string;
+  environment: string;
+  state: 'ready' | 'building' | 'failed' | 'inactive';
+  sha: string;
+  ref: string;
+  message: string;
+  author: string;
+  url: string;
+  environmentUrl: string;
+  createdAt: string;
+  /** The newest ready deploy of its environment. */
+  current: boolean;
+  ticketId?: number;
+};
+/** Where a project's production feedback comes from. The token stays in the server environment. */
+export type ProductionSource = {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  /** The project's error tracker. Each provider keeps its own settings; tokens stay on the server. */
+  errors?: ProductionErrorSettings;
+  /** Where firing alerts are read from. */
+  alerts?: ProductionAlertSettings;
+  /** Where deploys are read from. */
+  deploys?: ProductionDeploySettings;
+  revision: number;
+};
+/** A ticket made from a Sentry issue. Sentry stays the record for the error itself. */
+export type ProductionErrorLink = {
+  id: string;
+  projectId: string;
+  /** The error's ID, or `alert:<fingerprint>` for an alert. */
+  issueId: string;
+  kind?: 'error' | 'alert';
+  shortId: string;
+  title: string;
+  culprit: string;
+  url: string;
+  ticketId: number;
+  createdAt: string;
+};
+/** An unresolved Sentry issue as the Errors list shows it. */
+export type ProductionError = {
+  id: string;
+  /** The error tracker's name, such as Sentry, for "Open in Sentry". */
+  source: string;
+  shortId: string;
+  title: string;
+  culprit: string;
+  url: string;
+  status: string;
+  level: string;
+  project: string;
+  events: number;
+  users: number;
+  firstSeen: string;
+  lastSeen: string;
+  /** Event counts for the last 24 hours, oldest first. */
+  trend: number[];
+  firstRelease?: string;
+  ticketId?: number;
+};
+export type ProductionStackFrame = {
+  file: string;
+  function: string;
+  line?: number;
+  inApp: boolean;
+  context: { line: number; code: string }[];
+};
+/** An error with its latest event: the stack trace first, then logs and tags. */
+export type ProductionErrorDetail = ProductionError & {
+  event: {
+    id: string;
+    release?: string;
+    environment?: string;
+    exceptions: { type: string; value: string; frames: ProductionStackFrame[] }[];
+    breadcrumbs: { timestamp: string; category: string; level: string; message: string }[];
+    tags: { key: string; value: string }[];
+  };
 };
 export type TicketImportBinding = {
   id: string;
@@ -409,3 +532,15 @@ export type Board = {
 };
 
 export type BoardTemplate = Omit<Board, 'projectIds' | 'tickets'>;
+
+/** One person on one ticket or wiki page right now. Never persisted. */
+export type Presence = {
+  userId: string;
+  displayName: string;
+  projectId: string;
+  ticketId?: number;
+  pageId?: string;
+  editing?: 'description' | 'page';
+  /** When they arrived (ms since epoch). */
+  since: number;
+};

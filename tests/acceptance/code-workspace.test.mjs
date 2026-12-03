@@ -7,7 +7,7 @@ import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.m
 
 const credential = { token: async () => 'test-token', status: async () => ({ connected: true }) };
 
-async function fixture({ placed = true } = {}) {
+async function fixture({ placed = true, previews } = {}) {
   const files = new Map([['src/a.ts', 'one\ntwo\n']]);
   const requests = [];
   const runners = {
@@ -19,8 +19,10 @@ async function fixture({ placed = true } = {}) {
         return { path: `/fixture/.convoy-worktrees/${request.workspaceId}`, branch: `convoy/${request.workspaceId}` };
       if (request.action === 'diff') return { status: '', diff: '', digest: 'none', truncated: false };
       if (request.action === 'commit') return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
+      if (request.action === 'preview_fetch') return { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
+      if (request.action === 'data') return { asked: request.request };
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
       if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
@@ -58,6 +60,7 @@ async function fixture({ placed = true } = {}) {
       };
     },
     runners,
+    previews,
     models: [{ id: 'test-model' }],
     auth: credential,
   });
@@ -70,7 +73,7 @@ async function fixture({ placed = true } = {}) {
     revision: project.revision,
     placement: { mode: 'pinned', runnerId: runner.id },
   });
-  return { runtime, act, projectId, files, requests };
+  return { runtime, act, projectId, files, requests, runner };
 }
 
 test('a person opens their own code workspace and reads and saves its files', async (t) => {
@@ -181,4 +184,65 @@ test('Code lists the branches agents work on and opens them read-only', async (t
     /Claim session control|Only your own code workspace/,
   );
   assert.equal((await f.runtime.snapshot('1')).sessions[0].lease.client, 'test-web-client');
+});
+
+test('Data queries the project database through your own workspace, never with a password', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(await f.act('findDatabases', { sessionId }), { asked: { op: 'find' } });
+  await assert.rejects(f.act('dataTables', { sessionId }), /Connect a database first/);
+  const project = (await f.runtime.snapshot()).projects[0];
+  const env = { source: 'env', file: '.env', key: 'DATABASE_URL', label: 'app_dev' };
+  await assert.rejects(
+    f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { ...env, file: '../secrets' } }),
+    /env file/,
+  );
+  await assert.rejects(
+    f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { source: 'sqlite', path: '../x.db', label: 'x' } }),
+    /in the repository/,
+  );
+  const saved = await f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: env });
+  assert.deepEqual(saved.database, { ...env, readOnly: true });
+  const table = { schema: 'public', name: 'users' };
+  const asked = await f.act('dataTable', { sessionId, table, filter: { column: 'email', op: 'contains', value: 'ada' }, offset: 50 });
+  assert.deepEqual(asked, {
+    asked: { op: 'table', database: saved.database, table, filter: { column: 'email', op: 'contains', value: 'ada' }, sort: undefined, offset: 50 },
+  });
+  assert.equal((await f.act('runQuery', { sessionId, sql: 'select 1' })).asked.sql, 'select 1');
+  await assert.rejects(f.act('runQuery', { sessionId, sql: ' ' }), /Write a query/);
+  // Someone else's tab can't run queries in your workspace.
+  await assert.rejects(f.runtime.command({ action: 'runQuery', client: 'other-client', sessionId, sql: 'select 1' }), /Claim session control/);
+  const cleared = await f.act('setProjectDatabase', { projectId: f.projectId, revision: saved.revision, database: null });
+  assert.equal(cleared.database, undefined);
+});
+
+test('a preview opens only on a runner with full access, for the person controlling Code', async (t) => {
+  const opened = [];
+  const previews = { open: async (input) => (opened.push(input), { origin: 'http://127.0.0.1:1', url: 'http://127.0.0.1:1/x' }) };
+  const f = await fixture({ previews });
+  t.after(() => f.runtime.close());
+  await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
+  const project = (await f.runtime.snapshot()).projects[0];
+  await f.act('setExecutionProfile', { projectId: f.projectId, revision: project.revision, profile: 'full-access' });
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await assert.rejects(f.act('openPreview', { ...session, port: 70000 }), /port from 1 to 65535/);
+  assert.deepEqual(await f.act('openPreview', { ...session, port: 5173, path: '/login' }), {
+    origin: 'http://127.0.0.1:1',
+    url: 'http://127.0.0.1:1/x',
+  });
+  assert.equal(opened[0].key, `${session.sessionId}:5173`);
+  assert.equal(opened[0].path, '/login');
+  await opened[0].forward({ method: 'GET', path: '/', headers: {} });
+  const fetched = f.requests.find((r) => r.action === 'preview_fetch');
+  assert.equal(fetched.port, 5173);
+  assert.equal(fetched.accessMode, 'trusted');
+  assert.match(fetched.workspace, /\.convoy-worktrees\/code-/);
+});
+
+test('a contained runner has no previews', async (t) => {
+  const f = await fixture({ previews: { open: async () => assert.fail('should not open') } });
+  t.after(() => f.runtime.close());
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await assert.rejects(f.act('openPreview', { ...session, port: 5173 }), /full access/);
 });

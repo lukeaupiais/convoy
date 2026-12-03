@@ -133,6 +133,7 @@ export function createAgentExecution({
             step,
             instance,
             capabilityText: capabilities.prompt(s, step),
+            secretNames: sessionExecution.secretNames?.(s) ?? [],
           });
           systemPrompt = compiled.systemPrompt;
           stableInstructions = compiled.stableInstructions;

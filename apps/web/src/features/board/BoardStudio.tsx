@@ -9,6 +9,8 @@ import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
 import { Backlog } from './Backlog';
+import { CompleteSprintDialog } from './CompleteSprintDialog';
+import { daysLeft, isEpic, openSprints } from './sprints';
 import { sourceOwnsBoardField } from './board-fields';
 import type { Board, BoardColumn as Column, RuntimeState, Ticket } from '../../shared/api/runtime';
 import './studio.css';
@@ -142,6 +144,15 @@ export function BoardStudio({
   const [view, setView] = useState<'board' | 'list' | 'backlog' | 'runs'>('board');
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
+  // Like a Jira Scrum board: the active sprint by default, once the project has sprints.
+  const sprints = openSprints(state, projectId);
+  const [sprintChoice, setSprintChoice] = useState<string>();
+  const sprint = sprints.find((value) =>
+    sprintChoice && (sprintChoice === 'all' || sprints.some((s) => s.id === sprintChoice))
+      ? value.id === sprintChoice
+      : value.state === 'active',
+  );
+  const [completing, setCompleting] = useState(false);
   // A failure shows as an alert in the danger colour; other notes are polite status text.
   const [message, setMessageValue] = useState<{ text: string; error: boolean } | null>(null);
   const setMessage = (text: string, error = false) =>
@@ -408,6 +419,21 @@ export function BoardStudio({
             board={board}
             runtimeAvailable={runtimeAvailable}
           />
+          {sprints.length > 0 && view !== 'backlog' && (
+            <Select
+              aria-label="Sprint"
+              value={sprint?.id ?? 'all'}
+              onChange={(e) => setSprintChoice(e.target.value)}
+            >
+              {sprints.map((value) => (
+                <option key={value.id} value={value.id}>
+                  {value.name}
+                  {value.state === 'active' ? ' (active)' : ''}
+                </option>
+              ))}
+              <option value="all">All tickets</option>
+            </Select>
+          )}
           <Select
             aria-label="Assignee filter"
             value={assigneeFilter}
@@ -446,6 +472,30 @@ export function BoardStudio({
           )}
         </div>
       </div>
+      {sprint && (view === 'board' || view === 'list') && (
+        <div className="board-sprint-bar">
+          <strong>{sprint.name}</strong>
+          {sprint.goal && <span>{sprint.goal}</span>}
+          {sprint.state === 'active' && sprint.endDate && <span>{daysLeft(sprint.endDate)}</span>}
+          {sprint.state === 'active' && (
+            <button
+              className="secondary"
+              disabled={!runtimeAvailable}
+              onClick={() => setCompleting(true)}
+            >
+              Complete sprint
+            </button>
+          )}
+        </div>
+      )}
+      {completing && sprint && (
+        <CompleteSprintDialog
+          state={state}
+          sprint={sprint}
+          tickets={authoritativeTickets}
+          onClose={() => setCompleting(false)}
+        />
+      )}
       {editing && (
         <div className="board-settings">
           <div className="board-settings-heading">
@@ -968,8 +1018,11 @@ export function BoardStudio({
           if (!source) return null;
           const projected =
             id === board.id ? { board, tickets } : moves.project(source, authoritativeTickets);
-          const shown = projected.tickets.filter((t) =>
-            matchesAssignee(t, assigneeFilter, state.currentUser?.id),
+          const shown = projected.tickets.filter(
+            (t) =>
+              !isEpic(t) &&
+              (!sprint || t.sprintId === sprint.id) &&
+              matchesAssignee(t, assigneeFilter, state.currentUser?.id),
           );
           return (
             <Activity key={id} mode={id === board.id ? 'visible' : 'hidden'}>

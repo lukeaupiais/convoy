@@ -72,6 +72,7 @@ import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
 import { stepMessage } from './step-message.mjs';
+import { createPresence } from './presence.mjs';
 
 const text = (value, max = 12000) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
@@ -91,6 +92,7 @@ const clientId = (value) => {
 const now = () => new Date().toISOString();
 const orchestrationCommands = [
   ...skillSourceCommands,
+  'setPresence',
   'querySecurityAudit',
   'exportSecurityAudit',
   'advance',
@@ -168,9 +170,13 @@ export async function createRuntime({
   provider = { id: 'injected-provider', name: 'Injected provider', capabilities: [] },
   auth,
   runners,
+  previews,
   boards,
   externalTickets,
   github,
+  errorSources,
+  deploySources,
+  alertSources,
   credentialBroker,
   credentialBrokerFactory,
   secretSealer,
@@ -233,6 +239,7 @@ export async function createRuntime({
         /* A disconnected observer must not stop execution. */
       }
   };
+  const presence = createPresence({ onChange: () => publish({ type: 'change' }) });
   const save = store.save.bind(store);
   let observeRuns = () => {};
   store.save = () => {
@@ -314,6 +321,9 @@ export async function createRuntime({
     validateRuntimeSelection: (projectId, selection) => execution.verification.resolve(projectId, selection),
     externalTickets,
     github,
+    errorSources,
+    deploySources,
+    alertSources,
     referencedColumn: workflowReferences.column,
     referencedBoard: (boardId) =>
       workflowReferences.board(boardId) ||
@@ -1012,7 +1022,7 @@ export async function createRuntime({
     if (!launch(s, input)) {
       s.queuedInput = input;
       s.status = 'queued';
-      s.queueReason = 'Global concurrency limit reached.';
+      s.queueReason = 'Global concurrency limit reached.'; delete s.queueSetup;
     }
     await store.save();
   }
@@ -1130,6 +1140,8 @@ export async function createRuntime({
     save: () => store.save(),
     isClosing: () => closing,
     executionPolicy: execution.policy,
+    secretsFor: (session, runner) =>
+      work.secrets.forRun({ projectId: session.projectId, environmentId: runner.environmentId }),
   });
   const prepareGuidance = createGuidancePreparation({
     guidance: workspaceGuidance,
@@ -1142,6 +1154,21 @@ export async function createRuntime({
     sessionExecution,
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
+    project: (id) => state.projects.find((value) => value.id === id),
+    openPreview: async (session, port, path) => {
+      if (!previews) throw new Error('Previews aren’t available on this Convoy server.');
+      sessionExecution.assertPreview(session);
+      const { id } = session;
+      const { actorKey } = session.lease;
+      // Each request rechecks that the person who opened it still controls the workspace.
+      const forward = (request) => {
+        const current = state.sessions[id];
+        if (!current?.lease || current.lease.expiresAt < Date.now() || current.lease.actorKey !== actorKey)
+          throw new Error('Open Code again to keep previewing.');
+        return sessionExecution.preview(current, { ...request, port });
+      };
+      return previews.open({ key: `${id}:${port}`, forward, path });
+    },
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({
@@ -1566,7 +1593,7 @@ export async function createRuntime({
           s.executionPrincipal = structuredClone(principal);
           const compositionBlock = workflows?.compositionDispatchBlock(state.workflowRuns?.[s.id]);
           if (compositionBlock) {
-            s.queueReason = compositionBlock;
+            s.queueReason = compositionBlock; delete s.queueSetup;
             s.flow.resumeStatus = 'ready'; s.flow.status = 'paused'; s.status = 'paused';
             if (s.attempt?.instance === instance) await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'ready' });
             else await store.save();
@@ -1581,11 +1608,13 @@ export async function createRuntime({
             const placed = await placement.prepare(s, requiredTools, controller.signal);
             if (placed.textOnly || placed.reason) {
               s.queueReason = placed.reason ?? 'This activity is waiting for an authorized runner placement.';
+              if (placed.setupRunnerId) s.queueSetup = { runnerId: placed.setupRunnerId, runnerName: placed.setupRunnerName }; else delete s.queueSetup;
               s.flow.resumeStatus = 'ready'; s.flow.status = 'paused'; s.status = 'paused';
               if (s.attempt?.instance === instance) await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'waiting' });
               else await store.save();
               return;
             }
+            delete s.queueReason; delete s.queueSetup;
             await verification.prepare(s, controller.signal);
           }
           if (!['action', 'branch', 'check'].includes(step.kind)) throw new Error('This activity needs a supported event or operator action.');
@@ -1632,7 +1661,7 @@ export async function createRuntime({
     }).length;
     const scheduler = state.schedulers?.[organizationId] ?? state.scheduler;
     if (active + uncertain >= scheduler.maxConcurrent || jobs.has(s.id)) {
-      s.queueReason = 'Organization capacity is occupied by active or unresolved assignments.';
+      s.queueReason = 'Organization capacity is occupied by active or unresolved assignments.'; delete s.queueSetup;
       return false;
     }
     const controller = new AbortController();
@@ -1651,7 +1680,7 @@ export async function createRuntime({
         const compositionBlock = workflows?.compositionDispatchBlock(runOwner);
         if (compositionBlock) {
           blocked = true;
-          s.status = 'queued'; s.queueReason = compositionBlock;
+          s.status = 'queued'; s.queueReason = compositionBlock; delete s.queueSetup;
           if (instance) {
             s.flow.status = 'ready';
             await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'ready' });
@@ -1688,6 +1717,7 @@ export async function createRuntime({
           blocked = true;
           s.status = 'queued';
           s.queueReason = result.reason ?? 'This activity is waiting for an authorized runner placement.';
+          if (result.setupRunnerId) s.queueSetup = { runnerId: result.setupRunnerId, runnerName: result.setupRunnerName }; else delete s.queueSetup;
           if (instance) {
             s.flow.status = 'ready';
             await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'ready' });
@@ -1703,6 +1733,7 @@ export async function createRuntime({
         s.skillUserId = executionPrincipal.kind === 'user' ? executionPrincipal.userId : undefined;
         await skillSources.captureSession(s, executionPrincipal, controller.signal);
         delete s.queueReason;
+        delete s.queueSetup;
         delete s.queuedInput;
         if (s.runnerId && !s.environmentInstructionsPinned) {
           s.instructions = promptContext.select(state, s);
@@ -2242,6 +2273,7 @@ export async function createRuntime({
           return { projectMembers };
         },
       },
+      { snapshot: ({ scope } = {}) => ({ presence: presence.list(scope?.projectIds, scope?.userId) }) },
       library,
       knowledge,
       work,
@@ -2345,6 +2377,37 @@ export async function createRuntime({
       traceId: command.traceId,
       correlationId: command.requestId,
     };
+  }
+
+  // Presence is a heartbeat view hint: it skips the command queue, persistence and the audit log.
+  async function setPresence(command, actor) {
+    await identity.assertPrincipalActive(actor);
+    if (actor.kind !== 'user') throw new Error('Only people report presence.');
+    clientId(command.client);
+    if (command.ticketId === undefined && command.pageId === undefined) return presence.set(command.client, null);
+    if (command.editing !== undefined && command.editing !== 'description' && command.editing !== 'page')
+      throw new Error('Presence editing must be description or page.');
+    const target =
+      command.ticketId !== undefined
+        ? { kind: 'ticket', id: Number(command.ticketId) }
+        : { kind: 'page', id: String(command.pageId) };
+    const projectId =
+      target.kind === 'ticket'
+        ? catalog.ticket(target.id)?.projectId
+        : knowledge.projectForCommand({ action: 'readKnowledgePage', pageId: target.id });
+    const project = state.projects.find((value) => value.id === projectId);
+    if (!project || contextFor(command.client, actor)?.organizationId !== project.organizationId)
+      throw new Error('Not authorized.');
+    await requireProjectPermission(project.id, 'project.read', actor);
+    const displayName =
+      identity.activeUsers().find((user) => user.id === actor.userId)?.displayName ?? 'Someone';
+    presence.set(command.client, {
+      userId: actor.userId,
+      displayName,
+      projectId,
+      target,
+      ...(command.editing ? { editing: command.editing } : {}),
+    });
   }
 
   async function executeAudited(command, actor = localPrincipal) {
@@ -3293,7 +3356,7 @@ export async function createRuntime({
       if (!launch(s, input)) {
         s.queuedInput = input;
         s.status = 'queued';
-        s.queueReason = 'Global concurrency limit reached.';
+        s.queueReason = 'Global concurrency limit reached.'; delete s.queueSetup;
         await store.save();
       }
       return;
@@ -3474,6 +3537,7 @@ export async function createRuntime({
     command(input, authenticatedPrincipal = localPrincipal) {
       if (closing) return Promise.reject(new Error('Daemon is shutting down.'));
       const command = validateRuntimeCommand(input);
+      if (command.action === 'setPresence') return setPresence(command, authenticatedPrincipal);
       if (
         [
           'stop',
@@ -3502,6 +3566,7 @@ export async function createRuntime({
       return (closePromise ??= (async () => {
         closing = true;
         clearInterval(dispatchTimer);
+        presence.close();
         skillSources.close();
         for (const job of jobs.values()) job.controller.abort();
         await queue.catch(() => {});

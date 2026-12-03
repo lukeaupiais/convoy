@@ -1,28 +1,42 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { command } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
+import { localAddresses, portScanner, type LocalAddress } from './ports';
 
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /**
  * VS Code's terminal panel: a real shell in the workspace, drawn by xterm.js. Output is read
- * from where the last read stopped, and every keystroke is sent as typed.
+ * from where the last read stopped, and every keystroke is sent as typed. Local addresses a
+ * server prints become links and are listed under Ports, as VS Code does.
  */
 export function TerminalPanel({
   sessionId,
   withControl,
+  ports,
+  onAddress,
+  preview,
+  openInTab,
 }: {
   sessionId: string;
   /** Runs a command, taking control of the workspace back once if this tab lost it. */
   withControl: <T>(run: (sessionId: string) => Promise<T>) => Promise<T>;
+  /** Ports seen in the terminal's output, listed under Ports. */
+  ports: number[];
+  onAddress: (address: LocalAddress) => void;
+  preview: (address: LocalAddress) => void;
+  openInTab: (address: LocalAddress) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
+  const [view, setView] = useState<'terminal' | 'ports'>('terminal');
+  const handlers = useRef({ onAddress, preview });
+  handlers.current = { onAddress, preview };
   const [error, setError] = useState('');
   const [generation, setGeneration] = useState(0);
   const control = useRef(withControl);
@@ -45,6 +59,24 @@ export function TerminalPanel({
     term.loadAddon(fit);
     term.open(host.current!);
     fit.fit();
+    const scan = portScanner((address) => handlers.current.onAddress(address));
+    // Clicking a local address opens the preview, like VS Code's terminal links.
+    const links = term.registerLinkProvider({
+      provideLinks(line, done) {
+        const text = term.buffer.active.getLine(line - 1)?.translateToString(true) ?? '';
+        const found = [...text.matchAll(/https?:\/\/\S+/g)].flatMap((match) =>
+          localAddresses(match[0]).map((address) => ({
+            range: {
+              start: { x: match.index + 1, y: line },
+              end: { x: match.index + match[0].length, y: line },
+            },
+            text: match[0],
+            activate: () => handlers.current.preview(address),
+          })),
+        );
+        done(found.length ? found : undefined);
+      },
+    });
     let live = true;
     let terminalId = '';
     let sending = Promise.resolve();
@@ -66,7 +98,11 @@ export function TerminalPanel({
           )
         ).result;
         if (!live) return;
-        if (read.data) term.write(Uint8Array.from(atob(read.data), (char) => char.charCodeAt(0)));
+        if (read.data) {
+          const bytes = Uint8Array.from(atob(read.data), (char) => char.charCodeAt(0));
+          term.write(bytes);
+          scan(bytes);
+        }
         cursor = read.cursor;
         if (!read.hasMore) await new Promise((resolve) => setTimeout(resolve, 150));
       }
@@ -99,29 +135,98 @@ export function TerminalPanel({
       clearTimeout(resizeTimer);
       observer.disconnect();
       typed.dispose();
+      links.dispose();
       term.dispose();
     };
   }, [open, sessionId, generation]);
 
   return (
     <section className={`code-panel ${open ? 'is-open' : ''}`} aria-label="Terminal">
-      <div className="code-panel-bar">
-        <span className="code-panel-tab">Terminal</span>
+      <div className="code-panel-bar" role="tablist">
         <button
-          aria-label={open ? 'Hide terminal' : 'Show terminal'}
+          className="code-panel-tab"
+          role="tab"
+          aria-selected={view === 'terminal'}
+          onClick={() => {
+            setView('terminal');
+            setOpen(true);
+          }}
+        >
+          Terminal
+        </button>
+        <button
+          className="code-panel-tab"
+          role="tab"
+          aria-selected={view === 'ports'}
+          onClick={() => {
+            setView('ports');
+            setOpen(true);
+          }}
+        >
+          Ports{ports.length > 0 && <span className="code-panel-count">{ports.length}</span>}
+        </button>
+        <button
+          className="code-panel-toggle"
+          aria-label={open ? 'Hide panel' : 'Show panel'}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
           {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         </button>
       </div>
-      {open && error && (
+      {open && error && view === 'terminal' && (
         <p className="code-panel-error" role="alert">
           {error}{' '}
           <button onClick={() => setGeneration((value) => value + 1)}>Start a new terminal</button>
         </p>
       )}
-      {open && <div className="code-terminal" ref={host} />}
+      {/* The shell keeps running while Ports is shown. */}
+      {open && <div className="code-terminal" ref={host} hidden={view !== 'terminal'} />}
+      {open && view === 'ports' && (
+        <div className="code-ports">
+          {ports.length === 0 ? (
+            <p className="code-note">
+              Start a server in the terminal, such as npm run dev, and its port appears here.
+            </p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Port</th>
+                  <th>Address</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ports.map((port) => (
+                  <tr key={port}>
+                    <td>{port}</td>
+                    <td className="code-ports-address">localhost:{port}</td>
+                    <td className="code-ports-actions">
+                      <button
+                        aria-label={`Preview port ${port}`}
+                        title="Preview"
+                        onClick={() => preview({ port, path: '/' })}
+                      >
+                        <Globe size={14} />
+                      </button>
+                      <button
+                        aria-label={`Open port ${port} in a new tab`}
+                        title="Open in new tab"
+                        onClick={() => openInTab({ port, path: '/' })}
+                      >
+                        <ExternalLink size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -10,12 +10,14 @@ const url = source => 'data:text/javascript;base64,' + Buffer.from(source).toStr
 const moves = url(compile(await readFile(new URL('../../apps/web/src/features/board/board-moves.ts', import.meta.url), 'utf8')));
 const assigneeFilter = url(compile(await readFile(new URL('../../apps/web/src/features/board/assignee-filter.ts', import.meta.url), 'utf8')));
 const columnColors = url(compile(await readFile(new URL('../../apps/web/src/features/board/column-colors.ts', import.meta.url), 'utf8')));
+const sprints = url(compile(await readFile(new URL('../../apps/web/src/features/board/sprints.ts', import.meta.url), 'utf8')));
 const source = compile(await readFile(new URL('../../apps/web/src/features/board/BoardStudio.tsx', import.meta.url), 'utf8'))
   .replace(/^import[\s\S]*?;\n/gm, '');
 const component = `
 import { BoardMoves } from '${moves}';
 import { assigneeFilters, matchesAssignee } from '${assigneeFilter}';
 import { columnColor } from '${columnColors}';
+import { daysLeft, isEpic, openSprints } from '${sprints}';
 const {useState,useMemo,useRef,useEffect,useCallback,Activity,BoardView,sourceOwnsBoardField,createPortal,command,writableTicketStatuses,Select,ListInput,BoardRules,Flag,UserRound,GripVertical,LayoutGrid,List,Plus,Settings2,Trash2,X,_jsx,_jsxs} = globalThis.__boardSwitchFixture;
 ${source}`;
 

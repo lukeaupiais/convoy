@@ -1,3 +1,4 @@
+import { codeDataCommands, createCodeData } from './code-data.mjs';
 import { codeFileCommands, createCodeFiles } from './code-files.mjs';
 
 const sessionCommands = [
@@ -14,17 +15,30 @@ const sessionCommands = [
   'renewChannelGrant',
   'revokeChannelGrant',
   ...codeFileCommands,
+  ...codeDataCommands,
 ];
 
 /** Lease-authorized retained-command and native-terminal operations. */
-export function createExecutionSessionModule({ sessionExecution, channelGrants, resetVerificationRuntime }) {
-  const codeFiles = createCodeFiles({ tool: sessionExecution.tool, git: sessionExecution.git });
+export function createExecutionSessionModule({
+  sessionExecution,
+  channelGrants,
+  resetVerificationRuntime,
+  project,
+  openPreview,
+}) {
+  const codeFiles = createCodeFiles({
+    tool: sessionExecution.tool,
+    asPerson: sessionExecution.asPerson,
+    openPreview,
+  });
+  const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project });
   return {
     id: 'execution',
     sessionCommands,
     async sessionCommand(session, command, context) {
       if(command.action==='resetVerificationRuntime') return resetVerificationRuntime(session,command);
       if (codeFiles.handles(command.action)) return codeFiles.command(session, command);
+      if (codeData.handles(command.action)) return codeData.command(session, command);
       if (command.action === 'renewChannelGrant')
         return channelGrants.renew({
           id: command.id,

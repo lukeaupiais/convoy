@@ -10,7 +10,7 @@ import { EditorView, keymap } from '@codemirror/view';
 import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { tags } from '@lezer/highlight';
-import { editorSave } from './extensions';
+import { editorPath, editorReadFile, editorSave } from './extensions';
 
 // Size and type stay Convoy's whatever colour theme is picked.
 const layout = EditorView.theme({
@@ -63,20 +63,24 @@ export function CodeEditor({
   readOnly = false,
   extensions = [],
   colorTheme,
+  readFile,
 }: {
   path: string;
   text: string;
   onChange: (text: string) => void;
-  onSave: () => void;
+  /** Asks to save, with the text as the editor has it now. */
+  onSave: (text: string) => void;
   readOnly?: boolean;
   /** Installed extensions, which apply to open editors as soon as they change. */
   extensions?: EditorExtension[];
   /** A picked colour theme; without one the editor uses Convoy's colours. */
   colorTheme?: EditorExtension;
+  /** Reads another file of the repository, for extensions such as Prettier. */
+  readFile?: (path: string) => Promise<string | undefined>;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const handlers = useRef({ onChange, onSave });
-  handlers.current = { onChange, onSave };
+  const handlers = useRef({ onChange, onSave, readFile });
+  handlers.current = { onChange, onSave, readFile };
   const added = useRef<{ view: EditorView; compartment: Compartment; colors: Compartment }>(
     undefined,
   );
@@ -97,8 +101,8 @@ export function CodeEditor({
             keymap.of([
               {
                 key: 'Mod-s',
-                run: () => {
-                  handlers.current.onSave();
+                run: (view) => {
+                  handlers.current.onSave(view.state.doc.toString());
                   return true;
                 },
               },
@@ -112,7 +116,12 @@ export function CodeEditor({
         ],
       }),
     });
-    editorSave.set(view, () => handlers.current.onSave());
+    editorSave.set(view, () => handlers.current.onSave(view.state.doc.toString()));
+    editorPath.set(view, path);
+    editorReadFile.set(
+      view,
+      (other) => handlers.current.readFile?.(other) ?? Promise.resolve(undefined),
+    );
     added.current = { view, compartment, colors };
     let live = true;
     void LanguageDescription.matchFilename(languages, path)

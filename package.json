@@ -39,6 +39,8 @@
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "@replit/codemirror-emacs": "^6.1.0",
+    "@replit/codemirror-indentation-markers": "^6.5.3",
+    "@replit/codemirror-minimap": "^0.5.2",
     "@replit/codemirror-vim": "^6.4.0",
     "@uiw/codemirror-theme-dracula": "^4.25.14",
     "@uiw/codemirror-theme-github": "^4.25.14",
