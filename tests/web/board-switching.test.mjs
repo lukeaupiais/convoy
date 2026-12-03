@@ -82,7 +82,7 @@ const board = (id, name) => ({ id, name, projectIds: ['publication'], revision: 
 const props = () => ({
   state: { boards: [board('editorial', 'Editorial'), board('suppliers', 'Suppliers')], boardTemplates: [], projects: [{ id: 'publication' }] },
   projectId: 'publication', tickets: [], projectName: () => 'Publication',
-  onSelectTicket() {}, onNewTicket() {}, onManageIntegrations() {},
+  onSelectTicket() {}, onNewTicket() {}, onManageIntegrations() {}, view: 'board', setView() {},
 });
 
 test('selecting an already loaded board paints in one commit without synchronizing an unused settings draft', async t => {
