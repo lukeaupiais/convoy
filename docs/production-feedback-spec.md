@@ -103,8 +103,8 @@ deployment's page on its host.
   project administrators.
 - `productionErrors` (`projectId`, `environment?`, `period?`),
   `productionError` (`projectId`, `issueId`), `productionDeploys`
-  (`projectId`): project readers.
-- `createTicketFromError` (`projectId`, `issueId`): project writers.
+  (`projectId`), and `createTicketFromError` (`projectId`, `issueId`):
+  people who can work on the project's tickets.
 
 ## Out of scope
 
