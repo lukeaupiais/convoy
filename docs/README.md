@@ -52,6 +52,7 @@ sections are design requirements, not evidence of a shipped capability.
 - [Person-or-agent assignee](ticket-assignee-spec.md)
 - [GitHub pull requests](github-pull-requests-spec.md)
 - [Code workbench](code-workbench-spec.md)
+- [Language servers in Code](language-servers-spec.md)
 - [App preview](app-preview-spec.md)
 - [Data view](data-view-spec.md)
 
