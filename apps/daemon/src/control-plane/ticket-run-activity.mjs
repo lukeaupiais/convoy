@@ -10,9 +10,14 @@ export function ticketRunState(session) {
   return 'running';
 }
 
+const endings = ['finished', 'failed', 'cancelled'];
+/** What the activity records for a run state: when it started and how it ended, nothing between. */
+const recorded = (runState) => (endings.includes(runState) ? runState : 'started');
+
 /**
- * Turn run state changes into ticket activity as state is saved. The first look
- * at a ticket only sets a baseline, so existing runs are not back-filled.
+ * Turn a ticket's runs into activity as state is saved: one line when a run starts and one when
+ * it ends, like a ticket's history in Jira. The run's steps and waits live in its Workflow tab.
+ * The first look at a ticket only sets a baseline, so existing runs are not back-filled.
  */
 export function createTicketRunActivity({ state, activity, sessionFor }) {
   const seen = new Map();
@@ -20,20 +25,22 @@ export function createTicketRunActivity({ state, activity, sessionFor }) {
     state.tickets.flatMap((ticket) => {
       const session = sessionFor(ticket);
       const runState = ticketRunState(session);
-      return runState ? [{ ticket, session, runState, runId: `${session.flow.id}:${session.flow.instance}` }] : [];
+      return runState ? [{ ticket, session, key: `${session.flow.id}|${recorded(runState)}` }] : [];
     });
-  for (const { ticket, runId, runState } of runs()) seen.set(ticket.id, `${runId}|${runState}`);
+  for (const { ticket, key } of runs()) seen.set(ticket.id, key);
   return {
     observe() {
-      for (const { ticket, session, runState, runId } of runs()) {
-        const key = `${runId}|${runState}`;
+      for (const { ticket, session, key } of runs()) {
         if (seen.get(ticket.id) === key) continue;
-        const firstForRun = !seen.get(ticket.id)?.startsWith(`${runId}|`);
+        const sameRun = seen.get(ticket.id)?.startsWith(`${session.flow.id}|`);
+        const runState = key.slice(session.flow.id.length + 1);
+        // A run that resumes after it ended (a recovery) isn't a new start.
+        if (sameRun && runState === 'started') continue;
         seen.set(ticket.id, key);
         activity.recordRun(ticket.id, {
           runId: session.flow.id,
           workflow: session.workflow?.name ?? 'Workflow',
-          state: firstForRun && runState === 'running' ? 'started' : runState,
+          state: runState,
         });
       }
     },

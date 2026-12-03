@@ -7,7 +7,12 @@ import {
 } from '../../shared/api/runtime';
 import { newId } from '../../shared/lib/browser';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
-import { activityActorName, activitySentence, relativeTime } from './ticket-activity';
+import {
+  activityActorName,
+  activitySentence,
+  relativeTime,
+  shownInTimeline,
+} from './ticket-activity';
 import { errorMessage } from '../../shared/lib/error';
 import { formatDateTime } from '../../shared/lib/time';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
@@ -112,7 +117,7 @@ export function TicketTimeline({
         </button>
       )}
       <ol>
-        {entries.map((entry) =>
+        {entries.filter(shownInTimeline).map((entry) =>
           entry.kind === 'comment' ? (
             <li key={entry.id} className="ticket-timeline-comment">
               <header>
