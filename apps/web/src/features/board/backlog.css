@@ -1,0 +1,160 @@
+/* Jira's Backlog: sprint sections with plain ticket rows. */
+.backlog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+.backlog-section > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+}
+.backlog .backlog-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+.backlog-meta {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.backlog-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.backlog progress {
+  width: 110px;
+  height: 4px;
+  border: 0;
+  appearance: none;
+  background: var(--color-surface-raised);
+}
+.backlog progress::-webkit-progress-bar {
+  background: var(--color-surface-raised);
+}
+.backlog progress::-webkit-progress-value {
+  background: var(--color-success);
+}
+.backlog progress::-moz-progress-bar {
+  background: var(--color-success);
+}
+.backlog-goal {
+  margin: 0 0 var(--space-2) 20px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.backlog-rows {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.backlog-rows.is-drop-target {
+  border-color: var(--color-teal);
+}
+.backlog-empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.backlog-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 140px 120px 64px 110px 28px;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 6px var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.backlog-row:last-child {
+  border-bottom: 0;
+}
+.backlog-row:hover {
+  background: var(--color-surface-raised);
+}
+.backlog-row[draggable='true'] {
+  cursor: grab;
+}
+.backlog-grip {
+  color: var(--color-text-subtle);
+}
+.backlog .backlog-ticket {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.backlog-ticket > span {
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+}
+.backlog-ticket > strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.backlog-epic {
+  min-width: 0;
+}
+.backlog-epic > span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-teal);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.backlog-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.backlog-status > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.backlog-assignee {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 800px) {
+  .backlog-row {
+    grid-template-columns: minmax(0, 1fr) 100px 28px;
+  }
+  .backlog-grip,
+  .backlog-epic,
+  .backlog-row > .backlog-meta {
+    display: none;
+  }
+  .backlog .backlog-ticket {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .backlog-section > header {
+    flex-wrap: wrap;
+  }
+}
