@@ -1019,7 +1019,7 @@ export async function createRuntime({
     if (!launch(s, input)) {
       s.queuedInput = input;
       s.status = 'queued';
-      s.queueReason = 'Global concurrency limit reached.';
+      s.queueReason = 'Global concurrency limit reached.'; delete s.queueSetup;
     }
     await store.save();
   }
@@ -1576,7 +1576,7 @@ export async function createRuntime({
           s.executionPrincipal = structuredClone(principal);
           const compositionBlock = workflows?.compositionDispatchBlock(state.workflowRuns?.[s.id]);
           if (compositionBlock) {
-            s.queueReason = compositionBlock;
+            s.queueReason = compositionBlock; delete s.queueSetup;
             s.flow.resumeStatus = 'ready'; s.flow.status = 'paused'; s.status = 'paused';
             if (s.attempt?.instance === instance) await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'ready' });
             else await store.save();
@@ -1591,11 +1591,13 @@ export async function createRuntime({
             const placed = await placement.prepare(s, requiredTools, controller.signal);
             if (placed.textOnly || placed.reason) {
               s.queueReason = placed.reason ?? 'This activity is waiting for an authorized runner placement.';
+              if (placed.setupRunnerId) s.queueSetup = { runnerId: placed.setupRunnerId, runnerName: placed.setupRunnerName }; else delete s.queueSetup;
               s.flow.resumeStatus = 'ready'; s.flow.status = 'paused'; s.status = 'paused';
               if (s.attempt?.instance === instance) await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'waiting' });
               else await store.save();
               return;
             }
+            delete s.queueReason; delete s.queueSetup;
             await verification.prepare(s, controller.signal);
           }
           if (!['action', 'branch', 'check'].includes(step.kind)) throw new Error('This activity needs a supported event or operator action.');
@@ -1642,7 +1644,7 @@ export async function createRuntime({
     }).length;
     const scheduler = state.schedulers?.[organizationId] ?? state.scheduler;
     if (active + uncertain >= scheduler.maxConcurrent || jobs.has(s.id)) {
-      s.queueReason = 'Organization capacity is occupied by active or unresolved assignments.';
+      s.queueReason = 'Organization capacity is occupied by active or unresolved assignments.'; delete s.queueSetup;
       return false;
     }
     const controller = new AbortController();
@@ -1661,7 +1663,7 @@ export async function createRuntime({
         const compositionBlock = workflows?.compositionDispatchBlock(runOwner);
         if (compositionBlock) {
           blocked = true;
-          s.status = 'queued'; s.queueReason = compositionBlock;
+          s.status = 'queued'; s.queueReason = compositionBlock; delete s.queueSetup;
           if (instance) {
             s.flow.status = 'ready';
             await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'ready' });
@@ -1698,6 +1700,7 @@ export async function createRuntime({
           blocked = true;
           s.status = 'queued';
           s.queueReason = result.reason ?? 'This activity is waiting for an authorized runner placement.';
+          if (result.setupRunnerId) s.queueSetup = { runnerId: result.setupRunnerId, runnerName: result.setupRunnerName }; else delete s.queueSetup;
           if (instance) {
             s.flow.status = 'ready';
             await workflows.markActivityResourceWait(s, { instance, nodeId: step.id, status: 'ready' });
@@ -1713,6 +1716,7 @@ export async function createRuntime({
         s.skillUserId = executionPrincipal.kind === 'user' ? executionPrincipal.userId : undefined;
         await skillSources.captureSession(s, executionPrincipal, controller.signal);
         delete s.queueReason;
+        delete s.queueSetup;
         delete s.queuedInput;
         if (s.runnerId && !s.environmentInstructionsPinned) {
           s.instructions = promptContext.select(state, s);
@@ -3335,7 +3339,7 @@ export async function createRuntime({
       if (!launch(s, input)) {
         s.queuedInput = input;
         s.status = 'queued';
-        s.queueReason = 'Global concurrency limit reached.';
+        s.queueReason = 'Global concurrency limit reached.'; delete s.queueSetup;
         await store.save();
       }
       return;

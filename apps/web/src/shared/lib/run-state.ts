@@ -62,6 +62,7 @@ type RunSession = Pick<
   | 'interruption'
   | 'flow'
   | 'queueReason'
+  | 'queueSetup'
   | 'activeTicketId'
   | 'workspace'
   | 'terminals'
@@ -83,9 +84,12 @@ export function sessionRunWord(s: RunSession, uncertainEffect = false): RunWord 
       ? 'Needs you'
       : 'Done';
   if (s.terminals?.some((t) => t.state === 'running')) return 'Working';
-  // A step that waits for a runner pauses its run; it is still queued, not paused by a person.
-  if (s.status === 'paused') return s.queueReason ? 'Queued' : 'Paused';
-  if (['queued', 'ready'].includes(s.status)) return 'Queued';
+  // A step that waits for a runner pauses its run; it is still queued, not paused by a person,
+  // unless the runner needs setting up first.
+  const queued =
+    ['queued', 'ready'].includes(s.status) || (s.status === 'paused' && !!s.queueReason);
+  if (queued) return s.queueSetup ? 'Needs you' : 'Queued';
+  if (s.status === 'paused') return 'Paused';
   if (s.status === 'running') return 'Working';
   if (flow === 'cancelled') return 'Cancelled';
   return 'Done';

@@ -19,7 +19,7 @@ test('failed recovery preserves its reason and backs off across repeated queue t
   const placed = await f.placement.prepare(s); assert.equal(f.calls.length, 1); assert.match(f.runner.health.lastError, /Verification runtime unavailable/); assert.equal(f.runner.health.failureCount, 1);
   assert.match(placed.reason, /Verification runtime unavailable/);
   // While the recheck backs off, the runner's last error still explains the wait.
-  assert.match((await f.placement.prepare(s)).reason, /^Runner research-runner is offline: Verification runtime unavailable/); assert.equal(f.calls.length, 1);
+  assert.match((await f.placement.prepare(s)).reason, /is offline: Verification runtime unavailable\. This work starts when it.s back/); assert.equal(f.calls.length, 1);
   f.advance(30000); await f.placement.prepare(s); assert.equal(f.calls.length, 2);
   f.advance(30000); await f.placement.prepare(s); assert.equal(f.calls.length, 2);
   f.advance(30000); await f.placement.prepare(s); assert.equal(f.calls.length, 3);

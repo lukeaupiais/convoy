@@ -211,6 +211,24 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.workflow-queue-setup {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
+  background: var(--color-warning-bg);
+}
+.workflow-queue-setup p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.workflow-queue-setup a {
+  margin-top: 6px;
+  text-decoration: none;
+}
 .workflow-submission,
 .workflow-required-interaction,
 .workflow-live-changes {

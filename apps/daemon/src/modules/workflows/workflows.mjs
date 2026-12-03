@@ -776,7 +776,7 @@ export function createWorkflowEngine({ state, save, event, now = () => new Date(
           throw new Error('Pinned activity metadata is unavailable or changed; resource acquisition is blocked.');
         const compositionBlock = owner && workflowOwner?.compositionDispatchBlock(owner);
         if (compositionBlock) {
-          s.queueReason = compositionBlock;
+          s.queueReason = compositionBlock; delete s.queueSetup;
           s.status = 'paused';
           if (s.flow) { s.flow.resumeStatus = 'ready'; s.flow.status = 'paused'; }
           if (owner.attempt?.instance === s.flow?.instance && owner.attempt.status !== 'completed') owner.attempt.status = 'ready';
@@ -793,7 +793,7 @@ export function createWorkflowEngine({ state, save, event, now = () => new Date(
       } catch (e) {
         const owner = runOwner(s);
         if (e?.code === 'ACTIVITY_RESOURCES_UNAVAILABLE') {
-          s.queueReason = String(e.message ?? 'Current composition policy is holding this activity.');
+          s.queueReason = String(e.message ?? 'Current composition policy is holding this activity.'); delete s.queueSetup;
           s.flow.resumeStatus = 'ready'; s.flow.status = 'paused'; s.status = 'paused';
           if (owner?.attempt && owner.attempt.instance === s.flow.instance) owner.attempt.status = 'ready';
         } else {
@@ -926,7 +926,7 @@ export function createWorkflowEngine({ state, save, event, now = () => new Date(
       else if (['paused', 'interrupted', 'failed', 'awaiting_submission'].includes(s.flow.status)) { const resume = s.flow.resumeStatus; s.flow.status = ['awaiting_continue', 'waiting_gate', 'waiting_event'].includes(resume) ? resume : 'ready'; s.flow.resumeStatus = null; s.status = s.flow.status; const owner = runOwner(s); const preDispatchBlocked = owner?.attempt?.waitingEvidence?.workPreDispatch === true; const durableUnresolved = owner?.attempt?.instance === s.flow.instance && owner.attempt.effect === 'durable-effect' && ['uncertain', 'failed'].includes(owner.attempt.status) && !preDispatchBlocked; if (!durableUnresolved) attemptStatus(s, ['ready', 'awaiting_continue', 'waiting_gate', 'waiting_event'].includes(s.flow.status) ? 'ready' : 'waiting'); }
       else throw new Error('This workflow is not waiting to continue.'); await save();
     },
-    async pause(s, cancel = false) { if (!active(s) && !(cancel && s.flow?.status === 'cancelled')) throw new Error('No active workflow.'); if (cancel) { delete s.queuedInput; delete s.queueReason; } if (s.flow.status === 'paused' && !cancel) return; s.flow.resumeStatus = s.flow.status; s.flow.status = cancel ? 'cancelled' : 'paused'; s.status = s.flow.status; attemptStatus(s, cancel ? 'cancelled' : 'waiting'); event(s, cancel ? 'workflow_cancelled' : 'workflow_paused', { instance: s.flow.instance }); abort(s); await save(); },
+    async pause(s, cancel = false) { if (!active(s) && !(cancel && s.flow?.status === 'cancelled')) throw new Error('No active workflow.'); if (cancel) { delete s.queuedInput; delete s.queueReason; delete s.queueSetup; } if (s.flow.status === 'paused' && !cancel) return; s.flow.resumeStatus = s.flow.status; s.flow.status = cancel ? 'cancelled' : 'paused'; s.status = s.flow.status; attemptStatus(s, cancel ? 'cancelled' : 'waiting'); event(s, cancel ? 'workflow_cancelled' : 'workflow_paused', { instance: s.flow.instance }); abort(s); await save(); },
     async finishIncomplete(s, instance, args, budget) {
       requireInstance(s, instance);
       if (s.flow.status !== 'running' || current(s).kind !== 'agent' || s.pending || s.pendingQuestion)
