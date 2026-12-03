@@ -172,3 +172,9 @@ test('a finished step knows when it began and ended, a running one only when it 
     ],
   );
 });
+
+test('a run that needs recovery shows its current step failed, not running', () => {
+  const flow = { nodeId: 'plan', status: 'awaiting_submission', history: [] };
+  assert.equal(runSteps(session(flow), start, Date.parse(at(5)))[0].state, 'running');
+  assert.equal(runSteps(session(flow), start, Date.parse(at(5)), true)[0].state, 'failed');
+});
