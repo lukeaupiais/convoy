@@ -274,3 +274,55 @@ test('collection navigation is ordered, scoped and revision guarded for unrelate
     assert.deepEqual((await f.act('listKnowledgePages', { projectId, collectionId: c.id })).pages.map(p => p.id), [alpha.id]);
   }
 });
+
+test('a page needs no collection, and subpages move with their parent', async () => {
+  const f = fixture();
+  const first = await f.act('saveKnowledgeDraft', {
+    projectId: 'support',
+    expectedRevision: 0,
+    title: 'Home',
+    body: 'Start',
+  });
+  const wiki = f.state.knowledgeCollections.find((c) => c.projectId === 'support');
+  assert.equal(wiki.name, 'Wiki');
+  assert.equal(first.collectionId, wiki.id);
+  assert.equal(first.parentId, null);
+  const child = await f.act('saveKnowledgeDraft', {
+    parentId: first.id,
+    expectedRevision: 0,
+    title: 'Child',
+    body: 'Below',
+  });
+  assert.equal(child.parentId, first.id);
+  assert.equal(child.collectionId, wiki.id);
+  await assert.rejects(
+    f.act('moveKnowledgePage', { pageId: first.id, expectedRevision: first.revision, parentId: child.id }),
+    /under itself/,
+  );
+  const other = await f.act('createKnowledgeCollection', { projectId: 'support', name: 'Ops' });
+  const moved = await f.act('moveKnowledgePage', {
+    pageId: first.id,
+    expectedRevision: first.revision,
+    parentId: null,
+    collectionId: other.id,
+  });
+  assert.equal(moved.collectionId, other.id);
+  assert.equal(f.state.knowledgePages.find((p) => p.id === child.id).collectionId, other.id);
+  const top = await f.act('moveKnowledgePage', {
+    pageId: child.id,
+    expectedRevision: child.revision,
+    parentId: null,
+  });
+  assert.equal(top.parentId, null);
+  assert.equal(f.state.knowledgeCollections.filter((c) => c.projectId === 'support').length, 2);
+  const foreign = await f.act('createKnowledgeCollection', { projectId: 'workshop', name: 'W' });
+  await assert.rejects(
+    f.act('saveKnowledgeDraft', {
+      collectionId: foreign.id,
+      parentId: first.id,
+      expectedRevision: 0,
+      title: 'X',
+      body: '',
+    }),
+  );
+});

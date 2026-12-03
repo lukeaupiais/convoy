@@ -107,7 +107,11 @@ export type RuntimeCommandInputMap = {
     state: 'active' | 'archived';
   };
   saveKnowledgeDraft: {
-    collectionId: string;
+    /** Without a collection, a new page goes to its parent's collection or the project's first one. */
+    projectId?: string;
+    collectionId?: string;
+    /** New pages only; use moveKnowledgePage afterwards. */
+    parentId?: string;
     pageId?: string;
     expectedRevision: number;
     title: string;
@@ -118,6 +122,13 @@ export type RuntimeCommandInputMap = {
   };
   publishKnowledgePage: { pageId: string; expectedRevision: number };
   setKnowledgePageState: { pageId: string; expectedRevision: number; state: 'active' | 'archived' };
+  /** `parentId: null` moves the page to the top of its (or the given) collection. */
+  moveKnowledgePage: {
+    pageId: string;
+    expectedRevision: number;
+    parentId?: string | null;
+    collectionId?: string;
+  };
   listKnowledgePages: {
     projectId: string;
     collectionId?: string;
@@ -847,6 +858,7 @@ type RuntimeCommandKnownResults = {
   saveKnowledgeDraft: import('./model/knowledge').KnowledgePage;
   publishKnowledgePage: import('./model/knowledge').KnowledgePage;
   setKnowledgePageState: import('./model/knowledge').KnowledgePage;
+  moveKnowledgePage: import('./model/knowledge').KnowledgePage;
   listKnowledgePages: {
     pages: import('./model/knowledge').KnowledgePageSummary[];
     hasMore: boolean;

@@ -25,6 +25,7 @@ const commands = [
   'saveKnowledgeDraft',
   'publishKnowledgePage',
   'setKnowledgePageState',
+  'moveKnowledgePage',
   'listKnowledgePages',
   'readKnowledgePage',
   'searchKnowledge',
@@ -61,7 +62,7 @@ export function createKnowledge({ state, save, now = () => new Date().toISOStrin
     pageId: r.pageId,
     version: r.version,
     hash: r.hash,
-    collectionId: r.collectionId,
+    collectionId: page(r.pageId).collectionId,
     title: r.title,
     aliases: r.aliases,
     language: r.language,
@@ -178,6 +179,47 @@ export function createKnowledge({ state, save, now = () => new Date().toISOStrin
     }
     return { collectionIds: [...input.collectionIds], ...(entryPage ? { entryPage } : {}) };
   }
+  // A page can be written before anyone makes a collection: the project's first active
+  // collection takes it, and a project without one gets a "Wiki" collection.
+  function defaultCollection(project) {
+    const existing = state.knowledgeCollections.find(
+      (c) => c.projectId === project.id && c.state === 'active',
+    );
+    if (existing) return existing;
+    const created = {
+      id: randomUUID(),
+      projectId: project.id,
+      organizationId: project.organizationId,
+      name: 'Wiki',
+      revision: 1,
+      state: 'active',
+    };
+    state.knowledgeCollections.push(created);
+    return created;
+  }
+  // Moves a page under another page (or to the top of a collection). Its subpages move
+  // with it, and a page that leaves a collection leaves that collection's navigation.
+  function move(target, c, projectId) {
+    const parent = c.parentId ? page(c.parentId) : null;
+    const destination = activeCollection(
+      parent?.collectionId ?? c.collectionId ?? target.collectionId,
+      projectId,
+    );
+    if (c.collectionId && c.collectionId !== destination.id) unavailable();
+    for (let p = parent; p; p = p.parentId ? page(p.parentId) : null)
+      if (p.id === target.id) throw new Error('A page cannot move under itself.');
+    target.parentId = parent?.id ?? null;
+    if (destination.id === target.collectionId) return;
+    const subtree = [target];
+    for (let i = 0; i < subtree.length; i++)
+      subtree.push(...state.knowledgePages.filter((p) => p.parentId === subtree[i].id));
+    const source = collection(target.collectionId);
+    const moved = new Set(subtree.map((p) => p.id));
+    source.startPageIds = (source.startPageIds ?? []).filter((id) => !moved.has(id));
+    source.pageOrder = (source.pageOrder ?? []).filter((id) => !moved.has(id));
+    source.revision++;
+    for (const p of subtree) p.collectionId = destination.id;
+  }
   return {
     id: 'knowledge',
     commands,
@@ -201,11 +243,13 @@ export function createKnowledge({ state, save, now = () => new Date().toISOStrin
           'readKnowledgePage',
           'publishKnowledgePage',
           'setKnowledgePageState',
+          'moveKnowledgePage',
         ].includes(c.action) &&
         c.pageId
       )
         return page(c.pageId).projectId;
       if (c.collectionId) return collection(c.collectionId).projectId;
+      if (c.parentId) return page(c.parentId).projectId;
       return c.projectId;
     },
     snapshot({ scope } = {}) {
@@ -331,8 +375,8 @@ export function createKnowledge({ state, save, now = () => new Date().toISOStrin
         result.revision++;
       } else if (c.action === 'saveKnowledgeDraft') {
         const existing = c.pageId ? page(c.pageId) : null;
-        const col = activeCollection(existing?.collectionId ?? c.collectionId, projectId);
-        if (c.collectionId && c.collectionId !== col.id) unavailable();
+        if (existing && c.parentId !== undefined)
+          throw new Error('Use moveKnowledgePage to move a page.');
         if ((existing?.revision ?? 0) !== c.expectedRevision)
           throw new Error('Page changed. Reload first.');
         if (!Array.isArray(c.aliases ?? []) || (c.aliases ?? []).length > 20)
@@ -344,10 +388,22 @@ export function createKnowledge({ state, save, now = () => new Date().toISOStrin
           language: text(c.language ?? 'und', 30, 'language'),
           applicability: text(c.applicability ?? '', 1000, 'applicability', true),
         };
+        const parent = c.parentId ? page(c.parentId) : null;
+        const col = activeCollection(
+          existing?.collectionId ??
+            c.collectionId ??
+            parent?.collectionId ??
+            defaultCollection(project).id,
+          projectId,
+        );
+        if (c.collectionId && c.collectionId !== col.id) unavailable();
+        if (parent && parent.collectionId !== col.id)
+          throw new Error("A subpage must be in its parent page's collection.");
         result = existing ?? {
           id: randomUUID(),
           projectId,
           collectionId: col.id,
+          parentId: parent?.id ?? null,
           revision: 0,
           publishedVersion: null,
           state: 'active',
@@ -404,6 +460,8 @@ export function createKnowledge({ state, save, now = () => new Date().toISOStrin
         } else if (c.action === 'setKnowledgePageState') {
           if (!['active', 'archived'].includes(c.state)) throw new Error('Invalid state.');
           result.state = c.state;
+        } else if (c.action === 'moveKnowledgePage') {
+          move(result, c, projectId);
         } else throw new Error('Unknown knowledge command.');
         result.revision++;
       }

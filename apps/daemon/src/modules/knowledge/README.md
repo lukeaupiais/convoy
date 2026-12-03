@@ -15,3 +15,9 @@ belong to the collection; starting pages must be published and active. Missing
 metadata on existing records is valid. Navigation order affects operator listing,
 not retrieval ranking or profile entry selection. Unlisted pages follow in title
 order. Draft and archived pages remain excluded from reader listings.
+
+Pages form a tree inside their collection through `parentId`. A new page may name
+a parent instead of a collection, or neither: it then goes to the project's first
+active collection, and a project without one gets a "Wiki" collection. Moving a
+page (`moveKnowledgePage`) takes its subpages along; leaving a collection removes
+the moved pages from that collection's starting pages and page order.
