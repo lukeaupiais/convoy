@@ -8,6 +8,7 @@ export type AppPage =
   | 'Workflows'
   | 'Code'
   | 'Data'
+  | 'Production'
   | 'Agents'
   | 'Project settings'
   | 'Project agents'
@@ -24,6 +25,8 @@ export type AppRoute = {
   /** The chat whose changes the Review page shows: `#/reviews/<id>`. */
   reviewId?: string;
   runId?: string;
+  /** Production's open view: `alerts`, `deploys`, or `errors/<id>` for one error. Errors when empty. */
+  productionView?: string;
   ticket?: number;
 };
 
@@ -36,6 +39,7 @@ const pagePaths: [AppPage, string][] = [
   ['Workflows', 'workflows'],
   ['Code', 'code'],
   ['Data', 'data'],
+  ['Production', 'production'],
   ['Agents', 'settings/agents'],
   ['Project settings', 'settings/project'],
   ['Project agents', 'settings/project/agents'],
@@ -63,7 +67,7 @@ export function parseAppRoute(hash: string): AppRoute | null {
   if (
     segments[0] === 'projects' &&
     segments[1] &&
-    ['board', 'workflows', 'code', 'data'].includes(segments[2])
+    ['board', 'workflows', 'code', 'data', 'production'].includes(segments[2])
   ) {
     projectId = segments[1];
     segments = segments.slice(2);
@@ -74,6 +78,14 @@ export function parseAppRoute(hash: string): AppRoute | null {
     route = { page: 'Review', reviewId: segments[1] };
   else if (segments[0] === 'workflows' && segments.length === 3 && segments[1] === 'runs')
     route = { page: 'Workflows', runId: segments[2] };
+  else if (
+    segments[0] === 'production' &&
+    ['alerts', 'deploys'].includes(segments[1]) &&
+    segments.length === 2
+  )
+    route = { page: 'Production', productionView: segments[1] };
+  else if (segments[0] === 'production' && segments[1] === 'errors' && segments.length === 3)
+    route = { page: 'Production', productionView: `errors/${segments[2]}` };
   else {
     const match = pagePaths.find(([, p]) => p === segments.join('/'));
     if (match) route = { page: match[0] };
@@ -91,7 +103,12 @@ export function appRouteHash(route: AppRoute) {
     path += '/' + encodeURIComponent(route.conversationId);
   if (route.page === 'Review' && route.reviewId) path += '/' + encodeURIComponent(route.reviewId);
   if (route.page === 'Workflows' && route.runId) path += '/runs/' + encodeURIComponent(route.runId);
-  if (route.projectId && ['Project board', 'Workflows', 'Code', 'Data'].includes(route.page))
+  if (route.page === 'Production' && route.productionView)
+    path += '/' + route.productionView.split('/').map(encodeURIComponent).join('/');
+  if (
+    route.projectId &&
+    ['Project board', 'Workflows', 'Code', 'Data', 'Production'].includes(route.page)
+  )
     path = `projects/${encodeURIComponent(route.projectId)}/${path}`;
   return '#/' + path + (route.ticket ? `?ticket=${route.ticket}` : '');
 }
