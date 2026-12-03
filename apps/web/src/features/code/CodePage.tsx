@@ -2,12 +2,14 @@ import { GitBranch, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { CodeEditor } from './CodeEditor';
 import { FileTree } from './FileTree';
 import { fileTree, parentFolders } from './file-tree';
 import './code.css';
 
-type Tab = { path: string; text: string; hash: string };
+/** An open file: what was last read or saved, and the text being edited. */
+type Tab = { path: string; text: string; hash: string; draft: string };
 
 /** The project's repository as VS Code shows it: a file tree, editor tabs and a status bar. */
 export function CodePage({
@@ -68,12 +70,50 @@ export function CodePage({
           return read(await open());
         })
       ).result;
-      setTabs((list) => [...list, { path, ...file }]);
+      setTabs((list) => [...list, { path, ...file, draft: file.text }]);
     } catch (caught) {
       setError(errorMessage(caught));
     }
   }
-  function closeTab(path: string) {
+  const [saving, setSaving] = useState(false);
+  function edit(path: string, draft: string) {
+    setTabs((list) => list.map((tab) => (tab.path === path ? { ...tab, draft } : tab)));
+  }
+  // Saving names the hash the file was read with, so someone else's change is never overwritten.
+  async function save(path: string) {
+    const tab = tabs.find((value) => value.path === path);
+    if (!tab || !workspace || saving || tab.draft === tab.text) return;
+    setSaving(true);
+    setError('');
+    const content = tab.draft;
+    try {
+      const write = (sessionId: string) =>
+        command('writeFile', { sessionId, path, content, baseHash: tab.hash });
+      const { hash } = (
+        await write(workspace.sessionId).catch(async (caught) => {
+          if (!/Claim session control/.test(errorMessage(caught))) throw caught;
+          return write(await open());
+        })
+      ).result;
+      setTabs((list) =>
+        list.map((value) => (value.path === path ? { ...value, text: content, hash } : value)),
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function closeTab(path: string) {
+    const closing = tabs.find((tab) => tab.path === path);
+    if (
+      closing &&
+      closing.draft !== closing.text &&
+      !(await confirmAction(`Close ${path.split('/').at(-1)} without saving?`, {
+        confirmLabel: 'Close without saving',
+      }))
+    )
+      return;
     const index = tabs.findIndex((tab) => tab.path === path);
     const rest = tabs.filter((tab) => tab.path !== path);
     setTabs(rest);
@@ -120,10 +160,18 @@ export function CodePage({
                   </button>
                   <button
                     className="code-tab-close"
-                    aria-label={`Close ${value.path}`}
-                    onClick={() => closeTab(value.path)}
+                    aria-label={
+                      value.draft === value.text
+                        ? `Close ${value.path}`
+                        : `Close ${value.path}, not saved`
+                    }
+                    onClick={() => void closeTab(value.path)}
                   >
-                    <X size={13} />
+                    {value.draft === value.text ? (
+                      <X size={13} />
+                    ) : (
+                      <span className="code-tab-unsaved" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               ))}
@@ -137,7 +185,13 @@ export function CodePage({
           {tab ? (
             <>
               <div className="code-crumbs">{tab.path.split('/').join(' › ')}</div>
-              <CodeEditor key={tab.path} path={tab.path} text={tab.text} />
+              <CodeEditor
+                key={tab.path}
+                path={tab.path}
+                text={tab.draft}
+                onChange={(draft) => edit(tab.path, draft)}
+                onSave={() => void save(tab.path)}
+              />
             </>
           ) : (
             !error && (

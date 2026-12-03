@@ -403,6 +403,8 @@ const MAX_READ_BYTES = 10_000_000;
 const DEFAULT_READ_LINES = 500;
 const MAX_READ_LINES = 2_000;
 const MAX_READ_PAGE_BYTES = 48_000;
+// Large enough to save a whole source file from Code, below the daemon's 250 KB request limit.
+const MAX_WRITE_CHARS = 200_000;
 
 function boundedInteger(value, fallback, minimum, maximum, label) {
   const resolved = value ?? fallback;
@@ -1305,7 +1307,7 @@ export async function executeRunner(
   if (name === 'write_file') {
     if (
       typeof args.content !== 'string' ||
-      args.content.length > 32000 ||
+      args.content.length > MAX_WRITE_CHARS ||
       typeof args.expectedHash !== 'string'
     )
       throw new Error('Write requires content and expectedHash (empty for a new file).');
