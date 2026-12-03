@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Code2,
+  Database,
   LayoutGrid,
   MessageSquare,
   Workflow,
@@ -33,7 +34,7 @@ type Props = {
   projectId?: string;
   openProject: (
     id: string,
-    page: 'Project board' | 'Workflows' | 'Wiki' | 'Code' | 'Project settings',
+    page: 'Project board' | 'Workflows' | 'Wiki' | 'Code' | 'Data' | 'Project settings',
   ) => void;
   inboxCount: number;
   search: ReactNode;
@@ -90,16 +91,17 @@ export function Sidebar({
       previous?.focus();
     };
   }, [small, open]);
-  // Code appears only where the project's work runs on a runner that holds its repository.
+  // Code and Data appear only where the project's work runs on a runner that holds its repository.
   const projectViews = (project: { placement: { mode: string } }) =>
     (
       [
         ['Project board', 'Board', LayoutGrid],
         ['Workflows', 'Workflows', Workflow],
         ['Code', 'Code', Code2],
+        ['Data', 'Data', Database],
         ['Wiki', 'Wiki', BookOpen],
       ] as const
-    ).filter(([view]) => view !== 'Code' || project.placement.mode !== 'none');
+    ).filter(([view]) => (view !== 'Code' && view !== 'Data') || project.placement.mode !== 'none');
   const navButton = (id: string, label: string, Icon: typeof BookOpen) => (
     <button
       key={id}
