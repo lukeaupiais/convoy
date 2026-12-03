@@ -22,6 +22,7 @@ import { SettingsPage } from './SettingsPage';
 import { command, useRuntime, type ContextRef } from '../shared/api/runtime';
 import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
+import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -469,6 +470,7 @@ function App() {
         'Project board': 'Board',
         'Project settings': 'General',
         'Project agents': 'Agents',
+        'Project secrets': 'Secrets',
         Agents: 'Agent profiles',
         Review: 'Review changes',
       } as Record<string, string>
@@ -702,6 +704,17 @@ function App() {
                 state={liveRuntime}
                 onManageAgents={() => navigate('Agents')}
               />
+            </fieldset>
+          </section>
+        )}
+        {page === 'Project secrets' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ProjectSecrets key={project.id} project={project} state={liveRuntime} />
             </fieldset>
           </section>
         )}
