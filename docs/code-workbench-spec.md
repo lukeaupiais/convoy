@@ -100,5 +100,6 @@ browser, as VS Code keeps them per machine.
 ## Out of scope
 
 Pulling, switching and renaming your own branches from the UI, marketplace extensions,
-search across files, language servers, and more than one terminal. Each can be
+search across files, and more than one terminal. Language servers are
+described in [Language servers in Code](language-servers-spec.md). Each can be
 added later behind the same view.
