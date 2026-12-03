@@ -60,6 +60,7 @@ import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { PresenceNote } from '../../shared/ui/PresenceStack';
+import { TicketProductionLinks } from './TicketProductionLinks';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketChats } from './TicketChats';
 import { TicketTimeline } from './TicketTimeline';
@@ -743,6 +744,7 @@ export function TicketDetails({
                 openReview={onOpenReview}
               />
               <TicketChats state={state} ticket={ticket} openConversation={onOpenConversation} />
+              <TicketProductionLinks state={state} ticket={ticket} />
               <TicketTimeline
                 state={state}
                 ticket={ticket}
