@@ -491,8 +491,8 @@ export function createSessionExecution({
     readCommandOutput,
     sendCommandInput,
     tool,
-    /** Commit and push in a code workspace, which the runner runs as the person, not in the sandbox. */
-    git: (session, request) =>
+    /** Commit, push and Data queries in a code workspace, which the runner runs as the person, not in the sandbox. */
+    asPerson: (session, request) =>
       runners.execute(runnerFor(session), { ...request, workspace: session.workspace.path }),
     stopCommand,
     handles: (action) => commandActions.has(action),

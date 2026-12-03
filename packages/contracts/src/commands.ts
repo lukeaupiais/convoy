@@ -32,6 +32,17 @@ import type {
 } from './model/access';
 import type { SecurityAuditQuery } from './model/audit';
 import type {
+  DataFilter,
+  DataPage,
+  DataQueryResult,
+  DataSort,
+  DataStructure,
+  DataTableRef,
+  DataTableSummary,
+  FoundDatabase,
+  ProjectDatabase,
+} from './model/data';
+import type {
   ModelRouteCandidate,
   ProviderConnectionOwner,
   SecretReference,
@@ -591,6 +602,22 @@ export type RuntimeCommandInputMap = {
   commitCode: SessionTarget & { message: string };
   /** Pushes a code workspace's branch, publishing it to origin the first time. */
   pushCode: SessionTarget;
+  /** Databases the repository points at, which Data's Connect offers. */
+  findDatabases: SessionTarget;
+  /** The tables and views of the project's database, run through the caller's code workspace. */
+  dataTables: SessionTarget;
+  /** 50 rows of a table, from `offset`. */
+  dataTable: SessionTarget & {
+    table: DataTableRef;
+    filter?: DataFilter;
+    sort?: DataSort;
+    offset?: number;
+  };
+  dataStructure: SessionTarget & { table: DataTableRef };
+  /** One statement; read-only unless the project's database allows writes. */
+  runQuery: SessionTarget & { sql: string };
+  /** `database: null` disconnects. */
+  setProjectDatabase: { projectId: string; revision: number; database: ProjectDatabase | null };
   pauseWorkflow: SessionTarget;
   probeModel: { model: string };
   probeRunner: { runnerId: string };
@@ -1019,6 +1046,12 @@ type RuntimeCommandKnownResults = {
   writeFile: { hash: string };
   commitCode: { commit: string; sync: BranchSync };
   pushCode: { sync: BranchSync };
+  findDatabases: { databases: FoundDatabase[] };
+  dataTables: { tables: DataTableSummary[] };
+  dataTable: DataPage;
+  dataStructure: DataStructure;
+  runQuery: DataQueryResult;
+  setProjectDatabase: Project;
   publishProfile: CapabilityProfile;
   publishSkill: SkillRevision;
   resetVerificationRuntime: { id: string; generation: number; state: string };

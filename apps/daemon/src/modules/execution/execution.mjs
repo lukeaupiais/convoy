@@ -7,6 +7,7 @@ import { createChannelGrants } from './channel-grants.mjs';
 import { createRunnerChannelAuthorization } from './runner-channel-authorization.mjs';
 import { createCapacity } from './capacity.mjs';
 import { createWorkflowCompositionPolicy } from './workflow-composition-policy.mjs';
+import { projectDatabase } from './code-data.mjs';
 
 const commands = [
   'publishRuntimeDefinition',
@@ -20,6 +21,7 @@ const commands = [
   'setExecutionProfile',
   'setScheduler',
   'setWorkflowCompositionPolicy',
+  'setProjectDatabase',
 ];
 
 /**
@@ -118,6 +120,18 @@ export function createExecution(dependencies) {
         const value = workflowComposition.saveWorkflowCompositionLimits(command);
         await dependencies.save?.();
         return value;
+      }
+      if (command.action === 'setProjectDatabase') {
+        const project = dependencies.state.projects.find((value) => value.id === command.projectId);
+        if (!project) throw new Error('Project not found.');
+        if (project.revision !== command.revision)
+          throw new Error('The project changed somewhere else. Reload first.');
+        const database = projectDatabase(command.database ?? null);
+        if (database) project.database = database;
+        else delete project.database;
+        project.revision++;
+        await dependencies.save?.();
+        return project;
       }
       return placement.command(command);
     },
