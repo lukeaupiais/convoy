@@ -3,3 +3,7 @@ import { lazy } from 'react';
 export const CodePage = lazy(() =>
   import('./CodePage').then((module) => ({ default: module.CodePage })),
 );
+// The editor itself, for other views that edit text, such as Data's SQL tabs.
+export const CodeEditor = lazy(() =>
+  import('./CodeEditor').then((module) => ({ default: module.CodeEditor })),
+);

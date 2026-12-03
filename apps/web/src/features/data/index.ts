@@ -3,3 +3,4 @@ import { lazy } from 'react';
 export const DataPage = lazy(() =>
   import('./DataPage').then((module) => ({ default: module.DataPage })),
 );
+export { newDataQueryEvent } from './events';

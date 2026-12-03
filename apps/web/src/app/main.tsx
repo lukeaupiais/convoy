@@ -19,9 +19,10 @@ import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
-import { DataPage } from '../features/data';
+import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
+import { ProductionPage } from '../features/production';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
@@ -267,6 +268,7 @@ function App() {
   ticketMenuCommandActiveRef.current = ticketMenuCommandActive;
   const [chatConversationId, setChatConversationId] = useState(initialRoute?.conversationId ?? '');
   const [reviewId, setReviewId] = useState(initialRoute?.reviewId ?? '');
+  const [productionView, setProductionView] = useState(initialRoute?.productionView ?? '');
   // Keep the address bar in step with the visible page so it can be shared, reloaded, and
   // navigated with Back and Forward.
   const routeHash = isAppPage(page)
@@ -277,6 +279,7 @@ function App() {
         reviewId: page === 'Review' ? reviewId || undefined : undefined,
         runId: page === 'Workflows' ? workflowRunId : undefined,
         boardView: page === 'Project board' ? boardView : undefined,
+        productionView: page === 'Production' ? productionView || undefined : undefined,
         ticket: selected ?? undefined,
       })
     : undefined;
@@ -310,6 +313,7 @@ function App() {
       if (route.page === 'Chat') setChatConversationId(route.conversationId ?? '');
       if (route.page === 'Review') setReviewId(route.reviewId ?? '');
       if (route.page === 'Project board') setBoardView(route.boardView ?? 'board');
+      if (route.page === 'Production') setProductionView(route.productionView ?? '');
       if (route.page === 'Workflows') {
         setWorkflowRunId(route.runId);
       }
@@ -422,6 +426,7 @@ function App() {
       liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
     if (choice && id !== project?.id) await selectContext(choice.context, false);
     // The wiki's address names its project; the hash change opens the page.
+    if (next === 'Production') setProductionView('');
     if (next === 'Wiki') window.location.hash = wikiHref({ projectId: id });
     else navigate(next);
   }
@@ -560,7 +565,16 @@ function App() {
           setSelected(id);
         }}
         unpin={togglePin}
-        projects={liveRuntime ? projectContexts(liveRuntime).map(({ project }) => project) : []}
+        projects={
+          liveRuntime
+            ? projectContexts(liveRuntime).map(({ project }) => ({
+                ...project,
+                production: !!liveRuntime.productionSources?.some(
+                  (source) => source.projectId === project.id,
+                ),
+              }))
+            : []
+        }
         projectId={project?.id}
         openProject={(id, next) => void openProject(id, next)}
         inboxCount={inbox.items.length}
@@ -665,6 +679,14 @@ function App() {
               >
                 <Plus size={15} aria-hidden="true" />
                 <span className="topbar-action-label">New page</span>
+              </button>
+            ) : page === 'Data' && project?.database ? (
+              <button
+                className="secondary"
+                onClick={() => window.dispatchEvent(new Event(newDataQueryEvent))}
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span className="topbar-action-label">New query</span>
               </button>
             ) : page === 'Project board' ? (
               <button
@@ -879,6 +901,17 @@ function App() {
           <React.Suspense fallback={<p role="status">Loading data…</p>}>
             <DataPage key={project.id} project={project} runtimeAvailable={!runtimeStale} />
           </React.Suspense>
+        )}
+        {page === 'Production' && project && liveRuntime && (
+          <ProductionPage
+            key={project.id}
+            state={liveRuntime}
+            projectId={project.id}
+            view={productionView}
+            setView={setProductionView}
+            openTicket={setSelected}
+            runtimeAvailable={!runtimeStale}
+          />
         )}
         {page === 'Workflows' && (
           <SettingsPage
