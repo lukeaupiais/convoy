@@ -1,4 +1,6 @@
 import type { RuntimeState } from '../../shared/api/runtime';
+import { AlertsList } from './AlertsList';
+import { DeploysList } from './DeploysList';
 import { ErrorDetail } from './ErrorDetail';
 import { ErrorsList } from './ErrorsList';
 import { productionTabs, productionView } from './production';
@@ -64,6 +66,14 @@ export function ProductionPage({
         ) : (
           <ErrorsList projectId={projectId} open={(id) => setView(`errors/${id}`)} />
         ))}
+      {tab === 'alerts' && (
+        <AlertsList
+          projectId={projectId}
+          openTicket={openTicket}
+          runtimeAvailable={runtimeAvailable}
+        />
+      )}
+      {tab === 'deploys' && <DeploysList projectId={projectId} openTicket={openTicket} />}
     </section>
   );
 }
