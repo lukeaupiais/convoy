@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.mjs';
+
+const credential = { token: async () => 'test-token', status: async () => ({ connected: true }) };
+
+async function fixture({ placed = true } = {}) {
+  const files = new Map([['src/a.ts', 'one\ntwo\n']]);
+  const requests = [];
+  const runners = {
+    execute: async (_runner, request) => {
+      requests.push(request);
+      if (request.action === 'probe')
+        return { repository: '/fixture', tools: ['read_file', 'list_files', 'write_file'], shell: true };
+      if (request.action === 'provision')
+        return { path: `/fixture/.convoy-worktrees/${request.workspaceId}`, branch: `convoy/${request.workspaceId}` };
+      if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
+      const { name, args } = request;
+      if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
+      if (name === 'read_file') {
+        // Serve one line per page so the daemon has to page through the file.
+        const lines = files.get(args.path).split('\n').slice(0, -1);
+        const line = args.offset;
+        const last = line >= lines.length;
+        return {
+          text: lines[line - 1] + (last ? '\n' : ''),
+          sha256: `hash:${files.get(args.path)}`,
+          startLine: line,
+          endLine: line,
+          truncated: !last,
+          nextOffset: last ? null : line + 1,
+          nextColumn: null,
+        };
+      }
+      if (name === 'write_file') {
+        const old = files.has(args.path) ? `hash:${files.get(args.path)}` : '';
+        if (old !== args.expectedHash) throw new Error('File changed since it was read.');
+        files.set(args.path, args.content);
+        return { path: args.path, sha256: `hash:${args.content}` };
+      }
+      throw new Error(`Unexpected tool ${name}`);
+    },
+    close: async () => {},
+  };
+  const runtime = await createRuntime({
+    directory: await mkdtemp(join(tmpdir(), 'convoy-code-test-')),
+    generate: async function* () {},
+    runners,
+    models: [{ id: 'test-model' }],
+    auth: credential,
+  });
+  const act = (action, input = {}) => runtime.command({ action, client: 'test-web-client', ...input });
+  const projectId = (await runtime.snapshot()).projects[0].id;
+  const runner = await act('registerRunner', { name: 'Local', kind: 'local', repository: '/fixture' });
+  const project = (await runtime.snapshot()).projects[0];
+  if (placed) await act('setPlacement', {
+    projectId,
+    revision: project.revision,
+    placement: { mode: 'pinned', runnerId: runner.id },
+  });
+  return { runtime, act, projectId, files, requests };
+}
+
+test('a person opens their own code workspace and reads and saves its files', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  assert.match(opened.sessionId, /^code-/);
+  assert.match(opened.branch, /^convoy\/code-[a-f0-9]{8}$/);
+  assert.deepEqual(await f.act('openCode', { projectId: f.projectId }), opened);
+  assert.equal(f.requests.filter((r) => r.action === 'provision').length, 1);
+
+  const session = { sessionId: opened.sessionId };
+  await assert.rejects(
+    f.runtime.command({ action: 'listFiles', client: 'other-tab-client', ...session }),
+    /Claim session control/,
+  );
+  assert.deepEqual(await f.act('listFiles', session), { paths: ['src/a.ts'], truncated: false });
+  const file = await f.act('readFile', { ...session, path: 'src/a.ts' });
+  assert.deepEqual(file, { text: 'one\ntwo\n', hash: 'hash:one\ntwo\n' });
+  const saved = await f.act('writeFile', { ...session, path: 'src/a.ts', content: 'three\n', baseHash: file.hash });
+  assert.equal(saved.hash, 'hash:three\n');
+  assert.equal(f.files.get('src/a.ts'), 'three\n');
+  await assert.rejects(
+    f.act('writeFile', { ...session, path: 'src/a.ts', content: 'stale\n', baseHash: file.hash }),
+    /changed since it was read/,
+  );
+
+  // A code workspace isn't a chat or a run.
+  const snapshot = await f.runtime.snapshot();
+  assert.ok(!snapshot.sessions.some((s) => s.id === opened.sessionId));
+  assert.ok(!snapshot.conversations?.some((c) => c.sessionId === opened.sessionId));
+});
+
+test('a project without a runner has no code workspace', async (t) => {
+  const f = await fixture({ placed: false });
+  t.after(() => f.runtime.close());
+  await assert.rejects(f.act('openCode', { projectId: f.projectId }), /no runner with its repository/);
+});
+
+test('file commands only work on code workspaces', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const chat = await f.act('createConversation', { requestId: 'chat-one', projectId: f.projectId });
+  await f.act('claim', { sessionId: chat.sessionId, label: 'Web' });
+  await assert.rejects(f.act('listFiles', { sessionId: chat.sessionId }), /Only a code workspace/);
+});

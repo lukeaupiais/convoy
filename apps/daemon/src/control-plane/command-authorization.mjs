@@ -475,6 +475,10 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.write', command, actor);
       return;
     }
+    if (command.action === 'openCode') {
+      await projectId(command.projectId, 'project.execute', command, actor);
+      return;
+    }
     if (command.action === 'openTicketConversation' || command.action === 'runTicket') {
       await ticketId(command.ticketId, 'project.execute', command, actor);
       return;

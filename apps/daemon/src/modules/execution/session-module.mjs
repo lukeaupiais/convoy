@@ -1,3 +1,5 @@
+import { codeFileCommands, createCodeFiles } from './code-files.mjs';
+
 const sessionCommands = [
   'resetVerificationRuntime',
   'readCommandOutput',
@@ -9,15 +11,18 @@ const sessionCommands = [
   'stopTerminal',
   'renewChannelGrant',
   'revokeChannelGrant',
+  ...codeFileCommands,
 ];
 
 /** Lease-authorized retained-command and native-terminal operations. */
 export function createExecutionSessionModule({ sessionExecution, channelGrants, resetVerificationRuntime }) {
+  const codeFiles = createCodeFiles({ tool: sessionExecution.tool });
   return {
     id: 'execution',
     sessionCommands,
     async sessionCommand(session, command, context) {
       if(command.action==='resetVerificationRuntime') return resetVerificationRuntime(session,command);
+      if (codeFiles.handles(command.action)) return codeFiles.command(session, command);
       if (command.action === 'renewChannelGrant')
         return channelGrants.renew({
           id: command.id,
