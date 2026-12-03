@@ -1,4 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { FileIcon } from './FileIcon';
+import type { IconFor } from './file-icons';
 import type { TreeNode } from './file-tree';
 
 /** VS Code's explorer: folders open and close in place, and a file opens in the editor. */
@@ -10,6 +12,7 @@ export function FileTree({
   select,
   depth = 0,
   letters,
+  icons,
 }: {
   nodes: TreeNode[];
   open: Set<string>;
@@ -19,6 +22,8 @@ export function FileTree({
   depth?: number;
   /** Source control letters of changed files, by path. */
   letters: Map<string, string>;
+  /** The file icon theme's icons, when one is on. */
+  icons?: IconFor;
 }) {
   return (
     <ul role={depth ? 'group' : 'tree'} aria-label={depth ? undefined : 'Files'}>
@@ -47,6 +52,7 @@ export function FileTree({
               ) : (
                 <span className="code-tree-spacer" aria-hidden="true" />
               )}
+              <FileIcon icons={icons} name={node.name} folder={folder} open={expanded} />
               {node.name}
               {!folder && letters.has(node.path) && (
                 <span className={`code-letter is-${letters.get(node.path)}`}>
@@ -63,6 +69,7 @@ export function FileTree({
                 select={select}
                 depth={depth + 1}
                 letters={letters}
+                icons={icons}
               />
             )}
           </li>

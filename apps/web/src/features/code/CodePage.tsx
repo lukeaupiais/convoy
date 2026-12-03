@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { command, type BranchSync } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
-import { BranchMenu, type AgentBranch } from './BranchMenu';
+import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './BranchMenu';
 import { CodeEditor } from './CodeEditor';
 import { ExtensionPage } from './ExtensionPage';
 import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
+import { FileIcon } from './FileIcon';
 import { FileTree } from './FileTree';
 import { PreviewPane } from './PreviewPane';
 import { SourceControl } from './SourceControl';
@@ -18,12 +19,14 @@ import {
   catalog,
   enabledThemes,
   loadEnabled,
+  loadIcons,
   readInstalled,
   readTheme,
   writeInstalled,
   writeTheme,
   type Installed,
 } from './extensions';
+import type { IconFor } from './file-icons';
 import { fileTree, parentFolders, staleFolder, type FolderEntry } from './file-tree';
 import type { LocalAddress } from './ports';
 import './code.css';
@@ -41,8 +44,9 @@ export function CodePage({
 }) {
   const [workspace, setWorkspace] = useState<{ sessionId: string; branch: string }>();
   const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
-  // An agent's branch opened from the branch picker, read-only; otherwise your own workspace.
-  const [viewing, setViewing] = useState<AgentBranch>();
+  const [worktrees, setWorktrees] = useState<Worktree[]>([]);
+  // An agent's branch or another worktree opened from the branch picker, read-only; otherwise your own workspace.
+  const [viewing, setViewing] = useState<Viewed>();
   // Each folder's entries, loaded when it is first opened as VS Code's explorer does; the root is ''.
   const [listings, setListings] = useState(new Map<string, FolderEntry[]>());
   const listingsRef = useRef(listings);
@@ -64,6 +68,15 @@ export function CodePage({
   useEffect(() => {
     let live = true;
     void loadEnabled(installed).then((next) => live && setLoaded(next));
+    return () => {
+      live = false;
+    };
+  }, [installed]);
+  const [icons, setIcons] = useState<IconFor>();
+  useEffect(() => {
+    let live = true;
+    // A function in state must be wrapped, or React calls it as an updater.
+    void loadIcons(installed).then((next) => live && setIcons(() => next));
     return () => {
       live = false;
     };
@@ -142,6 +155,21 @@ export function CodePage({
     setAgentBranches(opened.agentBranches);
     return opened.sessionId;
   }
+  // The repository's other worktrees are listed through your own workspace, on its runner.
+  async function listWorktrees(sessionId: string) {
+    setWorktrees((await command('listWorktrees', { sessionId })).result.worktrees);
+  }
+  // Reads go to an agent's worktree directly; yours and the repository's other worktrees go through your workspace.
+  const target = (own: string) =>
+    viewing?.sessionId
+      ? { sessionId: viewing.sessionId }
+      : viewing?.worktree
+        ? { sessionId: own, worktree: viewing.worktree }
+        : { sessionId: own };
+  async function readVia<T>(run: (at: ReturnType<typeof target>) => Promise<T>) {
+    if (viewing?.sessionId) return run(target(viewing.sessionId));
+    return withControl((sessionId) => run(target(sessionId)));
+  }
   useEffect(() => {
     if (!runtimeAvailable) return;
     let live = true;
@@ -152,18 +180,18 @@ export function CodePage({
     setSync(undefined);
     (async () => {
       const own = await open();
-      const sessionId = viewing?.sessionId ?? own;
-      const listed = (await command('listFiles', { sessionId })).result;
+      void listWorktrees(own).catch(() => {});
+      const listed = (await command('listFiles', target(own))).result;
       if (!live) return;
       setListings(new Map([['', listed.entries]]));
       setTruncated(listed.truncated);
       // Folders left open from the last branch load again; one this branch lacks stays empty.
       for (const folder of foldersRef.current)
-        void command('listFiles', { sessionId, path: folder })
+        void command('listFiles', { ...target(own), path: folder })
           .then(({ result }) => live && storeListing(folder, result))
           .catch(() => {});
       if (viewing) return;
-      const review = (await command('diff', { sessionId })).result;
+      const review = (await command('diff', { sessionId: own })).result;
       if (!live) return;
       setChanges(parseChanges(review.status));
       setSync(review.sync);
@@ -173,8 +201,8 @@ export function CodePage({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, runtimeAvailable, viewing]);
-  async function switchBranch(next?: AgentBranch) {
-    if (next?.sessionId === viewing?.sessionId) return;
+  async function switchBranch(next?: Viewed) {
+    if (next?.key === viewing?.key) return;
     if (
       tabs.some((tab) => tab.draft !== tab.text) &&
       !(await confirmAction('Switch branch without saving your changes?', {
@@ -234,11 +262,7 @@ export function CodePage({
     if (tabs.some((tab) => tab.path === path) || !workspace) return;
     setError('');
     try {
-      const file = (
-        viewing
-          ? await command('readFile', { sessionId: viewing.sessionId, path })
-          : await withControl((sessionId) => command('readFile', { sessionId, path }))
-      ).result;
+      const file = (await readVia((at) => command('readFile', { ...at, path }))).result;
       setTabs((list) => [...list, { path, ...file, draft: file.text }]);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -246,10 +270,9 @@ export function CodePage({
   }
   // Another file of the open branch, read for extensions; a missing one is undefined.
   async function readOther(path: string) {
-    const sessionId = viewing?.sessionId ?? workspace?.sessionId;
-    if (!sessionId) return undefined;
+    if (!workspace) return undefined;
     try {
-      return (await command('readFile', { sessionId, path })).result.text;
+      return (await readVia((at) => command('readFile', { ...at, path }))).result.text;
     } catch {
       return undefined;
     }
@@ -350,11 +373,7 @@ export function CodePage({
     if (listed.truncated) setTruncated(true);
   }
   async function loadFolder(folder: string) {
-    const listed = (
-      viewing
-        ? await command('listFiles', { sessionId: viewing.sessionId, path: folder })
-        : await withControl((sessionId) => command('listFiles', { sessionId, path: folder }))
-    ).result;
+    const listed = (await readVia((at) => command('listFiles', { ...at, path: folder }))).result;
     storeListing(folder, listed);
   }
   function toggle(path: string) {
@@ -428,6 +447,7 @@ export function CodePage({
                   selected={active}
                   select={reveal}
                   letters={letters}
+                  icons={icons}
                 />
                 {truncated && (
                   <p className="code-note">Large folders show their first 10,000 entries.</p>
@@ -441,6 +461,7 @@ export function CodePage({
                   reveal={reveal}
                   commit={commit}
                   push={push}
+                  icons={icons}
                 />
               )}
             </>
@@ -459,6 +480,7 @@ export function CodePage({
                       aria-selected={value.path === active}
                     >
                       <button title={value.path} onClick={() => setActive(value.path)}>
+                        <FileIcon icons={icons} name={value.path.split('/').at(-1)!} />
                         {value.path.split('/').at(-1)}
                       </button>
                       <button
@@ -591,9 +613,14 @@ export function CodePage({
           <BranchMenu
             branch={workspace.branch}
             agentBranches={agentBranches}
+            worktrees={worktrees}
             viewing={viewing}
             view={(next) => void switchBranch(next)}
-            onOpen={() => void open().catch(() => {})}
+            onOpen={() =>
+              void open()
+                .then(listWorktrees)
+                .catch(() => {})
+            }
           />
         )}
         {!viewing && sync?.upstream && sync.ahead + sync.behind > 0 && (

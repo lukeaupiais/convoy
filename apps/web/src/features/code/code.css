@@ -823,3 +823,15 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
+
+.code-file-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.code-tab button:has(.code-file-icon) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
