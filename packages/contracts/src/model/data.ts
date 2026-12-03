@@ -1,6 +1,9 @@
-/** Where a project's database is: an env-file key or a SQLite file, never a password. */
+/** Where a project's database is: an env-file key, a SQLite file or a project secret, never a password. */
 export type ProjectDatabase = (
-  { source: 'env'; file: string; key: string } | { source: 'sqlite'; path: string }
+  | { source: 'env'; file: string; key: string }
+  | { source: 'sqlite'; path: string }
+  /** A pasted URL, kept as an encrypted project secret. */
+  | { source: 'secret'; name: string }
 ) & {
   /** The database's name, shown in Data's top bar. */
   label: string;

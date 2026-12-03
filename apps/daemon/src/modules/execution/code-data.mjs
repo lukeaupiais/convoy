@@ -42,7 +42,12 @@ export function projectDatabase(value) {
       throw new Error('Choose a file in the repository.');
     return { source: 'sqlite', path, ...shown };
   }
-  throw new Error('Data connects to Postgres URLs in env files and SQLite files.');
+  if (value.source === 'secret') {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.name ?? ''))
+      throw new Error('Choose a project secret.');
+    return { source: 'secret', name: value.name, ...shown };
+  }
+  throw new Error('Data connects to Postgres URLs and SQLite files.');
 }
 
 function table(value) {
@@ -71,7 +76,7 @@ function sort(value) {
   };
 }
 
-export function createCodeData({ asPerson, project }) {
+export function createCodeData({ asPerson, project, secret }) {
   return {
     handles: (action) => codeDataCommands.includes(action),
     /** Queries are the person's own, like commit: only their own workspace can run them. */
@@ -84,6 +89,15 @@ export function createCodeData({ asPerson, project }) {
         const database = project(session.projectId)?.database;
         if (!database) throw new Error('Connect a database first.');
         request.database = database;
+        // A pasted URL is a project secret; it goes to the runner only for this request.
+        if (database.source === 'secret') {
+          const url = secret(session, database.name);
+          if (!url)
+            throw new Error(
+              `The project secret ${database.name} is gone. Connect the database again.`,
+            );
+          request.database = { ...database, url };
+        }
       }
       if (op === 'table' || op === 'structure') request.table = table(input.table);
       if (op === 'table') {
@@ -122,8 +136,10 @@ export function dataQueryCommand(project, command) {
   const existing =
     project.queries.find((query) => command.id && query.id === command.id) ??
     project.queries.find((query) => query.name === name);
-  if (existing) Object.assign(existing, { name, sql: command.sql });
-  else {
+  if (existing) {
+    project.queries = project.queries.filter((query) => query === existing || query.name !== name);
+    Object.assign(existing, { name, sql: command.sql });
+  } else {
     if (project.queries.length >= MAX_SAVED_QUERIES)
       throw new Error(`A project can keep up to ${MAX_SAVED_QUERIES} queries.`);
     project.queries.push({ id: randomUUID(), name, sql: command.sql });

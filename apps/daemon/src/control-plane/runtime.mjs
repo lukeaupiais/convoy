@@ -1155,6 +1155,10 @@ export async function createRuntime({
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
     project: (id) => state.projects.find((value) => value.id === id),
+    secret: (session, name) =>
+      work.secrets.forRun({ projectId: session.projectId, environmentId: runnerFor(session).environmentId })[name],
+    secret: (session, name) =>
+      work.secrets.forRun({ projectId: session.projectId, environmentId: runnerFor(session).environmentId })[name],
     openPreview: async (session, port, path) => {
       if (!previews) throw new Error('Previews aren’t available on this Convoy server.');
       sessionExecution.assertPreview(session);

@@ -22,7 +22,7 @@ import { CodePage } from '../features/code';
 import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
-import { ProductionPage } from '../features/production';
+import { ProductionPage, ProductionSettings } from '../features/production';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
@@ -486,6 +486,7 @@ function App() {
         'Project settings': 'General',
         'Project agents': 'Agents',
         'Project secrets': 'Secrets',
+        'Project production': 'Production',
         Agents: 'Agent profiles',
         Review: 'Review changes',
       } as Record<string, string>
@@ -758,6 +759,17 @@ function App() {
             </fieldset>
           </section>
         )}
+        {page === 'Project production' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ProductionSettings key={project.id} state={liveRuntime} projectId={project.id} />
+            </fieldset>
+          </section>
+        )}
         {page === 'Project settings' && project && liveRuntime && (
           <section className="runtime-page project-settings-page">
             <fieldset
@@ -899,7 +911,14 @@ function App() {
         )}
         {page === 'Data' && project && (
           <React.Suspense fallback={<p role="status">Loading data…</p>}>
-            <DataPage key={project.id} project={project} runtimeAvailable={!runtimeStale} />
+            <DataPage
+              key={project.id}
+              project={project}
+              secrets={(liveRuntime?.projectSecrets ?? []).filter(
+                (secret) => secret.projectId === project.id,
+              )}
+              runtimeAvailable={!runtimeStale}
+            />
           </React.Suspense>
         )}
         {page === 'Production' && project && liveRuntime && (

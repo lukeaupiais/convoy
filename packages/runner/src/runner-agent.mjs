@@ -26,6 +26,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { branchSync, commitAll, pushBranch } from './code-git.mjs';
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
+import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
+import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -335,10 +337,11 @@ async function executeCommand(
     };
   return processRun('/bin/sh', ['-c', command], { cwd: workingDirectory ? join(root,workingDirectory) : root, env, signal, timeout: timeoutMs });
 }
-const git = (root, args, signal) =>
+const git = async (root, args, signal) =>
   processRun(
     'git',
     [
+      ...(await ownWorkTreeArgs(root)),
       '-c',
       'core.hooksPath=/dev/null',
       '-c',
@@ -374,10 +377,10 @@ async function newFileDiffs(root, ignoreArtifact, signal) {
   return output;
 }
 // Commit and push run with the computer's own Git identity and credentials (see code-git.mjs).
-const personGit = (root, args, signal, input, timeout) =>
+const personGit = async (root, args, signal, input, timeout) =>
   processRun(
     'git',
-    ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.pager=cat', ...args],
+    [...(await ownWorkTreeArgs(root)), '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.pager=cat', ...args],
     { cwd: root, signal, input, timeout, env: trustedEnvironment() },
   );
 const runnerContracts = {
@@ -396,6 +399,10 @@ const runnerContracts = {
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
   push: { required: ['workspace'], optional: ['operationId'] },
   data: { required: ['workspace', 'request'], optional: ['operationId'] },
+  worktree: {
+    required: ['workspace', 'operation'],
+    optional: ['operationId', 'worktree', 'path', 'offset', 'column'],
+  },
   preview_fetch: {
     required: ['workspace', 'port'],
     optional: ['operationId', 'method', 'path', 'headers', 'body', 'accessMode'],
@@ -533,7 +540,7 @@ async function portableFiles(root, scope, glob, signal) {
       if (signal?.aborted) throw new Error('Cancelled');
       if (
         entry.isSymbolicLink() ||
-        ['.git', '.convoy', '.codex', '.ssh', 'node_modules', 'dist'].includes(entry.name) ||
+        ['.git', '.convoy', '.convoy-worktrees', '.codex', '.ssh', 'node_modules', 'dist'].includes(entry.name) ||
         entry.name.startsWith('.env')
       )
         continue;
@@ -622,6 +629,8 @@ async function listFiles(root, args, signal) {
     '--glob',
     '!.codex/**',
     '--glob',
+    '!.convoy-worktrees/**',
+    '--glob',
     '!.ssh/**',
     '--glob',
     '!.env*',
@@ -692,6 +701,8 @@ async function searchFiles(root, args, signal) {
     '!.convoy/**',
     '--glob',
     '!.codex/**',
+    '--glob',
+    '!.convoy-worktrees/**',
     '--glob',
     '!.ssh/**',
     '--glob',
@@ -1050,10 +1061,7 @@ export async function executeRunner(
   extensionAdapters ??= ['probe', 'extension'].includes(action) ? await installedDeepThoughtAdapters(signal, request.repository ?? request.workspace) : {};
   if (action === 'probe') {
     const accessMode = executionAccess(request.accessMode);
-    const root = await realpath(request.repository);
-    const check = await git(root, ['rev-parse', '--show-toplevel'], signal);
-    if (check.code !== 0 || check.output.trim() !== root)
-      throw new Error('Select the top-level directory of a Git repository.');
+    const root = await repositoryCheckout(git, request.repository, signal);
     let shell = false;
     try {
       shell =
@@ -1175,7 +1183,7 @@ export async function executeRunner(
     };
   }
   if (action === 'provision') {
-    const root = await realpath(request.repository);
+    const root = await repositoryCheckout(git, request.repository, signal);
     if (!/^[a-z0-9-]{1,80}$/.test(request.workspaceId))
       throw new Error('Invalid workspace identifier.');
     const folder = join(root, '.convoy-worktrees');
@@ -1312,6 +1320,15 @@ export async function executeRunner(
   // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
   if (action === 'data') return dataRequest(await mainCheckout(git, root, signal), request.request);
   if (action === 'preview_fetch') return previewFetch(request, signal);
+  // Code opens the repository's other worktrees read-only, as the person, like Data and commit.
+  if (action === 'worktree') {
+    if (request.operation === 'list') return { worktrees: await otherWorktrees(git, root, signal) };
+    const target = await listedWorktree(git, root, request.worktree, signal);
+    if (request.operation === 'files') return listFiles(target, { path: '.', limit: 1000 }, signal);
+    if (request.operation === 'read')
+      return readPage(target, { path: request.path, offset: request.offset, column: request.column, limit: 2000 });
+    throw new Error('Unsupported worktree operation.');
+  }
   if (action === 'diff') {
     const changes = await git(root, ['status', '--short', '--untracked-files=all'], signal);
     const diff = await git(
