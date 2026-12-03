@@ -54,18 +54,6 @@ test('a view that cannot be read is reported without closing the others',async t
   assert.deepEqual(stream.frames.map(frame=>[frame.type,frame.data.view]),[['snapshot','full'],['unavailable','session:99']]);
 });
 
-test('signals reach connections that can see the project',async t=>{
-  const f=await fixture(t);
-  const stream=await f.open('?client=live-test-client');t.after(stream.close);
-  const project=(await until(()=>stream.frames.find(frame=>frame.type==='snapshot'))).data.state.projects[0].id;
-  f.runtime.signal('presence',{who:'a'},{projectId:'someone-elses-project'});
-  f.runtime.signal('presence',{who:'b'},{projectId:project});
-  f.runtime.signal('presence',{who:'c'});
-  await until(()=>stream.frames.filter(frame=>frame.type==='presence').length===2);
-  assert.deepEqual(stream.frames.filter(frame=>frame.type==='presence').map(frame=>frame.data.who),['b','c']);
-  assert.throws(()=>f.runtime.signal('patch',{}),/invalid/);
-});
-
 test('live channel validates its view and origin and survives disconnects',async t=>{
   const f=await fixture(t);
   const denied=await f.open('',{Origin:'https://evil.example'});assert.equal(denied.status,403);denied.close();
@@ -74,5 +62,5 @@ test('live channel validates its view and origin and survives disconnects',async
   const missing=await f.open('?view=session:99');assert.equal(missing.status,404);missing.close();
   const stream=await f.open();await until(()=>stream.frames.length);stream.close();
   await new Promise(r=>setTimeout(r,50));
-  f.runtime.signal('presence',{});
+  await f.command('createTicket',{projectId:'agent-platform',title:'After disconnect',requestId:'live-3'});
 });

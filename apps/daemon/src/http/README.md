@@ -22,6 +22,4 @@ takes up to four `view` params (`full`, `overview`, `attention` or
 id. It sends a `snapshot` frame (`{ view, state }`) per view, then `patch` frames
 (`{ view, set, unset }` of top-level keys) only when a save changes what that
 view can read. A view it cannot read (a deleted session) gets an `unavailable`
-frame instead of closing the connection. `runtime.signal(event, data, { projectId })` fans transient
-events such as presence out on the same channel to connections that can see the
-project.
+frame instead of closing the connection.

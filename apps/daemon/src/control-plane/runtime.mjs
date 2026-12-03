@@ -3375,13 +3375,6 @@ export async function createRuntime({
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    // Fans a transient event (for example presence) out on the live channel.
-    // With a projectId, only connections that can read that project receive it.
-    signal(event, data, { projectId } = {}) {
-      if (!/^[a-z][a-z0-9-]{0,39}$/.test(event) || ['snapshot', 'patch'].includes(event))
-        throw new Error('Signal name is invalid.');
-      publish({ type: 'signal', event, data, projectId });
-    },
     async readContext(sessionId, id, authenticatedPrincipal = localPrincipal) {
       await identity.assertPrincipalActive(authenticatedPrincipal);
       const s = state.sessions[taskId(sessionId)];

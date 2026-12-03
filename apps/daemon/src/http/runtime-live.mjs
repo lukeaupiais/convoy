@@ -98,12 +98,8 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
   function schedule() {
     if (!closed && !timer) timer = setTimeout(refresh, coalesceMs);
   }
-  const visible = (projectId) =>
-    projectId === undefined ||
-    states.some((state) => (state?.projects ?? []).some((project) => project.id === projectId));
   const unsubscribe = runtime.subscribe((change) => {
     if (change.type === 'change') schedule();
-    else if (change.type === 'signal' && visible(change.projectId)) write(change.event, change.data);
   });
   // Some read-model values follow the clock (lease expiry) rather than a save.
   const fallback = setInterval(() => {
