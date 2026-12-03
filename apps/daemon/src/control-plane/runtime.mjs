@@ -171,6 +171,7 @@ export async function createRuntime({
   boards,
   externalTickets,
   github,
+  errorSources,
   credentialBroker,
   credentialBrokerFactory,
   secretSealer,
@@ -314,6 +315,7 @@ export async function createRuntime({
     validateRuntimeSelection: (projectId, selection) => execution.verification.resolve(projectId, selection),
     externalTickets,
     github,
+    errorSources,
     referencedColumn: workflowReferences.column,
     referencedBoard: (boardId) =>
       workflowReferences.board(boardId) ||

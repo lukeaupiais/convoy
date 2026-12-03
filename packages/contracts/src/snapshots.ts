@@ -79,6 +79,8 @@ export type RuntimeSnapshot = {
   pullRequests?: import('./model/work').PullRequestLink[];
   /** Secret names per project, without values. */
   projectSecrets?: import('./model/work').ProjectSecret[];
+  productionSources?: import('./model/work').ProductionSource[];
+  productionErrorLinks?: import('./model/work').ProductionErrorLink[];
   /** Mentions waiting on the signed-in person. */
   mentions?: import('./model/work').Mention[];
   sprints?: import('./model/work').Sprint[];
