@@ -23,6 +23,9 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 ### Sidebar
 
 - Convoy home (logo): visible.
+- Search: visible (an icon when the sidebar is collapsed). Typing lists matching
+  tickets (by title or CVY number), chats and wiki pages of the current
+  project; arrow keys move, Enter or a click opens one, Escape clears.
 - Inbox (with a count), My work, Chat and Wiki: visible. My work lists open
   tickets assigned to you or waiting for your review, by project; each opens
   its ticket.
