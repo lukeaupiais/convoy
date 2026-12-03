@@ -27,6 +27,7 @@ import { branchSync, commitAll, pushBranch } from './code-git.mjs';
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
 import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
+import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -398,6 +399,10 @@ const runnerContracts = {
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
   push: { required: ['workspace'], optional: ['operationId'] },
   data: { required: ['workspace', 'request'], optional: ['operationId'] },
+  worktree: {
+    required: ['workspace', 'operation'],
+    optional: ['operationId', 'worktree', 'path', 'offset', 'column'],
+  },
   preview_fetch: {
     required: ['workspace', 'port'],
     optional: ['operationId', 'method', 'path', 'headers', 'body', 'accessMode'],
@@ -535,7 +540,7 @@ async function portableFiles(root, scope, glob, signal) {
       if (signal?.aborted) throw new Error('Cancelled');
       if (
         entry.isSymbolicLink() ||
-        ['.git', '.convoy', '.codex', '.ssh', 'node_modules', 'dist'].includes(entry.name) ||
+        ['.git', '.convoy', '.convoy-worktrees', '.codex', '.ssh', 'node_modules', 'dist'].includes(entry.name) ||
         entry.name.startsWith('.env')
       )
         continue;
@@ -624,6 +629,8 @@ async function listFiles(root, args, signal) {
     '--glob',
     '!.codex/**',
     '--glob',
+    '!.convoy-worktrees/**',
+    '--glob',
     '!.ssh/**',
     '--glob',
     '!.env*',
@@ -660,9 +667,18 @@ async function listFiles(root, args, signal) {
 
 // Hidden as VS Code's files.exclude hides them, plus the paths reads already block.
 const hiddenEntry = (name) =>
-  ['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumbs.db', '.convoy', '.codex', '.ssh'].includes(
-    name,
-  ) || name.startsWith('.env');
+  [
+    '.git',
+    '.svn',
+    '.hg',
+    'CVS',
+    '.DS_Store',
+    'Thumbs.db',
+    '.convoy',
+    '.convoy-worktrees',
+    '.codex',
+    '.ssh',
+  ].includes(name) || name.startsWith('.env');
 const MAX_DIRECTORY_ENTRIES = 10_000;
 
 /** One folder's own files and folders for Code's explorer, gitignored ones marked as VS Code dims them. */
@@ -749,6 +765,8 @@ async function searchFiles(root, args, signal) {
     '!.convoy/**',
     '--glob',
     '!.codex/**',
+    '--glob',
+    '!.convoy-worktrees/**',
     '--glob',
     '!.ssh/**',
     '--glob',
@@ -1366,6 +1384,15 @@ export async function executeRunner(
   // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
   if (action === 'data') return dataRequest(await mainCheckout(git, root, signal), request.request);
   if (action === 'preview_fetch') return previewFetch(request, signal);
+  // Code opens the repository's other worktrees read-only, as the person, like Data and commit.
+  if (action === 'worktree') {
+    if (request.operation === 'list') return { worktrees: await otherWorktrees(git, root, signal) };
+    const target = await listedWorktree(git, root, request.worktree, signal);
+    if (request.operation === 'files') return listEntries(target, { path: request.path }, signal);
+    if (request.operation === 'read')
+      return readPage(target, { path: request.path, offset: request.offset, column: request.column, limit: 2000 });
+    throw new Error('Unsupported worktree operation.');
+  }
   if (action === 'diff') {
     const changes = await git(root, ['status', '--short', '--untracked-files=all'], signal);
     const diff = await git(

@@ -9,6 +9,13 @@ const source = await readFile(
   new URL('../../apps/web/src/features/chat/AgentRunBar.tsx', import.meta.url),
   'utf8',
 );
+const reviewReachedJs = ts.transpileModule(
+  await readFile(
+    new URL('../../apps/web/src/shared/lib/review-reached.ts', import.meta.url),
+    'utf8',
+  ),
+  { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+).outputText;
 const compiled = ts
   .transpileModule(source, {
     compilerOptions: {
@@ -40,6 +47,10 @@ const compiled = ts
         { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
       ).outputText,
     ).toString('base64')}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/review-reached['"]/,
+    `from 'data:text/javascript;base64,${Buffer.from(reviewReachedJs).toString('base64')}'`,
   );
 const { AgentRunBar } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
@@ -130,4 +141,46 @@ test('a ticket run is signed with the agent assigned to the ticket', async () =>
   assert.equal(agentName({ tickets }, 'mine'), 'Convoy');
   assert.equal(agentName({ tickets }, 'chat'), 'Convoy');
   assert.equal(agentName(null, 'run'), 'Convoy');
+});
+
+test('a workflow run offers Review only once it finished or reached its last review step', async () => {
+  const { reviewReached } = await import(
+    `data:text/javascript;base64,${Buffer.from(reviewReachedJs).toString('base64')}`
+  );
+  const workflow = {
+    nodes: [
+      { id: 'build', kind: 'agent' },
+      { id: 'verify', kind: 'check' },
+      { id: 'review', kind: 'human' },
+    ],
+  };
+  assert.equal(reviewReached({}), true);
+  assert.equal(reviewReached({ workflow, flow: { nodeId: 'build', status: 'failed' } }), false);
+  assert.equal(
+    reviewReached({
+      workflow,
+      flow: {
+        nodeId: 'verify',
+        status: 'failed',
+        history: [{ nodeId: 'build', outcome: 'success' }],
+      },
+    }),
+    false,
+  );
+  assert.equal(
+    reviewReached({ workflow, flow: { nodeId: 'review', status: 'waiting_gate' } }),
+    true,
+  );
+  assert.equal(
+    reviewReached({
+      workflow,
+      flow: {
+        nodeId: 'build',
+        status: 'running',
+        history: [{ nodeId: 'review', outcome: 'changes_requested' }],
+      },
+    }),
+    true,
+  );
+  assert.equal(reviewReached({ workflow, flow: { nodeId: 'build', status: 'completed' } }), true);
 });

@@ -623,9 +623,14 @@ export type RuntimeCommandInputMap = {
   openTicketConversation: RequestIdentity & { ticketId: number };
   /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
   openCode: { projectId: string };
-  /** One folder of a code workspace, its root when `path` is left out. */
-  listFiles: SessionTarget & { path?: string };
-  readFile: SessionTarget & { path: string };
+  /**
+   * One folder of a code workspace, its root when `path` is left out. With `worktree` (a path
+   * from `listWorktrees`), that folder of that worktree of the repository instead, read-only.
+   */
+  listFiles: SessionTarget & { path?: string; worktree?: string };
+  readFile: SessionTarget & { path: string; worktree?: string };
+  /** The repository's other worktrees, such as the main checkout or ones Codex made, as VS Code lists them. */
+  listWorktrees: SessionTarget;
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
   /** Commits every change in a code workspace, as VS Code does when nothing is staged. */
@@ -1093,6 +1098,7 @@ type RuntimeCommandKnownResults = {
   /** Folders first, then files, each by name; `ignored` entries are gitignored. */
   listFiles: { entries: { name: string; folder: boolean; ignored: boolean }[]; truncated: boolean };
   readFile: { text: string; hash: string };
+  listWorktrees: { worktrees: { path: string; branch: string }[] };
   writeFile: { hash: string };
   commitCode: { commit: string; sync: BranchSync };
   pushCode: { sync: BranchSync };

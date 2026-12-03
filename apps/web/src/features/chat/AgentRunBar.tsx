@@ -1,3 +1,4 @@
+import { reviewReached } from '../../shared/lib/review-reached';
 import { agentName } from './agent-name';
 import { Activity, CheckCircle2, FileDiff, GitBranch, Layers3, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -137,7 +138,7 @@ export function AgentRunBar({
         </div>
       )}
       <div className="run-actions">
-        {session.workspace && !running && (!compact || hasChanges) && (
+        {session.workspace && !running && reviewReached(session) && (!compact || hasChanges) && (
           <button type="button" onClick={onReview} disabled={working} aria-label="Review changes">
             <FileDiff size={13} /> <span>Review</span>
           </button>

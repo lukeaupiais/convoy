@@ -56,6 +56,14 @@ export type WorkerRequest =
   | (WorkspaceRequest & { action: 'commit'; message: string })
   | (WorkspaceRequest & { action: 'push' })
   | (WorkspaceRequest & { action: 'data'; request: Record<string, unknown> })
+  | (WorkspaceRequest & {
+      action: 'worktree';
+      operation: 'list' | 'files' | 'read';
+      worktree?: string;
+      path?: string;
+      offset?: number;
+      column?: number;
+    })
   | (WorkspaceRequest &
       ExecutionAccess & {
         action: 'tool';
