@@ -12,6 +12,7 @@ import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
+import { CodePage } from '../features/code';
 import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
@@ -802,6 +803,11 @@ function App() {
           ) : (
             <p className="review-empty">Open a review from the Inbox or a chat.</p>
           ))}
+        {page === 'Code' && project && (
+          <React.Suspense fallback={<p role="status">Loading code…</p>}>
+            <CodePage key={project.id} projectId={project.id} runtimeAvailable={!runtimeStale} />
+          </React.Suspense>
+        )}
         {page === 'Workflows' && (
           <SettingsPage
             key={`workflow-settings:${workflowContextKey}`}
