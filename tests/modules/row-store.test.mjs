@@ -89,3 +89,23 @@ test('tool policies persist under their organization, project and tool', async (
   const reopened = await createRowStore(driver, { toolPolicies: [] });
   assert.deepEqual(reopened.data, store.data);
 });
+
+test('audit records written once still persist as the history grows', async () => {
+  const rows = new Map();
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  };
+  const fallback = { securityAuditRecords: [] };
+  const store = await createRowStore(driver, fallback);
+  store.data.securityAuditRecords.push({ id: 'audit_1', sequence: 1 });
+  await store.save();
+  store.data.securityAuditRecords.push({ id: 'audit_2', sequence: 2 });
+  await store.save();
+  const reopened = await createRowStore(driver, fallback);
+  assert.deepEqual(reopened.data, store.data);
+});
