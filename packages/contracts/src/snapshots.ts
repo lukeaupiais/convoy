@@ -79,6 +79,8 @@ export type RuntimeSnapshot = {
   pullRequests?: import('./model/work').PullRequestLink[];
   /** Mentions waiting on the signed-in person. */
   mentions?: import('./model/work').Mention[];
+  /** Other people looking at tickets and wiki pages right now. */
+  presence?: import('./model/work').Presence[];
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];

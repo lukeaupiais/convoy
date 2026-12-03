@@ -18,6 +18,9 @@ It is the transaction/orchestration layer, not a home for every rule.
 - `agent-execution.mjs` runs the provider loop and dispatches visible tools.
 - `state-schema.mjs` owns persisted-state defaults and migrations.
 - `snapshot-query.mjs` projects internal state into client read models.
+- `presence.mjs` keeps who is on which ticket or wiki page, in memory only.
+  `setPresence` heartbeats skip the command queue, persistence and the audit
+  log; only arrivals, moves and departures notify viewers.
 
 Shutdown rejects new runtime commands, workflow events and dispatches, aborts
 active jobs, and drains admitted commands and complete job cleanup before closing persistence.

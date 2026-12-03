@@ -388,6 +388,8 @@ export type RuntimeCommandInputMap = {
   deleteTicketComment: { entryId: string };
   readTicketActivity: { ticketId: number; beforeSequence: number };
   dismissMention: { id: string };
+  /** Where this tab is now; neither target means it left. Send again every few seconds to stay present. */
+  setPresence: { ticketId?: number; pageId?: string; editing?: 'description' | 'page' };
   saveTicketConnection: Partial<Pick<TicketConnection, 'id' | 'revision' | 'enabled'>> &
     Pick<TicketConnection, 'organizationId' | 'name'> &
     (
@@ -911,6 +913,7 @@ type RuntimeCommandKnownResults = {
   deleteTicketComment: import('./model/work').TicketActivityEntry;
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
   dismissMention: import('./model/work').Mention;
+  setPresence: undefined;
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
   saveGithubConnection: GithubConnection;

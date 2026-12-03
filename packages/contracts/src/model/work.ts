@@ -380,3 +380,15 @@ export type Board = {
 };
 
 export type BoardTemplate = Omit<Board, 'projectIds' | 'tickets'>;
+
+/** One person on one ticket or wiki page right now. Never persisted. */
+export type Presence = {
+  userId: string;
+  displayName: string;
+  projectId: string;
+  ticketId?: number;
+  pageId?: string;
+  editing?: 'description' | 'page';
+  /** When they arrived (ms since epoch). */
+  since: number;
+};
