@@ -187,6 +187,27 @@ export type ProductionErrorSettings = {
   projects: string[];
   credentialEnv: string;
 };
+export type ProductionAlertSettings = {
+  provider: 'alertmanager';
+  url: string;
+  credentialEnv?: string;
+  /** Label matchers that pick the project's alerts, such as namespace=~"erp.*". */
+  matchers: string[];
+};
+/** A firing alert as the Alerts list shows it. */
+export type ProductionAlert = {
+  id: string;
+  /** The alerting tool's name, such as Alertmanager. */
+  source: string;
+  name: string;
+  severity: string;
+  summary: string;
+  description: string;
+  labels: { key: string; value: string }[];
+  startsAt: string;
+  url: string;
+  ticketId?: number;
+};
 export type ProductionDeploySettings =
   | { provider: 'github'; githubConnectionId: string; repository: string }
   | {
@@ -221,6 +242,8 @@ export type ProductionSource = {
   projectId: string;
   /** The project's error tracker. Each provider keeps its own settings; tokens stay on the server. */
   errors?: ProductionErrorSettings;
+  /** Where firing alerts are read from. */
+  alerts?: ProductionAlertSettings;
   /** Where deploys are read from. */
   deploys?: ProductionDeploySettings;
   revision: number;
@@ -229,7 +252,9 @@ export type ProductionSource = {
 export type ProductionErrorLink = {
   id: string;
   projectId: string;
+  /** The error's ID, or `alert:<fingerprint>` for an alert. */
   issueId: string;
+  kind?: 'error' | 'alert';
   shortId: string;
   title: string;
   culprit: string;

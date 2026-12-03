@@ -8,6 +8,7 @@ import { createGithubPullRequests } from '../adapters/github-pull-requests.mjs';
 import { createErrorSources } from '../adapters/error-sources.mjs';
 import { createDeploySources, createGithubDeployments } from '../adapters/deploy-sources.mjs';
 import { createArgoCdDeploys } from '../adapters/argocd-deploys.mjs';
+import { createAlertSources, createAlertmanagerAlerts } from '../adapters/alert-sources.mjs';
 import { createSentryErrors } from '../adapters/sentry-errors.mjs';
 
 /**
@@ -51,6 +52,7 @@ export async function createRuntime({
     externalTickets,
     github,
     errorSources: createErrorSources({ sentry: createSentryErrors() }),
+    alertSources: createAlertSources({ alertmanager: createAlertmanagerAlerts() }),
     deploySources: createDeploySources({
       github: createGithubDeployments(github),
       argocd: createArgoCdDeploys(),

@@ -6,6 +6,10 @@ import {
   createGithubDeployments,
 } from '../../apps/daemon/src/adapters/deploy-sources.mjs';
 import { createArgoCdDeploys } from '../../apps/daemon/src/adapters/argocd-deploys.mjs';
+import {
+  createAlertSources,
+  createAlertmanagerAlerts,
+} from '../../apps/daemon/src/adapters/alert-sources.mjs';
 import { createGithubPullRequests } from '../../apps/daemon/src/adapters/github-pull-requests.mjs';
 
 const deploy = (id, environment, state, createdAt, extra = {}) => ({
@@ -63,7 +67,7 @@ test('GitHub deploys use a connection repository, and the newest ready deploy pe
   await assert.rejects(save({ provider: 'vercel' }), /Deploy source vercel is unavailable/);
   await assert.rejects(
     production.command({ action: 'saveProductionSource', projectId: 'p1' }),
-    /Connect an error tracker or a deploy source/,
+    /Connect an error tracker, an alert source, or a deploy source/,
   );
   await save({ provider: 'github', githubConnectionId: 'g1', repository: 'acme/app' });
   const { deploys } = await production.command({ action: 'productionDeploys', projectId: 'p1' });
@@ -201,4 +205,91 @@ test('Argo CD deploys are each application sync history, with a running sync on 
   assert.equal(deploys[1].message, 'Promote 1.2.3-abc (CVY-7)');
   assert.equal(deploys[1].url, 'https://argo.acme.dev/applications/argocd/erp-shared');
   assert.equal(requests[0][1], 'Bearer secret');
+});
+
+test('Alertmanager alerts are read with matchers, and a firing alert becomes one ticket', async () => {
+  const urls = [];
+  const fetcher = async (url) => {
+    urls.push(url);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          fingerprint: 'f1',
+          labels: {
+            alertname: 'ERPBackendHighErrorRate',
+            severity: 'critical',
+            namespace: 'erp-shared',
+            job: 'erp-backend',
+          },
+          annotations: { summary: 'Backend 5xx above 5%', description: 'Error rate is 8%.' },
+          startsAt: '2026-12-03T10:00:00Z',
+          generatorURL: 'https://prometheus.acme.dev/graph?g0.expr=x',
+        },
+      ],
+    };
+  };
+  const alertmanager = createAlertmanagerAlerts({ fetcher });
+  assert.throws(() => alertmanager.validate({ url: 'ftp://x', matchers: [] }), /http or https/);
+  assert.throws(
+    () => alertmanager.validate({ url: 'http://am:9093', matchers: ['namespace erp'] }),
+    /label="value"/,
+  );
+  const state = { projects: [{ id: 'p1', organizationId: 'personal' }], boards: [] };
+  const production = createProduction({
+    state,
+    save: async () => {},
+    alertSources: createAlertSources({ alertmanager }),
+  });
+  await production.command({
+    action: 'saveProductionSource',
+    projectId: 'p1',
+    alerts: {
+      provider: 'alertmanager',
+      url: 'http://100.86.115.9:9093/',
+      matchers: ['namespace=~"erp.*"'],
+    },
+  });
+  const { alerts } = await production.command({ action: 'productionAlerts', projectId: 'p1' });
+  assert.match(
+    decodeURIComponent(urls[0]),
+    /^http:\/\/100\.86\.115\.9:9093\/api\/v2\/alerts\?active=true&silenced=false&inhibited=false&filter=namespace=~"erp\.\*"$/,
+  );
+  assert.deepEqual(
+    [alerts[0].name, alerts[0].severity, alerts[0].source, alerts[0].labels],
+    [
+      'ERPBackendHighErrorRate',
+      'critical',
+      'Alertmanager',
+      [{ key: 'namespace', value: 'erp-shared' }],
+    ],
+  );
+  const plan = await production.ticketFromSignal({
+    action: 'createTicketFromAlert',
+    projectId: 'p1',
+    alertId: 'f1',
+  });
+  assert.equal(plan.command.title, 'Fix ERPBackendHighErrorRate: Backend 5xx above 5%');
+  assert.match(plan.command.description, /Error rate is 8%\.\n\nLabels: namespace=erp-shared/);
+  assert.equal(plan.link.issueId, 'alert:f1');
+  await production.linkSignal(plan.link, { id: 9 });
+  assert.deepEqual(
+    await production.ticketFromSignal({
+      action: 'createTicketFromAlert',
+      projectId: 'p1',
+      alertId: 'f1',
+    }),
+    { ticketId: 9 },
+  );
+  const again = await production.command({ action: 'productionAlerts', projectId: 'p1' });
+  assert.equal(again.alerts[0].ticketId, 9);
+  await assert.rejects(
+    production.ticketFromSignal({
+      action: 'createTicketFromAlert',
+      projectId: 'p1',
+      alertId: 'gone',
+    }),
+    /no longer firing/,
+  );
 });
