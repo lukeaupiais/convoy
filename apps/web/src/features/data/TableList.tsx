@@ -1,6 +1,6 @@
-import { Eye, Search, Table2 } from 'lucide-react';
+import { Eye, FileCode2, Search, Table2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { DataTableRef, DataTableSummary } from '../../shared/api/runtime';
+import type { DataTableRef, DataTableSummary, SavedDataQuery } from '../../shared/api/runtime';
 
 export const tableKey = (table: DataTableRef) => `${table.schema}.${table.name}`;
 
@@ -9,10 +9,16 @@ export function TableList({
   tables,
   active,
   open,
+  queries = [],
+  openQuery,
+  deleteQuery,
 }: {
   tables?: DataTableSummary[];
   active?: string;
   open: (table: DataTableSummary) => void;
+  queries?: SavedDataQuery[];
+  openQuery: (query: SavedDataQuery) => void;
+  deleteQuery: (query: SavedDataQuery) => void;
 }) {
   const [search, setSearch] = useState('');
   const shown = (tables ?? []).filter((table) =>
@@ -63,6 +69,29 @@ export function TableList({
         <>
           {section('table', 'Tables')}
           {section('view', 'Views')}
+          {queries.length > 0 && (
+            <section>
+              <h2>Queries</h2>
+              <ul>
+                {queries.map((query) => (
+                  <li key={query.id} aria-selected={active === `saved-${query.id}`}>
+                    <button onClick={() => openQuery(query)}>
+                      <FileCode2 size={13} aria-hidden="true" />
+                      <span>{query.name}.sql</span>
+                    </button>
+                    <button
+                      className="data-query-delete"
+                      aria-label={`Delete ${query.name}.sql`}
+                      title="Delete query"
+                      onClick={() => deleteQuery(query)}
+                    >
+                      <Trash2 size={12} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {!shown.length && (
             <p className="data-note">{tables.length ? 'No tables match.' : 'No tables yet.'}</p>
           )}

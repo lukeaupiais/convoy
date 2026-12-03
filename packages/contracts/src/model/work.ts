@@ -23,6 +23,8 @@ export type Project = {
   executionProfile: ExecutionProfileId;
   /** The database the Data view opens. */
   database?: import('./data').ProjectDatabase;
+  /** Queries saved in the Data view, shared with the project. */
+  queries?: import('./data').SavedDataQuery[];
 };
 export type TicketScalar = string | number | boolean | null;
 export type ExternalTicketLink = {

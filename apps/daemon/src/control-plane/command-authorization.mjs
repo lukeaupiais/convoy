@@ -407,6 +407,10 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.manage', command, actor);
       return;
     }
+    if (command.action === 'saveDataQuery' || command.action === 'deleteDataQuery') {
+      await projectId(command.projectId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'setPlacement' || command.action === 'setExecutionProfile') {
       const id = command.taskId ? ticket(command.taskId)?.projectId : command.projectId;
       await projectId(id, 'project.manage', command, actor);

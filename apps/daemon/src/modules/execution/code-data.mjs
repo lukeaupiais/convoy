@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { requiredText } from '../../shared/validation.mjs';
 
 /** The Data view's reads and queries, run on the project's runner through a person's code workspace. */
@@ -100,4 +101,33 @@ export function createCodeData({ asPerson, project }) {
       return asPerson(session, { action: 'data', request });
     },
   };
+}
+
+const MAX_SAVED_QUERIES = 200;
+
+/**
+ * Saved queries are shared with everyone on the project, like a team's query folder in
+ * TablePlus. They aren't project settings, so saving one doesn't change the project's revision.
+ */
+export function dataQueryCommand(project, command) {
+  project.queries ??= [];
+  if (command.action === 'deleteDataQuery') {
+    project.queries = project.queries.filter((query) => query.id !== command.id);
+    return { queries: project.queries };
+  }
+  const name = requiredText(command.name, 'Query name', 200).replace(/\.sql$/i, '');
+  if (typeof command.sql !== 'string' || command.sql.length > MAX_SQL_CHARS)
+    throw new Error('Queries can be up to 100,000 characters.');
+  // Saving under a name that's taken replaces that query, as saving over a file does.
+  const existing =
+    project.queries.find((query) => command.id && query.id === command.id) ??
+    project.queries.find((query) => query.name === name);
+  if (existing) Object.assign(existing, { name, sql: command.sql });
+  else {
+    if (project.queries.length >= MAX_SAVED_QUERIES)
+      throw new Error(`A project can keep up to ${MAX_SAVED_QUERIES} queries.`);
+    project.queries.push({ id: randomUUID(), name, sql: command.sql });
+  }
+  project.queries.sort((a, b) => a.name.localeCompare(b.name));
+  return { queries: project.queries };
 }
