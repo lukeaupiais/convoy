@@ -47,11 +47,13 @@ export function CodeEditor({
   text,
   onChange,
   onSave,
+  readOnly = false,
 }: {
   path: string;
   text: string;
   onChange: (text: string) => void;
   onSave: () => void;
+  readOnly?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onChange, onSave });
@@ -81,6 +83,7 @@ export function CodeEditor({
             if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
           }),
           language.of([]),
+          EditorState.readOnly.of(readOnly),
         ],
       }),
     });

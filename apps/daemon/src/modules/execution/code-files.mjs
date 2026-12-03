@@ -7,14 +7,19 @@ const MAX_FILE_CHARS = 2_000_000;
 const MAX_PAGES = 200;
 const MAX_SAVE_CHARS = 200_000;
 
+/** Reads that also work, read-only, on an agent's worktree when Code opens its branch. */
+export const codeReadCommands = ['listFiles', 'readFile'];
+
 /**
  * Reads and writes the files of a person's code workspace through the session's own
  * execution grant, so every path and stale-write guard of the runner still applies.
+ * Only a code workspace can be written; an agent's worktree can only be read.
  */
 export function createCodeFiles({ tool }) {
-  function codeSession(session) {
-    if (session.kind !== 'code') throw new Error('Only a code workspace can be browsed here.');
-    if (!session.workspace) throw new Error('This code workspace isn’t ready yet. Open Code again.');
+  function codeSession(session, action) {
+    if (session.kind !== 'code' && !codeReadCommands.includes(action))
+      throw new Error('Only your own code workspace can be changed.');
+    if (!session.workspace) throw new Error('This workspace isn’t ready yet. Open Code again.');
     if (session.assignment?.state === 'uncertain')
       throw new Error('Confirm what happened on the original runner before using this workspace.');
   }
@@ -44,7 +49,7 @@ export function createCodeFiles({ tool }) {
   return {
     handles: (action) => codeFileCommands.includes(action),
     async command(session, input) {
-      codeSession(session);
+      codeSession(session, input.action);
       if (input.action === 'listFiles') {
         const result = await tool(session, 'list_files', { path: '.', limit: 1000 });
         return { paths: result.paths, truncated: result.truncated };

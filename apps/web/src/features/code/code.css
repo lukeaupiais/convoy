@@ -275,3 +275,41 @@
 .code-letter.is-D {
   color: var(--color-danger);
 }
+
+.code-branch-menu .ui-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-xs);
+}
+
+.code-branch-menu .ui-menu-list {
+  top: auto;
+  bottom: 100%;
+  min-width: 420px;
+}
+
+.code-branch-menu .ui-menu-list > button {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.code-branch-menu .ui-menu-list > button span {
+  margin-left: auto;
+  color: var(--color-text-subtle);
+}
+
+.code-branch-menu .ui-menu-list > button[aria-current='true'] {
+  background: var(--color-surface-hover);
+}
+
+.code-branch-group {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
