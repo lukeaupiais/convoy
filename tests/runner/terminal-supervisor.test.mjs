@@ -52,3 +52,26 @@ test('sandboxed terminal accepts native PTY input and resize', async t => {
   assert.match(output, /input:hello size:23 91/);
   assert.equal((await executeRunner({ action: 'terminal_stop', workspace: root, terminalId: started.terminalId }, undefined, commands, terminals)).reason, 'cancelled');
 });
+
+test('a browser terminal types, resizes and reads raw output through runner actions', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'convoy-terminal-browser-'));
+  const commands = new CommandSupervisor(); const terminals = new TerminalSupervisor();
+  t.after(() => Promise.allSettled([commands.close(), terminals.close()]));
+  const act = request => executeRunner({ workspace: root, ...request }, undefined, commands, terminals);
+  let started;
+  try { started = await act({ action: 'terminal_start', command: 'read value; printf "\\033[32minput:%s\\033[0m size:" "$value"; stty size; sleep 100', cols: 80, rows: 20 }); }
+  catch { t.skip('Bubblewrap and tmux are required'); return; }
+  const terminalId = started.terminalId;
+  assert.deepEqual(await act({ action: 'terminal_resize', terminalId, cols: 91, rows: 23 }), { terminalId, cols: 91, rows: 23 });
+  assert.deepEqual(await act({ action: 'terminal_input', terminalId, input: 'héllo\r' }), { terminalId });
+  let output = '';
+  for (let i = 0; i < 100 && !output.includes('23 91'); i++) {
+    await new Promise(resolve => setTimeout(resolve, 20));
+    output = Buffer.from((await act({ action: 'terminal_read', terminalId, raw: true })).data, 'base64').toString('utf8');
+  }
+  // Raw output keeps the colour codes a browser terminal renders.
+  assert.match(output, /\x1b\[32minput:héllo\x1b\[0m size:23 91/);
+  await assert.rejects(act({ action: 'terminal_input', terminalId, input: '' }), /Invalid terminal input/);
+  await act({ action: 'terminal_stop', terminalId });
+  await assert.rejects(act({ action: 'terminal_input', terminalId, input: 'x' }), /no longer running/);
+});

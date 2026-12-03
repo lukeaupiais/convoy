@@ -602,7 +602,11 @@ export type RuntimeCommandInputMap = {
   removeTicketFile: { taskId: number; revision: number; attachmentId: string };
   resetVerificationRuntime: SessionTarget & { runtimeId: string; generation: number };
   readCommandOutput: SessionTarget & { commandId: string; cursor?: number };
-  readTerminalOutput: SessionTarget & { terminalId: string; cursor?: number };
+  /** `raw` returns the bytes as base64 `data`, escape codes included, for a browser terminal. */
+  readTerminalOutput: SessionTarget & { terminalId: string; cursor?: number; raw?: boolean };
+  /** Keystrokes typed into a terminal, sent as they are. */
+  writeTerminal: SessionTarget & { terminalId: string; input: string };
+  resizeTerminal: SessionTarget & { terminalId: string; cols: number; rows: number };
   renewChannelGrant: SessionTarget & {
     id: string;
     revision: number;
@@ -968,7 +972,10 @@ type RuntimeCommandKnownResults = {
   publishSkill: SkillRevision;
   resetVerificationRuntime: { id: string; generation: number; state: string };
   readCommandOutput: { text: string; cursor: number; hasMore: boolean };
-  readTerminalOutput: { text: string; cursor: number; hasMore: boolean };
+  readTerminalOutput: { text?: string; data?: string; cursor: number; hasMore: boolean };
+  openTerminal: { terminalId: string; state: string };
+  writeTerminal: { terminalId: string };
+  resizeTerminal: { terminalId: string; cols: number; rows: number };
   registerRunner: Runner;
   removeTicketFile: Ticket;
   saveBoard: Board;

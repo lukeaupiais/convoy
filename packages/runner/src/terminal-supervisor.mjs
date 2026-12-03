@@ -93,11 +93,30 @@ export class TerminalSupervisor {
     record.state = 'exited'; record.code = null; record.endedAt = Date.now(); clearTimeout(record.timer);
     return this.snapshot(record);
   }
-  read(id, owner, cursor = 0) {
+  // Keystrokes from a browser terminal, sent to the pane as raw bytes so control keys work.
+  async input(id, owner, text) {
+    const record = this.get(id, owner);
+    if (record.state !== 'running') throw new Error('Terminal is no longer running.');
+    if (typeof text !== 'string' || !text || text.length > 4096) throw new Error('Invalid terminal input.');
+    const hex = [...Buffer.from(text, 'utf8')].map(byte => byte.toString(16).padStart(2, '0'));
+    const sent = await run(this.tmux, ['-S', this.socket, 'send-keys', '-t', record.target, '-H', ...hex], { env: record.env });
+    if (sent.code !== 0) throw new Error(`Terminal input failed: ${sent.stderr.trim() || 'tmux failed'}`);
+    return { terminalId: id };
+  }
+  async resize(id, owner, cols, rows) {
+    const record = this.get(id, owner);
+    if (!Number.isInteger(cols) || cols < 20 || cols > 500 || !Number.isInteger(rows) || rows < 5 || rows > 300) throw new Error('Invalid terminal dimensions.');
+    const resized = await run(this.tmux, ['-S', this.socket, 'resize-window', '-t', record.target, '-x', String(cols), '-y', String(rows)], { env: record.env });
+    if (resized.code !== 0) throw new Error(`Terminal resize failed: ${resized.stderr.trim() || 'tmux failed'}`);
+    return { terminalId: id, cols, rows };
+  }
+  read(id, owner, cursor = 0, raw = false) {
     const record = this.get(id, owner); const size = statSync(record.output).size;
     if (!Number.isInteger(cursor) || cursor < 0 || cursor > size) throw new Error('Invalid terminal output cursor.');
     const length = Math.min(32768, size - cursor); const fd = openSync(record.output, 'r'); const buffer = Buffer.alloc(length);
     try { if (length) readSync(fd, buffer, 0, length, cursor); } finally { closeSync(fd); }
+    // A browser terminal renders the raw bytes itself, colours and cursor moves included.
+    if (raw) return { data: buffer.toString('base64'), cursor: cursor + length, hasMore: cursor + length < size };
     // Retained terminal bytes are diagnostic only. Strip control codes before
     // returning them through structured clients; native attachment remains raw.
     const text = buffer.toString('utf8').replace(/\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))/g, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');

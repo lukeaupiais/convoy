@@ -8,6 +8,8 @@ const sessionCommands = [
   'terminalStatus',
   'terminalConnection',
   'readTerminalOutput',
+  'writeTerminal',
+  'resizeTerminal',
   'stopTerminal',
   'renewChannelGrant',
   'revokeChannelGrant',
