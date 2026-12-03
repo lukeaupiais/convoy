@@ -6,13 +6,24 @@ import { createCustomTicketSource } from '../adapters/custom-ticket-source.mjs';
 import { createTicketSources } from '../adapters/ticket-sources.mjs';
 import { createGithubPullRequests } from '../adapters/github-pull-requests.mjs';
 import { createErrorSources } from '../adapters/error-sources.mjs';
+import { createDeploySources, createGithubDeployments } from '../adapters/deploy-sources.mjs';
+import { createArgoCdDeploys } from '../adapters/argocd-deploys.mjs';
 import { createSentryErrors } from '../adapters/sentry-errors.mjs';
 
 /**
  * Filesystem composition for production, tests, and smoke scripts.
  * The control plane itself receives ports and knows nothing about paths.
  */
-export async function createRuntime({ directory, legacyDirectory, persistenceBackend, databaseUrl, importLegacy, onPersistenceFailure, onStartupPhase = () => {}, ...dependencies }) {
+export async function createRuntime({
+  directory,
+  legacyDirectory,
+  persistenceBackend,
+  databaseUrl,
+  importLegacy,
+  onPersistenceFailure,
+  onStartupPhase = () => {},
+  ...dependencies
+}) {
   if (!directory) throw new Error('A runtime state directory is required.');
   onStartupPhase('Loading persisted runtime');
   const persistence = await createPersistence({
@@ -28,9 +39,23 @@ export async function createRuntime({ directory, legacyDirectory, persistenceBac
   const externalTickets = createTicketSources({
     linear: createLinearTickets(),
     'custom-http': createCustomTicketSource({
-      allowedPrivateOrigins: (process.env.CONVOY_TICKET_SOURCE_PRIVATE_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean),
+      allowedPrivateOrigins: (process.env.CONVOY_TICKET_SOURCE_PRIVATE_ORIGINS ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean),
     }),
   });
   onStartupPhase('Initializing control plane');
-  return createControlPlaneRuntime({ externalTickets, github: createGithubPullRequests(), errorSources: createErrorSources({ sentry: createSentryErrors() }), ...dependencies, persistence });
+  const github = dependencies.github ?? createGithubPullRequests();
+  return createControlPlaneRuntime({
+    externalTickets,
+    github,
+    errorSources: createErrorSources({ sentry: createSentryErrors() }),
+    deploySources: createDeploySources({
+      github: createGithubDeployments(github),
+      argocd: createArgoCdDeploys(),
+    }),
+    ...dependencies,
+    persistence,
+  });
 }

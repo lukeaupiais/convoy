@@ -61,6 +61,8 @@ import type {
   PullRequestLink,
   ProductionSource,
   ProductionErrorSettings,
+  ProductionDeploySettings,
+  ProductionDeploy,
   ProductionError,
   ProductionErrorDetail,
 } from './model/work';
@@ -455,6 +457,7 @@ export type RuntimeCommandInputMap = {
     projectId: string;
     revision?: number;
     errors?: Omit<ProductionErrorSettings, 'host'> & { host?: string };
+    deploys?: ProductionDeploySettings;
   };
   deleteProductionSource: { projectId: string; revision: number };
   probeProductionSource: { projectId: string };
@@ -465,6 +468,7 @@ export type RuntimeCommandInputMap = {
   };
   productionError: { projectId: string; issueId: string };
   createTicketFromError: { projectId: string; issueId: string };
+  productionDeploys: { projectId: string };
   previewExternalTickets: { connectionId: string; projectId: string; limit?: number };
   publishTicket: RequestIdentity & { ticketId: number; revision: number; connectionId: string };
   reconcileTicketPublish: {
@@ -1008,10 +1012,11 @@ type RuntimeCommandKnownResults = {
   reviewPullRequest: PullRequestLink;
   saveProductionSource: ProductionSource;
   deleteProductionSource: { projectId: string; deleted: true };
-  probeProductionSource: { projectCount: number };
+  probeProductionSource: { errors?: { projectCount: number }; deploys?: { ok: true } };
   productionErrors: { errors: ProductionError[] };
   productionError: ProductionErrorDetail;
   createTicketFromError: Ticket;
+  productionDeploys: { deploys: ProductionDeploy[] };
   probeTicketConnection: {
     sourceName: string;
     itemCount?: number;
