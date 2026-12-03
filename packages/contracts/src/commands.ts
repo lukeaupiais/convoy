@@ -623,9 +623,14 @@ export type RuntimeCommandInputMap = {
   openTicketConversation: RequestIdentity & { ticketId: number };
   /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
   openCode: { projectId: string };
-  /** Every file in a code workspace, relative to its root. */
-  listFiles: SessionTarget;
-  readFile: SessionTarget & { path: string };
+  /**
+   * Every file in a code workspace, relative to its root. With `worktree` (a path from
+   * `listWorktrees`), the files of that worktree of the repository instead, read-only.
+   */
+  listFiles: SessionTarget & { worktree?: string };
+  readFile: SessionTarget & { path: string; worktree?: string };
+  /** The repository's other worktrees, such as the main checkout or ones Codex made, as VS Code lists them. */
+  listWorktrees: SessionTarget;
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
   /** Commits every change in a code workspace, as VS Code does when nothing is staged. */
@@ -1092,6 +1097,7 @@ type RuntimeCommandKnownResults = {
   };
   listFiles: { paths: string[]; truncated: boolean };
   readFile: { text: string; hash: string };
+  listWorktrees: { worktrees: { path: string; branch: string }[] };
   writeFile: { hash: string };
   commitCode: { commit: string; sync: BranchSync };
   pushCode: { sync: BranchSync };
