@@ -19,6 +19,7 @@ import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
+import { DataPage } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { InboxPage, useInbox } from '../features/sessions';
@@ -606,6 +607,14 @@ function App() {
                 </span>
                 <span id="board-context-slot" />
               </>
+            ) : page === 'Data' ? (
+              <>
+                <strong>{pageTitle}</strong>
+                <span className="board-context-divider" aria-hidden="true">
+                  /
+                </span>
+                <span id="data-context-slot" />
+              </>
             ) : (
               <strong>{pageTitle}</strong>
             )}
@@ -859,6 +868,11 @@ function App() {
         {page === 'Code' && project && (
           <React.Suspense fallback={<p role="status">Loading code…</p>}>
             <CodePage key={project.id} projectId={project.id} runtimeAvailable={!runtimeStale} />
+          </React.Suspense>
+        )}
+        {page === 'Data' && project && (
+          <React.Suspense fallback={<p role="status">Loading data…</p>}>
+            <DataPage key={project.id} project={project} runtimeAvailable={!runtimeStale} />
           </React.Suspense>
         )}
         {page === 'Workflows' && (

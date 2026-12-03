@@ -7,6 +7,7 @@ export type AppPage =
   | 'Review'
   | 'Workflows'
   | 'Code'
+  | 'Data'
   | 'Agents'
   | 'Project settings'
   | 'Project agents'
@@ -17,7 +18,7 @@ export type AppPage =
 
 export type AppRoute = {
   page: AppPage;
-  /** Board, Workflows and Code belong to a project: `#/projects/<id>/board`. */
+  /** Board, Workflows, Code and Data belong to a project: `#/projects/<id>/board`. */
   projectId?: string;
   conversationId?: string;
   /** The chat whose changes the Review page shows: `#/reviews/<id>`. */
@@ -34,6 +35,7 @@ const pagePaths: [AppPage, string][] = [
   ['Review', 'reviews'],
   ['Workflows', 'workflows'],
   ['Code', 'code'],
+  ['Data', 'data'],
   ['Agents', 'settings/agents'],
   ['Project settings', 'settings/project'],
   ['Project agents', 'settings/project/agents'],
@@ -61,7 +63,7 @@ export function parseAppRoute(hash: string): AppRoute | null {
   if (
     segments[0] === 'projects' &&
     segments[1] &&
-    ['board', 'workflows', 'code'].includes(segments[2])
+    ['board', 'workflows', 'code', 'data'].includes(segments[2])
   ) {
     projectId = segments[1];
     segments = segments.slice(2);
@@ -89,7 +91,7 @@ export function appRouteHash(route: AppRoute) {
     path += '/' + encodeURIComponent(route.conversationId);
   if (route.page === 'Review' && route.reviewId) path += '/' + encodeURIComponent(route.reviewId);
   if (route.page === 'Workflows' && route.runId) path += '/runs/' + encodeURIComponent(route.runId);
-  if (route.projectId && ['Project board', 'Workflows', 'Code'].includes(route.page))
+  if (route.projectId && ['Project board', 'Workflows', 'Code', 'Data'].includes(route.page))
     path = `projects/${encodeURIComponent(route.projectId)}/${path}`;
   return '#/' + path + (route.ticket ? `?ticket=${route.ticket}` : '');
 }
