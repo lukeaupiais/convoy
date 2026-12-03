@@ -12,6 +12,7 @@ import { WikiMarkdown } from './WikiMarkdown';
 import { WikiEditor, unspecifiedLanguage } from './WikiEditor';
 import { CollectionSettings } from './CollectionSettings';
 import { TreeMenu, WikiTree, type NewPagePlace } from './WikiTree';
+import { WikiMoveDialog, type MoveTarget } from './WikiMoveDialog';
 import {
   newWikiPageEvent,
   parseWikiLocation,
@@ -60,7 +61,8 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false);
   const [drawer, setDrawer] = useState(false),
-    [settingsId, setSettingsId] = useState('');
+    [settingsId, setSettingsId] = useState(''),
+    [moving, setMoving] = useState<KnowledgePageSummary | null>(null);
   const [refresh, setRefresh] = useState(0),
     [revision, setRevision] = useState(1);
   const [linkCopied, setLinkCopied] = useTransient<boolean>(3500);
@@ -270,6 +272,16 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
       setRefresh((n) => n + 1);
       if (reading?.pageId === pageId) navigate();
     });
+  const move = (page: KnowledgePageSummary, target: MoveTarget) =>
+    void perform(async () => {
+      setMoving(null);
+      await command('moveKnowledgePage', {
+        pageId: page.id,
+        expectedRevision: page.revision,
+        ...target,
+      });
+      setRefresh((n) => n + 1);
+    });
   const copyLink = (values: WikiLocation) =>
     void perform(async () => {
       await copyText(new URL(href(values), window.location.href).href);
@@ -324,6 +336,15 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
           {error}
         </p>
       )}
+      {moving && (
+        <WikiMoveDialog
+          page={moving}
+          collections={activeCollections}
+          pages={pages}
+          onMove={(target) => move(moving, target)}
+          onClose={() => setMoving(null)}
+        />
+      )}
       <div className="wiki-layout">
         <nav className={`wiki-navigation ${drawer ? 'is-open' : ''}`} aria-label="Wiki pages">
           <WikiTree
@@ -347,6 +368,7 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                   <button onClick={() => copyLink({ pageId: p.id })}>Copy link</button>
                 )}
                 <button onClick={() => void edit(p.id)}>Edit</button>
+                <button onClick={() => setMoving(p)}>Move to…</button>
                 <button onClick={() => archive(p.id)}>Archive</button>
               </TreeMenu>
             )}
@@ -514,6 +536,13 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                       >
                         Read revision
                       </button>
+                      {pages.some((p) => p.id === reading.pageId) && (
+                        <button
+                          onClick={() => setMoving(pages.find((p) => p.id === reading.pageId)!)}
+                        >
+                          Move to…
+                        </button>
+                      )}
                       <button disabled={busy} onClick={() => archive(reading.pageId)}>
                         Archive page
                       </button>
