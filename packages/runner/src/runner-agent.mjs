@@ -675,6 +675,70 @@ async function listFiles(root, args, signal) {
   };
 }
 
+// Hidden as VS Code's files.exclude hides them, plus the paths reads already block.
+const hiddenEntry = (name) =>
+  [
+    '.git',
+    '.svn',
+    '.hg',
+    'CVS',
+    '.DS_Store',
+    'Thumbs.db',
+    '.convoy',
+    '.convoy-worktrees',
+    '.codex',
+    '.ssh',
+  ].includes(name) || name.startsWith('.env');
+const MAX_DIRECTORY_ENTRIES = 10_000;
+
+/** One folder's own files and folders for Code's explorer, gitignored ones marked as VS Code dims them. */
+async function listEntries(root, args, signal) {
+  const scope = await checkedScope(root, args.path);
+  if (!(await lstat(scope)).isDirectory()) throw new Error('List path must be a directory.');
+  const base = relative(await realpath(root), scope);
+  const all = (await readdir(scope, { withFileTypes: true })).filter(
+    (entry) => (entry.isFile() || entry.isDirectory()) && !hiddenEntry(entry.name),
+  );
+  const listed = all
+    .sort(
+      (left, right) =>
+        Number(right.isDirectory()) - Number(left.isDirectory()) ||
+        left.name.localeCompare(right.name),
+    )
+    .slice(0, MAX_DIRECTORY_ENTRIES);
+  const pathOf = (name) => (base ? `${base}/${name}` : name);
+  const paths = listed.map((entry) => pathOf(entry.name));
+  const ignored = await ignoredPaths(root, base ? [base, ...paths] : paths, signal);
+  return {
+    entries: listed.map((entry, index) => ({
+      name: entry.name,
+      folder: entry.isDirectory(),
+      ignored: ignored.has(base) || ignored.has(paths[index]),
+    })),
+    truncated: all.length > listed.length,
+  };
+}
+
+/** The paths git ignores, none outside a repository; batched so no answer outgrows the output cap. */
+async function ignoredPaths(root, paths, signal) {
+  const ignored = new Set();
+  for (let start = 0; start < paths.length;) {
+    let end = start;
+    for (let bytes = 0; end < paths.length && bytes < 32_000; end++)
+      bytes += Buffer.byteLength(paths[end]) + 1;
+    const result = await processRun('git', ['check-ignore', '-z', '--stdin'], {
+      cwd: root,
+      signal,
+      timeout: 15_000,
+      input: paths.slice(start, end).join('\0'),
+    });
+    if (![0, 1].includes(result.code) || result.stopped) return ignored;
+    for (const path of result.output.split('\0')) if (path) ignored.add(path);
+    start = end;
+  }
+  return ignored;
+}
+
 async function searchFiles(root, args, signal) {
   if (typeof args.query !== 'string' || !args.query || args.query.length > 500)
     throw new Error('Search requires a query of 1-500 characters.');
@@ -1343,7 +1407,7 @@ export async function executeRunner(
   if (action === 'worktree') {
     if (request.operation === 'list') return { worktrees: await otherWorktrees(git, root, signal) };
     const target = await listedWorktree(git, root, request.worktree, signal);
-    if (request.operation === 'files') return listFiles(target, { path: '.', limit: 1000 }, signal);
+    if (request.operation === 'files') return listEntries(target, { path: request.path }, signal);
     if (request.operation === 'read')
       return readPage(target, { path: request.path, offset: request.offset, column: request.column, limit: 2000 });
     throw new Error('Unsupported worktree operation.');
@@ -1412,7 +1476,10 @@ export async function executeRunner(
   }
   const { name, args } = request;
   if (name === 'read_file') return readPage(workingRoot, args);
-  if (name === 'list_files') return listFiles(workingRoot, args, signal);
+  if (name === 'list_files')
+    return args.entries === true
+      ? listEntries(workingRoot, args, signal)
+      : listFiles(workingRoot, args, signal);
   if (name === 'search_files') return searchFiles(workingRoot, args, signal);
   if (name === 'inspect_repository') return inspectRepository(workingRoot, args, signal);
   if (name === 'write_file') {

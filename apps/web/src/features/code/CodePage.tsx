@@ -27,7 +27,7 @@ import {
   type Installed,
 } from './extensions';
 import type { IconFor } from './file-icons';
-import { fileTree, parentFolders } from './file-tree';
+import { fileTree, parentFolders, staleFolder, type FolderEntry } from './file-tree';
 import type { LocalAddress } from './ports';
 import './code.css';
 
@@ -47,11 +47,14 @@ export function CodePage({
   const [worktrees, setWorktrees] = useState<Worktree[]>([]);
   // An agent's branch or another worktree opened from the branch picker, read-only; otherwise your own workspace.
   const [viewing, setViewing] = useState<Viewed>();
-  const [paths, setPaths] = useState<string[]>([]);
-  const pathsRef = useRef(paths);
-  pathsRef.current = paths;
+  // Each folder's entries, loaded when it is first opened as VS Code's explorer does; the root is ''.
+  const [listings, setListings] = useState(new Map<string, FolderEntry[]>());
+  const listingsRef = useRef(listings);
+  listingsRef.current = listings;
   const [truncated, setTruncated] = useState(false);
   const [folders, setFolders] = useState(new Set<string>());
+  const foldersRef = useRef(folders);
+  foldersRef.current = folders;
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [active, setActive] = useState<string>();
   const [error, setError] = useState('');
@@ -180,8 +183,13 @@ export function CodePage({
       void listWorktrees(own).catch(() => {});
       const listed = (await command('listFiles', target(own))).result;
       if (!live) return;
-      setPaths(listed.paths);
+      setListings(new Map([['', listed.entries]]));
       setTruncated(listed.truncated);
+      // Folders left open from the last branch load again; one this branch lacks stays empty.
+      for (const folder of foldersRef.current)
+        void command('listFiles', { ...target(own), path: folder })
+          .then(({ result }) => live && storeListing(folder, result))
+          .catch(() => {});
       if (viewing) return;
       const review = (await command('diff', { sessionId: own })).result;
       if (!live) return;
@@ -223,13 +231,12 @@ export function CodePage({
       setChanges(next);
       setSync(review.sync);
       // A file made in the terminal joins the tree; one deleted there leaves it.
-      const known = new Set(pathsRef.current);
-      if (next.some((change) => (change.letter === 'D') === known.has(change.path))) {
-        const listed = (await withControl((sessionId) => command('listFiles', { sessionId })))
-          .result;
-        setPaths(listed.paths);
-        setTruncated(listed.truncated);
-      }
+      const stale = new Set(
+        next.flatMap(
+          (change) => staleFolder(listingsRef.current, change.path, change.letter === 'D') ?? [],
+        ),
+      );
+      for (const folder of stale) await loadFolder(folder);
     } catch {
       // A failed check keeps the last list; the next one tries again.
     }
@@ -361,21 +368,33 @@ export function CodePage({
         setError(errorMessage(caught));
       });
   }
+  function storeListing(folder: string, listed: { entries: FolderEntry[]; truncated: boolean }) {
+    setListings((current) => new Map(current).set(folder, listed.entries));
+    if (listed.truncated) setTruncated(true);
+  }
+  async function loadFolder(folder: string) {
+    const listed = (await readVia((at) => command('listFiles', { ...at, path: folder }))).result;
+    storeListing(folder, listed);
+  }
   function toggle(path: string) {
     setFolders((open) => {
       const next = new Set(open);
       if (!next.delete(path)) next.add(path);
       return next;
     });
+    if (!listingsRef.current.has(path))
+      void loadFolder(path).catch((caught) => setError(errorMessage(caught)));
   }
 
-  const tree = useMemo(() => fileTree(paths), [paths]);
+  const tree = useMemo(() => fileTree(listings), [listings]);
   const letters = useMemo(
     () => new Map(changes.map((change) => [change.path, change.letter])),
     [changes],
   );
   const reveal = (path: string) => {
     setFolders((open) => new Set([...open, ...parentFolders(path)]));
+    for (const folder of parentFolders(path))
+      if (!listingsRef.current.has(folder)) void loadFolder(folder).catch(() => {});
     void openFile(path);
   };
   const tab = tabs.find((value) => value.path === active);
@@ -430,7 +449,9 @@ export function CodePage({
                   letters={letters}
                   icons={icons}
                 />
-                {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
+                {truncated && (
+                  <p className="code-note">Large folders show their first 10,000 entries.</p>
+                )}
               </div>
               {!viewing && (
                 <SourceControl
