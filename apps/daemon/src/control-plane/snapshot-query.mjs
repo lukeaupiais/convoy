@@ -1,5 +1,4 @@
-import { workAutomationCapabilities, resolveBoardEffect } from '../modules/work/index.mjs';
-import { boardAutomationRelationships } from '../modules/workflows/index.mjs';
+import { workAutomationCapabilities } from '../modules/work/index.mjs';
 
 const adapterInventory = (provider) => [
   {
@@ -165,24 +164,8 @@ export function createSnapshotQuery({
       events: descriptorCapabilities.length ? descriptorCapabilities : workAutomationCapabilities.events,
       ruleActions: [{ id: 'start_workflow', label: 'Start workflow' }],
     };
-    const boardAutomations = boardAutomationRelationships({
-      boards: moduleState.boards ?? [],
-      projects: moduleState.projects ?? [],
-      workflows: moduleState.workflows ?? [],
-      rules: moduleState.automations ?? [],
-      decisions: automationDecisions,
-      eventLabels: Object.fromEntries(automationCapabilities.events.map((event) => [event.id, event.label])),
-      resolveEffect: (input) =>
-        resolveBoardEffect({
-          ...input,
-          connections: moduleState.ticketConnections ?? [],
-          bindings: moduleState.ticketImportBindings ?? [],
-          tickets: moduleState.tickets ?? [],
-        }),
-    });
     return structuredClone({
       ...moduleState,
-      boardAutomations,
       approvalRules: state.approvalRules.filter(
         (rule) => !scope || scope.projectIds.includes(rule.projectId),
       ),
