@@ -22,7 +22,7 @@ import { CodePage } from '../features/code';
 import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
-import { ProductionPage } from '../features/production';
+import { ProductionPage, ProductionSettings } from '../features/production';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
@@ -486,6 +486,7 @@ function App() {
         'Project settings': 'General',
         'Project agents': 'Agents',
         'Project secrets': 'Secrets',
+        'Project production': 'Production',
         Agents: 'Agent profiles',
         Review: 'Review changes',
       } as Record<string, string>
@@ -755,6 +756,17 @@ function App() {
               style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
             >
               <ProjectSecrets key={project.id} project={project} state={liveRuntime} />
+            </fieldset>
+          </section>
+        )}
+        {page === 'Project production' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ProductionSettings key={project.id} state={liveRuntime} projectId={project.id} />
             </fieldset>
           </section>
         )}
