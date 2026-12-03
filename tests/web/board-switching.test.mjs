@@ -16,7 +16,7 @@ const component = `
 import { BoardMoves } from '${moves}';
 import { assigneeFilters, matchesAssignee } from '${assigneeFilter}';
 import { columnColor } from '${columnColors}';
-const {useState,useMemo,useRef,useEffect,useCallback,Activity,BoardView,sourceOwnsBoardField,createPortal,command,writableTicketStatuses,Select,ListInput,BoardAutomationInspector,Flag,UserRound,GripVertical,LayoutGrid,List,Plus,Settings2,Trash2,X,_jsx,_jsxs} = globalThis.__boardSwitchFixture;
+const {useState,useMemo,useRef,useEffect,useCallback,Activity,BoardView,sourceOwnsBoardField,createPortal,command,writableTicketStatuses,Select,ListInput,BoardRules,Flag,UserRound,GripVertical,LayoutGrid,List,Plus,Settings2,Trash2,X,_jsx,_jsxs} = globalThis.__boardSwitchFixture;
 ${source}`;
 
 function harness(t) {
@@ -53,7 +53,7 @@ function harness(t) {
     },
     createPortal: node => node, command: () => { throw new Error('Board switching must not send commands'); },
     writableTicketStatuses: () => null, sourceOwnsBoardField: () => false,
-    ...Object.fromEntries(['Activity','BoardView','Select','ListInput','BoardAutomationInspector','Flag','UserRound','GripVertical','LayoutGrid','List','Plus','Settings2','Trash2','X'].map(name => [name, name])),
+    ...Object.fromEntries(['Activity','BoardView','Select','ListInput','BoardRules','Flag','UserRound','GripVertical','LayoutGrid','List','Plus','Settings2','Trash2','X'].map(name => [name, name])),
     _jsx: jsx, _jsxs: jsx,
   };
   t.after(() => { values.forEach(value => value?.cleanup?.()); globalThis.document = originalDocument; globalThis.CSS = originalCSS; delete globalThis.__boardSwitchFixture; });
@@ -80,7 +80,7 @@ const board = (id, name) => ({ id, name, projectIds: ['publication'], revision: 
 const props = () => ({
   state: { boards: [board('editorial', 'Editorial'), board('suppliers', 'Suppliers')], boardTemplates: [], projects: [{ id: 'publication' }] },
   projectId: 'publication', tickets: [], projectName: () => 'Publication',
-  onSelectTicket() {}, onNewTicket() {}, onManageIntegrations() {}, onOpenWorkflow() {},
+  onSelectTicket() {}, onNewTicket() {}, onManageIntegrations() {},
 });
 
 test('selecting an already loaded board paints in one commit without synchronizing an unused settings draft', async t => {

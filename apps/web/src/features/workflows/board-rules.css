@@ -1,0 +1,173 @@
+.board-rules {
+  position: fixed;
+  z-index: 1200;
+  width: min(400px, calc(100vw - 24px));
+  overflow: auto;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-md);
+}
+.board-rules ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board-rules li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 10px 14px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--color-border);
+}
+.board-rules li > span {
+  flex: 1;
+}
+.board-rules li.is-off > span {
+  color: var(--color-text-subtle);
+}
+.board-rules b {
+  font-weight: 600;
+}
+.board-rule-switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 14px;
+  margin-top: 3px;
+  padding: 0;
+  background: var(--color-border-strong);
+  border: 0;
+  border-radius: 7px;
+}
+.board-rule-switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  content: '';
+  background: var(--color-surface);
+  border-radius: 50%;
+}
+.board-rule-switch[aria-checked='true'] {
+  background: var(--color-teal);
+}
+.board-rule-switch[aria-checked='true']::after {
+  left: 14px;
+}
+/* Edit and Delete show on hover or focus, so the list stays a list of sentences. */
+.board-rule-menu {
+  visibility: hidden;
+}
+.board-rules li:hover .board-rule-menu,
+.board-rules li:focus-within .board-rule-menu,
+.board-rule-menu:has([aria-expanded='true']) {
+  visibility: visible;
+}
+.board-rule-error {
+  width: 100%;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.board-rule-add,
+.board-rule-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+  color: var(--color-teal);
+  font-size: var(--text-md);
+  background: none;
+  border: 0;
+}
+.board-rule-link {
+  padding: 0 2px;
+  font-size: var(--text-sm);
+}
+.board-rule-editor {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.board-rules li.is-editing {
+  padding: 0;
+}
+.board-rule-line,
+.board-rule-condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+/* A dropdown inside the sentence reads as an underlined word. */
+.board-rule-pick .select-trigger {
+  min-height: 0;
+  padding: 1px 2px;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed var(--color-teal);
+}
+.board-rule-text {
+  width: 80px;
+  padding: 1px 2px;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed var(--color-teal);
+}
+.board-rule-icon {
+  display: inline-flex;
+  padding: 2px;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+}
+.board-rule-editor p {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.board-rule-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.board-rules :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .board-rule-switch {
+    width: 36px;
+    height: 20px;
+  }
+  .board-rule-menu {
+    visibility: visible;
+  }
+}
+.board-rule-actions button {
+  padding: 5px 12px;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+.board-rule-actions button.primary {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.board-rule-actions button:disabled {
+  opacity: 0.55;
+}

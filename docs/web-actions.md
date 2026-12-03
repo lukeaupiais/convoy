@@ -63,8 +63,13 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 
 - Choose board (search, pick, New board): menu.
 - Configure board: visible.
-- Automations: visible. Opens a popover listing the board's workflow triggers,
-  each opening its workflow.
+- Rules (ϟ): visible. Lists the rules that start workflows on this board as
+  sentences ("When a ticket enters In progress, start Team delivery"), each with
+  an on/off switch; Edit and Delete show on hover. Add rule writes a new rule in
+  place as one sentence of dropdowns: When (a ticket enters a column, is
+  created or is updated), optional "if" conditions on type or status, and the
+  workflow to start. The Automations page in Workflows still holds schedules,
+  other events and run limits.
 - Board, List and Runs tabs: visible. List groups tickets by column, with Done
   collapsed, and moves a ticket with its status picker. Runs lists the project's
   workflow runs with the ones that need you at the top; a ticket's run opens the
@@ -85,8 +90,8 @@ dialog. These keyboard rules apply everywhere and aren't repeated below.
 - Add a ticket to a column (+): on hover, for boards that create Convoy tickets.
 - Expand or collapse Done: the last column named Done, Complete, Completed,
   Closed or Shipped starts collapsed; cards can still be dropped on it.
-- Automations for a column: on hover; when the column has automations, otherwise
-  in the column menu.
+- Rules for a column (ϟ): on hover when the column has rules, otherwise Rules in
+  the column menu. A new rule there starts when a ticket enters that column.
 
 ### List view
 

@@ -2,8 +2,8 @@ import { memo, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronsLeft, ChevronsRight, Flag, UserRound, Plus } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { columnColor } from './column-colors';
-import { BoardAutomationInspector } from '../workflows/index';
-import type { Board, RuntimeState, Ticket, WorkflowReference } from '../../shared/api/runtime';
+import { BoardRules } from '../workflows/index';
+import type { Board, RuntimeState, Ticket } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
 import { cardSignal } from './card-signal';
@@ -17,14 +17,12 @@ export type BoardViewProps = {
   query: string;
   view: 'board' | 'list';
   runtimeAvailable: boolean;
-  runtimeError?: string;
   moves: BoardMoves;
   moveRevision: number;
   projectName: (id?: string) => string;
   onMove: (board: Board, ticket: Ticket, columnId: string) => Promise<void>;
   onSelectTicket: (id: number) => void;
   onNewTicket: (boardId: string, columnId: string) => void;
-  onOpenWorkflow: (reference: WorkflowReference) => void;
 };
 
 /** Snapshot polling recreates objects; compare only data this view presents. */
@@ -33,14 +31,12 @@ export function sameBoardView(previous: BoardViewProps, next: BoardViewProps) {
     previous.query !== next.query ||
     previous.view !== next.view ||
     previous.runtimeAvailable !== next.runtimeAvailable ||
-    previous.runtimeError !== next.runtimeError ||
     previous.moves !== next.moves ||
     previous.moveRevision !== next.moveRevision ||
     previous.projectName !== next.projectName ||
     previous.onMove !== next.onMove ||
     previous.onSelectTicket !== next.onSelectTicket ||
-    previous.onNewTicket !== next.onNewTicket ||
-    previous.onOpenWorkflow !== next.onOpenWorkflow
+    previous.onNewTicket !== next.onNewTicket
   )
     return false;
   const presented = (value: BoardViewProps) => [
@@ -49,7 +45,8 @@ export function sameBoardView(previous: BoardViewProps, next: BoardViewProps) {
     value.state.projects,
     value.state.ticketConnections,
     value.state.ticketImportMemberships,
-    value.state.boardAutomations?.[value.board.id],
+    value.state.automations,
+    value.state.workflows,
   ];
   return JSON.stringify(presented(previous)) === JSON.stringify(presented(next));
 }
@@ -61,13 +58,11 @@ export const BoardView = memo(function BoardView({
   query,
   view,
   runtimeAvailable,
-  runtimeError,
   moves,
   projectName,
   onMove,
   onSelectTicket,
   onNewTicket,
-  onOpenWorkflow,
 }: BoardViewProps) {
   const boardTickets = useMemo(() => {
     const ids = new Set((board.tickets ?? []).map((p) => p.ticketId));
@@ -227,14 +222,12 @@ export const BoardView = memo(function BoardView({
                         {doneOpen ? <ChevronsLeft size={15} /> : <ChevronsRight size={15} />}
                       </button>
                     )}
-                    <BoardAutomationInspector
+                    <BoardRules
                       key={`${board.id}:${column.id}`}
+                      state={state}
                       board={board}
                       columnId={column.id}
-                      view={state.boardAutomations?.[board.id]}
-                      projects={state.projects}
-                      error={runtimeError}
-                      onOpen={onOpenWorkflow}
+                      runtimeAvailable={runtimeAvailable}
                     />
                     <span>
                       {cards.length}

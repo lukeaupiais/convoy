@@ -93,7 +93,7 @@
   --line: var(--color-border);
   --line-strong: var(--color-border-strong);
 }
-body:has(.board-studio) :is(.board-settings, .board-workflow-popover) {
+body:has(.board-studio) :is(.board-settings, .board-rules) {
   font-family: var(--font-sans);
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
