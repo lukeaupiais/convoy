@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { Menu } from '../../shared/ui/Menu';
-import { WorkflowEditor } from './WorkflowEditor';
+import { WorkflowEditor, type WorkflowTemplate } from './WorkflowEditor';
+import { NewWorkflowDialog } from './NewWorkflowDialog';
 import { WorkflowRuns } from './WorkflowRuns';
 import { Automations } from './Automations';
 import { workflowOverview, workflowRunLabel, publishedWorkflowsForProject } from './workflow-runs';
@@ -36,7 +37,8 @@ export function WorkflowWorkspace({
     onRunChange?.(id);
   }
   const [startOpen, setStartOpen] = useState(false);
-  const [editor, setEditor] = useState<{ id?: string; key: number }>();
+  const [editor, setEditor] = useState<{ id?: string; template?: WorkflowTemplate; key: number }>();
+  const [choosing, setChoosing] = useState(false);
   const rows = projectId ? workflowOverview(state, projectId) : [];
   const canStart =
     projectId && selectedId
@@ -74,9 +76,9 @@ export function WorkflowWorkspace({
   useEffect(() => {
     if (workflowRunId) openRun(workflowRunId);
   }, [workflowRunId]);
-  function edit(id?: string) {
-    if (!id || !editor || editor.id !== id)
-      setEditor((previous) => ({ id, key: (previous?.key ?? 0) + 1 }));
+  function edit(id?: string, template?: WorkflowTemplate) {
+    if (template || !editor || editor.id !== id)
+      setEditor((previous) => ({ id, template, key: (previous?.key ?? 0) + 1 }));
     setSelectedId(id);
     setPane('editor');
   }
@@ -122,7 +124,7 @@ export function WorkflowWorkspace({
             className="primary workflow-create"
             disabled={!projectId}
             type="button"
-            onClick={() => edit()}
+            onClick={() => setChoosing(true)}
           >
             <Plus size={16} />
             New workflow
@@ -241,12 +243,21 @@ export function WorkflowWorkspace({
               key={editor.key}
               state={state}
               initialWorkflowId={editor.id}
-              createNew={!editor.id}
+              template={editor.template}
               onWorkflowChange={workflowChanged}
             />
           </div>
         )}
       </div>
+      {choosing && (
+        <NewWorkflowDialog
+          onChoose={(template) => {
+            setChoosing(false);
+            edit(undefined, template);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </section>
   );
 }

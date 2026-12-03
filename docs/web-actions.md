@@ -307,7 +307,10 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 
 ### List and workflow
 
-- New workflow; open a workflow: on the list.
+- New workflow: a list of templates (Team delivery, Small change, Bug fix); one
+  click creates it, ready to run, with test steps set to `npm test`. Start blank
+  is a link below the list.
+- Open a workflow: on the list.
 - Run workflow: on a published workflow. The start form asks for the project,
   workflow and run inputs.
 - Workflow actions (⋯): Edit workflow, Automations.
@@ -315,8 +318,7 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 
 ### Editor
 
-- Select a workflow or draft; New workflow from a template (Team delivery, Small
-  change, Bug fix, Blank).
+- Select a workflow or draft.
 - Stages or Graph view.
 - Apply changes (publish): when a saved draft is pending. Drafts save
   automatically.
