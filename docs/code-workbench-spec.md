@@ -1,0 +1,72 @@
+# Code workbench spec
+
+Status: Proposed.
+
+## Purpose
+
+Developers should be able to read, edit and run a project's code without leaving
+Convoy. The reference is VS Code: a file tree, editor tabs, a terminal panel and
+a status bar with the branch. Code is the project's repository. It isn't an
+agent view: talking to agents, approving and requesting changes stay in chat,
+runs and the review page.
+
+## Decision
+
+- **Code is a project view.** A project whose runner holds its repository gets
+  a **Code** item in the sidebar. Projects without one don't show it, so people
+  who never write code never see it.
+- **Each person gets their own workspace.** Opening Code provisions a Git
+  worktree of the project's repository for that person, on the same runner and
+  under the same placement rules as agent work. It is reused on every later
+  visit.
+- **The workspace is a session of kind `code`.** It has no agent, no chat and no
+  workflow, so it never appears in Chat, Runs or the Inbox. Being a session
+  means the existing control lease, execution grant, channel grants, audit and
+  restart reconciliation apply unchanged. Nothing about runner authority is new.
+- **Agents appear only as branches.** The branch picker lists the branches
+  agents are working on, with their ticket. Picking one opens that agent's
+  worktree read-only. Nothing in Code controls an agent.
+- **Embed proven tools.** The editor is CodeMirror 6 and the terminal is
+  xterm.js. Convoy doesn't build either.
+
+## Layout
+
+The sidebar, a file tree (with a Source control section at its foot that only
+appears when the workspace has changes), editor tabs with a breadcrumb, a
+collapsible Terminal panel and a status bar with the branch and cursor
+position. The approved mockup is the reference.
+
+## Authority
+
+A code workspace resolves its execution grant like any session: from the
+project's execution profile against the chosen runner. On a contained runner
+the terminal has no network and Git metadata is read-only, so commits, fetches
+and branch switches fail there. That is the current runner contract, not a
+Code limitation. A trusted runner with a full-access profile gives a normal
+shell.
+
+File tools keep their workspace path and stale-write guards. A write names the
+content hash it replaces and fails if the file changed since it was read.
+
+## Commands
+
+- `openCode { projectId, client }` returns the person's code session for the
+  project, creating it and acquiring the control lease when needed. It
+  provisions the workspace and returns once the worktree exists.
+- `listFiles { sessionId, path }` lists one directory of the worktree.
+- `readFile { sessionId, path }` returns the text and its content hash.
+- `writeFile { sessionId, path, content, baseHash }` saves a file. Only the
+  workspace's owner, holding the lease, can write.
+- `writeTerminal { sessionId, terminalId, input }` sends keystrokes to a
+  terminal opened with the existing `openTerminal`. Output keeps using
+  `readTerminalOutput`.
+- Workspace changes reuse the existing `diff` session command.
+
+`listFiles`, `readFile` and `diff` also accept an agent's session in the same
+project, read-only, for the branch picker.
+
+## Out of scope
+
+Committing, pushing and switching your own branches from the UI, extensions,
+search across files, language servers, and more than one terminal. Each can be
+added later behind the same view.
