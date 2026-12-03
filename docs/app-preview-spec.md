@@ -36,7 +36,7 @@ with back, forward, reload and an address bar. Convoy does the same.
   same for local and SSH runners, with no new ports opened on the runner.
 - The forwarder strips Convoy's session and preview cookies before a request
   reaches the app, and drops any cookie the app sets under those names.
-- Responses are buffered and capped at 25 MB, and a request times out after 30
+- Responses are buffered and capped at 5 MB, and a request times out after 30
   seconds. WebSockets aren't forwarded yet, so hot module reload falls back to
   Code reloading the preview on save.
 - A preview closes when its session's lease ends, when the daemon stops, or
