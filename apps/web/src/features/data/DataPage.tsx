@@ -11,7 +11,10 @@ import { errorMessage } from '../../shared/lib/error';
 import { Menu } from '../../shared/ui/Menu';
 import { ConnectDialog } from './ConnectDialog';
 import { TableList, tableKey } from './TableList';
+import { TableView } from './TableView';
 import './data.css';
+
+const ref = (table: DataTableSummary) => ({ schema: table.schema, name: table.name });
 
 /** The project's database as TablePlus shows it: tables on the left, each opened as a tab. */
 export function DataPage({
@@ -155,8 +158,26 @@ export function DataPage({
               {error}
             </p>
           )}
-          {tab ? (
-            <p className="data-empty">{tab.name}</p>
+          {tab && database ? (
+            <TableView
+              key={tableKey(tab)}
+              table={tab}
+              readOnly={database.readOnly}
+              load={async (input) =>
+                (
+                  await withControl((id) =>
+                    command('dataTable', { sessionId: id, table: ref(tab), ...input }),
+                  )
+                ).result
+              }
+              describe={async () =>
+                (
+                  await withControl((id) =>
+                    command('dataStructure', { sessionId: id, table: ref(tab) }),
+                  )
+                ).result
+              }
+            />
           ) : (
             !error && (
               <p className="data-empty">{database ? 'Open a table.' : 'No database connected.'}</p>
