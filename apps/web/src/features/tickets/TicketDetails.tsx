@@ -58,6 +58,7 @@ import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
+import { PresenceNote } from '../../shared/ui/PresenceStack';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketChats } from './TicketChats';
 import { TicketTimeline } from './TicketTimeline';
@@ -718,6 +719,14 @@ export function TicketDetails({
                 >
                   {descriptionContent}
                 </InlineTicketDescription>
+                <PresenceNote
+                  names={(state.presence ?? [])
+                    .filter(
+                      (entry) => entry.ticketId === ticket.id && entry.editing === 'description',
+                    )
+                    .map((entry) => entry.displayName)}
+                  doing="editing the description"
+                />
               </section>
               {/* Attachments belong to the description, so they sit above the activity. */}
               <TicketFiles
