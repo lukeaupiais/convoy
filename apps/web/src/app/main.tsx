@@ -19,7 +19,7 @@ import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
-import { DataPage } from '../features/data';
+import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { InboxPage, useInbox } from '../features/sessions';
@@ -662,6 +662,14 @@ function App() {
               >
                 <Plus size={15} aria-hidden="true" />
                 <span className="topbar-action-label">New page</span>
+              </button>
+            ) : page === 'Data' && project?.database ? (
+              <button
+                className="secondary"
+                onClick={() => window.dispatchEvent(new Event(newDataQueryEvent))}
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span className="topbar-action-label">New query</span>
               </button>
             ) : page === 'Project board' ? (
               <button

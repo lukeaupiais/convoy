@@ -1,5 +1,5 @@
-import { ChevronDown, Plug, Unplug } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, Plug, Plus, Unplug, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   command,
@@ -12,9 +12,16 @@ import { Menu } from '../../shared/ui/Menu';
 import { ConnectDialog } from './ConnectDialog';
 import { TableList, tableKey } from './TableList';
 import { TableView } from './TableView';
+import { QueryView } from './QueryView';
+import { newDataQueryEvent } from './events';
 import './data.css';
 
 const ref = (table: DataTableSummary) => ({ schema: table.schema, name: table.name });
+
+/** An open tab: a table, or a SQL query that keeps its text while other tabs are open. */
+type Tab =
+  | { key: string; kind: 'table'; table: DataTableSummary }
+  | { key: string; kind: 'query'; name: string; sql: string };
 
 /** The project's database as TablePlus shows it: tables on the left, each opened as a tab. */
 export function DataPage({
@@ -28,7 +35,7 @@ export function DataPage({
   const [sessionId, setSessionId] = useState<string>();
   const [connecting, setConnecting] = useState(false);
   const [tables, setTables] = useState<DataTableSummary[]>();
-  const [tabs, setTabs] = useState<DataTableSummary[]>([]);
+  const [tabs, setTabs] = useState<Tab[]>([]);
   const [active, setActive] = useState<string>();
   const [error, setError] = useState('');
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -90,12 +97,35 @@ export function DataPage({
     (await withControl((id) => command('findDatabases', { sessionId: id }))).result.databases;
   function openTable(table: DataTableSummary) {
     const key = tableKey(table);
-    if (!tabs.some((tab) => tableKey(tab) === key)) setTabs([...tabs, table]);
+    if (!tabs.some((tab) => tab.key === key)) setTabs([...tabs, { key, kind: 'table', table }]);
     setActive(key);
   }
+  function newQuery() {
+    let number = 1;
+    while (tabs.some((tab) => tab.key === `query-${number}`)) number++;
+    const key = `query-${number}`;
+    setTabs((open) => [...open, { key, kind: 'query', name: `Query ${number}.sql`, sql: '' }]);
+    setActive(key);
+  }
+  const newQueryRef = useRef(newQuery);
+  newQueryRef.current = newQuery;
+  useEffect(() => {
+    const listener = () => newQueryRef.current();
+    window.addEventListener(newDataQueryEvent, listener);
+    return () => window.removeEventListener(newDataQueryEvent, listener);
+  }, []);
+  function closeTab(key: string) {
+    const index = tabs.findIndex((tab) => tab.key === key);
+    const rest = tabs.filter((tab) => tab.key !== key);
+    setTabs(rest);
+    if (active === key) setActive(rest[Math.min(index, rest.length - 1)]?.key);
+  }
+  const editQuery = (key: string, sql: string) =>
+    setTabs((open) =>
+      open.map((tab) => (tab.key === key && tab.kind === 'query' ? { ...tab, sql } : tab)),
+    );
 
   if (!runtimeAvailable && !database) return <p className="data-empty">Reconnect to open Data.</p>;
-  const tab = tabs.find((value) => tableKey(value) === active);
   return (
     <div className="data-page">
       {slot &&
@@ -139,18 +169,34 @@ export function DataPage({
       <div className="data-work">
         <TableList tables={database ? tables : []} active={active} open={openTable} />
         <section className="data-main" aria-label="Table">
-          {tabs.length > 0 && (
+          {database && (
             <div className="data-tabs" role="tablist">
-              {tabs.map((value) => (
-                <button
-                  key={tableKey(value)}
+              {tabs.map((tab) => (
+                <div
+                  key={tab.key}
+                  className="data-tab"
                   role="tab"
-                  aria-selected={tableKey(value) === active}
-                  onClick={() => setActive(tableKey(value))}
+                  aria-selected={tab.key === active}
                 >
-                  {value.name}
-                </button>
+                  <button onClick={() => setActive(tab.key)}>
+                    {tab.kind === 'table' ? tab.table.name : tab.name}
+                  </button>
+                  <button
+                    aria-label={`Close ${tab.kind === 'table' ? tab.table.name : tab.name}`}
+                    onClick={() => closeTab(tab.key)}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </div>
               ))}
+              <button
+                className="data-tab-new"
+                aria-label="New query"
+                title="New query"
+                onClick={newQuery}
+              >
+                <Plus size={14} aria-hidden="true" />
+              </button>
             </div>
           )}
           {error && (
@@ -158,30 +204,45 @@ export function DataPage({
               {error}
             </p>
           )}
-          {tab && database ? (
-            <TableView
-              key={tableKey(tab)}
-              table={tab}
-              readOnly={database.readOnly}
-              load={async (input) =>
-                (
-                  await withControl((id) =>
-                    command('dataTable', { sessionId: id, table: ref(tab), ...input }),
-                  )
-                ).result
-              }
-              describe={async () =>
-                (
-                  await withControl((id) =>
-                    command('dataStructure', { sessionId: id, table: ref(tab) }),
-                  )
-                ).result
-              }
-            />
-          ) : (
-            !error && (
-              <p className="data-empty">{database ? 'Open a table.' : 'No database connected.'}</p>
-            )
+          {database &&
+            tabs.map((tab) => (
+              <div key={tab.key} className="data-tab-panel" hidden={tab.key !== active}>
+                {tab.kind === 'table' ? (
+                  <TableView
+                    table={tab.table}
+                    readOnly={database.readOnly}
+                    load={async (input) =>
+                      (
+                        await withControl((id) =>
+                          command('dataTable', { sessionId: id, table: ref(tab.table), ...input }),
+                        )
+                      ).result
+                    }
+                    describe={async () =>
+                      (
+                        await withControl((id) =>
+                          command('dataStructure', { sessionId: id, table: ref(tab.table) }),
+                        )
+                      ).result
+                    }
+                  />
+                ) : (
+                  <QueryView
+                    name={tab.name}
+                    sql={tab.sql}
+                    edit={(sql) => editQuery(tab.key, sql)}
+                    run={async (sql) =>
+                      (await withControl((id) => command('runQuery', { sessionId: id, sql })))
+                        .result
+                    }
+                  />
+                )}
+              </div>
+            ))}
+          {!active && !error && (
+            <p className="data-empty">
+              {database ? 'Open a table, or start a new query.' : 'No database connected.'}
+            </p>
           )}
         </section>
       </div>
