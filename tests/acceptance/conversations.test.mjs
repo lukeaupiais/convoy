@@ -314,3 +314,15 @@ test('large stored history below measured token threshold does not compact', asy
     assert.ok(f.prompts.at(-1).messages.some(m => m.content?.length === 200000));
   } finally { await runtime.close(); }
 });
+
+test('the same person can take over a chat from another tab or device', async t => {
+  const f = await fixture(t);
+  // The fixture's window holds control. Another window of the same person, such as the Inbox
+  // on a phone, answers without waiting for the first window's control to lapse.
+  const phone = (action, data = {}) =>
+    f.runtime.command({ action, sessionId: f.c.sessionId, client: 'inbox-on-phone', ...data });
+  await phone('claim', { label: 'Inbox' });
+  await assert.rejects(f.chat('release'), /Claim session control first/);
+  await phone('release');
+  await f.chat('claim', { label: 'Web' });
+});
