@@ -23,7 +23,7 @@ export function FileTree({
   return (
     <ul role={depth ? 'group' : 'tree'} aria-label={depth ? undefined : 'Files'}>
       {nodes.map((node) => {
-        const folder = !!node.children;
+        const folder = node.folder;
         const expanded = folder && open.has(node.path);
         return (
           <li
@@ -33,6 +33,7 @@ export function FileTree({
             aria-selected={!folder && node.path === selected}
           >
             <button
+              className={node.ignored ? 'is-ignored' : undefined}
               style={{ paddingLeft: 14 + depth * 14 }}
               title={node.path}
               onClick={() => (folder ? toggle(node.path) : select(node.path))}
@@ -53,9 +54,9 @@ export function FileTree({
                 </span>
               )}
             </button>
-            {expanded && (
+            {expanded && node.children && (
               <FileTree
-                nodes={node.children!}
+                nodes={node.children}
                 open={open}
                 toggle={toggle}
                 selected={selected}

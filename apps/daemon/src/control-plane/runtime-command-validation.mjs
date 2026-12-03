@@ -224,7 +224,7 @@ export const runtimeCommandContracts = {
   openTerminal: session([], ['command', 'cols', 'rows', 'timeoutMs']),
   openTicketConversation: contract(['ticketId', 'requestId']),
   openCode: contract(['projectId']),
-  listFiles: session(),
+  listFiles: session([], ['path']),
   readFile: session(['path']),
   writeFile: session(['path', 'content', 'baseHash']),
   commitCode: session(['message']),

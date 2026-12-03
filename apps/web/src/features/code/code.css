@@ -50,6 +50,10 @@
   color: var(--color-text);
 }
 
+.code-explorer button.is-ignored {
+  opacity: 0.55;
+}
+
 .code-tree-spacer {
   width: 13px;
   flex: none;

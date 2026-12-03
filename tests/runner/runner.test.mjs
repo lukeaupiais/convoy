@@ -438,6 +438,47 @@ test('workspace exploration pages large files, filters paths, searches regex and
   assert.match(log.output, /fixture/);
 });
 
+test('Code lists one folder at a time with gitignored entries marked and no global cap', async () => {
+  const repository = await mkdtemp(join(tmpdir(), 'convoy-folder-entries-'));
+  await processRun('git', ['init', repository]);
+  await mkdir(join(repository, 'src', 'deep'), { recursive: true });
+  await mkdir(join(repository, 'node_modules', 'left-pad'), { recursive: true });
+  await mkdir(join(repository, 'many'));
+  await writeFile(join(repository, '.gitignore'), 'node_modules/\n*.log\n');
+  await writeFile(join(repository, '.env'), 'SECRET=1\n');
+  await writeFile(join(repository, 'debug.log'), '');
+  await writeFile(join(repository, 'README.md'), '');
+  await writeFile(join(repository, 'src', 'deep', 'a.ts'), '');
+  await writeFile(join(repository, 'node_modules', 'left-pad', 'index.js'), '');
+  for (let index = 0; index < 1500; index++)
+    await writeFile(join(repository, 'many', `file-${index}.txt`), '');
+  const tool = (args) =>
+    executeRunner({ action: 'tool', workspace: repository, name: 'list_files', args });
+
+  const root = await tool({ path: '.', entries: true });
+  assert.deepEqual(root, {
+    entries: [
+      { name: 'many', folder: true, ignored: false },
+      { name: 'node_modules', folder: true, ignored: true },
+      { name: 'src', folder: true, ignored: false },
+      { name: '.gitignore', folder: false, ignored: false },
+      { name: 'debug.log', folder: false, ignored: true },
+      { name: 'README.md', folder: false, ignored: false },
+    ],
+    truncated: false,
+  });
+  assert.deepEqual((await tool({ path: 'node_modules/left-pad', entries: true })).entries, [
+    { name: 'index.js', folder: false, ignored: true },
+  ]);
+  assert.deepEqual((await tool({ path: 'src', entries: true })).entries, [
+    { name: 'deep', folder: true, ignored: false },
+  ]);
+  const many = await tool({ path: 'many', entries: true });
+  assert.equal(many.entries.length, 1500);
+  assert.equal(many.truncated, false);
+  await assert.rejects(tool({ path: '.git', entries: true }), /internal and credential paths/);
+});
+
 test('apply_patch validates every file before committing a multi-file patch', async () => {
   const repository = await mkdtemp(join(tmpdir(), 'convoy-patch-set-'));
   await processRun('git', ['init', repository]);

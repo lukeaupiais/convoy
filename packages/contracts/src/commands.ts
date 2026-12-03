@@ -623,8 +623,8 @@ export type RuntimeCommandInputMap = {
   openTicketConversation: RequestIdentity & { ticketId: number };
   /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
   openCode: { projectId: string };
-  /** Every file in a code workspace, relative to its root. */
-  listFiles: SessionTarget;
+  /** One folder of a code workspace, its root when `path` is left out. */
+  listFiles: SessionTarget & { path?: string };
   readFile: SessionTarget & { path: string };
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
@@ -1090,7 +1090,8 @@ type RuntimeCommandKnownResults = {
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
   };
-  listFiles: { paths: string[]; truncated: boolean };
+  /** Folders first, then files, each by name; `ignored` entries are gitignored. */
+  listFiles: { entries: { name: string; folder: boolean; ignored: boolean }[]; truncated: boolean };
   readFile: { text: string; hash: string };
   writeFile: { hash: string };
   commitCode: { commit: string; sync: BranchSync };
