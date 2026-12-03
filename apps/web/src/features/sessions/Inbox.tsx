@@ -32,7 +32,11 @@ export function InboxPage({
   const [filter, setFilter] = useState<InboxCategory | 'all'>('all');
   const [busy, setBusy] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const items = inbox.items.map((item) => ({ ...item, category: inboxCategory(item.status) }));
+  // Mentions marked done leave at once, before the next snapshot confirms it.
+  const [done, setDone] = useState<string[]>([]);
+  const items = inbox.items
+    .filter((item) => !item.mentionId || !done.includes(item.mentionId))
+    .map((item) => ({ ...item, category: inboxCategory(item.status) }));
   const shown = items.filter((item) => filter === 'all' || item.category === filter);
 
   /** Answer a row in place: take control of its run, then allow, deny or approve. */
@@ -49,7 +53,29 @@ export function InboxPage({
       setBusy('');
     }
   }
+  /** Mark a mention done; it comes back if that fails. */
+  async function dismiss(item: AttentionItem) {
+    const id = item.mentionId!;
+    setDone((current) => [...current, id]);
+    try {
+      await command('dismissMention', { id });
+    } catch (caught) {
+      setDone((current) => current.filter((value) => value !== id));
+      setErrors((current) => ({ ...current, [item.id]: errorMessage(caught) }));
+    }
+  }
+  /** Opening a mention reads it, so it leaves the Inbox too. */
+  function openItem(item: AttentionItem) {
+    if (item.mentionId) void dismiss(item);
+    open(item.target);
+  }
   function actions(item: AttentionItem & { category: InboxCategory }) {
+    if (item.mentionId)
+      return (
+        <button type="button" className="secondary" onClick={() => void dismiss(item)}>
+          Done
+        </button>
+      );
     const quick = item.answer;
     const disabled = busy === item.id;
     if (quick?.approvalId)
@@ -144,7 +170,7 @@ export function InboxPage({
         <ul>
           {shown.map((item) => (
             <li key={item.id} className={`inbox-${item.category}`}>
-              <button type="button" className="inbox-open" onClick={() => open(item.target)}>
+              <button type="button" className="inbox-open" onClick={() => openItem(item)}>
                 <span className="inbox-dot" aria-hidden="true" />
                 <span className="inbox-text">
                   <strong>{item.title}</strong>
@@ -168,6 +194,11 @@ export function InboxPage({
             </li>
           ))}
         </ul>
+      )}
+      {filter === 'mention' && (
+        <p className="inbox-note">
+          A mention stays here until you open it or mark it done. Teammates see only their own.
+        </p>
       )}
     </section>
   );

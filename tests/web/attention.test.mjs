@@ -177,3 +177,28 @@ test('a pull request asks for review when the connection account is requested an
     0,
   );
 });
+
+test('a mention names who wrote it and the ticket, and opens that ticket', () => {
+  const [item] = attentionItems(
+    state({
+      tickets: [{ id: 16, title: 'Fix the login redirect' }],
+      projectMembers: [{ projectId: 'p', userId: 'kim', displayName: 'Kim' }],
+      mentions: [
+        {
+          id: 'm1',
+          userId: 'luke',
+          ticketId: 16,
+          entryId: 'e1',
+          by: { kind: 'user', id: 'kim' },
+          at: '2026-12-03T10:00:00Z',
+          excerpt: '@Luke can you check?',
+        },
+      ],
+    }),
+  );
+  assert.equal(item.title, 'Kim mentioned you on CVY-16 · Fix the login redirect');
+  assert.equal(item.status, 'Mentioned');
+  assert.equal(item.reason, '@Luke can you check?');
+  assert.equal(item.mentionId, 'm1');
+  assert.deepEqual(item.target, { kind: 'ticket', id: 16 });
+});
