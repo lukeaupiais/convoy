@@ -175,6 +175,7 @@ export async function createRuntime({
   github,
   errorSources,
   deploySources,
+  alertSources,
   credentialBroker,
   credentialBrokerFactory,
   secretSealer,
@@ -321,6 +322,7 @@ export async function createRuntime({
     github,
     errorSources,
     deploySources,
+    alertSources,
     referencedColumn: workflowReferences.column,
     referencedBoard: (boardId) =>
       workflowReferences.board(boardId) ||

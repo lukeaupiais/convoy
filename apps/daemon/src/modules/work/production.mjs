@@ -9,6 +9,8 @@ const commands = [
   'productionError',
   'createTicketFromError',
   'productionDeploys',
+  'productionAlerts',
+  'createTicketFromAlert',
 ];
 const cacheMs = 60_000;
 
@@ -32,6 +34,37 @@ function markCurrent(deploys) {
 }
 
 const count = (value, noun) => `${value} ${noun}${value === 1 ? '' : 's'}`;
+
+/** What a ticket made from an error says and links to. */
+function errorSignal(error) {
+  return {
+    shortId: error.shortId,
+    title: error.title,
+    culprit: error.culprit,
+    url: error.url,
+    description: ticketDescription(error),
+  };
+}
+
+/** What a ticket made from a firing alert says and links to. */
+function alertSignal(alert) {
+  if (!alert) throw new Error('That alert is no longer firing.');
+  const title = alert.summary ? `${alert.name}: ${alert.summary}` : alert.name;
+  const labels = alert.labels.map((label) => `${label.key}=${label.value}`).join(', ');
+  return {
+    shortId: alert.name,
+    title,
+    culprit: labels,
+    url: alert.url,
+    description: [
+      `Firing alert from ${alert.source}: \`${alert.name}\` (${alert.severity}), since ${alert.startsAt}.`,
+      ...(alert.description ? ['', alert.description] : []),
+      ...(labels ? ['', `Labels: ${labels}`] : []),
+      '',
+      `[Open in ${alert.source}](${alert.url})`,
+    ].join('\n'),
+  };
+}
 
 /** The description a ticket made from an error starts with. */
 function ticketDescription(error) {
@@ -61,6 +94,7 @@ export function createProduction({
   save,
   errorSources,
   deploySources,
+  alertSources,
   now = () => new Date(),
 }) {
   state.productionSources ??= [];
@@ -85,9 +119,16 @@ export function createProduction({
     state.productionErrorLinks.find(
       (value) => value.projectId === projectId && value.issueId === String(issueId),
     );
-  const withTicket = (projectId, error) => {
-    const link = linkFor(projectId, error.id);
-    return link ? { ...error, ticketId: link.ticketId } : error;
+  // Alert links are keyed apart from error IDs, which are only unique per provider.
+  const linkKey = (kind, id) => (kind === 'alert' ? `alert:${id}` : String(id));
+  const withTicket = (projectId, signal, kind = 'error') => {
+    const link = linkFor(projectId, linkKey(kind, signal.id));
+    return link ? { ...signal, ticketId: link.ticketId } : signal;
+  };
+  const alerts = (projectId) => {
+    const settings = sourceFor(projectId)?.alerts;
+    if (!settings) throw new Error('Connect an alert source first.');
+    return cached(`alerts:${projectId}`, () => alertSources.listAlerts(settings));
   };
   const issue = (projectId, issueId) =>
     cached(`issue:${projectId}:${issueId}`, () =>
@@ -99,7 +140,8 @@ export function createProduction({
       const project = state.projects?.find((value) => value.id === c.projectId);
       if (!project) throw new Error('Project not found.');
       const old = sourceFor(c.projectId);
-      if (!c.errors && !c.deploys) throw new Error('Connect an error tracker or a deploy source.');
+      if (!c.errors && !c.deploys && !c.alerts)
+        throw new Error('Connect an error tracker, an alert source, or a deploy source.');
       if (old && c.revision !== old.revision)
         throw new Error('Production settings changed somewhere else.');
       const value = {
@@ -107,6 +149,7 @@ export function createProduction({
         organizationId: project.organizationId,
         projectId: project.id,
         ...(c.errors ? { errors: errorSources.validate(c.errors) } : {}),
+        ...(c.alerts ? { alerts: alertSources.validate(c.alerts) } : {}),
         ...(c.deploys
           ? {
               deploys: deploySources.validate(c.deploys, {
@@ -141,6 +184,7 @@ export function createProduction({
       if (!source) throw new Error('Production settings not found.');
       return {
         ...(source.errors ? { errors: await errorSources.probe(source.errors) } : {}),
+        ...(source.alerts ? { alerts: await alertSources.probe(source.alerts) } : {}),
         ...(source.deploys
           ? { deploys: await deploySources.probe(source.deploys, { state }) }
           : {}),
@@ -162,6 +206,14 @@ export function createProduction({
       );
       return { deploys: markCurrent(deploys) };
     }
+    if (c.action === 'productionAlerts')
+      return {
+        alerts: (await alerts(c.projectId)).map((alert) => withTicket(c.projectId, alert, 'alert')),
+      };
+    if (c.action === 'productionAlerts')
+      return {
+        alerts: (await alerts(c.projectId)).map((alert) => withTicket(c.projectId, alert, 'alert')),
+      };
     if (c.action === 'productionError')
       return withTicket(c.projectId, await issue(c.projectId, c.issueId));
     throw new Error('Unknown production command.');
@@ -171,38 +223,45 @@ export function createProduction({
     commands,
     command,
     /**
-     * The createTicket command for an error, or the ticket already made from it.
-     * Work runs the command so the ticket gets the usual activity and board rules.
+     * The createTicket command for an error or alert, or the ticket already made
+     * from it. Work runs the command so the ticket gets the usual activity and board rules.
      */
-    async ticketFromError(c) {
-      const existing = linkFor(c.projectId, c.issueId);
+    async ticketFromSignal(c) {
+      const kind = c.action === 'createTicketFromAlert' ? 'alert' : 'error';
+      const key = linkKey(kind, kind === 'alert' ? c.alertId : c.issueId);
+      const existing = linkFor(c.projectId, key);
       if (existing) return { ticketId: existing.ticketId };
-      const error = await issue(c.projectId, c.issueId);
+      const signal =
+        kind === 'alert'
+          ? alertSignal((await alerts(c.projectId)).find((alert) => alert.id === c.alertId))
+          : errorSignal(await issue(c.projectId, c.issueId));
       const board = state.boards?.find((value) => value.projectIds?.includes(c.projectId));
-      const title = `Fix ${error.title}`.slice(0, 200);
       return {
-        error,
+        link: {
+          projectId: c.projectId,
+          issueId: key,
+          kind,
+          shortId: signal.shortId,
+          title: signal.title,
+          culprit: signal.culprit,
+          url: signal.url,
+        },
         command: {
           action: 'createTicket',
           projectId: c.projectId,
-          requestId: `production-error-${error.id}`,
-          title,
-          description: ticketDescription(error),
+          requestId: `production-${kind}-${key.replace(/[^\w-]/g, '-')}`.slice(0, 100),
+          title: `Fix ${signal.title}`.slice(0, 200),
+          description: signal.description,
           priority: 'High',
           label: 'Bug',
           ...(board ? { boardId: board.id, status: board.columns[0].value } : {}),
         },
       };
     },
-    async linkError(projectId, error, ticket) {
+    async linkSignal(link, ticket) {
       state.productionErrorLinks.push({
         id: randomUUID(),
-        projectId,
-        issueId: error.id,
-        shortId: error.shortId,
-        title: error.title,
-        culprit: error.culprit,
-        url: error.url,
+        ...link,
         ticketId: ticket.id,
         createdAt: now().toISOString(),
       });

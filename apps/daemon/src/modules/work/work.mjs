@@ -204,11 +204,11 @@ export function createWork({
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
       if (pullRequests.commands.includes(command.action)) return pullRequests.command(command);
-      if (command.action === 'createTicketFromError') {
-        const plan = await production.ticketFromError(command);
+      if (command.action === 'createTicketFromError' || command.action === 'createTicketFromAlert') {
+        const plan = await production.ticketFromSignal(command);
         if (plan.ticketId !== undefined) return state.tickets.find((ticket) => ticket.id === plan.ticketId);
         const ticket = await work.command(plan.command, context);
-        await production.linkError(command.projectId, plan.error, ticket);
+        await production.linkSignal(plan.link, ticket);
         return ticket;
       }
       if (production.commands.includes(command.action)) return production.command(command);

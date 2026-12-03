@@ -169,7 +169,11 @@ test('an error becomes one ticket in the first board column, and later lists sho
     projectId: 'p1',
     errors: sentrySettings,
   });
-  const plan = await production.ticketFromError({ projectId: 'p1', issueId: '11' });
+  const plan = await production.ticketFromSignal({
+    action: 'createTicketFromError',
+    projectId: 'p1',
+    issueId: '11',
+  });
   assert.equal(plan.command.action, 'createTicket');
   assert.equal(plan.command.requestId, 'production-error-11');
   assert.equal(plan.command.boardId, 'b1');
@@ -177,10 +181,17 @@ test('an error becomes one ticket in the first board column, and later lists sho
   assert.equal(plan.command.priority, 'High');
   assert.match(plan.command.description, /`billing\/checkout\.ts` line 48/);
   assert.match(plan.command.description, /since release a91f3c2/);
-  await production.linkError('p1', plan.error, { id: 42 });
-  assert.deepEqual(await production.ticketFromError({ projectId: 'p1', issueId: '11' }), {
-    ticketId: 42,
-  });
+  await production.linkSignal(plan.link, { id: 42 });
+  assert.deepEqual(
+    await production.ticketFromSignal({
+      action: 'createTicketFromError',
+      projectId: 'p1',
+      issueId: '11',
+    }),
+    {
+      ticketId: 42,
+    },
+  );
   const { errors } = await production.command({ action: 'productionErrors', projectId: 'p1' });
   assert.equal(errors.find((error) => error.id === '11').ticketId, 42);
   assert.equal(errors.find((error) => error.id === '12').ticketId, undefined);
