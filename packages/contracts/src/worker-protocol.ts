@@ -98,4 +98,6 @@ export type WorkerRequest =
         timeoutMs?: number;
       })
   | (TerminalRequest & { action: 'terminal_status' | 'terminal_stop' })
-  | (TerminalRequest & { action: 'terminal_read'; cursor?: number });
+  | (TerminalRequest & { action: 'terminal_read'; cursor?: number; raw?: boolean })
+  | (TerminalRequest & { action: 'terminal_input'; input: string })
+  | (TerminalRequest & { action: 'terminal_resize'; cols: number; rows: number });

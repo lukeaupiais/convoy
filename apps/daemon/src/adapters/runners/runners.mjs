@@ -145,7 +145,14 @@ export function createRunners({
     request.action === 'tool' && ['shell', 'start_command'].includes(request.name);
   const isCommandControl = (request) => request.action === 'command_input';
   const isTerminal = (request) =>
-    ['terminal_start', 'terminal_status', 'terminal_stop', 'terminal_read'].includes(
+    [
+      'terminal_start',
+      'terminal_status',
+      'terminal_stop',
+      'terminal_read',
+      'terminal_input',
+      'terminal_resize',
+    ].includes(
       request.action,
     );
   const withExecutionAccess = (runner, request) => {

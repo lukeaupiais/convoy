@@ -7,6 +7,8 @@ const commandActions = new Set([
   'terminalStatus',
   'terminalConnection',
   'readTerminalOutput',
+  'writeTerminal',
+  'resizeTerminal',
   'stopTerminal',
 ]);
 
@@ -419,6 +421,30 @@ export function createSessionExecution({
           workspace: session.workspace.path,
           terminalId: terminal.terminalId,
           cursor: input.cursor ?? 0,
+          ...(input.raw === true ? { raw: true } : {}),
+        });
+      }
+      case 'writeTerminal': {
+        const terminal = sessionTerminal(session, input.terminalId);
+        if (terminal.state !== 'running') throw new Error('Terminal is no longer running.');
+        if (typeof input.input !== 'string' || !input.input || input.input.length > 4096)
+          throw new Error('Send between 1 and 4,096 characters to the terminal.');
+        return runners.execute(runnerFor(session), {
+          action: 'terminal_input',
+          workspace: session.workspace.path,
+          terminalId: terminal.terminalId,
+          input: input.input,
+        });
+      }
+      case 'resizeTerminal': {
+        const terminal = sessionTerminal(session, input.terminalId);
+        if (terminal.state !== 'running') return terminal;
+        return runners.execute(runnerFor(session), {
+          action: 'terminal_resize',
+          workspace: session.workspace.path,
+          terminalId: terminal.terminalId,
+          cols: input.cols,
+          rows: input.rows,
         });
       }
       case 'stopTerminal': {

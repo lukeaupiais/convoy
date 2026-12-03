@@ -5,6 +5,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { CodeEditor } from './CodeEditor';
 import { FileTree } from './FileTree';
+import { TerminalPanel } from './TerminalPanel';
 import { fileTree, parentFolders } from './file-tree';
 import './code.css';
 
@@ -58,18 +59,23 @@ export function CodePage({
     return () => clearInterval(timer);
   }, [workspace]);
 
+  // Another tab may have taken control of the workspace; opening Code again takes it back once.
+  async function withControl<T>(run: (sessionId: string) => Promise<T>) {
+    if (!workspace) throw new Error('This workspace isn’t open yet.');
+    try {
+      return await run(workspace.sessionId);
+    } catch (caught) {
+      if (!/Claim session control/.test(errorMessage(caught))) throw caught;
+      return run(await open());
+    }
+  }
   async function openFile(path: string) {
     setActive(path);
     if (tabs.some((tab) => tab.path === path) || !workspace) return;
     setError('');
     try {
-      const read = (sessionId: string) => command('readFile', { sessionId, path });
-      const file = (
-        await read(workspace.sessionId).catch(async (caught) => {
-          if (!/Claim session control/.test(errorMessage(caught))) throw caught;
-          return read(await open());
-        })
-      ).result;
+      const file = (await withControl((sessionId) => command('readFile', { sessionId, path })))
+        .result;
       setTabs((list) => [...list, { path, ...file, draft: file.text }]);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -87,13 +93,10 @@ export function CodePage({
     setError('');
     const content = tab.draft;
     try {
-      const write = (sessionId: string) =>
-        command('writeFile', { sessionId, path, content, baseHash: tab.hash });
       const { hash } = (
-        await write(workspace.sessionId).catch(async (caught) => {
-          if (!/Claim session control/.test(errorMessage(caught))) throw caught;
-          return write(await open());
-        })
+        await withControl((sessionId) =>
+          command('writeFile', { sessionId, path, content, baseHash: tab.hash }),
+        )
       ).result;
       setTabs((list) =>
         list.map((value) => (value.path === path ? { ...value, text: content, hash } : value)),
@@ -200,6 +203,7 @@ export function CodePage({
               </p>
             )
           )}
+          {workspace && <TerminalPanel sessionId={workspace.sessionId} withControl={withControl} />}
         </section>
       </div>
       <footer className="code-status">

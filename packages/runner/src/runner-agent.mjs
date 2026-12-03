@@ -386,7 +386,9 @@ const runnerContracts = {
   },
   terminal_status: { required: ['workspace', 'terminalId'], optional: ['operationId'] },
   terminal_stop: { required: ['workspace', 'terminalId'], optional: ['operationId'] },
-  terminal_read: { required: ['workspace', 'terminalId'], optional: ['operationId', 'cursor'] },
+  terminal_read: { required: ['workspace', 'terminalId'], optional: ['operationId', 'cursor', 'raw'] },
+  terminal_input: { required: ['workspace', 'terminalId', 'input'], optional: ['operationId'] },
+  terminal_resize: { required: ['workspace', 'terminalId', 'cols', 'rows'], optional: ['operationId'] },
 };
 const runnerTools = new Set([
   'read_file',
@@ -1191,7 +1193,11 @@ export async function executeRunner(
     if (request.action === 'terminal_status') return terminals.status(request.terminalId, root);
     if (request.action === 'terminal_stop') return terminals.stop(request.terminalId, root);
     if (request.action === 'terminal_read')
-      return terminals.read(request.terminalId, root, request.cursor ?? 0);
+      return terminals.read(request.terminalId, root, request.cursor ?? 0, request.raw === true);
+    if (request.action === 'terminal_input')
+      return terminals.input(request.terminalId, root, request.input);
+    if (request.action === 'terminal_resize')
+      return terminals.resize(request.terminalId, root, request.cols, request.rows);
     if (request.action !== 'terminal_start') throw new Error('Unsupported terminal operation.');
     const command = request.command ?? 'exec /bin/sh -i';
     if (typeof command !== 'string' || !command.trim() || command.length > 4000)
