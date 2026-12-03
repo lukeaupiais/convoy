@@ -2,7 +2,13 @@ import { Select } from '../shared/ui/Select';
 import { Menu } from '../shared/ui/Menu';
 import { useRestoreFocus } from '../shared/ui/useRestoreFocus';
 import { isSettingsPage } from './settings-pages';
-import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
+import {
+  MyWorkPage,
+  TicketDetails,
+  TicketExecution,
+  TicketMenuActions,
+  TicketPresence,
+} from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfirmHost } from '../shared/ui/ConfirmDialog';
@@ -907,6 +913,13 @@ function App() {
                 CVY-{current.id} · {projectName(current.projectId)}
               </span>
               <span className="ticket-window-controls">
+                {currentTicket && (
+                  <TicketPresence
+                    state={liveRuntime}
+                    ticket={currentTicket}
+                    session={currentExecution}
+                  />
+                )}
                 <Menu
                   label="Ticket options"
                   open={ticketMenuOpen}
