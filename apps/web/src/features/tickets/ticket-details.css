@@ -47,14 +47,6 @@
   align-content: start;
   gap: 13px;
 }
-.ticket-agent-activity {
-  min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: 6px;
-  background: var(--surface);
-}
 .ticket-thread-selector {
   display: flex;
   align-items: center;
@@ -517,9 +509,6 @@
   background: var(--surface-2);
 }
 @media (max-width: 600px) {
-  .ticket-detail .ticket-agent-activity {
-    padding: 16px;
-  }
   .ticket-detail .ticket-feedback {
     margin-inline: 16px;
   }

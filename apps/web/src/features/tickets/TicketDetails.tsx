@@ -18,6 +18,7 @@ import {
   type ContextFile,
   type RuntimeState,
   type RuntimeAction,
+  type Session,
   type Ticket,
   type TicketScalar,
 } from '../../shared/api/runtime';
@@ -242,6 +243,27 @@ function TicketFiles({
       )}
     </section>
   );
+}
+
+/** The run's state in one word, as the Inbox and the run list name it. */
+function ticketRunWord(session: Session) {
+  const attention = workflowAttentionLabel(session);
+  if (attention) return attention === 'Recovery needed' ? 'Failed' : attention;
+  const status = session.flow?.status;
+  if (status === 'completed') return 'Done';
+  if (status === 'cancelled') return 'Cancelled';
+  if (status === 'failed' || session.status === 'failed' || session.status === 'interrupted')
+    return 'Failed';
+  if (session.status === 'queued') return 'Queued';
+  return 'Running';
+}
+
+function ticketRunTone(session: Session) {
+  const word = ticketRunWord(session);
+  if (word === 'Failed') return 'failed';
+  if (word === 'Done') return 'done';
+  if (word.endsWith('needed')) return 'waiting';
+  return 'running';
 }
 
 export function TicketDetails({
@@ -693,24 +715,6 @@ export function TicketDetails({
               aria-labelledby={session?.flow ? `ticket-overview-tab-${ticket.id}` : undefined}
               hidden={!!session?.flow && activePanel !== 'overview'}
             >
-              {session?.flow && (
-                <TicketRunSteps
-                  state={state}
-                  ticket={ticket}
-                  session={session}
-                  working={workflowWorking || !runtimeAvailable}
-                  act={actWorkflow}
-                  openDetails={() => {
-                    setActivePanel('workflow');
-                    requestAnimationFrame(() =>
-                      document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
-                    );
-                  }}
-                  openReview={
-                    session.workspace && onOpenReview ? () => onOpenReview(session.id) : undefined
-                  }
-                />
-              )}
               <section className="ticket-record-content" aria-label="Ticket description">
                 <InlineTicketDescription
                   ticket={ticket}
@@ -1030,82 +1034,93 @@ export function TicketDetails({
                 ) : (
                   <>
                     {session?.flow && (
-                      <section className="ticket-agent-activity" aria-label="Workflow">
-                        <WorkflowRunInteraction
-                          showHistory
-                          key={session.id}
-                          session={session}
-                          workflowLabel={(workflowId) =>
-                            state.workflows.find((value) => value.id === workflowId)?.name
-                          }
-                          activityReservation={preparedActivityReservation}
-                          working={workflowWorking || !runtimeAvailable}
-                          actionError={workflowError}
-                          onRecovery={() => setRecovering(true)}
-                          onOpenWorkflowRun={onOpenWorkflowRun}
-                          hasRunPage={hasRunPage(state, session.workflowRunId ?? session.flow.id)}
-                          actions={{
-                            ...ticketWorkflowActions(
-                              session,
-                              (action, input) => void actWorkflow(action, input),
-                              {
-                                requestChanges: (feedback) =>
-                                  actWorkflow('requestChanges', {
-                                    instance: session.flow!.instance,
-                                    feedback,
-                                  }),
-                              },
-                            ),
-                            ...workflowHumanTaskActions(session),
-                            requiresActivityReservation: !!approvalTargetNodeId,
-                            canPrepareActivityApproval: !!session && runtimeAvailable,
-                            canShowPreparedActivityApproval:
-                              !!session && owns(session) && runtimeAvailable,
-                            approvalControlKey:
-                              session && owns(session) ? session.lease?.id : undefined,
-                            approvalContextKey: JSON.stringify([
-                              state.currentUser?.id,
-                              state.activeContext?.id,
-                              state.activeContext?.projectId,
-                              state.activeContext?.principal,
-                            ]),
-                            prepareActivityApproval: approvalTargetNodeId
-                              ? async () => {
-                                  if (!session)
-                                    throw new Error(
-                                      'This ticket’s run isn’t available. Refresh and try again.',
-                                    );
-                                  if (!runtimeAvailable)
-                                    throw new Error(
-                                      'Reconnect to refresh before preparing approval.',
-                                    );
-                                  if (!owns(session))
-                                    await command('claim', {
-                                      sessionId: session.id,
-                                      label: 'Ticket workflow',
-                                    });
-                                  return (
-                                    await command('prepareWorkflowActivity', {
-                                      workflowRunId: session.flow!.id,
-                                      gateInstance: session.flow!.instance,
-                                      targetNodeId: approvalTargetNodeId,
-                                    })
-                                  ).result;
-                                }
-                              : undefined,
-                            approveGate: (reservation) =>
-                              void actWorkflow('approveGate', {
-                                instance: session.flow!.instance,
-                                ...(reservation
-                                  ? {
-                                      activityReservationId: reservation.id,
-                                      activityReservationDigest: reservation.digest,
-                                    }
-                                  : {}),
-                              }),
-                          }}
-                        />
-                      </section>
+                      <TicketRunSteps
+                        state={state}
+                        ticket={ticket}
+                        session={session}
+                        working={workflowWorking || !runtimeAvailable}
+                        act={actWorkflow}
+                        openReview={
+                          session.workspace && onOpenReview
+                            ? () => onOpenReview(session.id)
+                            : undefined
+                        }
+                        current={
+                          <WorkflowRunInteraction
+                            key={session.id}
+                            session={session}
+                            workflowLabel={(workflowId) =>
+                              state.workflows.find((value) => value.id === workflowId)?.name
+                            }
+                            activityReservation={preparedActivityReservation}
+                            working={workflowWorking || !runtimeAvailable}
+                            actionError={workflowError}
+                            onRecovery={() => setRecovering(true)}
+                            onOpenWorkflowRun={onOpenWorkflowRun}
+                            hasRunPage={hasRunPage(state, session.workflowRunId ?? session.flow.id)}
+                            actions={{
+                              ...ticketWorkflowActions(
+                                session,
+                                (action, input) => void actWorkflow(action, input),
+                                {
+                                  requestChanges: (feedback) =>
+                                    actWorkflow('requestChanges', {
+                                      instance: session.flow!.instance,
+                                      feedback,
+                                    }),
+                                },
+                              ),
+                              ...workflowHumanTaskActions(session),
+                              requiresActivityReservation: !!approvalTargetNodeId,
+                              canPrepareActivityApproval: !!session && runtimeAvailable,
+                              canShowPreparedActivityApproval:
+                                !!session && owns(session) && runtimeAvailable,
+                              approvalControlKey:
+                                session && owns(session) ? session.lease?.id : undefined,
+                              approvalContextKey: JSON.stringify([
+                                state.currentUser?.id,
+                                state.activeContext?.id,
+                                state.activeContext?.projectId,
+                                state.activeContext?.principal,
+                              ]),
+                              prepareActivityApproval: approvalTargetNodeId
+                                ? async () => {
+                                    if (!session)
+                                      throw new Error(
+                                        'This ticket’s run isn’t available. Refresh and try again.',
+                                      );
+                                    if (!runtimeAvailable)
+                                      throw new Error(
+                                        'Reconnect to refresh before preparing approval.',
+                                      );
+                                    if (!owns(session))
+                                      await command('claim', {
+                                        sessionId: session.id,
+                                        label: 'Ticket workflow',
+                                      });
+                                    return (
+                                      await command('prepareWorkflowActivity', {
+                                        workflowRunId: session.flow!.id,
+                                        gateInstance: session.flow!.instance,
+                                        targetNodeId: approvalTargetNodeId,
+                                      })
+                                    ).result;
+                                  }
+                                : undefined,
+                              approveGate: (reservation) =>
+                                void actWorkflow('approveGate', {
+                                  instance: session.flow!.instance,
+                                  ...(reservation
+                                    ? {
+                                        activityReservationId: reservation.id,
+                                        activityReservationDigest: reservation.digest,
+                                      }
+                                    : {}),
+                                }),
+                            }}
+                          />
+                        }
+                      />
                     )}
                   </>
                 )}
@@ -1183,6 +1198,28 @@ export function TicketDetails({
                     <TicketLabelField ticket={ticket} runtimeAvailable={runtimeAvailable} />
                   </dd>
                 </div>
+                {session?.flow && (
+                  <div>
+                    <dt>Workflow</dt>
+                    <dd>
+                      <button
+                        type="button"
+                        className={`ticket-run-field is-${ticketRunTone(session)}`}
+                        onClick={() => {
+                          setActivePanel('workflow');
+                          requestAnimationFrame(() =>
+                            document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
+                          );
+                        }}
+                      >
+                        <strong>{ticketRunWord(session)}</strong>
+                        <small>
+                          {session.workflow?.name ?? ticket.workflow?.name ?? 'Workflow'}
+                        </small>
+                      </button>
+                    </dd>
+                  </div>
+                )}
                 {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
                   <div key={key}>
                     <dt>{key}</dt>

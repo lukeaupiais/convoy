@@ -145,20 +145,37 @@ body .ticket-titlebar h1 {
   color: var(--color-text-subtle);
   font-size: var(--text-sm);
 }
-.ticket-run > ol {
+.ticket-run-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+  min-height: 420px;
+}
+.ticket-run-body > ol {
   margin: 0;
-  padding: 0;
+  padding: 6px 0;
   list-style: none;
+  border-right: 1px solid var(--color-border);
 }
 .ticket-run-step {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 12px;
+  gap: 10px;
+  width: 100%;
   padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.ticket-run-step + .ticket-run-step {
-  border-top: 1px solid var(--color-border);
+.ticket-run-step:hover {
+  background: var(--color-surface-hover);
+}
+.ticket-run-step[aria-current='step'] {
+  background: var(--color-surface-selected);
+  box-shadow: inset 2px 0 var(--color-teal);
 }
 .ticket-run-step-icon {
   display: inline-flex;
@@ -182,9 +199,6 @@ body .ticket-titlebar h1 {
 .ticket-run-step.is-running .ticket-run-step-icon svg {
   animation: ticket-run-spin 1.2s linear infinite;
 }
-.ticket-run-step.is-waiting {
-  background: var(--color-warning-bg);
-}
 .ticket-run-step.is-waiting .ticket-run-step-icon,
 .ticket-run-step.is-waiting .ticket-run-step-time {
   border-color: var(--color-warning);
@@ -206,24 +220,74 @@ body .ticket-titlebar h1 {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
-.ticket-run-step-needs {
-  grid-column: 2 / -1;
-  color: var(--color-text-muted);
-  line-height: 1.5;
-}
-.ticket-run-step-needs p {
-  margin: 0 0 8px;
-}
-.ticket-run-step-needs code {
-  margin-left: 6px;
-  font-family: var(--font-mono);
-  color: var(--color-text);
-}
-.ticket-run-step-actions {
+.ticket-run-pane {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+}
+.ticket-run-pane > header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ticket-run-pane > header h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.ticket-run-pane > header span,
+.ticket-run-empty {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+.ticket-run-log {
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  font: var(--text-sm) / 1.75 var(--font-mono);
+  overflow-x: auto;
+}
+.ticket-run-log li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  padding: 0 12px;
+}
+.ticket-run-log time {
+  color: var(--color-text-subtle);
+}
+.ticket-run-log span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ticket-run-log b {
+  font-weight: 400;
+  color: var(--color-teal);
+}
+.ticket-run-log .is-note,
+.ticket-run-log .is-output {
+  color: var(--color-text-muted);
+}
+.ticket-run-log .is-prompt span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ticket-run-log .is-error span {
+  color: var(--color-danger);
+}
+@media (max-width: 800px) {
+  .ticket-run-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket-run-body > ol {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
 }
 @keyframes ticket-run-spin {
   to {
@@ -244,12 +308,6 @@ body .ticket-titlebar h1 {
 }
 .ticket-overview-panel .ticket-description-collapsed {
   max-height: 15rem;
-}
-.ticket-panel .ticket-agent-activity {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
 }
 .ticket-panel .workflow-run-interaction {
   gap: 20px;
@@ -953,4 +1011,44 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 }
 .ticket-property-empty {
   color: var(--color-text-subtle);
+}
+.ticket-run-field {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ticket-run-field strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.ticket-run-field strong::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-teal);
+}
+.ticket-run-field.is-failed strong::before {
+  background: var(--color-danger);
+}
+.ticket-run-field.is-waiting strong::before {
+  background: var(--color-warning);
+}
+.ticket-run-field.is-done strong::before {
+  background: var(--color-success);
+}
+.ticket-run-field small {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+.ticket-run-field:hover small {
+  color: var(--color-accent);
 }
