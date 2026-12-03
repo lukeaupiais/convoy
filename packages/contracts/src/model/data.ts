@@ -14,6 +14,9 @@ export type FoundDatabase =
   | { source: 'env'; file: string; key: string; label: string; display: string }
   | { source: 'sqlite'; path: string; label: string };
 
+/** A query saved with the project, which Data lists under Queries. */
+export type SavedDataQuery = { id: string; name: string; sql: string };
+
 export type DataTableRef = { schema: string; name: string };
 export type DataTableSummary = DataTableRef & { kind: 'table' | 'view'; rows: number | null };
 export type DataColumn = { name: string; type: string };

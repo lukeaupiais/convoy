@@ -6,9 +6,11 @@ import {
   type DataTableSummary,
   type Project,
   type ProjectDatabase,
+  type SavedDataQuery,
 } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { Menu } from '../../shared/ui/Menu';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { ConnectDialog } from './ConnectDialog';
 import { TableList, tableKey } from './TableList';
 import { TableView } from './TableView';
@@ -20,8 +22,8 @@ const ref = (table: DataTableSummary) => ({ schema: table.schema, name: table.na
 
 /** An open tab: a table, or a SQL query that keeps its text while other tabs are open. */
 type Tab =
-  | { key: string; kind: 'table'; table: DataTableSummary }
-  | { key: string; kind: 'query'; name: string; sql: string };
+  | { key: string; uid: string; kind: 'table'; table: DataTableSummary }
+  | { key: string; uid: string; kind: 'query'; name: string; sql: string; savedId?: string };
 
 /** The project's database as TablePlus shows it: tables on the left, each opened as a tab. */
 export function DataPage({
@@ -97,14 +99,18 @@ export function DataPage({
     (await withControl((id) => command('findDatabases', { sessionId: id }))).result.databases;
   function openTable(table: DataTableSummary) {
     const key = tableKey(table);
-    if (!tabs.some((tab) => tab.key === key)) setTabs([...tabs, { key, kind: 'table', table }]);
+    if (!tabs.some((tab) => tab.key === key))
+      setTabs([...tabs, { key, uid: key, kind: 'table', table }]);
     setActive(key);
   }
   function newQuery() {
     let number = 1;
     while (tabs.some((tab) => tab.key === `query-${number}`)) number++;
     const key = `query-${number}`;
-    setTabs((open) => [...open, { key, kind: 'query', name: `Query ${number}.sql`, sql: '' }]);
+    setTabs((open) => [
+      ...open,
+      { key, uid: key, kind: 'query', name: `Query ${number}.sql`, sql: '' },
+    ]);
     setActive(key);
   }
   const newQueryRef = useRef(newQuery);
@@ -119,6 +125,49 @@ export function DataPage({
     const rest = tabs.filter((tab) => tab.key !== key);
     setTabs(rest);
     if (active === key) setActive(rest[Math.min(index, rest.length - 1)]?.key);
+  }
+  function openQuery(query: SavedDataQuery) {
+    const key = `saved-${query.id}`;
+    if (!tabs.some((tab) => tab.key === key))
+      setTabs([
+        ...tabs,
+        {
+          key,
+          uid: key,
+          kind: 'query',
+          name: `${query.name}.sql`,
+          sql: query.sql,
+          savedId: query.id,
+        },
+      ]);
+    setActive(key);
+  }
+  async function saveQuery(key: string, name: string, sql: string, savedId?: string) {
+    const base = name.replace(/\.sql$/i, '');
+    const { queries } = (
+      await command('saveDataQuery', { projectId: project.id, id: savedId, name: base, sql })
+    ).result;
+    const id = savedId ?? queries.find((query) => query.name === base && query.sql === sql)?.id;
+    const next = id ? `saved-${id}` : key;
+    setTabs((open) =>
+      open.map((tab) =>
+        tab.key === key && tab.kind === 'query'
+          ? { ...tab, key: next, name: `${base}.sql`, savedId: id }
+          : tab,
+      ),
+    );
+    setActive((current) => (current === key ? next : current));
+  }
+  async function deleteQuery(query: SavedDataQuery) {
+    if (
+      !(await confirmAction(`Delete ${query.name}.sql for everyone on the project?`, {
+        confirmLabel: 'Delete',
+      }))
+    )
+      return;
+    await command('deleteDataQuery', { projectId: project.id, id: query.id }).catch((caught) =>
+      setError(errorMessage(caught)),
+    );
   }
   const editQuery = (key: string, sql: string) =>
     setTabs((open) =>
@@ -167,13 +216,20 @@ export function DataPage({
         />
       )}
       <div className="data-work">
-        <TableList tables={database ? tables : []} active={active} open={openTable} />
+        <TableList
+          tables={database ? tables : []}
+          active={active}
+          open={openTable}
+          queries={database ? project.queries : []}
+          openQuery={openQuery}
+          deleteQuery={(query) => void deleteQuery(query)}
+        />
         <section className="data-main" aria-label="Table">
           {database && (
             <div className="data-tabs" role="tablist">
               {tabs.map((tab) => (
                 <div
-                  key={tab.key}
+                  key={tab.uid}
                   className="data-tab"
                   role="tab"
                   aria-selected={tab.key === active}
@@ -206,7 +262,7 @@ export function DataPage({
           )}
           {database &&
             tabs.map((tab) => (
-              <div key={tab.key} className="data-tab-panel" hidden={tab.key !== active}>
+              <div key={tab.uid} className="data-tab-panel" hidden={tab.key !== active}>
                 {tab.kind === 'table' ? (
                   <TableView
                     table={tab.table}
@@ -231,6 +287,8 @@ export function DataPage({
                     name={tab.name}
                     sql={tab.sql}
                     edit={(sql) => editQuery(tab.key, sql)}
+                    saved={!!tab.savedId}
+                    save={(name) => saveQuery(tab.key, name, tab.sql, tab.savedId)}
                     run={async (sql) =>
                       (await withControl((id) => command('runQuery', { sessionId: id, sql })))
                         .result

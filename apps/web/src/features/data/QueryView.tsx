@@ -14,12 +14,18 @@ export function QueryView({
   sql,
   edit,
   run,
+  saved,
+  save,
 }: {
   name: string;
   sql: string;
   edit: (sql: string) => void;
   run: (sql: string) => Promise<DataQueryResult>;
+  /** Saved queries save in place; a new one asks for its name first. */
+  saved: boolean;
+  save: (name: string) => Promise<void>;
 }) {
+  const [naming, setNaming] = useState<string>();
   const [result, setResult] = useState<DataQueryResult>();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
@@ -39,6 +45,18 @@ export function QueryView({
     }
   }
   latest.current.go = () => void go();
+  async function store(as: string) {
+    if (!as.trim()) return;
+    setError('');
+    try {
+      await save(as.trim());
+      setNaming(undefined);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+  const saveNow = () =>
+    saved ? void store(name) : setNaming(naming ?? name.replace(/\.sql$/, ''));
   const keys = useMemo(
     () => [
       Prec.highest(
@@ -67,7 +85,7 @@ export function QueryView({
   const summary = !result
     ? ''
     : result.columns.length
-      ? `${result.rows.length.toLocaleString()}${result.truncated ? '+' : ''} rows · ${result.ms} ms`
+      ? `${result.rows.length.toLocaleString()}${result.truncated ? '+' : ''} ${result.rows.length === 1 ? 'row' : 'rows'} · ${result.ms} ms`
       : `${result.command ?? 'Done'}${result.changed !== null ? ` · ${result.changed.toLocaleString()} rows changed` : ''} · ${result.ms} ms`;
   return (
     <div className="data-query">
@@ -77,10 +95,37 @@ export function QueryView({
           {running ? 'Running…' : 'Run'}
           <kbd>⌘↵</kbd>
         </button>
+        {naming === undefined ? (
+          <button className="secondary" disabled={!sql.trim()} onClick={saveNow}>
+            Save
+          </button>
+        ) : (
+          <form
+            className="data-save"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void store(naming);
+            }}
+          >
+            <input
+              aria-label="Query name"
+              value={naming}
+              onChange={(event) => setNaming(event.target.value)}
+              autoFocus
+            />
+            <span>.sql</span>
+            <button type="submit" className="primary">
+              Save
+            </button>
+            <button type="button" className="secondary" onClick={() => setNaming(undefined)}>
+              Cancel
+            </button>
+          </form>
+        )}
       </div>
       <div className="data-query-editor">
         <Suspense fallback={null}>
-          <CodeEditor path={name} text={sql} onChange={edit} onSave={() => {}} extensions={keys} />
+          <CodeEditor path={name} text={sql} onChange={edit} onSave={saveNow} extensions={keys} />
         </Suspense>
       </div>
       <div className="data-results-bar">

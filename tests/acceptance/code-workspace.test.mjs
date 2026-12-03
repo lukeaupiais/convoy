@@ -213,6 +213,12 @@ test('Data queries the project database through your own workspace, never with a
   await assert.rejects(f.act('runQuery', { sessionId, sql: ' ' }), /Write a query/);
   // Someone else's tab can't run queries in your workspace.
   await assert.rejects(f.runtime.command({ action: 'runQuery', client: 'other-client', sessionId, sql: 'select 1' }), /Claim session control/);
+  const saved1 = await f.act('saveDataQuery', { projectId: f.projectId, name: 'overdue.sql', sql: 'select 1' });
+  assert.deepEqual(saved1.queries.map((q) => [q.name, q.sql]), [['overdue', 'select 1']]);
+  const id = saved1.queries[0].id;
+  await f.act('saveDataQuery', { projectId: f.projectId, id, name: 'late', sql: 'select 2' });
+  assert.deepEqual((await f.runtime.snapshot()).projects[0].queries, [{ id, name: 'late', sql: 'select 2' }]);
+  assert.deepEqual((await f.act('deleteDataQuery', { projectId: f.projectId, id })).queries, []);
   const cleared = await f.act('setProjectDatabase', { projectId: f.projectId, revision: saved.revision, database: null });
   assert.equal(cleared.database, undefined);
 });
