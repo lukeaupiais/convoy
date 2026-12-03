@@ -2,6 +2,7 @@ import { createCatalog } from './catalog.mjs';
 import { createTicketActivity } from './activity.mjs';
 import { createPullRequests } from './pull-requests.mjs';
 import { createMentions } from './mentions.mjs';
+import { createProjectSecrets } from './secrets.mjs';
 import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
 const commands = [
@@ -58,6 +59,7 @@ export function createWork({
   const mentions = createMentions({ ...dependencies, isProjectMember });
   const activity = createTicketActivity({ ...dependencies, mentions });
   const pullRequests = createPullRequests(dependencies);
+  const secrets = createProjectSecrets(dependencies);
   const { state, save } = dependencies;
   migrateAssignees(state);
   const ticket = (id) => state.tickets.find((value) => value.id === id);
@@ -102,9 +104,10 @@ export function createWork({
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   return {
     id: 'work',
-    commands: [...commands, ...pullRequests.commands, ...mentions.commands],
+    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...secrets.commands],
     catalog,
     pullRequests,
+    secrets,
     activity,
     workflowEvents: catalog.workflowEvents,
     validateWorkflowWait({ descriptor, wait }) {
@@ -128,6 +131,7 @@ export function createWork({
         // Each person sees only the mentions waiting on them.
         mentions: principal?.kind === 'user' ? structuredClone(mentions.open(principal.userId)) : [],
         pullRequests: structuredClone(state.pullRequests),
+        projectSecrets: secrets.list(),
       };
       // Tickets created by imports or older paths read their assignee from the agent label.
       const value = {
@@ -183,14 +187,15 @@ export function createWork({
           projectIds.has(value.tickets.find((ticket) => ticket.id === mention.ticketId)?.projectId)),
         pullRequests: value.pullRequests.filter((pull) =>
           projectIds.has(value.tickets.find((ticket) => ticket.id === pull.ticketId)?.projectId)),
+        projectSecrets: value.projectSecrets.filter((secret) => projectIds.has(secret.projectId)),
         ...(ticketActivity ? { ticketActivity } : {}),
       };
     },
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
       if (pullRequests.commands.includes(command.action)) return pullRequests.command(command);
-      if (mentions.commands.includes(command.action)) {
-        const result = await mentions.command(command, context);
+      if (mentions.commands.includes(command.action) || secrets.commands.includes(command.action)) {
+        const result = await (mentions.commands.includes(command.action) ? mentions : secrets).command(command, context);
         await save();
         return result;
       }

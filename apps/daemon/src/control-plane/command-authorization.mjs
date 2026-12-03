@@ -181,6 +181,12 @@ export function createCommandAuthorization({
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;
     }
+    if (command.action === 'saveProjectSecret' || command.action === 'deleteProjectSecret') {
+      const existing = command.id ? state.projectSecrets?.find((value) => value.id === command.id) : undefined;
+      if (command.id && !existing) denied();
+      await projectId(existing?.projectId ?? command.projectId, 'project.manage', command, actor);
+      return;
+    }
     if (command.action === 'dismissMention') {
       const mention = state.mentions?.find((value) => value.id === command.id);
       if (!mention) denied();
