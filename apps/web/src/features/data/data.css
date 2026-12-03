@@ -478,3 +478,32 @@
   padding: 3px 8px;
   font-size: var(--text-xs);
 }
+
+.data-save {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+}
+
+.data-save input {
+  min-height: 28px;
+  font-size: var(--text-sm);
+}
+
+.data-tables li {
+  position: relative;
+}
+
+.data-tables .data-query-delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  opacity: 0;
+}
+
+.data-tables li:hover .data-query-delete,
+.data-tables .data-query-delete:focus-visible {
+  opacity: 1;
+}

@@ -7,7 +7,7 @@ import { createChannelGrants } from './channel-grants.mjs';
 import { createRunnerChannelAuthorization } from './runner-channel-authorization.mjs';
 import { createCapacity } from './capacity.mjs';
 import { createWorkflowCompositionPolicy } from './workflow-composition-policy.mjs';
-import { projectDatabase } from './code-data.mjs';
+import { dataQueryCommand, projectDatabase } from './code-data.mjs';
 
 const commands = [
   'publishRuntimeDefinition',
@@ -22,6 +22,8 @@ const commands = [
   'setScheduler',
   'setWorkflowCompositionPolicy',
   'setProjectDatabase',
+  'saveDataQuery',
+  'deleteDataQuery',
 ];
 
 /**
@@ -132,6 +134,13 @@ export function createExecution(dependencies) {
         project.revision++;
         await dependencies.save?.();
         return project;
+      }
+      if (command.action === 'saveDataQuery' || command.action === 'deleteDataQuery') {
+        const project = dependencies.state.projects.find((value) => value.id === command.projectId);
+        if (!project) throw new Error('Project not found.');
+        const saved = dataQueryCommand(project, command);
+        await dependencies.save?.();
+        return saved;
       }
       return placement.command(command);
     },
