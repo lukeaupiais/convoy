@@ -24,3 +24,4 @@ export {
 } from './workflow-interaction';
 export { kindLabels as workflowStepKindLabels } from './workflow-codec';
 export { hasRunPage } from './workflow-runs';
+export { workflowTemplates, publishWorkflowTemplate } from './workflow-templates';

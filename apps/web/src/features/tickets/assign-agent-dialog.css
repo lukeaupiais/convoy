@@ -69,8 +69,8 @@
 }
 .agent-setup-steps li {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
-  align-items: center;
+  grid-template-columns: 22px 1fr;
+  align-items: start;
   gap: var(--space-3);
   padding: var(--space-3) 0;
 }
@@ -100,4 +100,70 @@
 }
 .agent-setup-steps a.secondary {
   text-decoration: none;
+}
+
+.agent-setup-body {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.agent-setup-body .provider-actions {
+  display: flex;
+}
+.agent-setup-body .provider-auth-notes p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.agent-setup-more summary {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.agent-setup-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.agent-setup-form label,
+.agent-setup-folder label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.agent-setup-folder {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+}
+.agent-setup-folder label {
+  flex: 1;
+}
+.agent-setup-link {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.agent-setup-templates {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.agent-setup-templates label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+}
+.agent-setup-templates input {
+  margin-top: 3px;
+}
+.agent-setup-steps .agent-setup-templates small {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  .agent-setup-folder {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

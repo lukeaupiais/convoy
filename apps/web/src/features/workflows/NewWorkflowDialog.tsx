@@ -1,17 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import type { WorkflowTemplate } from './WorkflowEditor';
+import { workflowTemplates as templates } from './workflow-templates';
 import './new-workflow-dialog.css';
-
-const templates: { id: WorkflowTemplate; name: string; steps: string }[] = [
-  {
-    id: 'team-delivery',
-    name: 'Team delivery',
-    steps: 'Plan, you approve, build, test, you review',
-  },
-  { id: 'small-change', name: 'Small change', steps: 'Build, test, you review' },
-  { id: 'bug-fix', name: 'Bug fix', steps: 'Diagnose, fix, test, you review' },
-];
 
 /** New workflow starts from a template: one click creates it, ready to run. */
 export function NewWorkflowDialog({
