@@ -24,6 +24,7 @@ import {
 import { resolve, join, relative, dirname, isAbsolute } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { branchSync, commitAll, pushBranch } from './code-git.mjs';
+import { dataRequest, mainCheckout } from './data-access.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -374,6 +375,7 @@ const runnerContracts = {
   diff: { required: ['workspace'], optional: ['operationId', 'ignoreArtifact', 'execution'] },
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
   push: { required: ['workspace'], optional: ['operationId'] },
+  data: { required: ['workspace', 'request'], optional: ['operationId'] },
   tool: {
     required: ['workspace', 'name', 'args'],
     optional: ['operationId', 'accessMode', 'execution', 'executionProfile', 'workingDirectory'],
@@ -1281,6 +1283,8 @@ export async function executeRunner(
   }
   if (action === 'commit') return commitAll(personGit, root, request.message, signal);
   if (action === 'push') return pushBranch(personGit, root, signal);
+  // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
+  if (action === 'data') return dataRequest(await mainCheckout(git, root, signal), request.request);
   if (action === 'diff') {
     const changes = await git(root, ['status', '--short', '--untracked-files=all'], signal);
     const diff = await git(
