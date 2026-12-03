@@ -715,7 +715,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (source) externalTickets.assertReady?.(source);
         const id = Math.max(0, ...state.tickets.map(t => Number(t.id)), ...execution.reservedTicketIds()) + 1;
         if (id > 9999999999) throw new Error('Ticket ID range exhausted.');
-        const value = { id, projectId: c.projectId, ...values, revision: 1, origin: 'convoy', workType: board?.creationWorkType ?? 'task', placement: { mode: 'inherit' }, executionProfile: 'inherit', createdAt: new Date().toISOString() };
+        const value = { id, projectId: c.projectId, ...values, revision: 1, origin: 'convoy', workType: c.workType === 'epic' ? 'epic' : board?.creationWorkType ?? 'task', placement: { mode: 'inherit' }, executionProfile: 'inherit', createdAt: new Date().toISOString() };
         if (board) boards.assertTicketVisible(board.id, value);
         boards.validateNewTicket(value);
         state.tickets.push(value); state.ticketRequests[request] = id; await save();

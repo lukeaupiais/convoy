@@ -81,6 +81,7 @@ export type RuntimeSnapshot = {
   mentions?: import('./model/work').Mention[];
   /** Other people looking at tickets and wiki pages right now. */
   presence?: import('./model/work').Presence[];
+  sprints?: import('./model/work').Sprint[];
   ticketImportMemberships?: TicketImportMembership[];
   ticketThreads?: TicketThread[];
   ticketReplies?: TicketReply[];

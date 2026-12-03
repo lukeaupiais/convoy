@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 const source = await readFile(new URL('../../apps/web/src/features/sessions/sessionMonitor.ts', import.meta.url), 'utf8');
 const compileFile = async (path) => ts.transpileModule(await readFile(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const runState = `data:text/javascript;base64,${Buffer.from(ts.transpileModule(await readFile(new URL('../../apps/web/src/shared/lib/run-state.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
 const dataUrl = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
 const toolNames = (await compileFile('../../apps/web/src/shared/lib/tool-names.ts')).replace("from './humanize'", `from '${dataUrl(await compileFile('../../apps/web/src/shared/lib/humanize.ts'))}'`);
-const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace("from '../../shared/lib/tool-names'", `from '${dataUrl(toolNames)}'`);
+const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace("from '../../shared/lib/tool-names'", `from '${dataUrl(toolNames)}'`).replace("from '../../shared/lib/run-state'", `from '${runState}'`);
 const { sessionBucket, sessionReason, sessionStatus, liveModel } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 const session = overrides => ({ status:'idle', events:[], pending:null, workspace:null, ...overrides });
 test('session monitor excludes idle chats and normal replies from live attention', () => {
@@ -38,7 +39,7 @@ test('attention model holds actionable sessions and workflow start failures, not
   const model = liveModel(state);
   assert.deepEqual(model.attention.map(s => s.id), ['effect']);
   assert.equal(model.triggerFailures.length, 1);
-  assert.equal(sessionStatus(state.sessions[2], model.uncertainEffectFor(state.sessions[2])), 'Check what happened');
+  assert.equal(sessionStatus(state.sessions[2], model.uncertainEffectFor(state.sessions[2])), 'Needs you');
   state.automationDecisions[0].status = 'started';
   assert.equal(liveModel(state).triggerFailures.length, 0);
 });

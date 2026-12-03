@@ -132,7 +132,7 @@ export function InboxPage({
       );
     return (
       <button type="button" className="secondary inbox-action" onClick={() => open(item.target)}>
-        {inboxAction(item.category, item.status)}
+        {inboxAction(item)}
       </button>
     );
   }

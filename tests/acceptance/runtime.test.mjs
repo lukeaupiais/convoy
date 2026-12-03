@@ -381,11 +381,7 @@ test('durable run, idempotency, native/web leases, instruction pinning, restart 
   assert.equal((await session()).instructions[0].version, 1);
   await act('start', { text: 'Hello', model: 'test-model', requestId: 'request-one' });
   assert.equal(calls, 1);
-  await assert.rejects(
-    act('claim', { client: 'native-terminal', label: 'Terminal' }),
-    /controlled/,
-  );
-  await act('release');
+  // The same person's terminal takes over from their web window; the window must claim again.
   await act('claim', { client: 'native-terminal', label: 'Terminal' });
   await assert.rejects(act('stop'), /Claim session control/);
   release();
