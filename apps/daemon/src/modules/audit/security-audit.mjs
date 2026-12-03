@@ -164,9 +164,13 @@ export function createSecurityAudit({
   text(deploymentId, 'deploymentId');
   state.securityAuditRecords ??= [];
 
+  // Records are append-only, so each is hashed once per process rather than on every
+  // command; a long history otherwise made every command take seconds.
+  let verified = 0;
   function verifyChain() {
-    let previousDigest;
-    for (let index = 0; index < state.securityAuditRecords.length; index += 1) {
+    if (verified > state.securityAuditRecords.length) verified = 0;
+    let previousDigest = state.securityAuditRecords[verified - 1]?.digest;
+    for (let index = verified; index < state.securityAuditRecords.length; index += 1) {
       const record = state.securityAuditRecords[index];
       const { digest: recordedDigest, ...unsigned } = record;
       if (
@@ -177,6 +181,7 @@ export function createSecurityAudit({
         throw new Error('Security audit history failed integrity verification.');
       previousDigest = record.digest;
     }
+    verified = state.securityAuditRecords.length;
   }
 
   async function record(input) {
