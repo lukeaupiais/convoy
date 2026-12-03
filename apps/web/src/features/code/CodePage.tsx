@@ -273,7 +273,12 @@ export function CodePage({
     setError('');
     try {
       const file = (await readVia((at) => command('readFile', { ...at, path }))).result;
-      setTabs((list) => [...list, { path, ...file, draft: file.text }]);
+      // A jump from the language server can ask for a file twice; it opens once.
+      setTabs((list) =>
+        list.some((value) => value.path === path)
+          ? list
+          : [...list, { path, ...file, draft: file.text }],
+      );
     } catch (caught) {
       setError(errorMessage(caught));
     }
