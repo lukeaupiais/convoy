@@ -4,12 +4,15 @@
  *
  * Like commit and push, this is the person's own action, so it runs on the runner itself
  * rather than in the sandbox, and a database on the runner's localhost works. Postgres goes
- * through `pg`. Read only is enforced by the database, in a READ ONLY transaction.
+ * through `pg`; SQLite through `node:sqlite` in a worker thread (see data-sqlite.mjs), so a
+ * slow query can be stopped without blocking the runner. Read only is enforced by the
+ * database: a READ ONLY transaction, or a file opened read-only.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
 import Cursor from 'pg-cursor';
+import { sqliteFiles, sqliteRequest, sqliteTarget } from './data-sqlite.mjs';
 import { cell, filterClause, ident, orderClause, PAGE_ROWS, MAX_QUERY_ROWS } from './data-sql.mjs';
 
 const QUERY_TIMEOUT_MS = 30_000;
@@ -54,7 +57,7 @@ function displayUrl(url) {
   }
 }
 
-/** The databases the repository points at: Postgres URLs in env files. */
+/** The databases the repository points at: Postgres URLs in env files, and SQLite files. */
 export async function findDatabases(base) {
   const found = [];
   for (const file of ENV_FILES) {
@@ -72,11 +75,13 @@ export async function findDatabases(base) {
         found.push({ source: 'env', file, key, label: name, display: displayUrl(value) });
       }
   }
-  return found;
+  return [...found, ...(await sqliteFiles(base))];
 }
 
 /** Where to connect, from the project's database setting. */
 async function target(base, database) {
+  if (database?.source === 'sqlite')
+    return { kind: 'sqlite', path: await sqliteTarget(base, database.path) };
   let url;
   if (database?.source === 'env') {
     if (!/^\.env[\w.-]*$/.test(database.file ?? ''))
@@ -87,8 +92,9 @@ async function target(base, database) {
     url = parseEnv(text).get(database.key);
     if (!url) throw new Error(`${database.key} isn’t in ${database.file} any more.`);
   } else if (database?.source === 'secret') url = database.url;
-  if (!url || !POSTGRES_URL.test(url)) throw new Error('Data connects to Postgres URLs.');
-  return { url };
+  if (!url || !POSTGRES_URL.test(url))
+    throw new Error('Data connects to Postgres URLs and SQLite files.');
+  return { kind: 'postgres', url };
 }
 
 // The database's own words for the failures people can fix, said the way Data says them.
@@ -249,6 +255,10 @@ export async function dataRequest(base, request) {
   )
     throw new Error('Choose a table.');
   const readOnly = request.database?.readOnly !== false;
-  const { url } = await target(base, request.database);
-  return postgres(url, readOnly, (client) => postgresOps[request.op](client, request));
+  const where = await target(base, request.database);
+  if (where.kind === 'sqlite')
+    return sqliteRequest({ ...request, readOnly }, where.path, QUERY_TIMEOUT_MS).catch((error) => {
+      throw failure(error);
+    });
+  return postgres(where.url, readOnly, (client) => postgresOps[request.op](client, request));
 }

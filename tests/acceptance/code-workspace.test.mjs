@@ -196,6 +196,10 @@ test('Data queries the project database through your own workspace, never with a
     f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { ...env, file: '../secrets' } }),
     /env file/,
   );
+  await assert.rejects(
+    f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { source: 'sqlite', path: '../x.db', label: 'x' } }),
+    /in the repository/,
+  );
   const saved = await f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: env });
   assert.deepEqual(saved.database, { ...env, readOnly: true });
   const table = { schema: 'public', name: 'users' };
