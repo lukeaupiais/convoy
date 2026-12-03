@@ -1,4 +1,4 @@
-import { Blocks, Files, X } from 'lucide-react';
+import { Blocks, Files, Globe, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { command, type BranchSync } from '../../shared/api/runtime';
@@ -24,6 +24,7 @@ import {
   type Installed,
 } from './extensions';
 import { fileTree, parentFolders } from './file-tree';
+import type { LocalAddress } from './ports';
 import './code.css';
 
 /** An open file: what was last read or saved, and the text being edited. */
@@ -120,6 +121,9 @@ export function CodePage({
     if (active === `extension:${extensionTab}`) setActive(tabs.at(-1)?.path);
     setExtensionTab(undefined);
   }
+  // Ports servers printed in the terminal, and the one just noticed.
+  const [ports, setPorts] = useState<number[]>([]);
+  const [notice, setNotice] = useState<number>();
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
@@ -306,6 +310,26 @@ export function CodePage({
     setTabs(rest);
     if (active === path) setActive(rest[Math.min(index, rest.length - 1)]?.path);
   }
+  const portsRef = useRef(ports);
+  function noticePort({ port }: LocalAddress) {
+    if (portsRef.current.includes(port)) return;
+    portsRef.current = [...portsRef.current, port].sort((a, b) => a - b);
+    setPorts(portsRef.current);
+    setNotice(port);
+  }
+  // The tab opens at once so the browser allows it, then goes to a fresh one-time address.
+  function openInTab(address: LocalAddress) {
+    setNotice(undefined);
+    const opened = window.open('about:blank', '_blank');
+    if (!opened) return setError('Your browser blocked the new tab. Allow pop-ups for Convoy.');
+    opened.opener = null;
+    withControl((sessionId) => command('openPreview', { sessionId, ...address }))
+      .then(({ result }) => opened.location.replace(result.url))
+      .catch((caught) => {
+        opened.close();
+        setError(errorMessage(caught));
+      });
+  }
   function toggle(path: string) {
     setFolders((open) => {
       const next = new Set(open);
@@ -468,7 +492,35 @@ export function CodePage({
               </p>
             )
           )}
-          {workspace && <TerminalPanel sessionId={workspace.sessionId} withControl={withControl} />}
+          {notice !== undefined && !viewing && (
+            <div className="code-notice" role="status">
+              <p>
+                <Globe size={15} />
+                Your app on port {notice} is running.
+                <button aria-label="Dismiss" onClick={() => setNotice(undefined)}>
+                  <X size={14} />
+                </button>
+              </p>
+              <div className="code-notice-actions">
+                <button
+                  className="is-primary"
+                  onClick={() => openInTab({ port: notice, path: '/' })}
+                >
+                  Open in new tab
+                </button>
+              </div>
+            </div>
+          )}
+          {workspace && (
+            <TerminalPanel
+              sessionId={workspace.sessionId}
+              withControl={withControl}
+              ports={ports}
+              onAddress={noticePort}
+              preview={openInTab}
+              openInTab={openInTab}
+            />
+          )}
         </section>
       </div>
       {picking && (

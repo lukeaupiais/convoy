@@ -175,17 +175,80 @@
   text-transform: uppercase;
 }
 
-.code-panel-tab {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-accent);
-  color: var(--color-text);
-}
-
 .code-panel-bar button {
-  margin-left: auto;
   border: 0;
   background: none;
   color: var(--color-text-subtle);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.code-panel-bar .code-panel-tab {
+  padding: var(--space-2);
+  border-bottom: 1px solid transparent;
+}
+
+.code-panel-bar .code-panel-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.code-panel-count {
+  margin-left: var(--space-2);
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+.code-panel-bar .code-panel-toggle {
+  margin-left: auto;
+}
+
+.code-ports {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: var(--text-sm);
+}
+
+.code-ports table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.code-ports th {
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  text-align: left;
+}
+
+.code-ports td {
+  padding: var(--space-1) var(--space-4);
+}
+
+.code-ports tr:hover td {
+  background: var(--color-surface-hover);
+}
+
+.code-ports-address {
+  font-family: var(--font-mono);
+}
+
+.code-ports-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.code-ports-actions button {
+  padding: var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
 }
 
 .code-terminal {
@@ -616,4 +679,59 @@
   margin-left: auto;
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
+}
+
+/* VS Code's notice when a server starts listening. */
+.code-editor-area {
+  position: relative;
+}
+
+.code-notice {
+  position: absolute;
+  right: var(--space-4);
+  bottom: 276px;
+  z-index: 2;
+  width: 380px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-popover);
+}
+
+.code-notice p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.code-notice p svg {
+  color: var(--color-teal);
+}
+
+.code-notice p button {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--color-text-subtle);
+}
+
+.code-notice-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.code-notice-actions button {
+  padding: 6px var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.code-notice-actions .is-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
