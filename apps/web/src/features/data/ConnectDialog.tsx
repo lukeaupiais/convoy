@@ -2,25 +2,40 @@ import { useEffect, useRef, useState } from 'react';
 import type { FoundDatabase, ProjectDatabase } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 
-const where = (found: FoundDatabase) =>
-  found.source === 'env' ? `${found.key} in ${found.file}` : 'SQLite file';
-const address = (found: FoundDatabase) => (found.source === 'env' ? found.display : found.path);
+/** A database Connect offers: one the repository points at, or a project secret holding a URL. */
+type Option = FoundDatabase | { source: 'secret'; name: string; label: string };
 
-/** Connect a database: the ones the repository points at, read only unless turned off. */
+const where = (option: Option) =>
+  option.source === 'env'
+    ? `${option.key} in ${option.file}`
+    : option.source === 'sqlite'
+      ? 'SQLite file'
+      : 'Project secret';
+const address = (option: Option) =>
+  option.source === 'env' ? option.display : option.source === 'sqlite' ? option.path : '';
+
+/**
+ * Connect a database: the ones the repository points at, project secrets that look like
+ * database URLs, or a pasted URL (kept as a project secret). Read only unless turned off.
+ */
 export function ConnectDialog({
   find,
+  secrets,
   current,
   connect,
   close,
 }: {
   find: () => Promise<FoundDatabase[]>;
+  /** Names of the project's secrets; those that look like database URLs are offered. */
+  secrets: string[];
   current?: ProjectDatabase;
-  connect: (database: ProjectDatabase) => Promise<void>;
+  connect: (database: ProjectDatabase | { url: string; readOnly: boolean }) => Promise<void>;
   close?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [found, setFound] = useState<FoundDatabase[]>();
   const [chosen, setChosen] = useState(0);
+  const [url, setUrl] = useState('');
   const [readOnly, setReadOnly] = useState(current?.readOnly ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,13 +49,19 @@ export function ConnectDialog({
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const options: Option[] = [
+    ...(found ?? []),
+    ...secrets
+      .filter((name) => /URL|DATABASE|DB/i.test(name))
+      .map((name) => ({ source: 'secret' as const, name, label: name })),
+  ];
   async function submit() {
-    const pick = found?.[chosen];
-    if (!pick) return;
+    const pick = options[chosen];
+    if (!url.trim() && !pick) return;
     setBusy(true);
     setError('');
     try {
-      await connect({ ...pick, readOnly });
+      await connect(url.trim() ? { url: url.trim(), readOnly } : { ...pick, readOnly });
     } catch (caught) {
       setError(errorMessage(caught));
       setBusy(false);
@@ -65,21 +86,24 @@ export function ConnectDialog({
         <h2 id="data-connect-title">Connect a database</h2>
         {!found ? (
           <p className="data-connect-note">Looking in the repository…</p>
-        ) : found.length ? (
+        ) : options.length ? (
           <>
-            <p className="data-connect-note">Found in the repository:</p>
+            <p className="data-connect-note">Choose a database:</p>
             <div role="radiogroup" aria-label="Database">
-              {found.map((value, index) => (
+              {options.map((value, index) => (
                 <label key={index} className="data-connect-option">
                   <input
                     type="radio"
                     name="database"
-                    checked={chosen === index}
-                    onChange={() => setChosen(index)}
+                    checked={!url.trim() && chosen === index}
+                    onChange={() => {
+                      setChosen(index);
+                      setUrl('');
+                    }}
                   />
                   <span>
                     <strong>{value.label}</strong>
-                    <code>{address(value)}</code>
+                    {address(value) && <code>{address(value)}</code>}
                   </span>
                   <small>{where(value)}</small>
                 </label>
@@ -88,10 +112,22 @@ export function ConnectDialog({
           </>
         ) : error ? null : (
           <p className="data-connect-note">
-            No database found. Data looks for a Postgres URL in the repository’s .env files, such as
+            Nothing found in the repository. Data looks for a Postgres URL in .env files, such as
             DATABASE_URL, and for SQLite files.
           </p>
         )}
+        <label className="data-connect-url">
+          Or paste a connection URL
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="postgres://user:password@host:5432/database"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+          <small>Kept as the project secret DATABASE_URL, which agents can use too.</small>
+        </label>
         <label className="data-connect-check">
           <input
             type="checkbox"
@@ -111,7 +147,11 @@ export function ConnectDialog({
               Cancel
             </button>
           )}
-          <button type="submit" className="primary" disabled={busy || !found?.length}>
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || (!url.trim() && !options.length)}
+          >
             Connect
           </button>
         </div>

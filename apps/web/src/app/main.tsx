@@ -894,7 +894,14 @@ function App() {
         )}
         {page === 'Data' && project && (
           <React.Suspense fallback={<p role="status">Loading data…</p>}>
-            <DataPage key={project.id} project={project} runtimeAvailable={!runtimeStale} />
+            <DataPage
+              key={project.id}
+              project={project}
+              secrets={(liveRuntime?.projectSecrets ?? []).filter(
+                (secret) => secret.projectId === project.id,
+              )}
+              runtimeAvailable={!runtimeStale}
+            />
           </React.Suspense>
         )}
         {page === 'Production' && project && liveRuntime && (

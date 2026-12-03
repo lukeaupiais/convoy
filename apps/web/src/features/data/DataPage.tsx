@@ -6,6 +6,7 @@ import {
   type DataTableSummary,
   type Project,
   type ProjectDatabase,
+  type ProjectSecret,
   type SavedDataQuery,
 } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
@@ -28,9 +29,12 @@ type Tab =
 /** The project's database as TablePlus shows it: tables on the left, each opened as a tab. */
 export function DataPage({
   project,
+  secrets,
   runtimeAvailable,
 }: {
   project: Project;
+  /** The project's secrets, without values. */
+  secrets: ProjectSecret[];
   runtimeAvailable: boolean;
 }) {
   const database = project.database;
@@ -87,13 +91,41 @@ export function DataPage({
     return () => clearInterval(timer);
   }, [sessionId]);
 
-  async function connect(next: ProjectDatabase | null) {
+  async function connect(next: ProjectDatabase | { url: string; readOnly: boolean } | null) {
+    if (next && 'url' in next) next = await keepUrl(next.url, next.readOnly);
     await command('setProjectDatabase', {
       projectId: project.id,
       revision: project.revision,
       database: next,
     });
     setConnecting(false);
+  }
+  // A pasted URL becomes the project secret DATABASE_URL; the project stores only its name.
+  async function keepUrl(url: string, readOnly: boolean): Promise<ProjectDatabase> {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new Error('Paste a URL such as postgres://user:password@host:5432/database.');
+    }
+    if (!/^postgres(ql)?:$/.test(parsed.protocol))
+      throw new Error('Data connects to Postgres URLs, starting postgres://.');
+    const name = 'DATABASE_URL';
+    const old = secrets.find((value) => value.name === name);
+    await command(
+      'saveProjectSecret',
+      old
+        ? { id: old.id, revision: old.revision, value: url }
+        : { projectId: project.id, name, value: url },
+    );
+    parsed.password = '';
+    return {
+      source: 'secret',
+      name,
+      label: decodeURIComponent(parsed.pathname.slice(1)) || parsed.hostname,
+      display: parsed.toString(),
+      readOnly,
+    };
   }
   const find = async () =>
     (await withControl((id) => command('findDatabases', { sessionId: id }))).result.databases;
@@ -189,7 +221,12 @@ export function DataPage({
                 <span className="data-dot" aria-hidden="true" />
                 <strong>{database.label}</strong>
                 <code>
-                  {database.source === 'env' ? database.display : database.path}
+                  {database.display ??
+                    (database.source === 'sqlite'
+                      ? database.path
+                      : database.source === 'secret'
+                        ? database.name
+                        : database.key)}
                   {database.readOnly ? ' · read only' : ''}
                 </code>
                 <ChevronDown size={14} aria-hidden="true" />
@@ -210,6 +247,7 @@ export function DataPage({
       {(!database || connecting) && (
         <ConnectDialog
           find={find}
+          secrets={secrets.map((value) => value.name)}
           current={database}
           connect={connect}
           close={database ? () => setConnecting(false) : undefined}
