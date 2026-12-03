@@ -210,10 +210,6 @@ export function createProduction({
       return {
         alerts: (await alerts(c.projectId)).map((alert) => withTicket(c.projectId, alert, 'alert')),
       };
-    if (c.action === 'productionAlerts')
-      return {
-        alerts: (await alerts(c.projectId)).map((alert) => withTicket(c.projectId, alert, 'alert')),
-      };
     if (c.action === 'productionError')
       return withTicket(c.projectId, await issue(c.projectId, c.issueId));
     throw new Error('Unknown production command.');
