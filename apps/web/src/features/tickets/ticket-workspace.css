@@ -1078,3 +1078,15 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   margin-left: auto;
   font-size: var(--text-sm);
 }
+/* A date reads as plain text, like the other properties, until hovered or focused. */
+.ticket-detail .ticket-property-input.ticket-property-date {
+  border-color: transparent;
+  background: transparent;
+  color-scheme: dark;
+}
+.ticket-detail .ticket-property-date:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+.ticket-property-date:not(:focus)[data-empty='true'] {
+  color: var(--color-text-subtle);
+}
