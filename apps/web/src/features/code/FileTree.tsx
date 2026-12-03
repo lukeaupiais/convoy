@@ -9,6 +9,7 @@ export function FileTree({
   selected,
   select,
   depth = 0,
+  letters,
 }: {
   nodes: TreeNode[];
   open: Set<string>;
@@ -16,6 +17,8 @@ export function FileTree({
   selected?: string;
   select: (path: string) => void;
   depth?: number;
+  /** Source control letters of changed files, by path. */
+  letters: Map<string, string>;
 }) {
   return (
     <ul role={depth ? 'group' : 'tree'} aria-label={depth ? undefined : 'Files'}>
@@ -44,6 +47,11 @@ export function FileTree({
                 <span className="code-tree-spacer" aria-hidden="true" />
               )}
               {node.name}
+              {!folder && letters.has(node.path) && (
+                <span className={`code-letter is-${letters.get(node.path)}`}>
+                  {letters.get(node.path)}
+                </span>
+              )}
             </button>
             {expanded && (
               <FileTree
@@ -53,6 +61,7 @@ export function FileTree({
                 selected={selected}
                 select={select}
                 depth={depth + 1}
+                letters={letters}
               />
             )}
           </li>

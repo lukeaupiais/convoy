@@ -3286,7 +3286,7 @@ export async function createRuntime({
         at: now(),
       };
       await store.save();
-      return;
+      return s.review;
     }
     idle(s);
     if (action === 'configure') {
