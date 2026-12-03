@@ -1,8 +1,7 @@
-/** Where a project's database is. It names an env-file key, never a password. */
-export type ProjectDatabase = {
-  source: 'env';
-  file: string;
-  key: string;
+/** Where a project's database is: an env-file key or a SQLite file, never a password. */
+export type ProjectDatabase = (
+  { source: 'env'; file: string; key: string } | { source: 'sqlite'; path: string }
+) & {
   /** The database's name, shown in Data's top bar. */
   label: string;
   /** The address without its password, such as postgres://app@localhost:5432/app_dev. */
@@ -11,13 +10,9 @@ export type ProjectDatabase = {
 };
 
 /** A database Data found in the repository, which Connect offers. */
-export type FoundDatabase = {
-  source: 'env';
-  file: string;
-  key: string;
-  label: string;
-  display: string;
-};
+export type FoundDatabase =
+  | { source: 'env'; file: string; key: string; label: string; display: string }
+  | { source: 'sqlite'; path: string; label: string };
 
 export type DataTableRef = { schema: string; name: string };
 export type DataTableSummary = DataTableRef & { kind: 'table' | 'view'; rows: number | null };

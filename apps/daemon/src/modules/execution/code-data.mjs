@@ -19,7 +19,7 @@ const OPS = {
 const MAX_SQL_CHARS = 100_000;
 const FILTER_OPS = ['=', '!=', '<', '>', '<=', '>=', 'contains', 'is null', 'is not null'];
 
-/** Where a project's database is: an env-file key or a file in the repository, never a password. */
+/** Where a project's database is: an env-file key or a SQLite file in the repository, never a password. */
 export function projectDatabase(value) {
   if (value === null) return null;
   if (!value || typeof value !== 'object') throw new Error('Choose a database.');
@@ -35,7 +35,13 @@ export function projectDatabase(value) {
       throw new Error('Choose a variable in the env file.');
     return { source: 'env', file: value.file, key: value.key, ...shown };
   }
-  throw new Error('Data connects to Postgres URLs in the repository’s env files.');
+  if (value.source === 'sqlite') {
+    const path = requiredText(value.path, 'SQLite file', 1000);
+    if (path.startsWith('/') || path.split('/').includes('..'))
+      throw new Error('Choose a file in the repository.');
+    return { source: 'sqlite', path, ...shown };
+  }
+  throw new Error('Data connects to Postgres URLs in env files and SQLite files.');
 }
 
 function table(value) {
