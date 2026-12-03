@@ -5,6 +5,8 @@ export function createConversations({ state, catalog, save, event, makeSession, 
   state.conversations ??= [];
   state.conversationRequests ??= {};
   for (const s of Object.values(state.sessions)) {
+    // A code workspace is a session without a conversation.
+    if (s.kind === 'code') continue;
     if (s.activeTicketId === undefined) s.activeTicketId = catalog.ticket(s.id)?.id ?? null;
     s.projectId ??= catalog.ticket(s.activeTicketId)?.projectId;
     let c = state.conversations.find(c => c.sessionId === s.id);

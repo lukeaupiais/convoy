@@ -816,7 +816,9 @@ export function createPlacement({
       }
       if (!s.workspace) {
         s.runnerId = r.id;
-        s.workspaceRequest ??= `task-${s.id}-${randomUUID().slice(0, 8)}`;
+        // A code workspace's branch shows in Code's status bar, so it gets a short name.
+        s.workspaceRequest ??=
+          s.kind === 'code' ? `code-${s.id.slice(5, 13)}` : `task-${s.id}-${randomUUID().slice(0, 8)}`;
         event(s, 'placement_reserved', {
           assignment: s.assignment,
           workspaceId: s.workspaceRequest,

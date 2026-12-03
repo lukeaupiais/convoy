@@ -1,0 +1,62 @@
+import { requiredText } from '../../shared/validation.mjs';
+
+export const codeFileCommands = ['listFiles', 'readFile', 'writeFile'];
+
+// The editor opens whole files, so a read pages through the runner's line-limited reads.
+const MAX_FILE_CHARS = 2_000_000;
+const MAX_PAGES = 200;
+
+/**
+ * Reads and writes the files of a person's code workspace through the session's own
+ * execution grant, so every path and stale-write guard of the runner still applies.
+ */
+export function createCodeFiles({ tool }) {
+  function codeSession(session) {
+    if (session.kind !== 'code') throw new Error('Only a code workspace can be browsed here.');
+    if (!session.workspace) throw new Error('This code workspace isn’t ready yet. Open Code again.');
+    if (session.assignment?.state === 'uncertain')
+      throw new Error('Confirm what happened on the original runner before using this workspace.');
+  }
+  const path = (value) => requiredText(value, 'File path', 1000);
+
+  async function read(session, file) {
+    let text = '';
+    let hash;
+    let offset = 1;
+    let column = 0;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const result = await tool(session, 'read_file', { path: file, offset, column, limit: 2000 });
+      if (hash && result.sha256 !== hash)
+        throw new Error('The file changed while it was being read. Open it again.');
+      hash = result.sha256;
+      text += result.text;
+      if (text.length > MAX_FILE_CHARS) throw new Error('This file is too large to open.');
+      if (!result.truncated) return { text, hash };
+      // A page cut mid-line continues that line; otherwise the next page starts a new line.
+      if (result.nextColumn === null) text += '\n';
+      offset = result.nextOffset;
+      column = result.nextColumn ?? 0;
+    }
+    throw new Error('This file is too large to open.');
+  }
+
+  return {
+    handles: (action) => codeFileCommands.includes(action),
+    async command(session, input) {
+      codeSession(session);
+      if (input.action === 'listFiles') {
+        const result = await tool(session, 'list_files', { path: '.', limit: 1000 });
+        return { paths: result.paths, truncated: result.truncated };
+      }
+      if (input.action === 'readFile') return read(session, path(input.path));
+      if (typeof input.content !== 'string' || typeof input.baseHash !== 'string')
+        throw new Error('Saving needs the file’s content and the hash it was read with.');
+      const result = await tool(session, 'write_file', {
+        path: path(input.path),
+        content: input.content,
+        expectedHash: input.baseHash,
+      });
+      return { hash: result.sha256 };
+    },
+  };
+}

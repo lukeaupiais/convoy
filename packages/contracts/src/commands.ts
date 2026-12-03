@@ -553,6 +553,13 @@ export type RuntimeCommandInputMap = {
     timeoutMs?: number;
   };
   openTicketConversation: RequestIdentity & { ticketId: number };
+  /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
+  openCode: { projectId: string };
+  /** Every file in a code workspace, relative to its root. */
+  listFiles: SessionTarget;
+  readFile: SessionTarget & { path: string };
+  /** `baseHash` is the hash the file had when read, empty for a new file. */
+  writeFile: SessionTarget & { path: string; content: string; baseHash: string };
   pauseWorkflow: SessionTarget;
   probeModel: { model: string };
   probeRunner: { runnerId: string };
@@ -953,6 +960,10 @@ type RuntimeCommandKnownResults = {
   exportSkill: { files: Record<string, string>; source: string };
   importTickets: { imported: number; conflicts: number[] };
   openTicketConversation: Conversation;
+  openCode: { sessionId: string; branch: string };
+  listFiles: { paths: string[]; truncated: boolean };
+  readFile: { text: string; hash: string };
+  writeFile: { hash: string };
   publishProfile: CapabilityProfile;
   publishSkill: SkillRevision;
   resetVerificationRuntime: { id: string; generation: number; state: string };

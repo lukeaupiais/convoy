@@ -79,7 +79,7 @@ const text = (value, max = 12000) => {
 };
 const taskId = (value) => {
   const id = String(value);
-  if (!/^(?:\d{1,10}|chat-[a-f0-9-]{36})$/.test(id)) throw new Error('Invalid session ID.');
+  if (!/^(?:\d{1,10}|(?:chat|code)-[a-f0-9-]{36})$/.test(id)) throw new Error('Invalid session ID.');
   return id;
 };
 const clientId = (value) => {
@@ -106,6 +106,7 @@ const orchestrationCommands = [
   'getWorkflowRunResult',
   'heartbeat',
   'openTicketConversation',
+  'openCode',
   'prepareWorkflowActivity',
   'submitWorkflowHumanResponse',
   'prepareWorkflowHumanReview',
@@ -883,6 +884,46 @@ export async function createRuntime({
     save:()=>store.save(), enqueue:work=>{const result=queue.catch(()=>{}).then(work);queue=result;return result;},
   });
   const steering = createSteering(event);
+  /**
+   * A person's own worktree of a project's repository: a session with no agent, chat or
+   * workflow, so leases, execution grants and audit apply to it like any other session.
+   * Opening it also gives the calling client its control lease.
+   */
+  async function openCode(projectId, client, actor) {
+    clientId(client);
+    catalog.project(projectId);
+    const owner = principalKey(actor);
+    state.codeSessions ??= {};
+    const key = `${projectId}\0${owner}`;
+    let s = state.sessions[state.codeSessions[key]];
+    if (!s) {
+      s = makeSession(`code-${randomUUID()}`, 'Code');
+      // The workspace runs where the project's work runs.
+      Object.assign(s, { kind: 'code', projectId, activeTicketId: null, codeOwner: owner, placement: { mode: 'inherit' } });
+      s.executionProfile = state.projects.find((p) => p.id === projectId)?.executionProfile ?? 'inherit';
+      state.sessions[s.id] = s;
+      state.codeSessions[key] = s.id;
+      await store.save();
+    }
+    if (!s.workspace) {
+      s.executionPrincipal = structuredClone(actor);
+      const placed = await placement.prepare(s);
+      if (placed.textOnly) throw new Error('This project has no runner with its repository.');
+      if (placed.reason) throw new Error(placed.reason);
+      // The worktree stays; the runner slot is only held while it is being provisioned.
+      await placement.release(s);
+    }
+    // Only its owner ever controls it, so opening Code in another tab simply moves control there.
+    s.lease = {
+      id: randomUUID(),
+      client,
+      actorKey: owner,
+      label: 'Code',
+      expiresAt: Date.now() + 90000,
+    };
+    await store.save();
+    return { sessionId: s.id, branch: s.workspace.branch };
+  }
   function makeSession(id, title) {
     return {
       id,
@@ -2987,6 +3028,7 @@ export async function createRuntime({
     if (moduleCommands.handles(action))
       return moduleCommands.execute(command, { validateClient: clientId, principal: actor });
     if (action === 'runTicket') return runTicket(command, actor);
+    if (action === 'openCode') return openCode(command.projectId, command.client, actor);
     if (action === 'openTicketConversation') {
       const t = catalog.ticket(command.ticketId);
       if (!t) throw new Error('Ticket not found.');
@@ -3072,6 +3114,7 @@ export async function createRuntime({
     const s = command.sessionId ? state.sessions[taskId(command.sessionId)] : get(command.taskId);
     if (!s) throw new Error('Chat not found.');
     if (!s.projectId) throw new Error('Not authorized.');
+    if (s.kind === 'code' && s.codeOwner !== principalKey(actor)) throw new Error('Chat not found.');
     await requireProjectPermission(s.projectId, 'project.write', actor);
     if (action === 'claim') {
       clientId(command.client);

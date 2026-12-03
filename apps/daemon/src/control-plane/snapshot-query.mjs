@@ -72,7 +72,7 @@ export function createSnapshotQuery({
     if(moduleState.workflowDrafts)moduleState.workflowDrafts=Object.fromEntries(Object.entries(moduleState.workflowDrafts).map(([id,draft])=>[id,{...draft,workflow:publicWorkflow(draft.workflow)}]));
     const attentionOnly = id === undefined && view === 'attention';
     const includeSessionDetails = id !== undefined || !['overview', 'attention'].includes(view);
-    const sessions = (includeSessionDetails || attentionOnly ? (id ? detailSessions(id) : Object.values(state.sessions)) : []).filter(
+    const sessions = (includeSessionDetails || attentionOnly ? (id ? detailSessions(id) : Object.values(state.sessions).filter((session) => session.kind !== 'code')) : []).filter(
       (session) => !scope || scope.projectIds.includes(session.projectId),
     );
     // Attention needs decision/status metadata, never transcripts, tool output,
