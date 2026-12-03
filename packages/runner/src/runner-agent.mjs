@@ -328,6 +328,30 @@ const git = (root, args, signal) =>
     ],
     { cwd: root, signal },
   );
+// `git diff HEAD` leaves out files git doesn't track yet, which is most of what an agent adds.
+// Diff each small new file against nothing so a review shows its contents, as a pull request does.
+async function newFileDiffs(root, ignoreArtifact, signal) {
+  const listed = await git(root, ['ls-files', '-o', '--exclude-standard', '-z'], signal);
+  if (listed.code !== 0 || listed.stopped) return '';
+  let output = '';
+  for (const name of listed.output.split('\0').filter(Boolean).slice(0, 50)) {
+    if (name === ignoreArtifact) continue;
+    const path = resolve(root, name);
+    if (relative(root, path).startsWith('..')) continue;
+    const info = await lstat(path).catch(() => null);
+    if (!info?.isFile() || info.size > 200_000) continue;
+    const added = await git(
+      root,
+      ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--', '/dev/null', name],
+      signal,
+    );
+    // --no-index exits 1 when the sides differ, which they always do here.
+    if (added.code !== 1 || added.stopped) continue;
+    output += added.output;
+    if (output.length > 400_000) break;
+  }
+  return output;
+}
 // Commit and push run with the computer's own Git identity and credentials (see code-git.mjs).
 const personGit = (root, args, signal, input, timeout) =>
   processRun(
@@ -1265,6 +1289,7 @@ export async function executeRunner(
       signal,
     );
     if (changes.code !== 0 || diff.code !== 0) throw new Error('Unable to inspect worktree.');
+    const newFiles = await newFileDiffs(root, request.ignoreArtifact, signal);
     // HEAD identifies clean tracked content. Hash only paths whose working-tree
     // content can differ from HEAD, so large repositories do not exhaust the
     // bounded command output or file-content budget just by being checked out.
@@ -1297,7 +1322,7 @@ export async function executeRunner(
     }
     return {
       status: changes.output,
-      diff: diff.output,
+      diff: diff.output + newFiles,
       digest: hash.digest('hex'),
       truncated: changes.stopped || diff.stopped,
       sync: await branchSync(git, root, signal),

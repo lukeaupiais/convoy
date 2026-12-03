@@ -10,7 +10,7 @@ export type DiffHunk = { header: string; lines: DiffLine[] };
 
 export type ReviewFile = {
   path: string;
-  /** A new file git doesn't track yet: listed, but its contents aren't in the diff. */
+  /** A new file too large for the runner to diff: listed, but its contents aren't in the diff. */
   untracked: boolean;
   additions: number;
   deletions: number;
