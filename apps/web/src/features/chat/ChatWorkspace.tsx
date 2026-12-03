@@ -3,7 +3,7 @@ import { Search, Link2, MoreHorizontal, Settings } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
 import { formatDateTime } from '../../shared/lib/time';
-import type { RuntimeState } from '../../shared/api/runtime';
+import type { Conversation, RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
 import './chat-experience.css';
 
@@ -17,6 +17,7 @@ export function ChatWorkspace({
   openReview,
   openProviders,
   openAgents,
+  createTicket,
 }: {
   state: RuntimeState;
   selectedId: string;
@@ -27,6 +28,8 @@ export function ChatWorkspace({
   openReview: (sessionId: string) => void;
   openProviders: () => void;
   openAgents?: () => void;
+  /** New ticket from a message in this chat; the ticket is linked back to the chat. */
+  createTicket?: (conversation: Conversation, text: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
@@ -195,6 +198,7 @@ export function ChatWorkspace({
               openReview={openReview}
               openProviders={openProviders}
               openAgents={openAgents}
+              createTicket={createTicket && ((text) => createTicket(current, text))}
             />
           </>
         )}

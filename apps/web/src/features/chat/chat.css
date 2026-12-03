@@ -59,7 +59,7 @@
   line-height: 1.9;
   margin: 0;
 }
-.copy-message {
+.message-action {
   display: flex;
   align-items: center;
   gap: 5px;
