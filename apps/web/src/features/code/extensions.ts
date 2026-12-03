@@ -12,8 +12,32 @@ export type CodeExtension = {
   /** What it adds, one line each, for its page. */
   details: string[];
   /** Loaded only once someone installs it, so the catalog costs nothing up front. */
-  load: () => Promise<EditorExtension>;
+  load?: () => Promise<EditorExtension>;
+  /** Colour themes it adds to Select Color Theme. */
+  themes?: ColorTheme[];
 };
+
+/** A colour theme for the editor. The editor keeps Convoy's own colours until one is picked. */
+export type ColorTheme = { id: string; label: string; load: () => Promise<EditorExtension> };
+
+const themeExtension = (
+  id: string,
+  name: string,
+  description: string,
+  themes: ColorTheme[],
+): CodeExtension => ({
+  id,
+  name,
+  publisher: 'uiw',
+  source: `@uiw/codemirror-theme-${id.replace(/-theme$/, '')} · MIT`,
+  description,
+  details: [
+    `Adds ${themes.map((theme) => theme.label).join(' and ')} to Select Color Theme`,
+    'Arrow through the list to preview a theme, Enter to keep it, Esc to go back',
+    'Colours the editor only; the rest of Convoy keeps its own look',
+  ],
+  themes,
+});
 
 /** The open editor's save, so commands such as Vim's `:w` can reach it. */
 export const editorSave = new WeakMap<EditorView, () => void>();
@@ -50,6 +74,51 @@ export const catalog: CodeExtension[] = [
     ],
     load: async () => (await import('@replit/codemirror-emacs')).emacs(),
   },
+  themeExtension('github-theme', 'GitHub Theme', 'GitHub Dark and Light colour themes', [
+    {
+      id: 'github-dark',
+      label: 'GitHub Dark',
+      load: async () => (await import('@uiw/codemirror-theme-github')).githubDark,
+    },
+    {
+      id: 'github-light',
+      label: 'GitHub Light',
+      load: async () => (await import('@uiw/codemirror-theme-github')).githubLight,
+    },
+  ]),
+  themeExtension('dracula-theme', 'Dracula Theme', 'The Dracula dark colour theme', [
+    {
+      id: 'dracula',
+      label: 'Dracula',
+      load: async () => (await import('@uiw/codemirror-theme-dracula')).dracula,
+    },
+  ]),
+  themeExtension('nord-theme', 'Nord Theme', 'An arctic, north-bluish colour theme', [
+    {
+      id: 'nord',
+      label: 'Nord',
+      load: async () => (await import('@uiw/codemirror-theme-nord')).nord,
+    },
+  ]),
+  themeExtension('tokyo-night-theme', 'Tokyo Night Theme', 'The Tokyo Night colour theme', [
+    {
+      id: 'tokyo-night',
+      label: 'Tokyo Night',
+      load: async () => (await import('@uiw/codemirror-theme-tokyo-night')).tokyoNight,
+    },
+  ]),
+  themeExtension('solarized-theme', 'Solarized Theme', 'Solarized Dark and Light colour themes', [
+    {
+      id: 'solarized-dark',
+      label: 'Solarized Dark',
+      load: async () => (await import('@uiw/codemirror-theme-solarized')).solarizedDark,
+    },
+    {
+      id: 'solarized-light',
+      label: 'Solarized Light',
+      load: async () => (await import('@uiw/codemirror-theme-solarized')).solarizedLight,
+    },
+  ]),
 ];
 
 const storageKey = 'convoy.code.extensions.v1';
@@ -78,7 +147,34 @@ export function writeInstalled(installed: Installed) {
 export async function loadEnabled(installed: Installed): Promise<EditorExtension[]> {
   const enabled = catalog.filter((extension) => installed[extension.id]?.enabled);
   const loaded = await Promise.all(
-    enabled.map((extension) => extension.load().catch(() => [] as EditorExtension)),
+    enabled.map((extension) => extension.load?.().catch(() => [] as EditorExtension) ?? []),
   );
   return loaded;
+}
+
+/** The themes the person can pick from: those of the theme extensions they have on. */
+export function enabledThemes(installed: Installed) {
+  return catalog
+    .filter((extension) => installed[extension.id]?.enabled)
+    .flatMap((extension) => (extension.themes ?? []).map((theme) => ({ extension, theme })));
+}
+
+const themeKey = 'convoy.code.theme.v1';
+
+/** The picked colour theme; none means Convoy Dark. */
+export function readTheme() {
+  try {
+    return localStorage.getItem(themeKey) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeTheme(id?: string) {
+  try {
+    if (id) localStorage.setItem(themeKey, id);
+    else localStorage.removeItem(themeKey);
+  } catch {
+    // Without storage the choice lasts until the page closes.
+  }
 }

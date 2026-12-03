@@ -18,6 +18,8 @@ export type ExtensionActions = {
   install: (id: string) => void;
   setEnabled: (id: string, enabled: boolean) => void;
   uninstall: (id: string) => void;
+  /** Opens Select Color Theme. */
+  selectTheme: () => void;
 };
 
 /** VS Code's Extensions view: search, then what you installed, what is available and what is built in. */
@@ -64,6 +66,9 @@ export function ExtensionsView({
             className="code-ext-manage"
             trigger={<Settings size={13} aria-hidden="true" />}
           >
+            {extension.themes && state.enabled && (
+              <button onClick={actions.selectTheme}>Set Color Theme</button>
+            )}
             <button onClick={() => actions.setEnabled(extension.id, !state.enabled)}>
               {state.enabled ? 'Disable' : 'Enable'}
             </button>

@@ -11,8 +11,18 @@ import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileTree } from './FileTree';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
+import { ThemePicker } from './ThemePicker';
 import { changes as parseChanges, type Change } from './changes';
-import { catalog, loadEnabled, readInstalled, writeInstalled, type Installed } from './extensions';
+import {
+  catalog,
+  enabledThemes,
+  loadEnabled,
+  readInstalled,
+  readTheme,
+  writeInstalled,
+  writeTheme,
+  type Installed,
+} from './extensions';
 import { fileTree, parentFolders } from './file-tree';
 import './code.css';
 
@@ -53,6 +63,34 @@ export function CodePage({
       live = false;
     };
   }, [installed]);
+  const [themeId, setThemeId] = useState(readTheme);
+  // While Select Color Theme is open, the theme under the cursor; `null` previews Convoy Dark.
+  const [preview, setPreview] = useState<string | null>();
+  const [picking, setPicking] = useState(false);
+  const themes = useMemo(() => enabledThemes(installed), [installed]);
+  const [colorTheme, setColorTheme] = useState<EditorExtension>();
+  useEffect(() => {
+    const id = preview === undefined ? themeId : (preview ?? undefined);
+    const chosen = themes.find(({ theme }) => theme.id === id)?.theme;
+    let live = true;
+    if (!chosen) setColorTheme(undefined);
+    else
+      void chosen
+        .load()
+        .then((loadedTheme) => live && setColorTheme(loadedTheme))
+        .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [themeId, preview, themes]);
+  function closePicker(id: string | undefined, keep: boolean) {
+    if (keep) {
+      setThemeId(id);
+      writeTheme(id);
+    }
+    setPreview(undefined);
+    setPicking(false);
+  }
   function changeInstalled(change: (current: Installed) => Installed) {
     setInstalled((current) => {
       const next = change(current);
@@ -61,7 +99,12 @@ export function CodePage({
     });
   }
   const extensionActions: ExtensionActions = {
-    install: (id) => changeInstalled((current) => ({ ...current, [id]: { enabled: true } })),
+    install: (id) => {
+      changeInstalled((current) => ({ ...current, [id]: { enabled: true } }));
+      // As in VS Code, installing a theme asks which of its colours to use.
+      if (catalog.find((value) => value.id === id)?.themes) setPicking(true);
+    },
+    selectTheme: () => setPicking(true),
     setEnabled: (id, enabled) => changeInstalled((current) => ({ ...current, [id]: { enabled } })),
     uninstall: (id) =>
       changeInstalled((current) => {
@@ -401,6 +444,7 @@ export function CodePage({
                 onSave={() => void save(tab.path)}
                 readOnly={!!viewing}
                 extensions={loaded}
+                colorTheme={colorTheme}
               />
             </>
           ) : extension ? (
@@ -415,6 +459,15 @@ export function CodePage({
           {workspace && <TerminalPanel sessionId={workspace.sessionId} withControl={withControl} />}
         </section>
       </div>
+      {picking && (
+        <ThemePicker
+          themes={themes}
+          current={themeId}
+          preview={(id) => setPreview(id ?? null)}
+          pick={(id) => closePicker(id, true)}
+          cancel={() => closePicker(undefined, false)}
+        />
+      )}
       <footer className="code-status">
         {workspace && (
           <BranchMenu
