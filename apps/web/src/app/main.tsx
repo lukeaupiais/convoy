@@ -784,6 +784,7 @@ function App() {
             projectId={project?.id}
             workflowRunId={workflowRunId}
             onOpenConversation={inspectConversation}
+            onOpenTicket={setSelected}
             onWorkflowRunChange={setWorkflowRunId}
           />
         )}

@@ -19,12 +19,14 @@ export function WorkflowWorkspace({
   projectId,
   workflowRunId,
   onOpenConversation,
+  onOpenTicket,
   onRunChange,
 }: {
   state: RuntimeState;
   projectId?: string;
   workflowRunId?: string;
   onOpenConversation?: (id: string) => void;
+  onOpenTicket?: (id: number) => void;
   onRunChange?: (id?: string) => void;
 }) {
   const [pane, setPane] = useState<WorkflowPane>(workflowRunId ? 'workflow' : 'list');
@@ -222,6 +224,7 @@ export function WorkflowWorkspace({
             workflowId={selectedId}
             initialRunId={runId}
             onOpenConversation={onOpenConversation}
+            onOpenTicket={onOpenTicket}
             onOpenRun={openRun}
             startOpen={startOpen}
             closeStart={() => setStartOpen(false)}
