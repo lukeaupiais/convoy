@@ -1,4 +1,4 @@
-import { Blocks, Files, Globe, X } from 'lucide-react';
+import { Blocks, Files, Globe, Search, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { command, type BranchSync } from '../../shared/api/runtime';
@@ -12,6 +12,8 @@ import { FileIcon } from './FileIcon';
 import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
 import { QuickInput } from './QuickInput';
+import { SearchView } from './SearchView';
+import { replaceAll, searchPattern, type SearchQuery } from './search';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
@@ -41,8 +43,11 @@ import {
 import type { LocalAddress } from './ports';
 import './code.css';
 
-/** An open file: what was last read or saved, and the text being edited. */
-type Tab = { path: string; text: string; hash: string; draft: string };
+/**
+ * An open file: what was last read or saved, and the text being edited. `version` counts
+ * changes made outside the editor, such as Replace All, which reopen it with the new text.
+ */
+type Tab = { path: string; text: string; hash: string; draft: string; version?: number };
 
 /** The project's repository as VS Code shows it: a file tree, editor tabs and a status bar. */
 export function CodePage({
@@ -70,7 +75,12 @@ export function CodePage({
   const [error, setError] = useState('');
   const [changes, setChanges] = useState<Change[]>([]);
   const [sync, setSync] = useState<BranchSync>();
-  const [sidebar, setSidebar] = useState<'files' | 'extensions'>('files');
+  const [sidebar, setSidebar] = useState<'files' | 'search' | 'extensions'>('files');
+  const [searchFocus, setSearchFocus] = useState({ replace: false });
+  const showSearch = (replace: boolean) => {
+    setSidebar('search');
+    setSearchFocus({ replace });
+  };
   const [installed, setInstalled] = useState<Installed>(readInstalled);
   const [loaded, setLoaded] = useState<EditorExtension[]>([]);
   // One extension page at a time, as VS Code's preview tab; it is active when `active` names it.
@@ -344,6 +354,59 @@ export function CodePage({
       setError(errorMessage(caught));
     }
   }
+  async function searchFiles(query: SearchQuery, glob?: string) {
+    const { pattern, regex } = searchPattern(query);
+    const input = { query: pattern, regex, caseSensitive: query.matchCase, glob };
+    return (
+      viewing
+        ? await command('searchFiles', { sessionId: viewing.sessionId, ...input })
+        : await withControl((sessionId) => command('searchFiles', { sessionId, ...input }))
+    ).result;
+  }
+  // Replace All writes each file as read just now; a file with unsaved edits is left alone.
+  async function replaceInFiles(query: SearchQuery, replacement: string, files: string[]) {
+    if (viewing) return 'Agent branches are read-only.';
+    let changed = 0;
+    const skipped: string[] = [];
+    const failed: string[] = [];
+    for (const path of files) {
+      const open = tabs.find((value) => value.path === path);
+      if (open && open.draft !== open.text) {
+        skipped.push(path);
+        continue;
+      }
+      try {
+        const file = (await withControl((sessionId) => command('readFile', { sessionId, path })))
+          .result;
+        const content = replaceAll(file.text, query, replacement);
+        if (content === file.text) continue;
+        const { hash } = (
+          await withControl((sessionId) =>
+            command('writeFile', { sessionId, path, content, baseHash: file.hash }),
+          )
+        ).result;
+        changed++;
+        setTabs((list) =>
+          list.map((value) =>
+            value.path === path
+              ? { path, text: content, hash, draft: content, version: (value.version ?? 0) + 1 }
+              : value,
+          ),
+        );
+      } catch {
+        failed.push(path);
+      }
+    }
+    setSaves((value) => value + 1);
+    void refreshChanges();
+    return [
+      `Replaced in ${changed} ${changed === 1 ? 'file' : 'files'}.`,
+      skipped.length > 0 && `Save ${skipped.join(', ')} first to replace there.`,
+      failed.length > 0 && `Couldn’t replace in ${failed.join(', ')}.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
   async function closeTab(path: string) {
     const closing = tabs.find((tab) => tab.path === path);
     if (
@@ -436,7 +499,11 @@ export function CodePage({
       let opened: string | undefined;
       if (mod && key === 'p' && !event.altKey) opened = event.shiftKey ? '>' : '';
       else if (event.key === 'F1') opened = '>';
-      else if (event.ctrlKey && !event.metaKey && key === 'g' && !event.shiftKey) opened = ':';
+      else if (mod && event.shiftKey && (key === 'f' || key === 'h')) {
+        event.preventDefault();
+        event.stopPropagation();
+        return showSearch(key === 'h');
+      } else if (event.ctrlKey && !event.metaKey && key === 'g' && !event.shiftKey) opened = ':';
       if (opened === undefined) return;
       event.preventDefault();
       event.stopPropagation();
@@ -476,6 +543,20 @@ export function CodePage({
         title: 'Show Explorer',
         category: 'View',
         run: () => setSidebar('files'),
+      }),
+      registerCodeCommand({
+        id: 'workbench.findInFiles',
+        title: 'Find in Files',
+        category: 'Search',
+        keys: keyLabel('Mod-Shift-f'),
+        run: () => showSearch(false),
+      }),
+      registerCodeCommand({
+        id: 'workbench.replaceInFiles',
+        title: 'Replace in Files',
+        category: 'Search',
+        keys: keyLabel('Mod-Shift-h'),
+        run: () => showSearch(true),
       }),
       registerCodeCommand({
         id: 'workbench.extensions',
@@ -524,6 +605,15 @@ export function CodePage({
           </button>
           <button
             role="tab"
+            aria-selected={sidebar === 'search'}
+            aria-label="Search"
+            title={`Search (${keyLabel('Mod-Shift-f')})`}
+            onClick={() => showSearch(false)}
+          >
+            <Search size={20} />
+          </button>
+          <button
+            role="tab"
             aria-selected={sidebar === 'extensions'}
             aria-label="Extensions"
             title="Extensions"
@@ -533,10 +623,22 @@ export function CodePage({
           </button>
         </div>
         <nav
-          className={sidebar === 'files' ? 'code-explorer' : 'code-explorer is-extensions'}
-          aria-label={sidebar === 'files' ? 'Explorer' : 'Extensions'}
+          className={sidebar === 'files' ? 'code-explorer' : `code-explorer is-${sidebar}`}
+          aria-label={
+            sidebar === 'files' ? 'Explorer' : sidebar === 'search' ? 'Search' : 'Extensions'
+          }
         >
-          {sidebar === 'extensions' ? (
+          {sidebar === 'search' ? (
+            <SearchView
+              focus={searchFocus}
+              search={searchFiles}
+              open={(path, line, column) => {
+                setFolders((open) => new Set([...open, ...parentFolders(path)]));
+                void openFile(path, line, column);
+              }}
+              replace={replaceInFiles}
+            />
+          ) : sidebar === 'extensions' ? (
             <ExtensionsView
               installed={installed}
               selected={extensionTab}
@@ -638,7 +740,7 @@ export function CodePage({
                 <>
                   <div className="code-crumbs">{tab.path.split('/').join(' › ')}</div>
                   <CodeEditor
-                    key={tab.path}
+                    key={`${tab.path}:${tab.version ?? 0}`}
                     path={tab.path}
                     text={tab.draft}
                     onChange={(draft) => edit(tab.path, draft)}
