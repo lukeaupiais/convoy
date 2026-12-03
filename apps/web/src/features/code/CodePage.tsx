@@ -8,6 +8,7 @@ import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './Bran
 import { CodeEditor } from './CodeEditor';
 import { ExtensionPage } from './ExtensionPage';
 import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
+import { FileIcon } from './FileIcon';
 import { FileTree } from './FileTree';
 import { PreviewPane } from './PreviewPane';
 import { SourceControl } from './SourceControl';
@@ -18,12 +19,14 @@ import {
   catalog,
   enabledThemes,
   loadEnabled,
+  loadIcons,
   readInstalled,
   readTheme,
   writeInstalled,
   writeTheme,
   type Installed,
 } from './extensions';
+import type { IconFor } from './file-icons';
 import { fileTree, parentFolders } from './file-tree';
 import type { LocalAddress } from './ports';
 import './code.css';
@@ -62,6 +65,15 @@ export function CodePage({
   useEffect(() => {
     let live = true;
     void loadEnabled(installed).then((next) => live && setLoaded(next));
+    return () => {
+      live = false;
+    };
+  }, [installed]);
+  const [icons, setIcons] = useState<IconFor>();
+  useEffect(() => {
+    let live = true;
+    // A function in state must be wrapped, or React calls it as an updater.
+    void loadIcons(installed).then((next) => live && setIcons(() => next));
     return () => {
       live = false;
     };
@@ -416,6 +428,7 @@ export function CodePage({
                   selected={active}
                   select={reveal}
                   letters={letters}
+                  icons={icons}
                 />
                 {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
               </div>
@@ -427,6 +440,7 @@ export function CodePage({
                   reveal={reveal}
                   commit={commit}
                   push={push}
+                  icons={icons}
                 />
               )}
             </>
@@ -445,6 +459,7 @@ export function CodePage({
                       aria-selected={value.path === active}
                     >
                       <button title={value.path} onClick={() => setActive(value.path)}>
+                        <FileIcon icons={icons} name={value.path.split('/').at(-1)!} />
                         {value.path.split('/').at(-1)}
                       </button>
                       <button

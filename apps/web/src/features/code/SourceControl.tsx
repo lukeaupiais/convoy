@@ -2,6 +2,8 @@ import { ArrowUp, Check, CloudUpload } from 'lucide-react';
 import { useState } from 'react';
 import type { BranchSync } from '../../shared/api/runtime';
 import type { Change } from './changes';
+import { FileIcon } from './FileIcon';
+import type { IconFor } from './file-icons';
 
 /**
  * VS Code's Source control view: the changed files, a message box and Commit, then
@@ -14,6 +16,7 @@ export function SourceControl({
   reveal,
   commit,
   push,
+  icons,
 }: {
   changes: Change[];
   sync?: BranchSync;
@@ -22,6 +25,7 @@ export function SourceControl({
   /** Resolves once committed; the message box empties only then. */
   commit: (message: string) => Promise<boolean>;
   push: () => Promise<void>;
+  icons?: IconFor;
 }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<'commit' | 'push'>();
@@ -96,6 +100,7 @@ export function SourceControl({
               aria-current={change.path === active}
               onClick={() => reveal(change.path)}
             >
+              <FileIcon icons={icons} name={change.path.split('/').at(-1)!} />
               <span className="code-change-name">{change.path.split('/').at(-1)}</span>
               <span className="code-change-folder">
                 {change.path.split('/').slice(0, -1).join('/')}

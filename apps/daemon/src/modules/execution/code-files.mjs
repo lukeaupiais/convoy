@@ -4,6 +4,7 @@ export const codeFileCommands = [
   'listFiles',
   'readFile',
   'writeFile',
+  'changeFiles',
   'commitCode',
   'pushCode',
   'openPreview',
@@ -81,6 +82,12 @@ export function createCodeFiles({ tool, asPerson, openPreview }) {
         return { paths: result.paths, truncated: result.truncated };
       }
       if (input.action === 'readFile') return read(session, path(input.path), worktree);
+      if (input.action === 'changeFiles') {
+        if (!['mkdir', 'move', 'delete'].includes(input.operation))
+          throw new Error('Choose a new folder, a move or a delete.');
+        const to = input.operation === 'move' ? path(input.to) : undefined;
+        return asPerson(session, { action: 'explorer', operation: input.operation, path: path(input.path), to });
+      }
       if (input.action === 'commitCode') return asPerson(session, { action: 'commit', message: input.message });
       if (input.action === 'pushCode') return asPerson(session, { action: 'push' });
       if (input.action === 'openPreview') {

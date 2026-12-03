@@ -36,9 +36,11 @@ export function ExtensionPage({
                 >
                   {state.enabled ? 'Disable' : 'Enable'}
                 </button>
-                <button className="secondary" onClick={() => actions.uninstall(extension.id)}>
-                  Uninstall
-                </button>
+                {!extension.builtIn && (
+                  <button className="secondary" onClick={() => actions.uninstall(extension.id)}>
+                    Uninstall
+                  </button>
+                )}
               </>
             ) : (
               <button className="primary" onClick={() => actions.install(extension.id)}>
