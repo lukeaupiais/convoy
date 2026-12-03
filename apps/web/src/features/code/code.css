@@ -280,10 +280,60 @@
 }
 
 .code-files {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.code-files-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-2) var(--space-1) 14px;
+}
+
+.code-files-head h2 {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.code-explorer .code-files-head button {
+  width: auto;
+  padding: 3px;
+  border-radius: 4px;
+  color: var(--color-text-subtle);
+}
+
+.code-files-tree {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: var(--space-2) 0;
+  padding-bottom: var(--space-2);
+}
+
+.code-tree-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px var(--space-2) 1px 0;
+}
+
+.code-tree-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-size: inherit;
 }
 
 .code-changes {
