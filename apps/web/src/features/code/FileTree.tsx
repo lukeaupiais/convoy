@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { FileIcon } from './FileIcon';
 import type { IconFor } from './file-icons';
 import type { TreeNode } from './file-tree';
@@ -12,7 +12,10 @@ export type TreeEdit =
 export type TreeActions = {
   toggle: (path: string) => void;
   select: (path: string) => void;
+  /** Right-click, or Shift+F10, on a row. */
+  menu: (node: TreeNode, event: MouseEvent) => void;
   rename: (node: TreeNode) => void;
+  remove: (node: TreeNode) => void;
   /** The typed name, or undefined when Esc cancelled it. */
   finishEdit: (name: string | undefined) => void;
 };
@@ -84,10 +87,13 @@ function Row({
       style={{ paddingLeft: 14 + depth * 14 }}
       title={node.path}
       onClick={() => (node.folder ? actions.toggle(node.path) : actions.select(node.path))}
+      onContextMenu={(event) => actions.menu(node, event)}
       onKeyDown={(event) => {
-        if (event.key !== 'F2') return;
+        if (event.key === 'F2') actions.rename(node);
+        else if (event.key === 'Delete' || (event.key === 'Backspace' && event.metaKey))
+          actions.remove(node);
+        else return;
         event.preventDefault();
-        actions.rename(node);
       }}
     >
       {chevron}

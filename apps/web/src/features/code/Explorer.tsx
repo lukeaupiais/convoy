@@ -1,6 +1,8 @@
 import { CopyMinus, FilePlus, FolderPlus, RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { ExplorerMenu, type ExplorerMenuItem } from './ExplorerMenu';
 import { FileTree, type TreeActions, type TreeEdit } from './FileTree';
 import type { IconFor } from './file-icons';
 import { folderOf, parentFolders, type FolderEntry, type TreeNode } from './file-tree';
@@ -12,7 +14,7 @@ export type FileChange =
 
 /**
  * VS Code's explorer: the file tree with New File, New Folder, Refresh and Collapse Folders
- * in its title, and names typed in place.
+ * in its title, a context menu on each row and names typed in place.
  */
 export function Explorer({
   tree,
@@ -45,8 +47,10 @@ export function Explorer({
   setError: (message: string) => void;
 }) {
   const [edit, setEdit] = useState<TreeEdit>();
+  const [menu, setMenu] = useState<{ x: number; y: number; node?: TreeNode }>();
   // The row last clicked: new files go into it, or beside it when it is a file.
   const [focus, setFocus] = useState<TreeNode>();
+  const closeMenu = useCallback(() => setMenu(undefined), []);
 
   useEffect(() => {
     if (!active || active.startsWith('extension:')) return;
@@ -98,10 +102,19 @@ export function Explorer({
     await apply({ operation: current.kind === 'file' ? 'file' : 'mkdir', path }, [folder]);
     if (current.kind === 'file') reveal(path);
   }
+  async function remove(node: TreeNode) {
+    if (readOnly) return;
+    const ok = await confirmAction(
+      `Delete ${node.name}${node.folder ? ' and everything in it' : ''}? This can’t be undone.`,
+      { confirmLabel: 'Delete' },
+    );
+    if (ok) await apply({ operation: 'delete', path: node.path }, [folderOf(node.path)]);
+  }
   function refresh() {
     for (const folder of ['', ...open].filter((f) => listings.has(f)))
       void loadFolder(folder).catch((caught) => setError(errorMessage(caught)));
   }
+  const copy = (path: string) => void navigator.clipboard?.writeText(path).catch(() => {});
 
   const actions: TreeActions = {
     toggle: (path) => {
@@ -118,11 +131,38 @@ export function Explorer({
       setFocus({ name: '', path, folder: false, ignored: false });
       reveal(path);
     },
+    menu: (node, event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setFocus(node);
+      setMenu({ x: event.clientX, y: event.clientY, node });
+    },
     rename: (node) =>
       !readOnly && setEdit({ kind: 'rename', path: node.path, folder: node.folder }),
+    remove: (node) => void remove(node),
     finishEdit: (name) => void finishEdit(name),
   };
 
+  function menuItems(node?: TreeNode): ExplorerMenuItem[] {
+    const parent = node ? (node.folder ? node.path : folderOf(node.path)) : '';
+    const create: ExplorerMenuItem[] = readOnly
+      ? []
+      : [
+          { label: 'New File…', run: () => startNew('file', parent) },
+          { label: 'New Folder…', run: () => startNew('folder', parent) },
+        ];
+    if (!node) return create;
+    return [
+      ...(node.folder ? create : [{ label: 'Open', run: () => reveal(node.path) }]),
+      { label: 'Copy Relative Path', run: () => copy(node.path), separated: true },
+      ...(readOnly
+        ? []
+        : [
+            { label: 'Rename…', keys: 'F2', run: () => actions.rename(node), separated: true },
+            { label: 'Delete', keys: '⌦', run: () => void remove(node) },
+          ]),
+    ];
+  }
   return (
     <div className="code-files">
       <div className="code-files-head">
@@ -156,7 +196,14 @@ export function Explorer({
           <CopyMinus size={15} />
         </button>
       </div>
-      <div className="code-files-tree">
+      <div
+        className="code-files-tree"
+        onContextMenu={(event: MouseEvent) => {
+          if (readOnly) return;
+          event.preventDefault();
+          setMenu({ x: event.clientX, y: event.clientY });
+        }}
+      >
         <FileTree
           nodes={tree}
           open={open}
@@ -167,6 +214,9 @@ export function Explorer({
           actions={actions}
         />
       </div>
+      {menu && (
+        <ExplorerMenu x={menu.x} y={menu.y} items={menuItems(menu.node)} close={closeMenu} />
+      )}
     </div>
   );
 }
