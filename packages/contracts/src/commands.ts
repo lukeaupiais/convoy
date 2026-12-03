@@ -138,6 +138,8 @@ export type RuntimeCommandInputMap = {
   };
   readKnowledgePage: {
     pageId: string;
+    /** Refuses a page from another project. */
+    projectId?: string;
     version?: number;
     draft?: boolean;
     offset?: number;

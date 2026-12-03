@@ -326,3 +326,11 @@ test('a page needs no collection, and subpages move with their parent', async ()
     }),
   );
 });
+
+test('reading a page names the project it must belong to', async () => {
+  const f = fixture();
+  const c = await f.act('createKnowledgeCollection', { projectId: 'support', name: 'Docs' });
+  const p = await f.publish(c.id, 'Guide', 'Text');
+  assert.equal((await f.act('readKnowledgePage', { pageId: p.id, projectId: 'support' })).title, 'Guide');
+  await assert.rejects(f.act('readKnowledgePage', { pageId: p.id, projectId: 'workshop' }), /unavailable/);
+});

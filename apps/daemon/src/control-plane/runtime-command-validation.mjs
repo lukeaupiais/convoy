@@ -35,7 +35,7 @@ export const runtimeCommandContracts = {
   setKnowledgePageState: contract(['pageId', 'expectedRevision', 'state']),
   moveKnowledgePage: contract(['pageId', 'expectedRevision'], ['parentId', 'collectionId']),
   listKnowledgePages: contract(['projectId'], ['collectionId', 'offset', 'limit', 'draft']),
-  readKnowledgePage: contract(['pageId'], ['version', 'draft', 'offset', 'limit', 'anchor']),
+  readKnowledgePage: contract(['pageId'], ['projectId', 'version', 'draft', 'offset', 'limit', 'anchor']),
   searchKnowledge: contract(['projectId', 'query'], ['collectionId', 'limit']),
 
   publishRuntimeDefinition: contract(['projectId', 'definition', 'baseVersion'], ['organizationId']),
