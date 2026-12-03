@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { basicSetup } from 'codemirror';
 import {
   Compartment,
   EditorState,
@@ -11,6 +10,7 @@ import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemi
 import { languages } from '@codemirror/language-data';
 import { tags } from '@lezer/highlight';
 import { editorPath, editorReadFile, editorSave } from './extensions';
+import { vscodeSetup } from './vscode-setup';
 
 // Size and type stay Convoy's whatever colour theme is picked.
 const layout = EditorView.theme({
@@ -94,7 +94,7 @@ export function CodeEditor({
         doc: text,
         extensions: [
           compartment.of(extensions),
-          basicSetup,
+          vscodeSetup,
           layout,
           colors.of(colorTheme ?? convoyTheme),
           Prec.highest(
