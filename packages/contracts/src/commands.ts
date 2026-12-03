@@ -643,6 +643,13 @@ export type RuntimeCommandInputMap = {
   commitCode: SessionTarget & { message: string };
   /** Pushes a code workspace's branch, publishing it to origin the first time. */
   pushCode: SessionTarget;
+  /** Starts the code workspace's language server for a language, replacing an earlier one. */
+  openLanguageServer: SessionTarget & { language: string };
+  /** JSON-RPC messages for the server, in order. */
+  sendLanguageServer: SessionTarget & { serverId: string; messages: string[] };
+  /** What the server said after `cursor`, waiting up to `waitMs` (at most 25 s) for it. */
+  readLanguageServer: SessionTarget & { serverId: string; cursor?: number; waitMs?: number };
+  stopLanguageServer: SessionTarget & { serverId: string };
   /** Databases the repository points at, which Data's Connect offers. */
   findDatabases: SessionTarget;
   /** The tables and views of the project's database, run through the caller's code workspace. */
@@ -1109,6 +1116,19 @@ type RuntimeCommandKnownResults = {
   changeFiles: { path: string };
   commitCode: { commit: string; sync: BranchSync };
   pushCode: { sync: BranchSync };
+  /** `unavailable` when the runner has no server for the language. */
+  openLanguageServer:
+    | { serverId: string; rootUri: string; state: 'running' }
+    | { state: 'unavailable'; language: string };
+  sendLanguageServer: { accepted: number };
+  readLanguageServer: {
+    serverId: string;
+    messages: string[];
+    cursor: number;
+    state: 'running' | 'stopping' | 'exited';
+    error?: string;
+  };
+  stopLanguageServer: { serverId: string; state: 'exited' };
   findDatabases: { databases: FoundDatabase[] };
   dataTables: { tables: DataTableSummary[] };
   dataTable: DataPage;

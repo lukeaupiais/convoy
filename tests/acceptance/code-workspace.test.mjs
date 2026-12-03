@@ -40,6 +40,11 @@ async function fixture({ placed = true, previews } = {}) {
         if (request.operation === 'files') return { paths: ['codex.ts'], truncated: false };
         return { text: 'codex\n', sha256: 'hash:codex', truncated: false, nextOffset: null, nextColumn: null };
       }
+      if (request.action === 'language_start')
+        return { serverId: '11111111-2222-3333-4444-555555555555', rootUri: 'file:///workspace', state: 'running' };
+      if (request.action === 'language_send') return { accepted: request.messages.length };
+      if (request.action === 'language_read')
+        return { serverId: request.serverId, messages: ['{"id":1}'], cursor: request.cursor + 1, state: 'running' };
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
       if (name === 'list_files')
@@ -247,6 +252,44 @@ test('only your own code workspace can be changed', async (t) => {
       sessionId: chat.sessionId,
     }),
     /isn’t ready yet/,
+  );
+});
+
+test('Code relays language server messages for the person’s own workspace', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  const opened = await f.act('openLanguageServer', { sessionId, language: 'typescript' });
+  assert.equal(opened.rootUri, 'file:///workspace');
+  const serverId = opened.serverId;
+  await f.act('sendLanguageServer', { sessionId, serverId, messages: ['{"id":1,"method":"initialize"}'] });
+  const read = await f.act('readLanguageServer', { sessionId, serverId, cursor: 0, waitMs: 20000 });
+  assert.deepEqual(read.messages, ['{"id":1}']);
+  const start = f.requests.find((r) => r.action === 'language_start');
+  assert.match(start.workspace, /^\/fixture\/.convoy-worktrees\//);
+  assert.ok(['contained', 'trusted'].includes(start.accessMode));
+  assert.deepEqual(
+    f.requests.filter((r) => r.action === 'language_read').map(({ cursor, waitMs }) => ({ cursor, waitMs })),
+    [{ cursor: 0, waitMs: 20000 }],
+  );
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'cobol' }),
+    /no language server for cobol/,
+  );
+  await assert.rejects(
+    f.act('readLanguageServer', { sessionId, serverId: '../x' }),
+    /Invalid language server ID/,
+  );
+  // Another tab can't talk to this workspace's servers without taking control.
+  await assert.rejects(
+    f.runtime.command({ action: 'readLanguageServer', client: 'other-tab-client', sessionId, serverId }),
+    /Claim session control/,
+  );
+  const chat = await f.act('createConversation', { requestId: 'chat-lsp', projectId: f.projectId });
+  await f.act('claim', { sessionId: chat.sessionId, label: 'Web' });
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId: chat.sessionId, language: 'typescript' }),
+    /your own code workspace/,
   );
 });
 
