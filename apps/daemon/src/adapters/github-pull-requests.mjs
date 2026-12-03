@@ -19,9 +19,23 @@ const checkState = (run) => {
   return 'failed';
 };
 
+/** GitHub deployment status states in the words a deploy list uses. */
+const deploymentState = (state) =>
+  ({
+    success: 'ready',
+    failure: 'failed',
+    error: 'failed',
+    inactive: 'inactive',
+    in_progress: 'building',
+    queued: 'building',
+    pending: 'building',
+  })[state] ?? 'building';
+
 const reviewState = (state) => ({ APPROVED: 'approved', CHANGES_REQUESTED: 'changes_requested' })[state] ?? 'commented';
 
 export function createGithubPullRequests({ fetcher = fetch } = {}) {
+  // Commit messages never change, so each is fetched once.
+  const commitMessages = new Map();
   async function request(connection, path, { method = 'GET', body, accept = 'application/vnd.github+json' } = {}) {
     const response = await fetcher(`${api}${path}`, {
       method,
@@ -93,6 +107,46 @@ export function createGithubPullRequests({ fetcher = fetch } = {}) {
         })),
         checks: (checks.check_runs ?? []).map((run) => ({ name: run.name, state: checkState(run), url: run.html_url })),
       };
+    },
+    /**
+     * Recent deployments with their latest status and commit message. Hosts such as
+     * Vercel and Netlify publish these, so Convoy reads deploys without its own credential.
+     */
+    async listDeployments(connection, repository, limit = 20) {
+      const path = repositoryPath(repository);
+      const deployments = await request(
+        connection,
+        `${path}/deployments?per_page=${Math.min(limit, 50)}`,
+      );
+      if (!Array.isArray(deployments)) throw new Error('GitHub returned no deployment list.');
+      return Promise.all(
+        deployments.map(async (deployment) => {
+          const [status] = await request(
+            connection,
+            `${path}/deployments/${Number(deployment.id)}/statuses?per_page=1`,
+          );
+          if (commitMessages.size > 500) commitMessages.clear();
+          if (!commitMessages.has(deployment.sha))
+            commitMessages.set(
+              deployment.sha,
+              await request(connection, `${path}/commits/${encodeURIComponent(deployment.sha)}`)
+                .then((commit) => commit.commit?.message ?? '')
+                .catch(() => ''),
+            );
+          return {
+            id: String(deployment.id),
+            environment: deployment.environment ?? '',
+            state: deploymentState(status?.state),
+            sha: deployment.sha,
+            ref: deployment.ref ?? '',
+            message: commitMessages.get(deployment.sha).split('\n')[0].slice(0, 200),
+            author: deployment.creator?.login ?? 'unknown',
+            url: status?.target_url || status?.log_url || status?.environment_url || '',
+            environmentUrl: status?.environment_url || '',
+            createdAt: deployment.created_at,
+          };
+        }),
+      );
     },
     /** The unified diff for the pull request's current head. */
     async pullRequestDiff(connection, repository, number) {

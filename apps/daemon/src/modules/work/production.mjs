@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { linkedTicketId } from './pull-requests.mjs';
 
 const commands = [
   'saveProductionSource',
@@ -7,6 +8,7 @@ const commands = [
   'productionErrors',
   'productionError',
   'createTicketFromError',
+  'productionDeploys',
 ];
 const cacheMs = 60_000;
 
@@ -15,6 +17,19 @@ const text = (value, label, max) => {
   if (value.trim().length > max) throw new Error(`${label} must be ${max} characters or fewer.`);
   return value.trim();
 };
+
+/** Marks the newest ready deploy of each environment, and links ticket keys in the commit or branch. */
+function markCurrent(deploys) {
+  const seen = new Set();
+  return [...deploys]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map((deploy) => {
+      const current = deploy.state === 'ready' && !seen.has(deploy.environment);
+      if (current) seen.add(deploy.environment);
+      const ticketId = linkedTicketId({ branch: deploy.ref, title: deploy.message });
+      return { ...deploy, current, ...(ticketId !== undefined ? { ticketId } : {}) };
+    });
+}
 
 const count = (value, noun) => `${value} ${noun}${value === 1 ? '' : 's'}`;
 
@@ -41,7 +56,13 @@ function ticketDescription(error) {
  * tracker the project uses. The tracker stays the record; Convoy keeps only which
  * ticket was made from which error.
  */
-export function createProduction({ state, save, errorSources, now = () => new Date() }) {
+export function createProduction({
+  state,
+  save,
+  errorSources,
+  deploySources,
+  now = () => new Date(),
+}) {
   state.productionSources ??= [];
   state.productionErrorLinks ??= [];
   const cache = new Map();
@@ -78,6 +99,7 @@ export function createProduction({ state, save, errorSources, now = () => new Da
       const project = state.projects?.find((value) => value.id === c.projectId);
       if (!project) throw new Error('Project not found.');
       const old = sourceFor(c.projectId);
+      if (!c.errors && !c.deploys) throw new Error('Connect an error tracker or a deploy source.');
       if (old && c.revision !== old.revision)
         throw new Error('Production settings changed somewhere else.');
       const value = {
@@ -85,6 +107,14 @@ export function createProduction({ state, save, errorSources, now = () => new Da
         organizationId: project.organizationId,
         projectId: project.id,
         ...(c.errors ? { errors: errorSources.validate(c.errors) } : {}),
+        ...(c.deploys
+          ? {
+              deploys: deploySources.validate(c.deploys, {
+                state,
+                organizationId: project.organizationId,
+              }),
+            }
+          : {}),
         revision: (old?.revision ?? 0) + 1,
       };
       if (value.errors) errorSources.assertReady(value.errors);
@@ -106,7 +136,16 @@ export function createProduction({ state, save, errorSources, now = () => new Da
       await save();
       return { projectId: c.projectId, deleted: true };
     }
-    if (c.action === 'probeProductionSource') return errorSources.probe(errorSource(c.projectId));
+    if (c.action === 'probeProductionSource') {
+      const source = sourceFor(c.projectId);
+      if (!source) throw new Error('Production settings not found.');
+      return {
+        ...(source.errors ? { errors: await errorSources.probe(source.errors) } : {}),
+        ...(source.deploys
+          ? { deploys: await deploySources.probe(source.deploys, { state }) }
+          : {}),
+      };
+    }
     if (c.action === 'productionErrors') {
       const environment = c.environment ? text(c.environment, 'Environment', 64) : undefined;
       const period = c.period ?? '24h';
@@ -114,6 +153,14 @@ export function createProduction({ state, save, errorSources, now = () => new Da
         errorSources.listIssues(errorSource(c.projectId), { environment, period }),
       );
       return { errors: errors.map((error) => withTicket(c.projectId, error)) };
+    }
+    if (c.action === 'productionDeploys') {
+      const settings = sourceFor(c.projectId)?.deploys;
+      if (!settings) throw new Error('Connect a deploy source first.');
+      const deploys = await cached(`deploys:${c.projectId}`, () =>
+        deploySources.listDeploys(settings, { state }),
+      );
+      return { deploys: markCurrent(deploys) };
     }
     if (c.action === 'productionError')
       return withTicket(c.projectId, await issue(c.projectId, c.issueId));

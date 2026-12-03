@@ -187,6 +187,33 @@ export type ProductionErrorSettings = {
   projects: string[];
   credentialEnv: string;
 };
+export type ProductionDeploySettings =
+  | { provider: 'github'; githubConnectionId: string; repository: string }
+  | {
+      provider: 'argocd';
+      server: string;
+      credentialEnv: string;
+      /** Each Argo CD application and the environment it deploys, such as Production. */
+      applications: { name: string; environment: string }[];
+    };
+/** A deploy as the Deploys list shows it. */
+export type ProductionDeploy = {
+  id: string;
+  /** The deploy tool's name, such as Argo CD. */
+  source: string;
+  environment: string;
+  state: 'ready' | 'building' | 'failed' | 'inactive';
+  sha: string;
+  ref: string;
+  message: string;
+  author: string;
+  url: string;
+  environmentUrl: string;
+  createdAt: string;
+  /** The newest ready deploy of its environment. */
+  current: boolean;
+  ticketId?: number;
+};
 /** Where a project's production feedback comes from. The token stays in the server environment. */
 export type ProductionSource = {
   id: string;
@@ -194,6 +221,8 @@ export type ProductionSource = {
   projectId: string;
   /** The project's error tracker. Each provider keeps its own settings; tokens stay on the server. */
   errors?: ProductionErrorSettings;
+  /** Where deploys are read from. */
+  deploys?: ProductionDeploySettings;
   revision: number;
 };
 /** A ticket made from a Sentry issue. Sentry stays the record for the error itself. */
