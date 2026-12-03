@@ -383,9 +383,15 @@ export function createPlacement({
         },
       };
     }
+    // An offline runner's last health error says what to fix, unlike the generic reason.
+    const unhealthy = !accessDenied && allowed
+      .map((id) => state.runners.find((r) => r.id === id))
+      .find((r) => r && r.enabled && !r.online && r.health?.lastError);
     return {
       reason: accessDenied
         ? 'No organization-scoped environment access binding authorizes this placement.'
+        : unhealthy
+          ? `Runner ${unhealthy.name ?? unhealthy.id} is offline: ${unhealthy.health.lastError}`
         : bound
           ? 'Original runner unavailable, restricted or at capacity. Existing work cannot be rerouted.'
           : 'No eligible runner currently has capacity. Check pool membership, health, project access, tags and tools.',
