@@ -59,6 +59,10 @@ import type {
   TicketConnection,
   GithubConnection,
   PullRequestLink,
+  ProductionSource,
+  ProductionErrorSettings,
+  ProductionError,
+  ProductionErrorDetail,
 } from './model/work';
 import type {
   WorkflowDefinition,
@@ -447,6 +451,20 @@ export type RuntimeCommandInputMap = {
     headSha: string;
     body?: string;
   };
+  saveProductionSource: {
+    projectId: string;
+    revision?: number;
+    errors?: Omit<ProductionErrorSettings, 'host'> & { host?: string };
+  };
+  deleteProductionSource: { projectId: string; revision: number };
+  probeProductionSource: { projectId: string };
+  productionErrors: {
+    projectId: string;
+    environment?: string;
+    period?: '1h' | '24h' | '7d' | '14d';
+  };
+  productionError: { projectId: string; issueId: string };
+  createTicketFromError: { projectId: string; issueId: string };
   previewExternalTickets: { connectionId: string; projectId: string; limit?: number };
   publishTicket: RequestIdentity & { ticketId: number; revision: number; connectionId: string };
   reconcileTicketPublish: {
@@ -988,6 +1006,12 @@ type RuntimeCommandKnownResults = {
   unlinkPullRequest: { id: string; deleted: true };
   pullRequestDiff: { id: string; headSha: string; diff: string };
   reviewPullRequest: PullRequestLink;
+  saveProductionSource: ProductionSource;
+  deleteProductionSource: { projectId: string; deleted: true };
+  probeProductionSource: { projectCount: number };
+  productionErrors: { errors: ProductionError[] };
+  productionError: ProductionErrorDetail;
+  createTicketFromError: Ticket;
   probeTicketConnection: {
     sourceName: string;
     itemCount?: number;

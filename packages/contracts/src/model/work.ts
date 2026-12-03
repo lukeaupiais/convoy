@@ -180,6 +180,73 @@ export type PullRequestLink = {
   updatedAt: string;
   syncedAt: string;
 };
+export type ProductionErrorSettings = {
+  provider: 'sentry';
+  host: string;
+  organization: string;
+  projects: string[];
+  credentialEnv: string;
+};
+/** Where a project's production feedback comes from. The token stays in the server environment. */
+export type ProductionSource = {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  /** The project's error tracker. Each provider keeps its own settings; tokens stay on the server. */
+  errors?: ProductionErrorSettings;
+  revision: number;
+};
+/** A ticket made from a Sentry issue. Sentry stays the record for the error itself. */
+export type ProductionErrorLink = {
+  id: string;
+  projectId: string;
+  issueId: string;
+  shortId: string;
+  title: string;
+  culprit: string;
+  url: string;
+  ticketId: number;
+  createdAt: string;
+};
+/** An unresolved Sentry issue as the Errors list shows it. */
+export type ProductionError = {
+  id: string;
+  /** The error tracker's name, such as Sentry, for "Open in Sentry". */
+  source: string;
+  shortId: string;
+  title: string;
+  culprit: string;
+  url: string;
+  status: string;
+  level: string;
+  project: string;
+  events: number;
+  users: number;
+  firstSeen: string;
+  lastSeen: string;
+  /** Event counts for the last 24 hours, oldest first. */
+  trend: number[];
+  firstRelease?: string;
+  ticketId?: number;
+};
+export type ProductionStackFrame = {
+  file: string;
+  function: string;
+  line?: number;
+  inApp: boolean;
+  context: { line: number; code: string }[];
+};
+/** An error with its latest event: the stack trace first, then logs and tags. */
+export type ProductionErrorDetail = ProductionError & {
+  event: {
+    id: string;
+    release?: string;
+    environment?: string;
+    exceptions: { type: string; value: string; frames: ProductionStackFrame[] }[];
+    breadcrumbs: { timestamp: string; category: string; level: string; message: string }[];
+    tags: { key: string; value: string }[];
+  };
+};
 export type TicketImportBinding = {
   id: string;
   connectionId: string;

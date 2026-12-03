@@ -177,6 +177,14 @@ export function createCommandAuthorization({
       }
       return;
     }
+    if (['saveProductionSource', 'deleteProductionSource', 'probeProductionSource'].includes(command.action)) {
+      await projectId(command.projectId, 'project.manage', command, actor);
+      return;
+    }
+    if (['productionErrors', 'productionError', 'createTicketFromError'].includes(command.action)) {
+      await projectId(command.projectId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'addTicketComment' || command.action === 'readTicketActivity') {
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;

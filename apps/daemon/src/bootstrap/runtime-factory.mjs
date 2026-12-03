@@ -5,6 +5,8 @@ import { createLinearTickets } from '../adapters/linear-tickets.mjs';
 import { createCustomTicketSource } from '../adapters/custom-ticket-source.mjs';
 import { createTicketSources } from '../adapters/ticket-sources.mjs';
 import { createGithubPullRequests } from '../adapters/github-pull-requests.mjs';
+import { createErrorSources } from '../adapters/error-sources.mjs';
+import { createSentryErrors } from '../adapters/sentry-errors.mjs';
 
 /**
  * Filesystem composition for production, tests, and smoke scripts.
@@ -30,5 +32,5 @@ export async function createRuntime({ directory, legacyDirectory, persistenceBac
     }),
   });
   onStartupPhase('Initializing control plane');
-  return createControlPlaneRuntime({ externalTickets, github: createGithubPullRequests(), ...dependencies, persistence });
+  return createControlPlaneRuntime({ externalTickets, github: createGithubPullRequests(), errorSources: createErrorSources({ sentry: createSentryErrors() }), ...dependencies, persistence });
 }

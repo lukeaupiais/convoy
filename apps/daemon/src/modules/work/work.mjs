@@ -4,6 +4,7 @@ import { createPullRequests } from './pull-requests.mjs';
 import { createMentions } from './mentions.mjs';
 import { createProjectSecrets } from './secrets.mjs';
 import { createSprints } from './sprints.mjs';
+import { createProduction } from './production.mjs';
 import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
 const commands = [
@@ -62,6 +63,7 @@ export function createWork({
   const pullRequests = createPullRequests(dependencies);
   const secrets = createProjectSecrets(dependencies);
   const sprints = createSprints(dependencies);
+  const production = createProduction(dependencies);
   const { state, save } = dependencies;
   migrateAssignees(state);
   const ticket = (id) => state.tickets.find((value) => value.id === id);
@@ -104,9 +106,9 @@ export function createWork({
     }
   }
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
-  return {
+  const work = {
     id: 'work',
-    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...sprints.commands, ...secrets.commands],
+    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...sprints.commands, ...secrets.commands, ...production.commands],
     catalog,
     pullRequests,
     secrets,
@@ -135,6 +137,8 @@ export function createWork({
         pullRequests: structuredClone(state.pullRequests),
         projectSecrets: secrets.list(),
         sprints: structuredClone(state.sprints),
+        productionSources: structuredClone(state.productionSources),
+        productionErrorLinks: structuredClone(state.productionErrorLinks),
       };
       // Tickets created by imports or older paths read their assignee from the agent label.
       const value = {
@@ -192,12 +196,22 @@ export function createWork({
         pullRequests: value.pullRequests.filter((pull) =>
           projectIds.has(value.tickets.find((ticket) => ticket.id === pull.ticketId)?.projectId)),
         projectSecrets: value.projectSecrets.filter((secret) => projectIds.has(secret.projectId)),
+        productionSources: value.productionSources.filter((source) => projectIds.has(source.projectId)),
+        productionErrorLinks: value.productionErrorLinks.filter((link) => projectIds.has(link.projectId)),
         ...(ticketActivity ? { ticketActivity } : {}),
       };
     },
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
       if (pullRequests.commands.includes(command.action)) return pullRequests.command(command);
+      if (command.action === 'createTicketFromError') {
+        const plan = await production.ticketFromError(command);
+        if (plan.ticketId !== undefined) return state.tickets.find((ticket) => ticket.id === plan.ticketId);
+        const ticket = await work.command(plan.command, context);
+        await production.linkError(command.projectId, plan.error, ticket);
+        return ticket;
+      }
+      if (production.commands.includes(command.action)) return production.command(command);
       if (mentions.commands.includes(command.action) || secrets.commands.includes(command.action)) {
         const result = await (mentions.commands.includes(command.action) ? mentions : secrets).command(command, context);
         await save();
@@ -223,4 +237,5 @@ export function createWork({
       return afterCommand(accepted, result, context);
     },
   };
+  return work;
 }
