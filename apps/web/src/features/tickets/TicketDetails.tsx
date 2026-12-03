@@ -50,7 +50,7 @@ import {
 import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
-import { sourceOwnsBoardField } from '../board';
+import { columnColor, sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketTimeline } from './TicketTimeline';
@@ -1122,7 +1122,18 @@ export function TicketDetails({
               <dl className="ticket-property-list" aria-label="Ticket properties">
                 <div>
                   <dt>Status</dt>
-                  <dd className="ticket-status">{statusPlacement?.column.name ?? ticket.status}</dd>
+                  <dd
+                    className="ticket-status"
+                    style={
+                      statusPlacement
+                        ? ({
+                            '--status-color': columnColor(statusPlacement.column.color),
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                  >
+                    {statusPlacement?.column.name ?? ticket.status}
+                  </dd>
                 </div>
                 <div>
                   <dt>Priority</dt>

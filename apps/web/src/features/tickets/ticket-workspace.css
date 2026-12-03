@@ -396,11 +396,13 @@ body .ticket-titlebar h1 {
   font-size: var(--text-xs);
 }
 .ticket-property-list .ticket-status {
+  /* The status in its board column's colour, as the board shows it. */
+  --status-color: var(--sea);
   justify-self: start;
   padding: 3px 8px;
-  border-color: color-mix(in srgb, var(--sea) 35%, var(--line));
-  background: color-mix(in srgb, var(--sea) 12%, var(--surface));
-  color: var(--workspace-sea);
+  border-color: color-mix(in srgb, var(--status-color) 40%, var(--line));
+  background: color-mix(in srgb, var(--status-color) 12%, var(--surface));
+  color: var(--status-color);
 }
 .ticket-sidebar .ticket-context-more {
   padding: 0;

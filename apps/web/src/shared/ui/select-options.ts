@@ -2,6 +2,8 @@ export type SelectOption = {
   value: string;
   label: string;
   description?: string;
+  /** A status's board column colour, for its mark. */
+  color?: string;
   /** The label of the option's <optgroup>, shown as a heading above the group. */
   group?: string;
   older: boolean;

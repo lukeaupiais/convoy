@@ -155,7 +155,7 @@ export const BoardView = memo(function BoardView({
                   onChange={(e) => void onMove(board, t, e.target.value)}
                 >
                   {board.columns.map((c) => (
-                    <option key={c.id} value={c.id}>
+                    <option key={c.id} value={c.id} data-color={columnColor(c.color)}>
                       {c.name}
                     </option>
                   ))}
