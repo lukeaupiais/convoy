@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { command, type BranchSync } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
-import { BranchMenu, type AgentBranch } from './BranchMenu';
+import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './BranchMenu';
 import { CodeEditor } from './CodeEditor';
 import { ExtensionPage } from './ExtensionPage';
 import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
@@ -41,8 +41,9 @@ export function CodePage({
 }) {
   const [workspace, setWorkspace] = useState<{ sessionId: string; branch: string }>();
   const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
-  // An agent's branch opened from the branch picker, read-only; otherwise your own workspace.
-  const [viewing, setViewing] = useState<AgentBranch>();
+  const [worktrees, setWorktrees] = useState<Worktree[]>([]);
+  // An agent's branch or another worktree opened from the branch picker, read-only; otherwise your own workspace.
+  const [viewing, setViewing] = useState<Viewed>();
   const [paths, setPaths] = useState<string[]>([]);
   const pathsRef = useRef(paths);
   pathsRef.current = paths;
@@ -139,6 +140,21 @@ export function CodePage({
     setAgentBranches(opened.agentBranches);
     return opened.sessionId;
   }
+  // The repository's other worktrees are listed through your own workspace, on its runner.
+  async function listWorktrees(sessionId: string) {
+    setWorktrees((await command('listWorktrees', { sessionId })).result.worktrees);
+  }
+  // Reads go to an agent's worktree directly; yours and the repository's other worktrees go through your workspace.
+  const target = (own: string) =>
+    viewing?.sessionId
+      ? { sessionId: viewing.sessionId }
+      : viewing?.worktree
+        ? { sessionId: own, worktree: viewing.worktree }
+        : { sessionId: own };
+  async function readVia<T>(run: (at: ReturnType<typeof target>) => Promise<T>) {
+    if (viewing?.sessionId) return run(target(viewing.sessionId));
+    return withControl((sessionId) => run(target(sessionId)));
+  }
   useEffect(() => {
     if (!runtimeAvailable) return;
     let live = true;
@@ -149,13 +165,13 @@ export function CodePage({
     setSync(undefined);
     (async () => {
       const own = await open();
-      const sessionId = viewing?.sessionId ?? own;
-      const listed = (await command('listFiles', { sessionId })).result;
+      void listWorktrees(own).catch(() => {});
+      const listed = (await command('listFiles', target(own))).result;
       if (!live) return;
       setPaths(listed.paths);
       setTruncated(listed.truncated);
       if (viewing) return;
-      const review = (await command('diff', { sessionId })).result;
+      const review = (await command('diff', { sessionId: own })).result;
       if (!live) return;
       setChanges(parseChanges(review.status));
       setSync(review.sync);
@@ -165,8 +181,8 @@ export function CodePage({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, runtimeAvailable, viewing]);
-  async function switchBranch(next?: AgentBranch) {
-    if (next?.sessionId === viewing?.sessionId) return;
+  async function switchBranch(next?: Viewed) {
+    if (next?.key === viewing?.key) return;
     if (
       tabs.some((tab) => tab.draft !== tab.text) &&
       !(await confirmAction('Switch branch without saving your changes?', {
@@ -227,11 +243,7 @@ export function CodePage({
     if (tabs.some((tab) => tab.path === path) || !workspace) return;
     setError('');
     try {
-      const file = (
-        viewing
-          ? await command('readFile', { sessionId: viewing.sessionId, path })
-          : await withControl((sessionId) => command('readFile', { sessionId, path }))
-      ).result;
+      const file = (await readVia((at) => command('readFile', { ...at, path }))).result;
       setTabs((list) => [...list, { path, ...file, draft: file.text }]);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -239,10 +251,9 @@ export function CodePage({
   }
   // Another file of the open branch, read for extensions; a missing one is undefined.
   async function readOther(path: string) {
-    const sessionId = viewing?.sessionId ?? workspace?.sessionId;
-    if (!sessionId) return undefined;
+    if (!workspace) return undefined;
     try {
-      return (await command('readFile', { sessionId, path })).result.text;
+      return (await readVia((at) => command('readFile', { ...at, path }))).result.text;
     } catch {
       return undefined;
     }
@@ -566,9 +577,14 @@ export function CodePage({
           <BranchMenu
             branch={workspace.branch}
             agentBranches={agentBranches}
+            worktrees={worktrees}
             viewing={viewing}
             view={(next) => void switchBranch(next)}
-            onOpen={() => void open().catch(() => {})}
+            onOpen={() =>
+              void open()
+                .then(listWorktrees)
+                .catch(() => {})
+            }
           />
         )}
         {!viewing && sync?.upstream && sync.ahead + sync.behind > 0 && (
