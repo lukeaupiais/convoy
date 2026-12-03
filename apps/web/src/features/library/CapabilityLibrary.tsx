@@ -176,7 +176,11 @@ export function SessionCapabilities({
           Apply profile
         </button>
       </div>
-      {!canControl && <p className="muted">Take control of this chat to change its profile.</p>}
+      {!canControl && (
+        <p className="muted">
+          This chat is open in another window, so its profile can’t be changed here.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       <details>
         <summary>

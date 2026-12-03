@@ -26,7 +26,7 @@ export function createTicketRun({
     if (!session) return;
     if (session.lease && session.lease.expiresAt > Date.now() &&
         (session.lease.client !== client || session.lease.actorKey !== actorKey(actor))) {
-      throw new Error(`This chat is controlled from ${session.lease.label}. Release control there first.`);
+      throw new Error('This chat is open in another window. Close it there, or wait a minute and try again.');
     }
     if (jobs.has(session.id)
       || session.queuedInput

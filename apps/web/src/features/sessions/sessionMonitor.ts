@@ -47,7 +47,7 @@ export function sessionStatus(s: Session, uncertainEffect = false): string {
   if (s.assignment?.state === 'uncertain' || s.interruption?.needsReview)
     return 'Check what happened';
   if (s.pending || s.status === 'waiting_approval') return 'Approval needed';
-  if (s.pendingQuestion || s.status === 'waiting_question') return 'Question';
+  if (s.pendingQuestion || s.status === 'waiting_question') return 'Answer needed';
   if (s.status === 'waiting_gate' || s.flow?.status === 'waiting_gate') return 'Decision needed';
   if (s.status === 'awaiting_review') return 'Review needed';
   if (s.status === 'failed' || s.status === 'interrupted') return 'Failed';

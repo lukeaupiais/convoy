@@ -86,9 +86,9 @@ test('active work offers Stop instead of Review and preserves accessible status'
     session: { ...session, review: { status: ' M file', diff: 'diff', truncated: false } },
     running: true,
     showStatus: true,
-    status: 'Waiting for approval',
+    status: 'Approval needed',
   });
-  assert.match(html, /role="status" aria-label="Waiting for approval"/);
+  assert.match(html, /role="status" aria-label="Approval needed"/);
   assert.match(html, /aria-label="Stop"/);
   assert.doesNotMatch(html, /aria-label="Review changes"/);
   assert.match(render({ running: true, stopping: true }), /disabled="" aria-label="Stopping"/);

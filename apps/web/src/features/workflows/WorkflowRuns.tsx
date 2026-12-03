@@ -923,7 +923,7 @@ export function WorkflowRuns({
             </header>
 
             {control?.controlledElsewhere && currentDetail.lease && (
-              <p role="status">Controlled by {currentDetail.lease.label}</p>
+              <p role="status">Open in another window</p>
             )}
             <WorkflowRunResultPanel
               run={currentDetail}
@@ -1110,15 +1110,6 @@ export function WorkflowRuns({
                   <dt>Started</dt>
                   <dd>{formatDateTime(currentDetail.startedAt)}</dd>
                 </div>
-                {currentDetail.lease && (
-                  <div>
-                    <dt>Controlled by</dt>
-                    <dd>
-                      {currentDetail.lease.label} · expires{' '}
-                      {formatDateTime(currentDetail.lease.expiresAt)}
-                    </dd>
-                  </div>
-                )}
               </dl>
               <WorkflowRunComposition
                 run={currentDetail}

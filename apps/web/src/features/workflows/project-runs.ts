@@ -14,13 +14,14 @@ export type ProjectRunRow = {
   target: ProjectRunTarget;
 };
 
-const needsYouLabels: Record<string, string> = {
-  waiting_gate: 'Decision needed',
-  failed: 'Failed',
-  interrupted: 'Interrupted',
-  awaiting_continue: 'Ready to continue',
-  awaiting_submission: 'Output needed',
-};
+/** The run states that need a person. */
+const needsYouStates = [
+  'waiting_gate',
+  'failed',
+  'interrupted',
+  'awaiting_continue',
+  'awaiting_submission',
+];
 
 /** A project's workflow runs, the ones that need you first, then the most recently changed. */
 export function projectRuns(state: RuntimeState, projectId: string): ProjectRunRow[] {
@@ -34,7 +35,7 @@ export function projectRuns(state: RuntimeState, projectId: string): ProjectRunR
       // A decision someone else must make is shown, but it does not need you.
       const decidedElsewhere =
         run.status === 'waiting_gate' && run.humanTaskReviewerEligible === false;
-      const needsYou = !!effect || (!!needsYouLabels[run.status] && !decidedElsewhere);
+      const needsYou = !!effect || (needsYouStates.includes(run.status) && !decidedElsewhere);
       const ticket = state.tickets.find((value) => value.id === run.activeTicketId);
       return {
         run,
@@ -44,9 +45,7 @@ export function projectRuns(state: RuntimeState, projectId: string): ProjectRunR
           ? effect.status === 'blocked'
             ? 'Recovery needed'
             : 'Check what happened'
-          : needsYou
-            ? needsYouLabels[run.status]
-            : workflowRunLabel(run),
+          : workflowRunLabel(run),
         needsYou,
         at: run.updatedAt ?? run.startedAt,
         target:

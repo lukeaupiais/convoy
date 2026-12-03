@@ -142,17 +142,17 @@ export function SessionChat({
   const status = stopping
     ? 'Stopping…'
     : session?.assignment?.state === 'uncertain'
-      ? 'Needs a check'
+      ? 'Check what happened'
       : session?.pending
-        ? 'Waiting for approval'
+        ? 'Approval needed'
         : session?.pendingQuestion
-          ? 'Waiting for your answer'
+          ? 'Answer needed'
           : session?.flow?.status === 'waiting_gate'
             ? 'Decision needed'
             : session?.status === 'queued'
-              ? 'Queued for a runner'
+              ? 'Queued'
               : running
-                ? 'Working'
+                ? 'Running'
                 : stopped
                   ? session?.status === 'failed'
                     ? 'Failed'
