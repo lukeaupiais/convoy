@@ -36,6 +36,8 @@ import './workflow-run-interaction.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
+import { contentBefore } from '../../shared/lib/proposed-change';
+import { ProposedChange } from '../../shared/ui/ProposedChange';
 import { countLabel, fileSize } from '../../shared/lib/number';
 
 export type WorkflowInteractionActions = {
@@ -1367,7 +1369,11 @@ export function WorkflowRunInteraction({
           {session.pending && (
             <section className="workflow-required-interaction">
               <strong>Approval needed · {toolName(session.pending.tool)}</strong>
-              <pre>{JSON.stringify(session.pending.args, null, 2)}</pre>
+              <ProposedChange
+                tool={session.pending.tool}
+                args={session.pending.args as Record<string, unknown>}
+                before={contentBefore(session.events, session.pending.id)}
+              />
               {actions.decideTool && (
                 <div className="workflow-tool-actions">
                   <button

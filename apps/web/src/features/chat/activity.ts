@@ -161,21 +161,3 @@ export function toolGroupLabel(tools: ToolActivity[]) {
   ).length;
   return `${countLabel(tools.length, 'operation')}${failed ? ` · ${failed} ${failed === 1 ? 'needs' : 'need'} attention` : ' completed'}`;
 }
-export function lineDiff(before: string, after: string) {
-  const a = before.split('\n'),
-    b = after.split('\n');
-  let start = 0,
-    end = 0;
-  while (start < Math.min(a.length, b.length) && a[start] === b[start]) start++;
-  while (
-    end < Math.min(a.length - start, b.length - start) &&
-    a[a.length - 1 - end] === b[b.length - 1 - end]
-  )
-    end++;
-  return [
-    ...a.slice(Math.max(0, start - 3), start).map((text) => ({ kind: 'context', text })),
-    ...a.slice(start, a.length - end).map((text) => ({ kind: 'remove', text })),
-    ...b.slice(start, b.length - end).map((text) => ({ kind: 'add', text })),
-    ...b.slice(b.length - end, b.length - end + 3).map((text) => ({ kind: 'context', text })),
-  ];
-}
