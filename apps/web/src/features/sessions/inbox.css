@@ -128,3 +128,8 @@
 .inbox-page > p {
   color: var(--color-text-muted);
 }
+.inbox-page > .inbox-note {
+  margin-top: var(--space-3);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}

@@ -168,3 +168,8 @@ test('a waiting tool call or decision step is answered from its row', () => {
   assert.match(html, /Cache project list.*>Retry<\/button>/);
   assert.match(html, /Reviews <span>2<\/span>.*Failed <span>2<\/span>/);
 });
+
+test('a mention is its own Inbox category and quotes the comment', () => {
+  assert.equal(inboxCategory('Mentioned'), 'mention');
+  assert.equal(inboxDetail('Mentioned', 'Can you check?'), '“Can you check?”');
+});

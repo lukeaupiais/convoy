@@ -21,6 +21,8 @@ export type AttentionItem = {
    * failed step to run again.
    */
   answer?: { sessionId: string; approvalId?: string; instance?: string; retry?: true };
+  /** A comment that mentions you; marking it done takes it out of the Inbox. */
+  mentionId?: string;
 };
 
 /** A waiting tool call, decision step or failed step that the Inbox row can answer in place. */
@@ -140,6 +142,24 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       target: session
         ? { kind: 'conversation', id: session.conversationId ?? session.id }
         : { kind: 'workflow', id: run?.independent ? run.id : undefined },
+    });
+  }
+  for (const mention of state.mentions ?? []) {
+    const ticket = state.tickets.find((value) => value.id === mention.ticketId);
+    const author = mention.by;
+    const by =
+      author.kind === 'system'
+        ? 'Convoy'
+        : (state.projectMembers?.find((member) => member.userId === author.id)?.displayName ??
+          'Someone');
+    items.push({
+      id: `mention:${mention.id}`,
+      title: `${by} mentioned you on CVY-${mention.ticketId}${ticket ? ` · ${ticket.title}` : ''}`,
+      status: 'Mentioned',
+      reason: mention.excerpt,
+      at: mention.at,
+      target: { kind: 'ticket', id: mention.ticketId },
+      mentionId: mention.id,
     });
   }
   for (const pull of state.pullRequests ?? []) {
