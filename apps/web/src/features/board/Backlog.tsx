@@ -14,6 +14,7 @@ import { assigneeLabel } from './assignee-filter';
 import { columnColor } from './column-colors';
 import { isDoneStatus, isEpic, openSprints, sprintDates } from './sprints';
 import { SprintDialog } from './SprintDialog';
+import { CompleteSprintDialog } from './CompleteSprintDialog';
 import './backlog.css';
 
 type Props = {
@@ -42,6 +43,7 @@ export function Backlog({
   const [moved, setMoved] = useState<Record<number, string | null>>({});
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [dialog, setDialog] = useState<{ sprint: Sprint; starting: boolean } | null>(null);
+  const [completing, setCompleting] = useState<Sprint | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const sprintOf = (t: Ticket) => (t.id in moved ? moved[t.id] : (t.sprintId ?? null));
   const work = tickets.filter((t) => t.projectId === projectId && !isEpic(t));
@@ -132,6 +134,15 @@ export function Backlog({
                       {done} of {rows.length} done
                     </span>
                   </>
+                )}
+                {sprint?.state === 'active' && (
+                  <button
+                    className="secondary"
+                    disabled={!runtimeAvailable}
+                    onClick={() => setCompleting(sprint)}
+                  >
+                    Complete sprint
+                  </button>
                 )}
                 {sprint?.state === 'planned' && (
                   <button
@@ -244,6 +255,14 @@ export function Backlog({
           </section>
         );
       })}
+      {completing && (
+        <CompleteSprintDialog
+          state={state}
+          sprint={completing}
+          tickets={state.tickets}
+          onClose={() => setCompleting(null)}
+        />
+      )}
       {dialog && (
         <SprintDialog
           key={dialog.sprint.id}
