@@ -42,6 +42,12 @@ async function fixture({ placed = true, previews } = {}) {
       }
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
+      if (name === 'search_files')
+        return {
+          hits: [{ path: 'src/a.ts', line: 2, text: 'two', before: [], after: [] }],
+          truncated: false,
+          engine: 'ripgrep',
+        };
       if (name === 'list_files')
         return {
           paths: [...files.keys()]
@@ -474,6 +480,25 @@ test('Code lists the repository’s other worktrees and reads them through the p
     f.act('listFiles', { sessionId: chat.sessionId, worktree }),
     /from your own code workspace/,
   );
+});
+
+test('Find in Files searches your workspace through the runner', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(await f.act('searchFiles', { sessionId, query: 'tw', glob: '*.ts' }), {
+    hits: [{ path: 'src/a.ts', line: 2, text: 'two' }],
+    truncated: false,
+  });
+  const sent = f.requests.find((r) => r.name === 'search_files');
+  assert.deepEqual(sent.args, {
+    query: 'tw',
+    regex: false,
+    caseSensitive: false,
+    glob: '*.ts',
+    limit: 500,
+  });
+  await assert.rejects(f.act('searchFiles', { sessionId, query: '' }), /Search/);
 });
 
 test('Quick Open finds files by the letters of their names', async (t) => {
