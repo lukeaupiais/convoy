@@ -41,6 +41,13 @@ const themeExtension = (
 
 /** The open editor's save, so commands such as Vim's `:w` can reach it. */
 export const editorSave = new WeakMap<EditorView, () => void>();
+/** The open editor's file path, for extensions that act by language. */
+export const editorPath = new WeakMap<EditorView, string>();
+/** Reads another file of the repository, such as a formatter's settings. */
+export const editorReadFile = new WeakMap<
+  EditorView,
+  (path: string) => Promise<string | undefined>
+>();
 
 export const catalog: CodeExtension[] = [
   {
@@ -73,6 +80,48 @@ export const catalog: CodeExtension[] = [
       'Incremental search with C-s and C-r',
     ],
     load: async () => (await import('@replit/codemirror-emacs')).emacs(),
+  },
+  {
+    id: 'prettier',
+    name: 'Prettier',
+    publisher: 'prettier',
+    source: 'prettier · MIT',
+    description: 'Format a file with Prettier, on save or with ⇧⌥F',
+    details: [
+      'Formats JavaScript, TypeScript, JSON, CSS, HTML, Markdown and YAML',
+      'Runs when you save, and on ⇧⌥F',
+      'Uses the repository’s .prettierrc or the "prettier" key in package.json',
+      'A file with a syntax error is saved as written',
+    ],
+    load: async () =>
+      (await import('./prettier-format')).prettierKeys(
+        (view) => editorPath.get(view),
+        (view) => editorSave.get(view)?.(),
+        (view, path) => editorReadFile.get(view)?.(path) ?? Promise.resolve(undefined),
+      ),
+  },
+  {
+    id: 'indent-guides',
+    name: 'Indent Guides',
+    publisher: 'replit',
+    source: '@replit/codemirror-indentation-markers · MIT',
+    description: 'Lines that show each indentation level',
+    details: ['A faint line for each indentation level', 'The block around the cursor is brighter'],
+    load: async () => (await import('@replit/codemirror-indentation-markers')).indentationMarkers(),
+  },
+  {
+    id: 'minimap',
+    name: 'Minimap',
+    publisher: 'replit',
+    source: '@replit/codemirror-minimap · MIT',
+    description: 'A code overview beside the scrollbar',
+    details: ['An overview of the whole file at the right edge', 'Drag the overlay to scroll'],
+    load: async () =>
+      (await import('@replit/codemirror-minimap')).showMinimap.compute([], () => ({
+        create: () => ({ dom: document.createElement('div') }),
+        displayText: 'blocks',
+        showOverlay: 'always',
+      })),
   },
   themeExtension('github-theme', 'GitHub Theme', 'GitHub Dark and Light colour themes', [
     {

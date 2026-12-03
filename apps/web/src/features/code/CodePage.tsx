@@ -230,17 +230,28 @@ export function CodePage({
       setError(errorMessage(caught));
     }
   }
+  // Another file of the open branch, read for extensions; a missing one is undefined.
+  async function readOther(path: string) {
+    const sessionId = viewing?.sessionId ?? workspace?.sessionId;
+    if (!sessionId) return undefined;
+    try {
+      return (await command('readFile', { sessionId, path })).result.text;
+    } catch {
+      return undefined;
+    }
+  }
   const [saving, setSaving] = useState(false);
   function edit(path: string, draft: string) {
     setTabs((list) => list.map((tab) => (tab.path === path ? { ...tab, draft } : tab)));
   }
   // Saving names the hash the file was read with, so someone else's change is never overwritten.
-  async function save(path: string) {
+  async function save(path: string, text?: string) {
     const tab = tabs.find((value) => value.path === path);
-    if (!tab || !workspace || saving || tab.draft === tab.text) return;
+    // The editor passes its own text, which may be ahead of the tab (a format just before saving).
+    const content = text ?? tab?.draft;
+    if (!tab || content === undefined || !workspace || saving || content === tab.text) return;
     setSaving(true);
     setError('');
-    const content = tab.draft;
     try {
       const { hash } = (
         await withControl((sessionId) =>
@@ -441,10 +452,11 @@ export function CodePage({
                 path={tab.path}
                 text={tab.draft}
                 onChange={(draft) => edit(tab.path, draft)}
-                onSave={() => void save(tab.path)}
+                onSave={(text) => void save(tab.path, text)}
                 readOnly={!!viewing}
                 extensions={loaded}
                 colorTheme={colorTheme}
+                readFile={readOther}
               />
             </>
           ) : extension ? (
