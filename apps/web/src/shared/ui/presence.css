@@ -81,3 +81,17 @@ summary > .presence-avatar + .presence-avatar {
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
 }
+.presence-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.presence-note .presence-avatar {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  font-size: 8.5px;
+}

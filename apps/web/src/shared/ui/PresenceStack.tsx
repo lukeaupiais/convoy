@@ -61,3 +61,18 @@ export function PresenceStack({ entries }: { entries: PresenceEntry[] }) {
     </details>
   );
 }
+
+/** A quiet line under something others are changing: "Sam Rivera is editing the description". */
+export function PresenceNote({ names, doing }: { names: string[]; doing: string }) {
+  if (!names.length) return null;
+  const who =
+    names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return (
+    <p className="presence-note" role="status">
+      <span className="presence-avatar" aria-hidden="true">
+        {initials(names[0]!)}
+      </span>
+      {who} {names.length === 1 ? 'is' : 'are'} {doing}
+    </p>
+  );
+}
