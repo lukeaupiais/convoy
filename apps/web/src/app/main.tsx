@@ -1,7 +1,7 @@
 import { Select } from '../shared/ui/Select';
 import { Menu } from '../shared/ui/Menu';
 import { useRestoreFocus } from '../shared/ui/useRestoreFocus';
-import { isSettingsPage, settingsPages } from './settings-pages';
+import { isSettingsPage } from './settings-pages';
 import { MyWorkPage, TicketDetails, TicketExecution, TicketMenuActions } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -451,7 +451,8 @@ function App() {
     (
       {
         'Project board': 'Board',
-        'Project settings': 'Project',
+        'Project settings': 'General',
+        Agents: 'Agent profiles',
         Review: 'Review changes',
       } as Record<string, string>
     )[page] ?? page;
@@ -583,28 +584,31 @@ function App() {
             ) : (
               <strong>{pageTitle}</strong>
             )}
-            {liveRuntime && page !== 'Project board' && page !== 'Wiki' && (
-              <ActiveContext
-                state={liveRuntime}
-                projectId={project?.id}
-                runtimeAvailable={!runtimeStale}
-                selectContext={(context) => void selectContext(context)}
-                acceptInvitation={async (token) => {
-                  if (runtimeStale) throw new Error('Reconnect before making changes.');
-                  await command('acceptInvitation', { token });
-                }}
-                createInvitation={async (input) => {
-                  if (runtimeStale) throw new Error('Reconnect before making changes.');
-                  const result = await command('createInvitation', input);
-                  return result.result;
-                }}
-                createTeam={async (input) => {
-                  if (runtimeStale) throw new Error('Reconnect before making changes.');
-                  const result = await command('createTeam', input);
-                  return result.result;
-                }}
-              />
-            )}
+            {liveRuntime &&
+              page !== 'Project board' &&
+              page !== 'Wiki' &&
+              !isSettingsPage(page) && (
+                <ActiveContext
+                  state={liveRuntime}
+                  projectId={project?.id}
+                  runtimeAvailable={!runtimeStale}
+                  selectContext={(context) => void selectContext(context)}
+                  acceptInvitation={async (token) => {
+                    if (runtimeStale) throw new Error('Reconnect before making changes.');
+                    await command('acceptInvitation', { token });
+                  }}
+                  createInvitation={async (input) => {
+                    if (runtimeStale) throw new Error('Reconnect before making changes.');
+                    const result = await command('createInvitation', input);
+                    return result.result;
+                  }}
+                  createTeam={async (input) => {
+                    if (runtimeStale) throw new Error('Reconnect before making changes.');
+                    const result = await command('createTeam', input);
+                    return result.result;
+                  }}
+                />
+              )}
           </div>
           <div className="top-actions">
             {page === 'Chat' ? (
@@ -667,19 +671,6 @@ function App() {
           </section>
         )}
 
-        {isSettingsPage(page) && (
-          <nav className="settings-tabs" aria-label="Settings">
-            {settingsPages.map(([id, label]) => (
-              <button
-                key={id}
-                aria-current={page === id ? 'page' : undefined}
-                onClick={() => navigate(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-        )}
         {page === 'Project settings' && project && liveRuntime && (
           <section className="runtime-page project-settings-page">
             <fieldset
