@@ -13,6 +13,7 @@ const imports = {
     `import { createElement } from '${react}'; export const WorkflowArtifactContent = ({ text }) => createElement('div', null, text);`,
   ),
   './ticket-inline-edit': stub('export const inlineTextPatch = () => null;'),
+  '../../shared/api/presence': stub('export const useEditingPresence = () => {};'),
 };
 const source = await readFile(
   new URL('../../apps/web/src/features/tickets/TicketInlineEdit.tsx', import.meta.url),
