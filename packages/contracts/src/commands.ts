@@ -91,6 +91,9 @@ type BoardTemplateDefinition = Pick<BoardTemplate, 'name' | 'columns'> &
     >
   >;
 
+/** How a workspace's branch stands against its remote; no upstream means it isn't published. */
+export type BranchSync = { upstream: string | null; ahead: number; behind: number };
+
 export type RuntimeCommandInputMap = {
   updateKnowledgeCollection: {
     collectionId: string;
@@ -560,6 +563,10 @@ export type RuntimeCommandInputMap = {
   readFile: SessionTarget & { path: string };
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
+  /** Commits every change in a code workspace, as VS Code does when nothing is staged. */
+  commitCode: SessionTarget & { message: string };
+  /** Pushes a code workspace's branch, publishing it to origin the first time. */
+  pushCode: SessionTarget;
   pauseWorkflow: SessionTarget;
   probeModel: { model: string };
   probeRunner: { runnerId: string };
@@ -973,6 +980,8 @@ type RuntimeCommandKnownResults = {
   listFiles: { paths: string[]; truncated: boolean };
   readFile: { text: string; hash: string };
   writeFile: { hash: string };
+  commitCode: { commit: string; sync: BranchSync };
+  pushCode: { sync: BranchSync };
   publishProfile: CapabilityProfile;
   publishSkill: SkillRevision;
   resetVerificationRuntime: { id: string; generation: number; state: string };
@@ -980,7 +989,7 @@ type RuntimeCommandKnownResults = {
   readTerminalOutput: { text?: string; data?: string; cursor: number; hasMore: boolean };
   openTerminal: { terminalId: string; state: string };
   /** The worktree's `git status --short` and diff against HEAD. */
-  diff: { status: string; diff: string; truncated: boolean };
+  diff: { status: string; diff: string; truncated: boolean; sync?: BranchSync };
   writeTerminal: { terminalId: string };
   resizeTerminal: { terminalId: string; cols: number; rows: number };
   registerRunner: Runner;

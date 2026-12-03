@@ -18,7 +18,7 @@ const sessionCommands = [
 
 /** Lease-authorized retained-command and native-terminal operations. */
 export function createExecutionSessionModule({ sessionExecution, channelGrants, resetVerificationRuntime }) {
-  const codeFiles = createCodeFiles({ tool: sessionExecution.tool });
+  const codeFiles = createCodeFiles({ tool: sessionExecution.tool, git: sessionExecution.git });
   return {
     id: 'execution',
     sessionCommands,

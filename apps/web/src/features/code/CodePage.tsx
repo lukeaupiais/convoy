@@ -1,11 +1,12 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { command } from '../../shared/api/runtime';
+import { command, type BranchSync } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { BranchMenu, type AgentBranch } from './BranchMenu';
 import { CodeEditor } from './CodeEditor';
 import { FileTree } from './FileTree';
+import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { changes as parseChanges, type Change } from './changes';
 import { fileTree, parentFolders } from './file-tree';
@@ -35,6 +36,7 @@ export function CodePage({
   const [active, setActive] = useState<string>();
   const [error, setError] = useState('');
   const [changes, setChanges] = useState<Change[]>([]);
+  const [sync, setSync] = useState<BranchSync>();
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
@@ -54,6 +56,7 @@ export function CodePage({
     setTabs([]);
     setActive(undefined);
     setChanges([]);
+    setSync(undefined);
     (async () => {
       const own = await open();
       const sessionId = viewing?.sessionId ?? own;
@@ -63,7 +66,9 @@ export function CodePage({
       setTruncated(listed.truncated);
       if (viewing) return;
       const review = (await command('diff', { sessionId })).result;
-      if (live) setChanges(parseChanges(review.status));
+      if (!live) return;
+      setChanges(parseChanges(review.status));
+      setSync(review.sync);
     })().catch((caught) => live && setError(errorMessage(caught)));
     return () => {
       live = false;
@@ -98,6 +103,7 @@ export function CodePage({
       const review = (await withControl((sessionId) => command('diff', { sessionId }))).result;
       const next = parseChanges(review.status);
       setChanges(next);
+      setSync(review.sync);
       // A file made in the terminal joins the tree; one deleted there leaves it.
       const known = new Set(pathsRef.current);
       if (next.some((change) => (change.letter === 'D') === known.has(change.path))) {
@@ -168,6 +174,29 @@ export function CodePage({
       setSaving(false);
     }
   }
+  // Commits what is saved, as VS Code does; unsaved edits stay in their tabs.
+  async function commit(message: string) {
+    setError('');
+    try {
+      const done = (await withControl((sessionId) => command('commitCode', { sessionId, message })))
+        .result;
+      setSync(done.sync);
+      setChanges([]);
+      void refreshChanges();
+      return true;
+    } catch (caught) {
+      setError(errorMessage(caught));
+      return false;
+    }
+  }
+  async function push() {
+    setError('');
+    try {
+      setSync((await withControl((sessionId) => command('pushCode', { sessionId }))).result.sync);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
   async function closeTab(path: string) {
     const closing = tabs.find((tab) => tab.path === path);
     if (
@@ -216,30 +245,15 @@ export function CodePage({
             />
             {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
           </div>
-          {changes.length > 0 && !viewing && (
-            <section className="code-changes" aria-label="Source control">
-              <h2>
-                Source control <span>{changes.length}</span>
-              </h2>
-              <ul>
-                {changes.map((change) => (
-                  <li key={change.path}>
-                    <button
-                      title={change.path}
-                      disabled={change.letter === 'D'}
-                      aria-current={change.path === active}
-                      onClick={() => reveal(change.path)}
-                    >
-                      <span className="code-change-name">{change.path.split('/').at(-1)}</span>
-                      <span className="code-change-folder">
-                        {change.path.split('/').slice(0, -1).join('/')}
-                      </span>
-                      <span className={`code-letter is-${change.letter}`}>{change.letter}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {!viewing && (
+            <SourceControl
+              changes={changes}
+              sync={sync}
+              active={active}
+              reveal={reveal}
+              commit={commit}
+              push={push}
+            />
           )}
         </nav>
         <section className="code-editor-area" aria-label="Editor">
@@ -310,6 +324,15 @@ export function CodePage({
             view={(next) => void switchBranch(next)}
             onOpen={() => void open().catch(() => {})}
           />
+        )}
+        {!viewing && sync?.upstream && sync.ahead + sync.behind > 0 && (
+          <button
+            className="code-sync"
+            title={`${sync.ahead} to push and ${sync.behind} to pull from ${sync.upstream}. Push now.`}
+            onClick={() => void push()}
+          >
+            {sync.behind}↓ {sync.ahead}↑
+          </button>
         )}
       </footer>
     </div>

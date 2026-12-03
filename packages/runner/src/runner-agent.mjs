@@ -23,6 +23,7 @@ import {
 } from 'node:fs/promises';
 import { resolve, join, relative, dirname, isAbsolute } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import { branchSync, commitAll, pushBranch } from './code-git.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -327,6 +328,13 @@ const git = (root, args, signal) =>
     ],
     { cwd: root, signal },
   );
+// Commit and push run with the computer's own Git identity and credentials (see code-git.mjs).
+const personGit = (root, args, signal, input, timeout) =>
+  processRun(
+    'git',
+    ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.pager=cat', ...args],
+    { cwd: root, signal, input, timeout, env: trustedEnvironment() },
+  );
 const runnerContracts = {
   probe: { required: ['repository'], optional: ['operationId', 'accessMode'] },
   provision: {
@@ -340,6 +348,8 @@ const runnerContracts = {
     optional: ['operationId', 'execution', 'executionProfile', 'accessMode'],
   },
   diff: { required: ['workspace'], optional: ['operationId', 'ignoreArtifact', 'execution'] },
+  commit: { required: ['workspace', 'message'], optional: ['operationId'] },
+  push: { required: ['workspace'], optional: ['operationId'] },
   tool: {
     required: ['workspace', 'name', 'args'],
     optional: ['operationId', 'accessMode', 'execution', 'executionProfile', 'workingDirectory'],
@@ -1245,6 +1255,8 @@ export async function executeRunner(
       request.workingDirectory,
     );
   }
+  if (action === 'commit') return commitAll(personGit, root, request.message, signal);
+  if (action === 'push') return pushBranch(personGit, root, signal);
   if (action === 'diff') {
     const changes = await git(root, ['status', '--short', '--untracked-files=all'], signal);
     const diff = await git(
@@ -1288,6 +1300,7 @@ export async function executeRunner(
       diff: diff.output,
       digest: hash.digest('hex'),
       truncated: changes.stopped || diff.stopped,
+      sync: await branchSync(git, root, signal),
     };
   }
   if (action === 'extension') {
