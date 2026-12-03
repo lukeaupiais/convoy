@@ -1338,9 +1338,13 @@ export function WorkflowRunInteraction({
           )}
         </div>
       </header>
-      {session.status === 'queued' && session.queueReason && (
-        <p className="workflow-queue-reason">{session.queueReason}</p>
-      )}
+      {session.queueReason &&
+        ['queued', 'ready', 'paused'].includes(session.status) &&
+        (session.queueSetup ? (
+          <WorkflowQueueSetup reason={session.queueReason} setup={session.queueSetup} />
+        ) : (
+          <p className="workflow-queue-reason">{session.queueReason}</p>
+        ))}
       {(session.pendingQuestion || session.pending) && (
         <section className="workflow-interaction-slot" aria-label="Required interaction">
           {session.pendingQuestion && (
@@ -1721,6 +1725,26 @@ function workflowFailureMessage(session: Session) {
     .filter((event) => /failed|rejected|interrupted|placement_error/.test(event.type))
     .at(-1);
   return failure?.message ?? failure?.text;
+}
+
+/** A step that can't start until a runner is set up: the cause in plain words, and where to fix it. */
+function WorkflowQueueSetup({
+  reason,
+  setup,
+}: {
+  reason: string;
+  setup: NonNullable<Session['queueSetup']>;
+}) {
+  const [title, ...rest] = reason.split(/(?<=\.) /);
+  return (
+    <section className="workflow-queue-setup" role="status">
+      <strong>{title.replace(/\.$/, '')}</strong>
+      {rest.length > 0 && <p>{rest.join(' ')}</p>}
+      <a className="primary" href="#/settings/environments">
+        Set up {setup.runnerName ?? 'the runner'}
+      </a>
+    </section>
+  );
 }
 
 export function WorkflowRecoveryNotice({

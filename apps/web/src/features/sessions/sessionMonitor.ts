@@ -8,7 +8,8 @@ export function sessionBucket(s: Session): SessionBucket {
     s.pending ||
     s.pendingQuestion ||
     s.assignment?.state === 'uncertain' ||
-    s.interruption?.needsReview
+    s.interruption?.needsReview ||
+    s.queueSetup
   )
     return 'attention';
   if (s.terminals?.some((t) => t.state === 'running')) return 'active';
@@ -82,7 +83,8 @@ export function sessionReason(s: Session): string {
     return 'Lost track of where this was running. Check that computer before continuing.';
   if (s.pending) return `Approval needed: ${toolName(s.pending.tool)}`;
   if (s.pendingQuestion) return s.pendingQuestion.question;
-  if (s.queueReason) return s.queueReason;
+  // A stuck step's first sentence names the cause; the Workflow tab has the rest.
+  if (s.queueReason) return s.queueSetup ? s.queueReason.split(/(?<=\.) /)[0] : s.queueReason;
   if (s.terminals?.some((t) => t.state === 'running')) return 'A terminal is running.';
   if (s.flow?.status === 'waiting_gate') return 'A workflow step needs your decision.';
   if (s.status === 'awaiting_review')

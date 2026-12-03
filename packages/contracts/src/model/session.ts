@@ -224,6 +224,8 @@ export type Session = {
   step: number;
   boardPhase?: string;
   queueReason?: string;
+  /** Set when a person must change a runner's setup before the queued work can start. */
+  queueSetup?: { runnerId: string; runnerName?: string };
   assignment?: {
     token: string;
     runnerId: string;

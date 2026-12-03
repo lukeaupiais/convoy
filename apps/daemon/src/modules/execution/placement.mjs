@@ -294,6 +294,42 @@ export function createPlacement({
     healthProbes.set(r.id, operation);
     return operation.finally(() => { if (healthProbes.get(r.id) === operation) healthProbes.delete(r.id); });
   }
+  /**
+   * Why no runner can take this work, in plain words, with what to do about it. Configuration a
+   * person must change names the runner to set up (`setupRunnerId`); a busy runner just waits.
+   */
+  function explain(s, allowed, { organizationId, projectId, required, requiredTags, accessDenied }) {
+    const nodes = s.workflow?.nodes ?? s.workflow?.steps ?? [];
+    const step = nodes.find((node) => node.id === s.flow?.nodeId)?.name ?? 'This work';
+    const profile = executionPolicy.selected(s);
+    const runners = allowed.map((id) => state.runners.find((r) => r.id === id));
+    if (!runners.length)
+      return { reason: `${step} needs a runner, and none is set up for this project. Add one in Settings.` };
+    const r = runners.find(Boolean);
+    if (!r) return { reason: 'The runner this work started on was removed. Stop the run and start it again.' };
+    const name = r.name ?? 'the runner';
+    const e = env(r.environmentId);
+    const setup = (reason) => ({ reason, setupRunnerId: r.id, setupRunnerName: name });
+    if (accessDenied) return { reason: `You don't have access to ${name}. Ask an admin to share it with this project.` };
+    if (r.organizationId !== organizationId || !r.projectIds.includes(projectId))
+      return setup(`${name} isn't set up for this project. Add the project to it in Settings.`);
+    if (!e.enabled || !r.enabled) return setup(`${name} is turned off. Turn it on in Settings to continue.`);
+    if (!r.online) return setup(`${name} is offline. ${step} starts when it's back.`);
+    if (!executionPolicy.supports(r, profile)) {
+      if (profile === 'verify')
+        return setup(`${step} needs Docker on ${name}. It runs checks in a throwaway container, and Docker isn't set up there.`);
+      if (profile === 'inspect')
+        return setup(`${step} needs ${name} to support read-only inspection. Update the runner, then try again.`);
+      return setup(`${step} needs a runner that can keep it contained, and ${name} can't. Use a contained runner or mark ${name} as trusted.`);
+    }
+    const missing = required.filter((t) => !r.capabilities?.tools?.includes(t));
+    if (missing.length) return setup(`${step} needs ${missing.join(', ')} on ${name}, which it doesn't have.`);
+    const tags = [...e.tags, ...r.tags];
+    const missingTags = requiredTags.filter((t) => !tags.includes(t));
+    if (missingTags.length) return setup(`${step} needs a runner tagged ${missingTags.join(', ')}, and ${name} isn't.`);
+    if (r.draining) return setup(`${name} is draining and takes no new work. Resume it in Settings.`);
+    return { reason: `${name} is busy with other work. ${step} starts when it's free.` };
+  }
   function choose(s, requiredTools = [], recoverHealth = false) {
     if (s.assignment?.state === 'uncertain')
       return {
@@ -367,9 +403,7 @@ export function createPlacement({
     if (eligible.length) {
       const environmentIds = [...new Set(eligible.map((value) => value.environmentId))].sort();
       return {
-        reason: bound
-          ? 'Original runner unavailable, restricted or at capacity. Existing work cannot be rerouted.'
-          : 'No eligible runner currently has capacity. Check pool membership, health, project access, tags and tools.',
+        ...explain(s, allowed, { organizationId, projectId, required, requiredTags: p.requiredTags ?? [] }),
         capacityDemand: {
           demandKey: `session:${s.id}:assignment`,
           organizationId,
@@ -383,13 +417,13 @@ export function createPlacement({
         },
       };
     }
-    return {
-      reason: accessDenied
-        ? 'No organization-scoped environment access binding authorizes this placement.'
-        : bound
-          ? 'Original runner unavailable, restricted or at capacity. Existing work cannot be rerouted.'
-          : 'No eligible runner currently has capacity. Check pool membership, health, project access, tags and tools.',
-    };
+    return explain(s, allowed, {
+      organizationId,
+      projectId,
+      required,
+      requiredTags: p.requiredTags ?? [],
+      accessDenied,
+    });
   }
   return {
     env,
@@ -731,9 +765,8 @@ export function createPlacement({
                   : 'Runner cannot enforce the selected execution profile.';
             return required.every(t => r.capabilities?.tools?.includes(t)) || 'Required runner tools are unavailable.';
           });
+          // The plain reason says what to fix; the runner's settings keep the probe's own error.
           chosen = choose(s, requiredTools);
-          if (chosen.reason && recovery.runner.health?.lastError)
-            chosen.reason = `Runner health check failed: ${recovery.runner.health.lastError} Automatic recheck is scheduled.`;
         }
       }
       if (chosen.capacityDemand) await capacity.recordDemand(chosen.capacityDemand);
@@ -809,9 +842,14 @@ export function createPlacement({
           },
           observations: { failureClass: 'runner-probe-failed' },
         });
+        const step = (s.workflow?.nodes ?? s.workflow?.steps ?? []).find((node) => node.id === s.flow?.nodeId)?.name ?? 'This work';
         return {
           reason:
-            `Runner health check failed: ${e.message} Automatic recheck is scheduled.`,
+            selectedProfile === 'verify' && r.capabilities?.verification !== true
+              ? `${step} needs Docker on ${r.name}. It runs checks in a throwaway container, and Docker isn't set up there.`
+              : `${r.name} didn't pass its health check (${e.message}). Convoy checks it again shortly.`,
+          setupRunnerId: r.id,
+          setupRunnerName: r.name,
         };
       }
       if (!s.workspace) {

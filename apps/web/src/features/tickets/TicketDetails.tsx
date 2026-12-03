@@ -252,7 +252,7 @@ function ticketRunDetail(session: Session, word: RunWordValue, workflowName: str
   if (word !== 'Needs you' && word !== 'Failed') return workflowName;
   const nodes = session.workflow?.nodes ?? session.workflow?.steps ?? [];
   return (
-    session.queueReason ??
+    session.queueReason?.split(/(?<=\.) /)[0].replace(/\.$/, '') ??
     nodes.find((node) => node.id === session.flow?.nodeId)?.name ??
     workflowName
   );
