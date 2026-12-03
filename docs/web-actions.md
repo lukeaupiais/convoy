@@ -152,11 +152,14 @@ item.
   sync failed.
 - Show more or Show less: when the description is long.
 - Overview and Workflow tabs: when the ticket has a workflow run.
-- Run: the workflow's name, when it started and where it runs; Details (opens
-  the Workflow tab); Stop while it's active. Each step shows done, running,
-  waiting for you, failed or not started, with its duration. The step waiting
-  on you opens in place: Allow once or Deny a tool; Answer a question; or
-  Approve, Request changes and Review changes; Recover run when it failed.
+- Workflow field in the properties: the run's state in one word and the
+  workflow's name; opens the Workflow tab.
+- Workflow tab, laid out like a CI run: the workflow's name, when it started
+  and where it runs; Review changes when the agent has a workspace; Stop while
+  it's active. Steps down the left show done, running, waiting for you, failed
+  or not started, with their durations; choose one to read its log (prompt,
+  agent replies, tools, approvals, checks and failures). The current step also
+  shows what it needs from you above its log.
 - Open an attachment, then Download: when files are attached.
 
 ### Conversation with the external source
@@ -216,8 +219,7 @@ item.
 - Open recovery; Back to workflow: when the run is blocked.
 - Open captured files or references, then browse, preview and download them:
   when the run produced them.
-- Show full summary; Analysis, Additional output, Activity history
-  (collapsed).
+- Show full summary; Analysis, Additional output (collapsed).
 - Open the workflow run, child runs and results.
 
 ### Execution details

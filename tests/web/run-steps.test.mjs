@@ -7,7 +7,7 @@ const source = await readFile(
   new URL('../../apps/web/src/features/tickets/run-steps.ts', import.meta.url),
   'utf8',
 );
-const { runSteps, formatDuration } = await import(
+const { runSteps, formatDuration, stepLog, formatLogTime } = await import(
   `data:text/javascript;base64,${Buffer.from(
     ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -104,4 +104,71 @@ test('durations read like a CI run', () => {
   assert.equal(formatDuration(45_000), '45s');
   assert.equal(formatDuration(192_000), '3m 12s');
   assert.equal(formatDuration(3_840_000), '1h 4m');
+});
+
+test('each step has its own log: prompt, replies, tools, approvals, checks and failures', () => {
+  const events = [
+    { type: 'step_activated', at: at(0) },
+    { type: 'user', at: at(1), text: 'Plan the work.' },
+    { type: 'assistant', at: at(2), text: 'Writing the brief.' },
+    { type: 'tool_requested', at: at(3), tool: 'write_file', args: { path: 'brief.md' } },
+    { type: 'approval_requested', at: at(3) },
+    { type: 'approval_decision', at: at(30), allow: true },
+    { type: 'tool_result', at: at(31), tool: 'write_file', output: { error: 'File changed' } },
+    { type: 'tool_requested', at: at(32), tool: 'submit_step', args: {} },
+    { type: 'step_submitted', at: at(40), summary: 'Brief written.' },
+    { type: 'user', at: at(41), text: 'Implement it.' },
+    { type: 'interrupted', at: at(90), message: 'Daemon restarted.' },
+  ];
+  const checks = [{ command: 'npm test', code: 1, output: 'ok 1\nnot ok 2\n', at: at(80) }];
+  const plan = stepLog({ events, checks }, { from: Date.parse(at(0)), to: Date.parse(at(40)) });
+  assert.deepEqual(
+    plan.map((line) => [formatLogTime(line.offset), line.kind, line.label, line.text]),
+    [
+      ['0:01', 'prompt', undefined, 'Plan the work.'],
+      ['0:02', 'agent', undefined, 'Writing the brief.'],
+      ['0:03', 'tool', 'write_file', 'brief.md'],
+      ['0:03', 'note', undefined, 'Waiting for approval'],
+      ['0:30', 'note', undefined, 'Allowed'],
+      ['0:31', 'error', 'write_file', 'File changed'],
+      ['0:40', 'note', 'Submitted', 'Brief written.'],
+    ],
+  );
+  const implement = stepLog({ events, checks }, { from: Date.parse(at(40)) });
+  assert.deepEqual(
+    implement.map((line) => [line.kind, line.text]),
+    [
+      ['prompt', 'Implement it.'],
+      ['tool', 'npm test'],
+      ['error', 'ok 1\nnot ok 2'],
+      ['error', 'Daemon restarted.'],
+    ],
+  );
+  assert.deepEqual(stepLog({ events }, {}), []);
+});
+
+test('log times read like a CI log', () => {
+  assert.equal(formatLogTime(4_000), '0:04');
+  assert.equal(formatLogTime(750_000), '12:30');
+  assert.equal(formatLogTime(18 * 3_600_000), '18h');
+});
+
+test('a finished step knows when it began and ended, a running one only when it began', () => {
+  const steps = runSteps(
+    session({
+      nodeId: 'approve',
+      status: 'running',
+      history: [{ nodeId: 'plan', outcome: 'success', at: at(10) }],
+    }),
+    start,
+    Date.parse(at(25)),
+  );
+  assert.deepEqual(
+    steps.map((step) => [step.from, step.to]),
+    [
+      [Date.parse(start), Date.parse(at(10))],
+      [Date.parse(at(10)), undefined],
+      [undefined, undefined],
+    ],
+  );
 });

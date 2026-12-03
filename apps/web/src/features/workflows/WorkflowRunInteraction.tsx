@@ -617,7 +617,6 @@ export function WorkflowRunInteraction({
   onOpenWorkflowRun,
   hasRunPage = true,
   actionError,
-  showHistory = false,
   workflowLabel,
 }: {
   session: Session;
@@ -629,7 +628,6 @@ export function WorkflowRunInteraction({
   /** False when the run is a ticket's or chat's own, which has no run page to open. */
   hasRunPage?: boolean;
   actionError?: string;
-  showHistory?: boolean;
   workflowLabel?: (workflowId: string) => string | undefined;
 }) {
   const flow = session.flow;
@@ -1467,7 +1465,6 @@ export function WorkflowRunInteraction({
           </dl>
         </details>
       )}
-      {showHistory && <WorkflowActivityHistory session={session} />}
       {onOpenWorkflowRun && hasRunPage && associatedWorkflowRunId && (
         <button
           type="button"
