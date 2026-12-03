@@ -1,5 +1,6 @@
 import type { Extension as EditorExtension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
+import type { IconFor } from './file-icons';
 
 /** An extension from Code's catalog: an open-source CodeMirror package that ships with Convoy. */
 export type CodeExtension = {
@@ -15,6 +16,10 @@ export type CodeExtension = {
   load?: () => Promise<EditorExtension>;
   /** Colour themes it adds to Select Color Theme. */
   themes?: ColorTheme[];
+  /** File icons for the explorer and tabs, as a VS Code file icon theme. */
+  icons?: () => Promise<IconFor>;
+  /** Comes installed, as VS Code's own extensions do: it can be turned off but not uninstalled. */
+  builtIn?: boolean;
 };
 
 /** A colour theme for the editor. The editor keeps Convoy's own colours until one is picked. */
@@ -50,6 +55,20 @@ export const editorReadFile = new WeakMap<
 >();
 
 export const catalog: CodeExtension[] = [
+  {
+    id: 'material-icon-theme',
+    name: 'Material Icon Theme',
+    publisher: 'PKief',
+    source: 'material-icon-theme · MIT',
+    description: 'Material Design icons for files and folders',
+    details: [
+      'An icon for each file type in the explorer, editor tabs and source control',
+      'Folders such as src, tests, docs and .github get their own icons',
+      'Disable it for plain names, as VS Code’s None icon theme shows',
+    ],
+    icons: async () => (await import('./material-icons')).materialIcons,
+    builtIn: true,
+  },
   {
     id: 'vim',
     name: 'Vim',
@@ -175,12 +194,17 @@ const storageKey = 'convoy.code.extensions.v1';
 /** What this person installed, and whether each is on. Kept in this browser, as VS Code keeps it per machine. */
 export type Installed = Record<string, { enabled: boolean }>;
 
+// Built-in extensions start on until the person turns one off.
+const builtIns: Installed = Object.fromEntries(
+  catalog.filter((extension) => extension.builtIn).map(({ id }) => [id, { enabled: true }]),
+);
+
 export function readInstalled(): Installed {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
-    return value && typeof value === 'object' ? (value as Installed) : {};
+    return { ...builtIns, ...(value && typeof value === 'object' ? (value as Installed) : {}) };
   } catch {
-    return {};
+    return builtIns;
   }
 }
 
@@ -206,6 +230,12 @@ export function enabledThemes(installed: Installed) {
   return catalog
     .filter((extension) => installed[extension.id]?.enabled)
     .flatMap((extension) => (extension.themes ?? []).map((theme) => ({ extension, theme })));
+}
+
+/** The file icons of the first enabled icon theme; none shows names alone. */
+export async function loadIcons(installed: Installed): Promise<IconFor | undefined> {
+  const theme = catalog.find((extension) => extension.icons && installed[extension.id]?.enabled);
+  return theme?.icons?.().catch(() => undefined);
 }
 
 const themeKey = 'convoy.code.theme.v1';
