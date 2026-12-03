@@ -1,33 +1,34 @@
-/** An Inbox row is a mention of you, waits on your review, or reports something that failed. */
+import type { AttentionItem } from './attention';
+
+/** An Inbox row is a mention of you, waits on you, or reports something that failed. */
 export type InboxCategory = 'mention' | 'review' | 'failed';
 
 export const inboxFilters: { category: InboxCategory; label: string }[] = [
   { category: 'mention', label: 'Mentions' },
-  { category: 'review', label: 'Reviews' },
+  { category: 'review', label: 'Needs you' },
   { category: 'failed', label: 'Failed' },
 ];
 
-/**
- * Which Inbox filter an attention status belongs to. Only something that went wrong is Failed;
- * a run waiting on an approval, an answer, a decision or a nudge to continue waits on your review.
- */
+/** Which Inbox filter a row's state word belongs to. */
 export function inboxCategory(status: string): InboxCategory {
   if (status === 'Mentioned') return 'mention';
-  return /fail|recovery|blocked|check what happened/i.test(status) ? 'failed' : 'review';
+  return status === 'Failed' ? 'failed' : 'review';
 }
 
-/** The line under an Inbox title: the status, plus the reason unless it only repeats the status. */
+/**
+ * The line under an Inbox title. Everything in the Inbox needs you, so that row shows only what
+ * it waits on; other states lead with their word.
+ */
 export function inboxDetail(status: string, reason?: string): string {
   // A mention's line is what the comment said.
   if (status === 'Mentioned') return `“${reason ?? ''}”`;
   if (!reason) return status;
+  if (status === 'Needs you') return reason;
   return reason.toLowerCase().startsWith(status.toLowerCase()) ? reason : `${status} · ${reason}`;
 }
 
 /** The one action a row offers when it can't be answered in place. */
-export function inboxAction(category: InboxCategory, status: string) {
-  if (category === 'failed') return 'Inspect';
-  if (/review/i.test(status)) return 'Review changes';
-  if (/answer/i.test(status)) return 'Answer';
-  return 'Open';
+export function inboxAction(item: Pick<AttentionItem, 'status' | 'action'>) {
+  if (item.status === 'Failed') return 'Inspect';
+  return item.action ?? 'Open';
 }

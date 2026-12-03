@@ -3,9 +3,10 @@ import { Search, Link2, MoreHorizontal, Settings } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
 import { formatDateTime } from '../../shared/lib/time';
-import type { RuntimeState } from '../../shared/api/runtime';
+import type { Conversation, RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
 import './chat-experience.css';
+import { sessionRunWord } from '../../shared/lib/run-state';
 
 export function ChatWorkspace({
   state,
@@ -17,6 +18,7 @@ export function ChatWorkspace({
   openReview,
   openProviders,
   openAgents,
+  createTicket,
 }: {
   state: RuntimeState;
   selectedId: string;
@@ -27,6 +29,8 @@ export function ChatWorkspace({
   openReview: (sessionId: string) => void;
   openProviders: () => void;
   openAgents?: () => void;
+  /** New ticket from a message in this chat; the ticket is linked back to the chat. */
+  createTicket?: (conversation: Conversation, text: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
@@ -76,10 +80,9 @@ export function ChatWorkspace({
                   const conversationSession = state.sessions.find(
                     (session) => session.id === c.sessionId,
                   );
-                  const live = ['running', 'queued'].includes(conversationSession?.status ?? '');
-                  const attention = ['waiting_approval', 'waiting_question'].includes(
-                    conversationSession?.status ?? '',
-                  );
+                  const word = conversationSession && sessionRunWord(conversationSession);
+                  const live = word === 'Working' || word === 'Queued';
+                  const attention = word === 'Needs you' || word === 'Failed';
                   return (
                     <span
                       className={`conversation-state${live ? ' is-live' : ''}${attention ? ' needs-attention' : ''}`}
@@ -93,12 +96,9 @@ export function ChatWorkspace({
                     const conversationSession = state.sessions.find(
                       (session) => session.id === c.sessionId,
                     );
-                    if (conversationSession?.status === 'waiting_approval')
-                      return 'Approval needed';
-                    if (conversationSession?.status === 'waiting_question')
-                      return 'Question waiting';
-                    if (['running', 'queued'].includes(conversationSession?.status ?? ''))
-                      return 'Working';
+                    // A run's state in the word every screen uses; a quiet chat says where it is.
+                    const word = conversationSession && sessionRunWord(conversationSession);
+                    if (word && !['Done', 'Paused', 'Cancelled'].includes(word)) return word;
                     const place =
                       state.projects.find((p) => p.id === c.projectId)?.name ?? 'Personal chat';
                     return c.updatedAt ? `${place} · ${formatDateTime(c.updatedAt)}` : place;
@@ -195,6 +195,7 @@ export function ChatWorkspace({
               openReview={openReview}
               openProviders={openProviders}
               openAgents={openAgents}
+              createTicket={createTicket && ((text) => createTicket(current, text))}
             />
           </>
         )}

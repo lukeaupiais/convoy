@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUp, Check, Copy, X, SlidersHorizontal, ChartNoAxesColumn } from 'lucide-react';
+import {
+  ArrowUp,
+  Check,
+  Copy,
+  X,
+  SlidersHorizontal,
+  ChartNoAxesColumn,
+  TicketPlus,
+} from 'lucide-react';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { Select } from '../../shared/ui/Select';
 import { MessageText } from './MessageText';
@@ -25,6 +33,7 @@ import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
+import { sessionRunWord } from '../../shared/lib/run-state';
 import { defaultModel, modelChoices } from '../../shared/lib/models';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
@@ -94,6 +103,7 @@ export function SessionChat({
   openReview,
   openProviders,
   openAgents,
+  createTicket,
   headerTarget,
   settingsRequest = 0,
 }: {
@@ -106,6 +116,8 @@ export function SessionChat({
   openReview: (sessionId: string) => void;
   openProviders: () => void;
   openAgents?: () => void;
+  /** Opens New ticket filled in from a message, then links the ticket to this chat. */
+  createTicket?: (text: string) => void;
 }) {
   const key = `convoy.chat.v1.${taskId}`;
   const [local, setLocal] = useState(() => load(key));
@@ -139,27 +151,15 @@ export function SessionChat({
     (['interrupted', 'failed', 'paused', 'awaiting_submission'].includes(session.status) ||
       (!!session.pendingMessages?.some((m) => m.held) && !running));
   const canResume = stopped && !running && !stopping && session?.assignment?.state !== 'uncertain';
+  // A run says the word every screen uses; a plain chat that has replied is Finished.
+  const word = session && sessionRunWord(session);
   const status = stopping
     ? 'Stopping…'
-    : session?.assignment?.state === 'uncertain'
-      ? 'Check what happened'
-      : session?.pending
-        ? 'Approval needed'
-        : session?.pendingQuestion
-          ? 'Answer needed'
-          : session?.flow?.status === 'waiting_gate'
-            ? 'Decision needed'
-            : session?.status === 'queued'
-              ? 'Queued'
-              : running
-                ? 'Running'
-                : stopped
-                  ? session?.status === 'failed'
-                    ? 'Failed'
-                    : 'Stopped'
-                  : session?.events.some((e) => e.type === 'assistant')
-                    ? 'Finished'
-                    : 'Ready';
+    : word && (word !== 'Done' || session.workflow || session.activeTicketId)
+      ? word
+      : session?.events.some((e) => e.type === 'assistant')
+        ? 'Finished'
+        : 'Ready';
   const [viewSession, setViewSession] = useState('all');
   const [controlsOpen, setControlsOpen] = useState(false);
   const [workflowOpen, setWorkflowOpen] = useState(false);
@@ -473,19 +473,31 @@ export function SessionChat({
                 {!!e.attachments?.length && (
                   <AttachmentList sessionId={taskId} files={e.attachments} />
                 )}
-                <button
-                  className="copy-message"
-                  aria-label="Copy message"
-                  title="Copy message"
-                  onClick={() =>
-                    copyText(e.text ?? '').then(
-                      () => setCopiedSeq(e.seq),
-                      () => setError('Clipboard unavailable.'),
-                    )
-                  }
-                >
-                  {copiedSeq === e.seq ? <Check size={14} /> : <Copy size={14} />}
-                </button>
+                <div className="message-actions">
+                  <button
+                    className="message-action"
+                    aria-label="Copy message"
+                    title="Copy message"
+                    onClick={() =>
+                      copyText(e.text ?? '').then(
+                        () => setCopiedSeq(e.seq),
+                        () => setError('Clipboard unavailable.'),
+                      )
+                    }
+                  >
+                    {copiedSeq === e.seq ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                  {createTicket && e.text && (
+                    <button
+                      className="message-action"
+                      aria-label="Create ticket from message"
+                      title="Create ticket"
+                      onClick={() => createTicket(e.text ?? '')}
+                    >
+                      <TicketPlus size={14} />
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           ) : e.type === 'ticket_linked' && e.ticketId ? (

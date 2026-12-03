@@ -144,6 +144,7 @@ export const runtimeCommandContracts = {
       'customFields',
       'boardId',
       'destination',
+      'workType',
     ],
   ),
   createRelatedTicket: contract(
@@ -160,6 +161,10 @@ export const runtimeCommandContracts = {
   deleteTicketComment: contract(['entryId']),
   readTicketActivity: contract(['ticketId', 'beforeSequence']),
   dismissMention: contract(['id']),
+  saveSprint: contract([], ['id', 'projectId', 'name', 'goal', 'startDate', 'endDate']),
+  deleteSprint: contract(['id']),
+  startSprint: contract(['id']),
+  completeSprint: contract(['id'], ['moveTo']),
   saveTicketConnection: contract(
     ['organizationId', 'name', 'provider'],
     ['id', 'revision', 'enabled', 'teamId', 'credentialEnv', 'manifest', 'capabilities'],

@@ -48,9 +48,11 @@ sections are design requirements, not evidence of a shipped capability.
 - [Custom ticket sources](custom-ticket-source-spec.md)
 - [Ticket sync bindings, project routing, and board projection](ticket-sync-bindings-spec.md)
 - [Ticket activity and comments](ticket-activity-spec.md)
+- [Production feedback](production-feedback-spec.md)
 - [Person-or-agent assignee](ticket-assignee-spec.md)
 - [GitHub pull requests](github-pull-requests-spec.md)
 - [Code workbench](code-workbench-spec.md)
+- [Data view](data-view-spec.md)
 
 Reusable configuration and browser resources live in `docs/examples/` and the
 example files alongside these guides. Tests verify behavior at the corresponding
