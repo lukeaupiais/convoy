@@ -18,7 +18,7 @@ test('anything waiting on a person is a review; only what went wrong is Failed',
   for (const status of [
     'Review needed',
     'Decision needed',
-    'Question',
+    'Answer needed',
     'Approval needed',
     'Waiting to continue',
     'Review requested',
@@ -36,7 +36,7 @@ test('anything waiting on a person is a review; only what went wrong is Failed',
 
 test('a row that can’t be answered in place offers one plain action', () => {
   assert.equal(inboxAction('review', 'Review needed'), 'Review changes');
-  assert.equal(inboxAction('review', 'Question'), 'Answer');
+  assert.equal(inboxAction('review', 'Answer needed'), 'Answer');
   assert.equal(inboxAction('review', 'Waiting to continue'), 'Open');
   assert.equal(inboxAction('failed', 'Failed'), 'Inspect');
 });
@@ -44,7 +44,7 @@ test('a row that can’t be answered in place offers one plain action', () => {
 test('the detail line never repeats the status', () => {
   assert.equal(inboxDetail('Decision needed'), 'Decision needed');
   assert.equal(inboxDetail('Approval needed', 'Approval needed: bash'), 'Approval needed: bash');
-  assert.equal(inboxDetail('Question', 'Which branch?'), 'Question · Which branch?');
+  assert.equal(inboxDetail('Answer needed', 'Which branch?'), 'Answer needed · Which branch?');
 });
 
 const { createElement } = await import('react');

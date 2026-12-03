@@ -425,7 +425,7 @@ test('a decision reads "Decision needed" unless someone else makes it', () => {
     workflowRunLabel({ status: 'waiting_gate', humanTaskReviewerEligible: false }),
     'Waiting for review',
   );
-  assert.equal(workflowRunLabel({ status: 'awaiting_continue' }), 'Ready to continue');
+  assert.equal(workflowRunLabel({ status: 'awaiting_continue' }), 'Waiting to continue');
   assert.equal(workflowRunLabel({ status: 'completed' }), 'Completed');
 });
 

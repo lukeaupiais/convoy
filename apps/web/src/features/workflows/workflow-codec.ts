@@ -277,7 +277,7 @@ export function fresh(type: NodeKind = 'agent', index = 0): GraphNode {
   if (type === 'agent')
     return {
       ...common,
-      prompt: 'Describe the work this agent must complete.',
+      prompt: 'Do the work the ticket describes, then summarize what you changed.',
       session: { mode: 'continue' },
       permissions: 'read-write',
       maxRounds: 12,

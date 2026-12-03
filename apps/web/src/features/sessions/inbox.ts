@@ -24,6 +24,6 @@ export function inboxDetail(status: string, reason?: string): string {
 export function inboxAction(category: InboxCategory, status: string) {
   if (category === 'failed') return 'Inspect';
   if (/review/i.test(status)) return 'Review changes';
-  if (/question/i.test(status)) return 'Answer';
+  if (/answer/i.test(status)) return 'Answer';
   return 'Open';
 }

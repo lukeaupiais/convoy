@@ -447,8 +447,8 @@ test('runs without a ticket and without output retain an empty neutral result su
 test('known engine states use concise operator labels with readable generic fallback', () => {
   assert.equal(workflowStatusLabel('waiting_gate'), 'Decision needed');
   assert.equal(workflowStatusLabel('waiting_event'), 'Waiting for event');
-  assert.equal(workflowStatusLabel('awaiting_continue'), 'Ready to continue');
-  assert.equal(workflowStatusLabel('awaiting_submission'), 'Output needed');
+  assert.equal(workflowStatusLabel('awaiting_continue'), 'Waiting to continue');
+  assert.equal(workflowStatusLabel('awaiting_submission'), 'Waiting to continue');
   assert.equal(workflowStatusLabel('paused_by_adapter'), 'Paused by adapter');
 });
 
