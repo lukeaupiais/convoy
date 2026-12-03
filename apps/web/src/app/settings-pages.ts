@@ -1,10 +1,21 @@
-/** The pages behind the sidebar's one Settings entry, with their tab labels. */
-export const settingsPages = [
-  ['Project settings', 'Project'],
-  ['Agents', 'Agents'],
-  ['Integrations', 'Integrations'],
-  ['Providers', 'Providers'],
-  ['Environments', 'Environments'],
-] as const;
+/** Settings has its own navigation: the open project's pages, then the workspace's. */
+export const settingsGroups: readonly (readonly [
+  string,
+  readonly (readonly [string, string])[],
+])[] = [
+  ['Project', [['Project settings', 'General']]],
+  [
+    'Workspace',
+    [
+      ['Agents', 'Agent profiles'],
+      ['Providers', 'Providers'],
+      ['Environments', 'Environments'],
+      ['Integrations', 'Integrations'],
+    ],
+  ],
+];
+
+/** Every settings page with its label in the settings navigation. */
+export const settingsPages = settingsGroups.flatMap(([, pages]) => pages);
 
 export const isSettingsPage = (page: string) => settingsPages.some(([id]) => id === page);

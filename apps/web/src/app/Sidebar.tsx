@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ConvoyMark } from '../shared/ui/ConvoyMark';
 import { isSettingsPage } from './settings-pages';
+import { SettingsNav } from './SettingsNav';
 import { countLabel } from '../shared/lib/number';
 type Props = {
   page: string;
@@ -29,7 +30,10 @@ type Props = {
   unpin: (id: number) => void;
   projects: { id: string; name: string }[];
   projectId?: string;
-  openProject: (id: string, page: 'Project board' | 'Workflows' | 'Wiki') => void;
+  openProject: (
+    id: string,
+    page: 'Project board' | 'Workflows' | 'Wiki' | 'Project settings',
+  ) => void;
   inboxCount: number;
   search: ReactNode;
 };
@@ -131,94 +135,107 @@ export function Sidebar({
           <X size={18} />
         </button>
       </div>
-      {search}
-      <nav aria-label="Main navigation">
-        <button
-          title="Inbox"
-          aria-label={inboxCount ? `Inbox, ${countLabel(inboxCount, 'item')}` : 'Inbox'}
-          aria-current={page === 'Inbox' ? 'page' : undefined}
-          onClick={() => navigate('Inbox')}
-        >
-          <Inbox size={17} />
-          <span className="nav-label-text">Inbox</span>
-          {!!inboxCount && <span className="sidebar-attention-count">{inboxCount}</span>}
-        </button>
-        {navButton('My work', 'My work', CircleUser)}
-        {navButton('Chat', 'Chat', MessageSquare)}
-        {projects.length > 0 && (
-          <div className="nav-section-label">
-            <span className="nav-label-text">Projects</span>
-          </div>
-        )}
-        {projects.map((project) => (
-          <div className="nav-project" key={project.id}>
+      {isSettingsPage(page) ? (
+        <SettingsNav
+          page={page}
+          navigate={navigate}
+          projects={projects}
+          projectId={projectId}
+          openProject={openProject}
+        />
+      ) : (
+        <>
+          {search}
+          <nav aria-label="Main navigation">
             <button
-              className="nav-project-toggle"
-              title={project.name}
-              aria-expanded={isExpanded(project.id)}
-              onClick={() =>
-                setExpanded((ids) => ({ ...ids, [project.id]: !isExpanded(project.id) }))
-              }
+              title="Inbox"
+              aria-label={inboxCount ? `Inbox, ${countLabel(inboxCount, 'item')}` : 'Inbox'}
+              aria-current={page === 'Inbox' ? 'page' : undefined}
+              onClick={() => navigate('Inbox')}
             >
-              {isExpanded(project.id) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-              <span className="nav-label-text">{project.name}</span>
+              <Inbox size={17} />
+              <span className="nav-label-text">Inbox</span>
+              {!!inboxCount && <span className="sidebar-attention-count">{inboxCount}</span>}
             </button>
-            {isExpanded(project.id) &&
-              projectViews.map(([view, label, Icon]) => (
+            {navButton('My work', 'My work', CircleUser)}
+            {navButton('Chat', 'Chat', MessageSquare)}
+            {projects.length > 0 && (
+              <div className="nav-section-label">
+                <span className="nav-label-text">Projects</span>
+              </div>
+            )}
+            {projects.map((project) => (
+              <div className="nav-project" key={project.id}>
                 <button
-                  key={view}
-                  className="nav-project-view"
-                  title={`${project.name} · ${label}`}
-                  aria-label={`${project.name} ${label}`}
-                  aria-current={page === view && project.id === projectId ? 'page' : undefined}
-                  onClick={() => openProject(project.id, view)}
+                  className="nav-project-toggle"
+                  title={project.name}
+                  aria-expanded={isExpanded(project.id)}
+                  onClick={() =>
+                    setExpanded((ids) => ({ ...ids, [project.id]: !isExpanded(project.id) }))
+                  }
                 >
-                  <Icon size={16} />
-                  <span className="nav-label-text">{label}</span>
+                  {isExpanded(project.id) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  <span className="nav-label-text">{project.name}</span>
                 </button>
+                {isExpanded(project.id) &&
+                  projectViews.map(([view, label, Icon]) => (
+                    <button
+                      key={view}
+                      className="nav-project-view"
+                      title={`${project.name} · ${label}`}
+                      aria-label={`${project.name} ${label}`}
+                      aria-current={page === view && project.id === projectId ? 'page' : undefined}
+                      onClick={() => openProject(project.id, view)}
+                    >
+                      <Icon size={16} />
+                      <span className="nav-label-text">{label}</span>
+                    </button>
+                  ))}
+              </div>
+            ))}
+          </nav>
+          {pins.length > 0 && (
+            <section className="sidebar-pins" aria-label="Pinned tickets">
+              <div className="nav-section-label">
+                <Pin size={13} />
+                <span className="nav-label-text">Pinned</span>
+              </div>
+              {pins.map((t) => (
+                <div className="pinned-row" key={t.id}>
+                  <button
+                    title={`CVY-${t.id} · ${t.title}`}
+                    aria-label={`Open pinned ticket ${t.title}`}
+                    onClick={() => inspect(t.id)}
+                  >
+                    <Pin size={14} />
+                    <span className="nav-label-text">{t.title}</span>
+                  </button>
+                  <button
+                    className="unpin nav-label-text"
+                    aria-label={`Unpin ${t.title}`}
+                    onClick={() => unpin(t.id)}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
               ))}
-          </div>
-        ))}
-      </nav>
-      {pins.length > 0 && (
-        <section className="sidebar-pins" aria-label="Pinned tickets">
-          <div className="nav-section-label">
-            <Pin size={13} />
-            <span className="nav-label-text">Pinned</span>
-          </div>
-          {pins.map((t) => (
-            <div className="pinned-row" key={t.id}>
-              <button
-                title={`CVY-${t.id} · ${t.title}`}
-                aria-label={`Open pinned ticket ${t.title}`}
-                onClick={() => inspect(t.id)}
-              >
-                <Pin size={14} />
-                <span className="nav-label-text">{t.title}</span>
-              </button>
-              <button
-                className="unpin nav-label-text"
-                aria-label={`Unpin ${t.title}`}
-                onClick={() => unpin(t.id)}
-              >
-                <X size={12} />
-              </button>
-            </div>
-          ))}
-        </section>
+            </section>
+          )}
+        </>
       )}
       <div className="navigation-bottom">
-        <nav aria-label="Configuration">
-          <button
-            title="Settings"
-            aria-label="Settings"
-            aria-current={isSettingsPage(page) ? 'page' : undefined}
-            onClick={() => navigate('Project settings')}
-          >
-            <Settings size={17} />
-            <span className="nav-label-text">Settings</span>
-          </button>
-        </nav>
+        {!isSettingsPage(page) && (
+          <nav aria-label="Configuration">
+            <button
+              title="Settings"
+              aria-label="Settings"
+              onClick={() => navigate('Project settings')}
+            >
+              <Settings size={17} />
+              <span className="nav-label-text">Settings</span>
+            </button>
+          </nav>
+        )}
         <button
           className="collapse-sidebar"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
