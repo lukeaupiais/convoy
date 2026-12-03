@@ -9,6 +9,7 @@ import { CodeEditor } from './CodeEditor';
 import { ExtensionPage } from './ExtensionPage';
 import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileTree } from './FileTree';
+import { PreviewPane } from './PreviewPane';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
@@ -121,9 +122,11 @@ export function CodePage({
     if (active === `extension:${extensionTab}`) setActive(tabs.at(-1)?.path);
     setExtensionTab(undefined);
   }
-  // Ports servers printed in the terminal, and the one just noticed.
+  // Ports servers printed in the terminal, the one being previewed, and the one just noticed.
   const [ports, setPorts] = useState<number[]>([]);
+  const [appPreview, setAppPreview] = useState<LocalAddress>();
   const [notice, setNotice] = useState<number>();
+  const [saves, setSaves] = useState(0);
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
@@ -265,6 +268,7 @@ export function CodePage({
       setTabs((list) =>
         list.map((value) => (value.path === path ? { ...value, text: content, hash } : value)),
       );
+      setSaves((value) => value + 1);
       void refreshChanges();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -316,6 +320,10 @@ export function CodePage({
     portsRef.current = [...portsRef.current, port].sort((a, b) => a - b);
     setPorts(portsRef.current);
     setNotice(port);
+  }
+  function showPreview(address: LocalAddress) {
+    setNotice(undefined);
+    setAppPreview(address);
   }
   // The tab opens at once so the browser allows it, then goes to a fresh one-time address.
   function openInTab(address: LocalAddress) {
@@ -414,84 +422,102 @@ export function CodePage({
           )}
         </nav>
         <section className="code-editor-area" aria-label="Editor">
-          {(tabs.length > 0 || extensionTabFor) && (
-            <div className="code-tabs" role="tablist">
-              {tabs.map((value) => (
-                <div
-                  key={value.path}
-                  className="code-tab"
-                  role="tab"
-                  aria-selected={value.path === active}
-                >
-                  <button title={value.path} onClick={() => setActive(value.path)}>
-                    {value.path.split('/').at(-1)}
-                  </button>
-                  <button
-                    className="code-tab-close"
-                    aria-label={
-                      value.draft === value.text
-                        ? `Close ${value.path}`
-                        : `Close ${value.path}, not saved`
-                    }
-                    onClick={() => void closeTab(value.path)}
-                  >
-                    {value.draft === value.text ? (
-                      <X size={13} />
-                    ) : (
-                      <span className="code-tab-unsaved" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              ))}
-              {extensionTabFor && (
-                <div
-                  className="code-tab is-extension"
-                  role="tab"
-                  aria-selected={extension === extensionTabFor}
-                >
-                  <button onClick={() => showExtension(extensionTabFor.id)}>
-                    Extension: {extensionTabFor.name}
-                  </button>
-                  <button
-                    className="code-tab-close"
-                    aria-label={`Close Extension: ${extensionTabFor.name}`}
-                    onClick={closeExtension}
-                  >
-                    <X size={13} />
-                  </button>
+          <div className="code-editor-split">
+            <div className="code-editor-group">
+              {(tabs.length > 0 || extensionTabFor) && (
+                <div className="code-tabs" role="tablist">
+                  {tabs.map((value) => (
+                    <div
+                      key={value.path}
+                      className="code-tab"
+                      role="tab"
+                      aria-selected={value.path === active}
+                    >
+                      <button title={value.path} onClick={() => setActive(value.path)}>
+                        {value.path.split('/').at(-1)}
+                      </button>
+                      <button
+                        className="code-tab-close"
+                        aria-label={
+                          value.draft === value.text
+                            ? `Close ${value.path}`
+                            : `Close ${value.path}, not saved`
+                        }
+                        onClick={() => void closeTab(value.path)}
+                      >
+                        {value.draft === value.text ? (
+                          <X size={13} />
+                        ) : (
+                          <span className="code-tab-unsaved" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                  {extensionTabFor && (
+                    <div
+                      className="code-tab is-extension"
+                      role="tab"
+                      aria-selected={extension === extensionTabFor}
+                    >
+                      <button onClick={() => showExtension(extensionTabFor.id)}>
+                        Extension: {extensionTabFor.name}
+                      </button>
+                      <button
+                        className="code-tab-close"
+                        aria-label={`Close Extension: ${extensionTabFor.name}`}
+                        onClick={closeExtension}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
+              {error && (
+                <p className="code-error" role="alert">
+                  {error}
+                </p>
+              )}
+              {tab ? (
+                <>
+                  <div className="code-crumbs">{tab.path.split('/').join(' › ')}</div>
+                  <CodeEditor
+                    key={tab.path}
+                    path={tab.path}
+                    text={tab.draft}
+                    onChange={(draft) => edit(tab.path, draft)}
+                    onSave={(text) => void save(tab.path, text)}
+                    readOnly={!!viewing}
+                    extensions={loaded}
+                    colorTheme={colorTheme}
+                    readFile={readOther}
+                  />
+                </>
+              ) : extension ? (
+                <ExtensionPage
+                  extension={extension}
+                  installed={installed}
+                  actions={extensionActions}
+                />
+              ) : (
+                !error && (
+                  <p className="code-empty">
+                    {workspace ? 'Open a file from the tree.' : 'Opening the repository…'}
+                  </p>
+                )
+              )}
             </div>
-          )}
-          {error && (
-            <p className="code-error" role="alert">
-              {error}
-            </p>
-          )}
-          {tab ? (
-            <>
-              <div className="code-crumbs">{tab.path.split('/').join(' › ')}</div>
-              <CodeEditor
-                key={tab.path}
-                path={tab.path}
-                text={tab.draft}
-                onChange={(draft) => edit(tab.path, draft)}
-                onSave={(text) => void save(tab.path, text)}
-                readOnly={!!viewing}
-                extensions={loaded}
-                colorTheme={colorTheme}
-                readFile={readOther}
+            {appPreview && !viewing && (
+              <PreviewPane
+                address={appPreview}
+                reloads={saves}
+                withControl={withControl}
+                open={showPreview}
+                openInTab={openInTab}
+                close={() => setAppPreview(undefined)}
               />
-            </>
-          ) : extension ? (
-            <ExtensionPage extension={extension} installed={installed} actions={extensionActions} />
-          ) : (
-            !error && (
-              <p className="code-empty">
-                {workspace ? 'Open a file from the tree.' : 'Opening the repository…'}
-              </p>
-            )
-          )}
+            )}
+          </div>
           {notice !== undefined && !viewing && (
             <div className="code-notice" role="status">
               <p>
@@ -502,11 +528,14 @@ export function CodePage({
                 </button>
               </p>
               <div className="code-notice-actions">
+                <button onClick={() => openInTab({ port: notice, path: '/' })}>
+                  Open in new tab
+                </button>
                 <button
                   className="is-primary"
-                  onClick={() => openInTab({ port: notice, path: '/' })}
+                  onClick={() => showPreview({ port: notice, path: '/' })}
                 >
-                  Open in new tab
+                  Preview
                 </button>
               </div>
             </div>
@@ -517,7 +546,7 @@ export function CodePage({
               withControl={withControl}
               ports={ports}
               onAddress={noticePort}
-              preview={openInTab}
+              preview={showPreview}
               openInTab={openInTab}
             />
           )}
