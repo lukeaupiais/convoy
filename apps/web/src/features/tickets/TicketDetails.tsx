@@ -1158,6 +1158,16 @@ export function TicketDetails({
                     <dd>{assigneeName({ kind: 'user', id: ticket.reviewerId }, members)}</dd>
                   </div>
                 )}
+                {ticket.reporterId && (
+                  <div>
+                    <dt>Reporter</dt>
+                    <dd>
+                      {ticket.reporterId === state.currentUser?.id
+                        ? state.currentUser.displayName
+                        : assigneeName({ kind: 'user', id: ticket.reporterId }, members)}
+                    </dd>
+                  </div>
+                )}
                 {ticket.label && (
                   <div>
                     <dt>Label</dt>

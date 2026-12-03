@@ -427,6 +427,15 @@ function App() {
     navigate('Review');
   }
 
+  /** The open ticket's address, which opens it straight away. */
+  async function copyLink() {
+    try {
+      await copyText(window.location.href);
+      setToast('Link copied');
+    } catch {
+      setToast('Clipboard unavailable.', true);
+    }
+  }
   async function copyCommand() {
     try {
       await copyText(`npm run attach -- CVY-${selected} --read-only`);
@@ -866,6 +875,14 @@ function App() {
                   closeOnSelect={false}
                   locked={ticketMenuCommandActive}
                 >
+                  <button
+                    onClick={() => {
+                      void copyLink();
+                      setTicketMenuOpen(false);
+                    }}
+                  >
+                    Copy link
+                  </button>
                   <button
                     disabled={ticketMenuCommandActive}
                     onClick={() => {
