@@ -3,7 +3,13 @@ export const settingsGroups: readonly (readonly [
   string,
   readonly (readonly [string, string])[],
 ])[] = [
-  ['Project', [['Project settings', 'General']]],
+  [
+    'Project',
+    [
+      ['Project settings', 'General'],
+      ['Project agents', 'Agents'],
+    ],
+  ],
   [
     'Workspace',
     [

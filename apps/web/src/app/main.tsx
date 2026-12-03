@@ -452,6 +452,7 @@ function App() {
       {
         'Project board': 'Board',
         'Project settings': 'General',
+        'Project agents': 'Agents',
         Agents: 'Agent profiles',
         Review: 'Review changes',
       } as Record<string, string>
@@ -671,6 +672,23 @@ function App() {
           </section>
         )}
 
+        {page === 'Project agents' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ProjectSettings
+                key={project.id}
+                section="agents"
+                project={project}
+                state={liveRuntime}
+                onManageAgents={() => navigate('Agents')}
+              />
+            </fieldset>
+          </section>
+        )}
         {page === 'Project settings' && project && liveRuntime && (
           <section className="runtime-page project-settings-page">
             <fieldset
@@ -680,6 +698,7 @@ function App() {
             >
               <ProjectSettings
                 key={project.id}
+                section="general"
                 project={project}
                 state={liveRuntime}
                 onManageAgents={() => navigate('Agents')}
