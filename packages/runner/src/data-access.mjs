@@ -8,7 +8,7 @@
  * slow query can be stopped without blocking the runner. Read only is enforced by the
  * database: a READ ONLY transaction, or a file opened read-only.
  */
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
 import Cursor from 'pg-cursor';
@@ -20,14 +20,23 @@ const CONNECT_TIMEOUT_MS = 10_000;
 const ENV_FILES = ['.env', '.env.local', '.env.development', '.env.development.local'];
 const POSTGRES_URL = /^postgres(ql)?:\/\//i;
 
-/** The main checkout: env files and local databases are usually git-ignored, so worktrees lack them. */
+/**
+ * The main checkout: env files and local databases are usually git-ignored, so worktrees lack them.
+ * It is the folder that holds the shared Git directory as its `.git`; when none does (a
+ * `--separate-git-dir` clone), the folder itself is the checkout.
+ */
 export async function mainCheckout(git, root, signal) {
   const result = await git(
     root,
     ['rev-parse', '--path-format=absolute', '--git-common-dir'],
     signal,
   );
-  return result.code === 0 ? dirname(result.output.trim()) : root;
+  if (result.code !== 0) return root;
+  const common = result.output.trim();
+  try {
+    if ((await realpath(join(dirname(common), '.git'))) === (await realpath(common))) return dirname(common);
+  } catch {}
+  return root;
 }
 
 /** KEY=value lines, as dotenv reads them (export prefix, quotes and comments). */
