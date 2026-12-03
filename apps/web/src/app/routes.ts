@@ -24,8 +24,13 @@ export type AppRoute = {
   /** The chat whose changes the Review page shows: `#/reviews/<id>`. */
   reviewId?: string;
   runId?: string;
+  /** The board's view other than Board itself: `#/projects/<id>/board/list`. */
+  boardView?: BoardView;
   ticket?: number;
 };
+
+export type BoardView = 'board' | 'list' | 'backlog' | 'timeline' | 'runs';
+const boardViews: BoardView[] = ['list', 'backlog', 'timeline', 'runs'];
 
 const pagePaths: [AppPage, string][] = [
   ['Inbox', 'inbox'],
@@ -72,6 +77,12 @@ export function parseAppRoute(hash: string): AppRoute | null {
     route = segments[1] ? { page: 'Chat', conversationId: segments[1] } : { page: 'Chat' };
   else if (segments[0] === 'reviews' && segments.length === 2)
     route = { page: 'Review', reviewId: segments[1] };
+  else if (
+    segments[0] === 'board' &&
+    segments.length === 2 &&
+    boardViews.includes(segments[1] as BoardView)
+  )
+    route = { page: 'Project board', boardView: segments[1] as BoardView };
   else if (segments[0] === 'workflows' && segments.length === 3 && segments[1] === 'runs')
     route = { page: 'Workflows', runId: segments[2] };
   else {
@@ -91,6 +102,8 @@ export function appRouteHash(route: AppRoute) {
     path += '/' + encodeURIComponent(route.conversationId);
   if (route.page === 'Review' && route.reviewId) path += '/' + encodeURIComponent(route.reviewId);
   if (route.page === 'Workflows' && route.runId) path += '/runs/' + encodeURIComponent(route.runId);
+  if (route.page === 'Project board' && route.boardView && route.boardView !== 'board')
+    path += '/' + route.boardView;
   if (route.projectId && ['Project board', 'Workflows', 'Code', 'Data'].includes(route.page))
     path = `projects/${encodeURIComponent(route.projectId)}/${path}`;
   return '#/' + path + (route.ticket ? `?ticket=${route.ticket}` : '');

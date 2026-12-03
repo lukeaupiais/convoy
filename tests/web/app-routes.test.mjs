@@ -72,3 +72,21 @@ test('a review has its own address', () => {
   assert.deepEqual(parseAppRoute('#/reviews/chat-1'), { page: 'Review', reviewId: 'chat-1' });
   assert.equal(parseAppRoute('#/reviews/chat-1/extra'), null);
 });
+
+test('the board view stays in the address, and Board itself needs no suffix', () => {
+  assert.equal(
+    appRouteHash({ page: 'Project board', projectId: 'p1', boardView: 'list' }),
+    '#/projects/p1/board/list',
+  );
+  assert.equal(
+    appRouteHash({ page: 'Project board', projectId: 'p1', boardView: 'board' }),
+    '#/projects/p1/board',
+  );
+  assert.deepEqual(parseAppRoute('#/projects/p1/board/runs?ticket=4'), {
+    page: 'Project board',
+    boardView: 'runs',
+    projectId: 'p1',
+    ticket: 4,
+  });
+  assert.equal(parseAppRoute('#/projects/p1/board/nowhere'), null);
+});

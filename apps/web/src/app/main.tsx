@@ -42,7 +42,7 @@ import { ActiveContext } from '../features/access';
 import { ProjectSwitcher } from '../features/access/ProjectSwitcher';
 import { projectContexts } from '../features/access/project-contexts';
 import { ticketNavigationReducer } from './ticket-navigation';
-import { appRouteHash, isAppPage, parseAppRoute } from './routes';
+import { appRouteHash, isAppPage, parseAppRoute, type BoardView } from './routes';
 import { errorMessage } from '../shared/lib/error';
 
 type Status = 'Backlog' | 'Ready' | 'In progress' | 'In review' | 'Done';
@@ -200,6 +200,7 @@ function App() {
     return () => window.removeEventListener('hashchange', followWikiLink);
   }, [routeProjects, runtimeStale]);
   const [workflowRunId, setWorkflowRunId] = useState<string | undefined>(initialRoute?.runId);
+  const [boardView, setBoardView] = useState<BoardView>(initialRoute?.boardView ?? 'board');
   const workflowContextKey = JSON.stringify([
     liveRuntime?.deployment?.id,
     liveRuntime?.currentUser?.id,
@@ -275,6 +276,7 @@ function App() {
         conversationId: page === 'Chat' ? chatConversationId || undefined : undefined,
         reviewId: page === 'Review' ? reviewId || undefined : undefined,
         runId: page === 'Workflows' ? workflowRunId : undefined,
+        boardView: page === 'Project board' ? boardView : undefined,
         ticket: selected ?? undefined,
       })
     : undefined;
@@ -307,6 +309,7 @@ function App() {
       setSelected(route.ticket ?? null);
       if (route.page === 'Chat') setChatConversationId(route.conversationId ?? '');
       if (route.page === 'Review') setReviewId(route.reviewId ?? '');
+      if (route.page === 'Project board') setBoardView(route.boardView ?? 'board');
       if (route.page === 'Workflows') {
         setWorkflowRunId(route.runId);
       }
@@ -804,6 +807,8 @@ function App() {
             }}
             onManageIntegrations={() => navigate('Integrations')}
             runtimeAvailable={!runtimeStale}
+            view={boardView}
+            setView={setBoardView}
             onOpenRun={(target) =>
               target.kind === 'ticket' ? setSelected(target.id) : openWorkflowRun(target.id)
             }

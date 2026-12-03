@@ -32,6 +32,9 @@ type Props = {
   onManageIntegrations: () => void;
   onOpenRun: (target: ProjectRunTarget) => void;
   runtimeAvailable?: boolean;
+  /** Board, List, Backlog, Timeline or Runs; the app keeps it in the address. */
+  view: 'board' | 'list' | 'backlog' | 'timeline' | 'runs';
+  setView: (view: 'board' | 'list' | 'backlog' | 'timeline' | 'runs') => void;
 };
 const starter: Board = {
   id: 'new-board',
@@ -62,6 +65,8 @@ export function BoardStudio({
   onNewTicket,
   onManageIntegrations,
   onOpenRun,
+  view,
+  setView,
   runtimeAvailable = true,
 }: Props) {
   const boards = useMemo(
@@ -142,7 +147,6 @@ export function BoardStudio({
   }, [boardMenuOpen]);
   const [draft, setDraft] = useState<Board>(board);
   const [editing, setEditing] = useState(false);
-  const [view, setView] = useState<'board' | 'list' | 'backlog' | 'timeline' | 'runs'>('board');
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
   // Like a Jira Scrum board: the active sprint by default, once the project has sprints.
