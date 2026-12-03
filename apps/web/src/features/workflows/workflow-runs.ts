@@ -1,5 +1,5 @@
 import type { RuntimeState, WorkflowDefinition, WorkflowRun } from '../../shared/api/runtime';
-import { workflowStatusLabel } from './workflow-status';
+import { workflowRunWord } from '../../shared/lib/run-state';
 
 export function independentWorkflowRuns(state: RuntimeState, projectId?: string) {
   return (state.workflowRuns ?? []).filter(
@@ -94,14 +94,9 @@ export function workflowOverview(state: RuntimeState, projectId: string) {
     });
 }
 
-/**
- * A run status in sentence case. A decision is "Decision needed" unless
- * someone else must make it, then "Waiting for review".
- */
+/** A run's state in the word every screen uses (see shared/lib/run-state). */
 export function workflowRunLabel(run: { status: string; humanTaskReviewerEligible?: boolean }) {
-  if (run.status === 'waiting_gate' && run.humanTaskReviewerEligible === false)
-    return 'Waiting for review';
-  return workflowStatusLabel(run.status);
+  return workflowRunWord(run);
 }
 
 export function workflowForRun(run: WorkflowRun, workflows: WorkflowDefinition[]) {

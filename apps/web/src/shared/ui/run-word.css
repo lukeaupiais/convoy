@@ -1,0 +1,27 @@
+.run-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.run-word::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-teal);
+}
+.run-word.is-attention::before {
+  background: var(--color-warning);
+}
+.run-word.is-failed::before {
+  background: var(--color-danger);
+}
+.run-word.is-done::before {
+  background: var(--color-success);
+}
+.run-word:is(.is-queued, .is-muted)::before {
+  background: var(--color-text-subtle);
+}

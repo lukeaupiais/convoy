@@ -2,6 +2,7 @@ import type { RuntimeState } from '../../shared/api/runtime';
 import { projectRuns, type ProjectRunRow, type ProjectRunTarget } from './project-runs';
 import { formatDateTime } from '../../shared/lib/time';
 import './project-runs.css';
+import { RunWord } from '../../shared/ui/RunWord';
 
 /** The project's Runs tab: the runs that need you at the top, then every other run. */
 export function ProjectRuns({
@@ -29,7 +30,7 @@ export function ProjectRuns({
               <span className="project-run-ticket">
                 {row.ticket ? `CVY-${row.ticket.id} ${row.ticket.title}` : 'No ticket'}
               </span>
-              <span className={`project-run-status is-${row.run.status}`}>{row.status}</span>
+              <RunWord word={row.status} className="project-run-status" />
               <time dateTime={row.at}>{formatDateTime(row.at)}</time>
             </button>
           </li>

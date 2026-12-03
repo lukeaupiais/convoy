@@ -28,7 +28,6 @@ import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import {
   WorkflowRunInteraction,
   hasRunPage,
-  workflowAttentionLabel,
   requiredGateActivityTarget,
   workflowHumanTaskActions,
 } from '../workflows';
@@ -70,6 +69,8 @@ import './ticket-workspace.css';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { scalarLabel } from '../../shared/lib/display-value';
+import { sessionRunWord, type RunWord as RunWordValue } from '../../shared/lib/run-state';
+import { RunWord } from '../../shared/ui/RunWord';
 
 const fileUrl = (ticketId: number, file: ContextFile) =>
   `/api/tickets/${ticketId}/attachments/${file.id}`;
@@ -246,25 +247,15 @@ function TicketFiles({
   );
 }
 
-/** The run's state in one word, as the Inbox and the run list name it. */
-function ticketRunWord(session: Session) {
-  const attention = workflowAttentionLabel(session);
-  if (attention) return attention === 'Recovery needed' ? 'Failed' : attention;
-  const status = session.flow?.status;
-  if (status === 'completed') return 'Done';
-  if (status === 'cancelled') return 'Cancelled';
-  if (status === 'failed' || session.status === 'failed' || session.status === 'interrupted')
-    return 'Failed';
-  if (session.status === 'queued') return 'Queued';
-  return 'Running';
-}
-
-function ticketRunTone(session: Session) {
-  const word = ticketRunWord(session);
-  if (word === 'Failed') return 'failed';
-  if (word === 'Done') return 'done';
-  if (word.endsWith('needed')) return 'waiting';
-  return 'running';
+/** Beside the run's word: what it waits on when it needs you, else the workflow's name. */
+function ticketRunDetail(session: Session, word: RunWordValue, workflowName: string) {
+  if (word !== 'Needs you' && word !== 'Failed') return workflowName;
+  const nodes = session.workflow?.nodes ?? session.workflow?.steps ?? [];
+  return (
+    session.queueReason ??
+    nodes.find((node) => node.id === session.flow?.nodeId)?.name ??
+    workflowName
+  );
 }
 
 export function TicketDetails({
@@ -704,9 +695,9 @@ export function TicketDetails({
                   onClick={() => setActivePanel('workflow')}
                 >
                   <Workflow size={14} aria-hidden="true" /> Workflow
-                  {workflowAttentionLabel(session) && (
-                    <span className="ticket-attention-dot" title={workflowAttentionLabel(session)}>
-                      <span className="sr-only">{workflowAttentionLabel(session)}</span>
+                  {['Needs you', 'Failed'].includes(sessionRunWord(session)) && (
+                    <span className="ticket-attention-dot" title={sessionRunWord(session)}>
+                      <span className="sr-only">{sessionRunWord(session)}</span>
                     </span>
                   )}
                 </button>
@@ -1061,6 +1052,7 @@ export function TicketDetails({
                             working={workflowWorking || !runtimeAvailable}
                             actionError={workflowError}
                             onRecovery={() => setRecovering(true)}
+                            showState={false}
                             onOpenWorkflowRun={onOpenWorkflowRun}
                             hasRunPage={hasRunPage(state, session.workflowRunId ?? session.flow.id)}
                             actions={{
@@ -1209,7 +1201,7 @@ export function TicketDetails({
                     <dd>
                       <button
                         type="button"
-                        className={`ticket-run-field is-${ticketRunTone(session)}`}
+                        className="ticket-run-field"
                         onClick={() => {
                           setActivePanel('workflow');
                           requestAnimationFrame(() =>
@@ -1217,9 +1209,13 @@ export function TicketDetails({
                           );
                         }}
                       >
-                        <strong>{ticketRunWord(session)}</strong>
+                        <RunWord word={sessionRunWord(session)} />
                         <small>
-                          {session.workflow?.name ?? ticket.workflow?.name ?? 'Workflow'}
+                          {ticketRunDetail(
+                            session,
+                            sessionRunWord(session),
+                            session.workflow?.name ?? ticket.workflow?.name ?? 'Workflow',
+                          )}
                         </small>
                       </button>
                     </dd>

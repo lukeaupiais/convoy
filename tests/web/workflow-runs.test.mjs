@@ -7,20 +7,12 @@ const source = await readFile(
   new URL('../../apps/web/src/features/workflows/workflow-runs.ts', import.meta.url),
   'utf8',
 );
-const workflowStatus = `data:text/javascript;base64,${Buffer.from(
-  ts.transpileModule(
-    await readFile(
-      new URL('../../apps/web/src/features/workflows/workflow-status.ts', import.meta.url),
-      'utf8',
-    ),
-    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
-  ).outputText,
-).toString('base64')}`;
+const runState = `data:text/javascript;base64,${Buffer.from(ts.transpileModule(await readFile(new URL('../../apps/web/src/shared/lib/run-state.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`;
 const js = ts
   .transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   })
-  .outputText.replace("'./workflow-status'", `'${workflowStatus}'`);
+  .outputText.replace("'../../shared/lib/run-state'", `'${runState}'`);
 const {
   hasRunPage,
   independentWorkflowRuns,
@@ -419,14 +411,15 @@ test('a human step without its own task form takes the plain approve decision', 
   assert.equal(hasConfiguredHumanTask({ kind: 'agent', humanTask: { outcomes: [] } }), false);
 });
 
-test('a decision reads "Decision needed" unless someone else makes it', () => {
-  assert.equal(workflowRunLabel({ status: 'waiting_gate' }), 'Decision needed');
+test('a decision needs you unless someone else makes it', () => {
+  assert.equal(workflowRunLabel({ status: 'waiting_gate' }), 'Needs you');
   assert.equal(
     workflowRunLabel({ status: 'waiting_gate', humanTaskReviewerEligible: false }),
     'Waiting for review',
   );
-  assert.equal(workflowRunLabel({ status: 'awaiting_continue' }), 'Waiting to continue');
-  assert.equal(workflowRunLabel({ status: 'completed' }), 'Completed');
+  assert.equal(workflowRunLabel({ status: 'awaiting_continue' }), 'Needs you');
+  assert.equal(workflowRunLabel({ status: 'awaiting_submission' }), 'Failed');
+  assert.equal(workflowRunLabel({ status: 'completed' }), 'Done');
 });
 
 test('only runs started on their own open the run page', () => {

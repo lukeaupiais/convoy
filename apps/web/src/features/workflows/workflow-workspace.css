@@ -398,15 +398,6 @@
 .workflow-run-state {
   color: var(--color-text-muted);
 }
-.workflow-run-state:is(.is-failed, .is-interrupted) {
-  color: var(--color-danger);
-}
-.workflow-run-state:is(.is-waiting_gate, .is-awaiting_continue) {
-  color: var(--color-accent);
-}
-.workflow-run-state.is-completed {
-  color: var(--color-teal);
-}
 .workflow-run-destination {
   display: inline-flex;
   align-items: center;

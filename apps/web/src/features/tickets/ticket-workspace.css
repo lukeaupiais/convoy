@@ -1066,32 +1066,15 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   text-align: left;
   cursor: pointer;
 }
-.ticket-run-field strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-}
-.ticket-run-field strong::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-teal);
-}
-.ticket-run-field.is-failed strong::before {
-  background: var(--color-danger);
-}
-.ticket-run-field.is-waiting strong::before {
-  background: var(--color-warning);
-}
-.ticket-run-field.is-done strong::before {
-  background: var(--color-success);
-}
 .ticket-run-field small {
   color: var(--color-text-subtle);
   font-size: var(--text-sm);
 }
 .ticket-run-field:hover small {
   color: var(--color-accent);
+}
+.ticket-run > header > .run-word {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--text-sm);
 }
