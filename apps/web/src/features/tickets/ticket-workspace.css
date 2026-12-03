@@ -926,3 +926,31 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     padding-right: 44px;
   }
 }
+/* A text property reads as plain text and becomes an input in place, aligned with the pickers. */
+.ticket-property-text,
+.ticket-property-input {
+  width: 100%;
+  min-height: 0;
+  margin: -5px -7px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+.ticket-property-text:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+.ticket-property-text:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.ticket-property-input {
+  border-color: var(--color-teal);
+  background: var(--color-surface);
+}
+.ticket-property-empty {
+  color: var(--color-text-subtle);
+}

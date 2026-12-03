@@ -162,8 +162,10 @@ item.
 ### Sidebar
 
 - Status (the board column, in its colour), Priority, Assignee, Reviewer,
-  Reporter (who created it), and Label and custom
-  fields when set: shown; Edit properties (pencil, on hover) opens edit mode.
+  Reporter (who created it), Label, and custom fields when set: shown. Status,
+  Priority, Reviewer and Label change in place: click the value and pick (Status
+  moves the card), or type a label and press Enter. Reporter is read-only. The
+  pencil (on hover) opens edit mode for custom fields, files and agent settings.
 - Assignee: changed in place, to a project member, an agent or nobody.
   Assigning an agent moves the ticket to In progress and starts the project's
   default workflow on the project's runner; it's fixed while a run holds the
@@ -175,8 +177,8 @@ item.
   Agent, Workflow, Model and Runs on, each starting at the project default;
   More options holds permissions, tools and skills, and continuing an earlier
   chat; Assign and start.
-- Add field: Related ticket (when there are none), or Label or custom field
-  (opens edit mode).
+- Add field: Related ticket (when there are none), or Custom field (opens edit
+  mode).
 - Related tickets: shown when there are any; open one; Add (link an existing
   ticket, or create and link a new one); Unlink (collapsed per row).
 - Open in the external source: when linked (collapsed).
@@ -189,8 +191,6 @@ item.
 ### Edit mode
 
 - Add and remove files.
-- Properties: Status (the board column; changing it moves the card), Reviewer
-  (a project member), Label, Priority.
 - Custom fields (collapsed): edit, add, remove.
 - Execution environment (collapsed): permissions and where agents run, each with
   its own save.
