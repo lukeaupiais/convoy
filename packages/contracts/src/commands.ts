@@ -401,6 +401,8 @@ export type RuntimeCommandInputMap = {
   deleteTicketComment: { entryId: string };
   readTicketActivity: { ticketId: number; beforeSequence: number };
   dismissMention: { id: string };
+  /** Where this tab is now; neither target means it left. Send again every few seconds to stay present. */
+  setPresence: { ticketId?: number; pageId?: string; editing?: 'description' | 'page' };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -969,6 +971,7 @@ type RuntimeCommandKnownResults = {
   deleteTicketComment: import('./model/work').TicketActivityEntry;
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
   dismissMention: import('./model/work').Mention;
+  setPresence: undefined;
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;

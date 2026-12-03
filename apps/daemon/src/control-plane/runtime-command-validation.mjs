@@ -161,6 +161,7 @@ export const runtimeCommandContracts = {
   deleteTicketComment: contract(['entryId']),
   readTicketActivity: contract(['ticketId', 'beforeSequence']),
   dismissMention: contract(['id']),
+  setPresence: contract([], ['ticketId', 'pageId', 'editing']),
   saveProjectSecret: contract([], ['id', 'revision', 'projectId', 'name', 'value', 'environmentIds']),
   deleteProjectSecret: contract(['id']),
   saveSprint: contract([], ['id', 'projectId', 'name', 'goal', 'startDate', 'endDate']),
