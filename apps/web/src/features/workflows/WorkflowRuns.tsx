@@ -41,6 +41,7 @@ export function WorkflowRuns({
   initialRunId,
   workflowId,
   onOpenConversation,
+  onOpenTicket,
   onOpenRun,
   startOpen,
   closeStart,
@@ -50,6 +51,8 @@ export function WorkflowRuns({
   initialRunId?: string;
   workflowId?: string;
   onOpenConversation?: (id: string) => void;
+  /** A ticket's run opens on its ticket, where its steps are. */
+  onOpenTicket?: (id: number) => void;
   onOpenRun?: (id: string) => void;
   startOpen: boolean;
   closeStart: () => void;
@@ -835,6 +838,10 @@ export function WorkflowRuns({
           ) : (
             availableRuns.map((run) => {
               const definition = workflowForRun(run, state.workflows);
+              const ticket = run.independent
+                ? undefined
+                : state.tickets.find((value) => value.id === run.activeTicketId);
+              const session = state.sessions.find((value) => value.id === run.sessionId);
               return (
                 <button
                   type="button"
@@ -843,21 +850,22 @@ export function WorkflowRuns({
                   aria-pressed={run.id === selectedRunId}
                   onClick={() => {
                     if (run.independent) void selectRun(run.id);
-                    else {
-                      const session = state.sessions.find((value) => value.id === run.sessionId);
-                      if (session) onOpenConversation?.(session.conversationId ?? session.id);
-                    }
+                    else if (ticket && onOpenTicket) onOpenTicket(ticket.id);
+                    else if (session) onOpenConversation?.(session.conversationId ?? session.id);
                   }}
                   disabled={
                     !run.independent &&
-                    (!onOpenConversation ||
-                      !state.sessions.some((value) => value.id === run.sessionId))
+                    !(ticket && onOpenTicket) &&
+                    !(session && onOpenConversation)
                   }
                 >
                   <strong>
-                    {workflowId
-                      ? formatDateTime(run.startedAt)
-                      : (definition?.name ?? 'Workflow run')}
+                    {ticket
+                      ? `CVY-${ticket.id} ${ticket.title}`
+                      : workflowId
+                        ? formatDateTime(run.startedAt)
+                        : (definition?.name ?? 'Workflow run')}
+                    {ticket && workflowId && <small>{formatDateTime(run.startedAt)}</small>}
                   </strong>
                   {run.id !== selectedRunId && (
                     <span className={`workflow-run-state is-${run.status}`}>
@@ -866,7 +874,7 @@ export function WorkflowRuns({
                   )}
                   {!run.independent && (
                     <small className="workflow-run-destination">
-                      Open chat
+                      {ticket && onOpenTicket ? 'Open ticket' : 'Open chat'}
                       <ArrowRight size={14} aria-hidden="true" />
                     </small>
                   )}

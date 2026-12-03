@@ -13,6 +13,7 @@ export function SettingsPage({
   projectId,
   workflowRunId,
   onOpenConversation,
+  onOpenTicket,
   onWorkflowRunChange,
 }: {
   runtime: { state: RuntimeState | null; error: string; isStale: boolean };
@@ -20,6 +21,7 @@ export function SettingsPage({
   projectId?: string;
   workflowRunId?: string;
   onOpenConversation?: (id: string) => void;
+  onOpenTicket?: (id: number) => void;
   onWorkflowRunChange?: (id?: string) => void;
 }) {
   const { state, isStale } = runtime;
@@ -36,6 +38,7 @@ export function SettingsPage({
             projectId={projectId}
             workflowRunId={workflowRunId}
             onOpenConversation={onOpenConversation}
+            onOpenTicket={onOpenTicket}
             onRunChange={onWorkflowRunChange}
           />
         )}
