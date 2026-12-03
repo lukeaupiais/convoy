@@ -633,6 +633,12 @@ export type RuntimeCommandInputMap = {
   listWorktrees: SessionTarget;
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
+  /** New folder, rename or move (`to`), and delete of a file or folder, from Code's explorer. */
+  changeFiles: SessionTarget & {
+    operation: 'mkdir' | 'move' | 'delete';
+    path: string;
+    to?: string;
+  };
   /** Commits every change in a code workspace, as VS Code does when nothing is staged. */
   commitCode: SessionTarget & { message: string };
   /** Pushes a code workspace's branch, publishing it to origin the first time. */
@@ -1100,6 +1106,7 @@ type RuntimeCommandKnownResults = {
   readFile: { text: string; hash: string };
   listWorktrees: { worktrees: { path: string; branch: string }[] };
   writeFile: { hash: string };
+  changeFiles: { path: string };
   commitCode: { commit: string; sync: BranchSync };
   pushCode: { sync: BranchSync };
   findDatabases: { databases: FoundDatabase[] };

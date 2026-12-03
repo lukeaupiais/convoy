@@ -28,6 +28,7 @@ import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
 import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
+import { explorerChange } from './code-explorer.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
 const safeEnv = {
@@ -398,6 +399,7 @@ const runnerContracts = {
   diff: { required: ['workspace'], optional: ['operationId', 'ignoreArtifact', 'execution'] },
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
   push: { required: ['workspace'], optional: ['operationId'] },
+  explorer: { required: ['workspace', 'operation', 'path'], optional: ['operationId', 'to'] },
   data: { required: ['workspace', 'request'], optional: ['operationId'] },
   worktree: {
     required: ['workspace', 'operation'],
@@ -1381,6 +1383,8 @@ export async function executeRunner(
   }
   if (action === 'commit') return commitAll(personGit, root, request.message, signal);
   if (action === 'push') return pushBranch(personGit, root, signal);
+  // New folder, rename, move and delete from Code's explorer, on the person's own workspace.
+  if (action === 'explorer') return explorerChange(checkedPath, root, request);
   // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
   if (action === 'data') return dataRequest(await mainCheckout(git, root, signal), request.request);
   if (action === 'preview_fetch') return previewFetch(request, signal);

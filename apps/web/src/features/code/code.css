@@ -824,6 +824,71 @@
   color: var(--color-on-accent);
 }
 
+/* Find and Replace floats at the editor's top right, as VS Code's find widget does. */
+/* It overlays the text instead of pushing it down. */
+.code-editor .cm-panels-top {
+  position: absolute !important;
+  top: 0;
+  right: var(--space-4);
+  left: auto !important;
+  z-index: 3;
+  width: min(520px, calc(100% - 2 * var(--space-4)));
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+}
+
+.code-editor .cm-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.code-editor .cm-search br {
+  flex-basis: 100%;
+}
+
+.code-editor .cm-search .cm-textfield {
+  flex: 1 1 180px;
+  margin: 0;
+  padding: 3px var(--space-2);
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+}
+
+.code-editor .cm-search .cm-textfield:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.code-editor .cm-search .cm-button {
+  margin: 0;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  background-image: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.code-editor .cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-text-muted);
+}
+
+.code-editor .cm-search button[name='close'] {
+  color: var(--color-text-subtle);
+}
+
 .code-file-icon {
   width: 16px;
   height: 16px;
