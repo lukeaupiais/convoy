@@ -328,7 +328,6 @@
 .workflow-studio .icon-button:hover {
   background: var(--color-surface-hover);
 }
-.workflow-add-menu .ui-menu-trigger,
 .workflow-more-menu .ui-menu-trigger {
   width: 36px;
   height: 36px;
@@ -820,7 +819,6 @@
   .workflow-studio .icon-button {
     width: 40px;
   }
-  .workflow-add-menu .ui-menu-trigger,
   .workflow-more-menu .ui-menu-trigger {
     width: 40px;
     min-height: 44px;

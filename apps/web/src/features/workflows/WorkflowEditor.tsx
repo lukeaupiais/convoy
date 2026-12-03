@@ -110,7 +110,7 @@ const kindIcon: Record<NodeKind, typeof Zap> = {
   map: MoreHorizontal,
 };
 
-type WorkflowTemplate = 'team-delivery' | 'small-change' | 'bug-fix' | 'blank';
+export type WorkflowTemplate = 'team-delivery' | 'small-change' | 'bug-fix' | 'blank';
 const legacyTicketWaitEvents = new Set([
   'ticket_message_received',
   'ticket_source_updated',
@@ -197,6 +197,8 @@ function templateWorkflow(template: WorkflowTemplate): GraphWorkflow {
     ...fresh(type, index),
     name: names[index],
     ...(templatePrompts[names[index]] ? { prompt: templatePrompts[names[index]] } : {}),
+    // Test steps run the usual command, so a template runs without edits.
+    ...(type === 'check' ? { checkCommand: 'npm test' } : {}),
   }));
   if (template === 'team-delivery')
     nodes[0].artifact = { path: 'plan.md', headings: ['Approach', 'Acceptance criteria'] };
@@ -233,12 +235,13 @@ function templateWorkflow(template: WorkflowTemplate): GraphWorkflow {
 export function WorkflowEditor({
   state,
   initialWorkflowId,
-  createNew = false,
+  template,
   onWorkflowChange,
 }: {
   state: RuntimeState;
   initialWorkflowId?: string;
-  createNew?: boolean;
+  /** Starts a new workflow from this template instead of opening an existing one. */
+  template?: WorkflowTemplate;
   onWorkflowChange?: (id: string) => void;
 }) {
   const activeProjectId = state.activeContext?.projectId;
@@ -284,15 +287,15 @@ export function WorkflowEditor({
   const configuredPublished = published.find(
     (workflow) => workflow.id === (initialWorkflowId ?? state.defaultWorkflowId),
   ) as GraphWorkflow | undefined;
-  const initialSource = createNew ? undefined : configuredPublished;
-  const initialRecord = createNew
+  const initialSource = template ? undefined : configuredPublished;
+  const initialRecord = template
     ? undefined
     : draftRecords[initialWorkflowId ?? initialSource?.id ?? ''];
   const [draft, setDraft] = useState<GraphWorkflow>(() =>
     fromWorkflow(
       (initialRecord?.workflow as unknown as GraphWorkflow | undefined) ??
         initialSource ?? {
-          ...templateWorkflow('blank'),
+          ...templateWorkflow(template ?? 'blank'),
           organizationId: activeProject?.organizationId ?? state.activeContext?.organizationId,
           teamId: activeProject?.teamId,
           projectId: activeProject?.id,
@@ -335,9 +338,6 @@ export function WorkflowEditor({
       (!scope.teamId || scope.teamId === activeProject.teamId) &&
       (!scope.projectId || scope.projectId === activeProject.id),
     );
-  }
-  function currentProjectWorkflow(template: WorkflowTemplate) {
-    return fromWorkflow({ ...templateWorkflow(template), ...activeProjectScope });
   }
   const [runInputSchemaText, setRunInputSchemaText] = useState(() =>
     JSON.stringify(
@@ -460,16 +460,20 @@ export function WorkflowEditor({
   const [view, setView] = useState<'stages' | 'graph'>(() =>
     draft.nodes.length ? 'stages' : 'graph',
   );
-  const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [makeDefault, setMakeDefault] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(toWorkflow(draft)));
+  // A new workflow from a template is saved as a draft straight away.
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    template ? '' : JSON.stringify(toWorkflow(draft)),
+  );
   const [autoSaving, setAutoSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'pending' | 'error'>('saved');
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'pending' | 'error'>(
+    template ? 'pending' : 'saved',
+  );
   const [publishPending, setPublishPending] = useState(
     () => Boolean(initialRecord) || !initialSource,
   );
@@ -681,7 +685,6 @@ export function WorkflowEditor({
         setConnecting(null);
         setPaletteOpen(false);
         setSettingsOpen(false);
-        setNewMenuOpen(false);
         setMoreMenuOpen(false);
       }
     };
@@ -730,37 +733,6 @@ export function WorkflowEditor({
       if (!next.nodes.length) setView('graph');
       setMessage('');
     }
-  }
-  function newWorkflow(template: WorkflowTemplate) {
-    authoringGeneration.current += 1;
-    setMessageError(false);
-    const next = currentProjectWorkflow(template);
-    setDraft(next);
-    setRunInputSchemaText(
-      JSON.stringify(
-        { type: 'object', properties: {}, required: [], additionalProperties: false },
-        null,
-        2,
-      ),
-    );
-    setRunInputSchemaError(null);
-    setResultSchemaText(JSON.stringify(next.resultSchema ?? {}, null, 2));
-    setResultSchemaError(null);
-    setTerminalBindingsText(JSON.stringify(next.resultBindingsByTerminal ?? {}, null, 2));
-    setTerminalBindingsError(null);
-    setActivityJsonDrafts({});
-    setActivityJsonErrors({});
-    setCompositionJsonDrafts({});
-    setCompositionJsonErrors({});
-    setSavedSnapshot('');
-    setSaveStatus('pending');
-    setRevision(0);
-    setPublishPending(true);
-    setSelectedId(null);
-    setSelectedEdgeId(null);
-    setNewMenuOpen(false);
-    setView(template === 'blank' ? 'graph' : 'stages');
-    setMessage('New workflow draft.');
   }
   function copyToCurrentProject() {
     if (!activeProject || !workflowScopeIsCurrent(draft)) return;
@@ -956,22 +928,6 @@ export function WorkflowEditor({
                 </option>
               ))}
           </Select>
-          <Menu
-            label="New workflow"
-            className="workflow-add-menu"
-            trigger={<Plus size={17} aria-hidden="true" />}
-            align="start"
-            open={newMenuOpen}
-            onOpenChange={(open) => {
-              setNewMenuOpen(open);
-              if (open) setMoreMenuOpen(false);
-            }}
-          >
-            <button onClick={() => newWorkflow('team-delivery')}>Team delivery</button>
-            <button onClick={() => newWorkflow('small-change')}>Small change</button>
-            <button onClick={() => newWorkflow('bug-fix')}>Bug fix</button>
-            <button onClick={() => newWorkflow('blank')}>Blank</button>
-          </Menu>
         </div>
         <div className="workflow-mode" role="group" aria-label="Editor view">
           {(['stages', 'graph'] as const).map((mode) => (
@@ -1003,7 +959,6 @@ export function WorkflowEditor({
             open={moreMenuOpen}
             onOpenChange={(open) => {
               setMoreMenuOpen(open);
-              if (open) setNewMenuOpen(false);
             }}
           >
             {activeProject &&
