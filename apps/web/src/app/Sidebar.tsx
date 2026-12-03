@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Activity,
   Code2,
   Database,
   LayoutGrid,
@@ -30,11 +31,12 @@ type Props = {
   pins: { id: number; title: string }[];
   inspect: (id: number) => void;
   unpin: (id: number) => void;
-  projects: { id: string; name: string; placement: { mode: string } }[];
+  projects: { id: string; name: string; placement: { mode: string }; production?: boolean }[];
   projectId?: string;
   openProject: (
     id: string,
-    page: 'Project board' | 'Workflows' | 'Wiki' | 'Code' | 'Data' | 'Project settings',
+    page:
+      'Project board' | 'Workflows' | 'Wiki' | 'Code' | 'Data' | 'Production' | 'Project settings',
   ) => void;
   inboxCount: number;
   search: ReactNode;
@@ -91,17 +93,23 @@ export function Sidebar({
       previous?.focus();
     };
   }, [small, open]);
-  // Code and Data appear only where the project's work runs on a runner that holds its repository.
-  const projectViews = (project: { placement: { mode: string } }) =>
+  // Code and Data appear only where the project's work runs on a runner that holds its repository,
+  // and Production only once the project has an error, alert, or deploy source.
+  const projectViews = (project: { placement: { mode: string }; production?: boolean }) =>
     (
       [
         ['Project board', 'Board', LayoutGrid],
         ['Workflows', 'Workflows', Workflow],
         ['Code', 'Code', Code2],
         ['Data', 'Data', Database],
+        ['Production', 'Production', Activity],
         ['Wiki', 'Wiki', BookOpen],
       ] as const
-    ).filter(([view]) => (view !== 'Code' && view !== 'Data') || project.placement.mode !== 'none');
+    ).filter(
+      ([view]) =>
+        ((view !== 'Code' && view !== 'Data') || project.placement.mode !== 'none') &&
+        (view !== 'Production' || project.production),
+    );
   const navButton = (id: string, label: string, Icon: typeof BookOpen) => (
     <button
       key={id}

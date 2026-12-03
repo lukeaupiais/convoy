@@ -38,6 +38,10 @@ test('board and workflows live under their project', () => {
     { page: 'Workflows', projectId: 'agent-platform' },
     { page: 'Workflows', projectId: 'agent-platform', runId: 'run-42' },
     { page: 'Code', projectId: 'agent-platform' },
+    { page: 'Production', projectId: 'agent-platform' },
+    { page: 'Production', projectId: 'agent-platform', productionView: 'alerts' },
+    { page: 'Production', projectId: 'agent-platform', productionView: 'deploys' },
+    { page: 'Production', projectId: 'agent-platform', productionView: 'errors/4501' },
   ])
     assert.deepEqual(parseAppRoute(appRouteHash(route)), route);
   assert.equal(
@@ -47,6 +51,11 @@ test('board and workflows live under their project', () => {
   assert.equal(appRouteHash({ page: 'Chat', projectId: 'agent-platform' }), '#/chat');
   assert.equal(parseAppRoute('#/projects/agent-platform/chat'), null);
   assert.equal(parseAppRoute('#/projects/agent-platform/board/extra'), null);
+  assert.equal(parseAppRoute('#/projects/agent-platform/production/logs'), null);
+  assert.equal(
+    appRouteHash({ page: 'Production', projectId: 'p1', productionView: 'errors/77' }),
+    '#/projects/p1/production/errors/77',
+  );
 });
 
 test('settings pages use readable slugs', () => {
