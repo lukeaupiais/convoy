@@ -2,7 +2,7 @@ import { Check, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { RuntimeAction, RuntimeState, Session, Ticket } from '../../shared/api/runtime';
 import { toolName } from '../../shared/lib/tool-names';
-import { confirmCancelRun } from '../workflows';
+import { confirmCancelRun, workflowNeedsRecovery } from '../workflows';
 import { relativeTime } from './ticket-activity';
 import { formatDuration, formatLogTime, runSteps, stepLog, type RunStepState } from './run-steps';
 
@@ -56,7 +56,7 @@ export function TicketRunSteps({
     return () => clearInterval(timer);
   }, [active]);
   const run = state.workflowRuns?.find((value) => value.id === flow.id);
-  const steps = runSteps(session, run?.startedAt, now);
+  const steps = runSteps(session, run?.startedAt, now, workflowNeedsRecovery(session));
   const currentId = flow.status === 'completed' ? undefined : flow.nodeId;
   const [chosen, setChosen] = useState<string>();
   const selected =

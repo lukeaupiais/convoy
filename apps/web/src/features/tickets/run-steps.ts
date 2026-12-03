@@ -21,7 +21,13 @@ const failedStatuses = ['failed', 'interrupted', 'paused', 'cancelled'];
  * waiting on someone, failed or still to come, with how long it took. A step that ran more than
  * once shows its latest run.
  */
-export function runSteps(session: Session, startedAt: string | undefined, now: number): RunStep[] {
+export function runSteps(
+  session: Session,
+  startedAt: string | undefined,
+  now: number,
+  /** The run stopped partway and needs recovery, which marks its current step failed. */
+  needsRecovery = false,
+): RunStep[] {
   const flow = session.flow;
   const nodes = session.workflow?.nodes ?? session.workflow?.steps ?? [];
   if (!flow) return [];
@@ -35,11 +41,12 @@ export function runSteps(session: Session, startedAt: string | undefined, now: n
   return nodes.map((node) => {
     const current = !finished && node.id === flow.nodeId;
     if (current) {
-      const state: RunStepState = failedStatuses.includes(flow.status)
-        ? 'failed'
-        : waiting
-          ? 'waiting'
-          : 'running';
+      const state: RunStepState =
+        needsRecovery || failedStatuses.includes(flow.status)
+          ? 'failed'
+          : waiting
+            ? 'waiting'
+            : 'running';
       return {
         id: node.id,
         name: node.name,
