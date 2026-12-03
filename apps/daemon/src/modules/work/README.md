@@ -57,6 +57,13 @@ Ticket comments can mention project members as `@[Name](user:<id>)`
 per comment, kept until they mark it done. Snapshots carry only the signed-in
 person's open mentions.
 
+Project secrets (`secrets.mjs`) are values agents get as environment variables,
+optionally limited to some environments. The injected sealer encrypts each value
+with AES-256-GCM, bound to its project, ID and name; the key lives in a 0600
+file apart from runtime state. Snapshots and command results carry names only.
+Values leave the module only through `forRun`, and changing them needs
+`project.manage`.
+
 Sprints work as in Jira Scrum (`sprints.mjs`). A project plans sprints, runs at
 most one active sprint, and completes it; completing moves the sprint's
 unfinished tickets to a planned sprint or back to the backlog. A ticket with no

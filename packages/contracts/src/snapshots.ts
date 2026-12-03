@@ -77,6 +77,8 @@ export type RuntimeSnapshot = {
   ticketImportBindings?: TicketImportBinding[];
   githubConnections?: import('./model/work').GithubConnection[];
   pullRequests?: import('./model/work').PullRequestLink[];
+  /** Secret names per project, without values. */
+  projectSecrets?: import('./model/work').ProjectSecret[];
   /** Mentions waiting on the signed-in person. */
   mentions?: import('./model/work').Mention[];
   sprints?: import('./model/work').Sprint[];
