@@ -14,7 +14,7 @@ import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
 import { InboxPage, useInbox } from '../features/sessions';
-import { Wiki, parseWikiLocation, wikiHref } from '../features/knowledge';
+import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
 import { SettingsPage } from './SettingsPage';
 import { command, useRuntime, type ContextRef } from '../shared/api/runtime';
@@ -392,7 +392,9 @@ function App() {
     const choice =
       liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
     if (choice && id !== project?.id) await selectContext(choice.context, false);
-    navigate(next);
+    // The wiki's address names its project; the hash change opens the page.
+    if (next === 'Wiki') window.location.hash = wikiHref({ projectId: id });
+    else navigate(next);
   }
   async function openChat(id: number) {
     if (runtimeStale) return;
@@ -565,7 +567,7 @@ function App() {
             ) : (
               <strong>{pageTitle}</strong>
             )}
-            {liveRuntime && page !== 'Project board' && (
+            {liveRuntime && page !== 'Project board' && page !== 'Wiki' && (
               <ActiveContext
                 state={liveRuntime}
                 projectId={project?.id}
@@ -597,6 +599,15 @@ function App() {
               >
                 <Plus size={15} aria-hidden="true" />
                 <span className="topbar-action-label">New chat</span>
+              </button>
+            ) : page === 'Wiki' ? (
+              <button
+                className="primary"
+                disabled={!project || runtimeStale}
+                onClick={() => window.dispatchEvent(new Event(newWikiPageEvent))}
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span className="topbar-action-label">New page</span>
               </button>
             ) : page === 'Project board' ? (
               <button

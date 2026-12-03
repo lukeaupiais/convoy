@@ -9,6 +9,7 @@ test('shareable wiki locations preserve project, exact revision and Unicode head
   const route = { projectId: 'project-a', collectionId: 'manual', pageId: 'page-a', version: 3, section: 'ação & result' };
   assert.deepEqual(parseWikiLocation(wikiHref(route)), route);
   assert.equal(parseWikiLocation('#unrelated'), null);
+  assert.equal(parseWikiLocation(wikiHref({ projectId: 'p', archived: true })).archived, true);
   assert.equal(parseWikiLocation('#wiki?page=a&version=-1').version, undefined);
   assert.equal(parseWikiLocation('#wiki?page=a&version=1.2').version, undefined);
 });

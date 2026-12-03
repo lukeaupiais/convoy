@@ -3,20 +3,22 @@ import { command, type KnowledgePage, type KnowledgePageSummary } from '../../sh
 import { WikiMarkdown } from './WikiMarkdown';
 import { errorMessage } from '../../shared/lib/error';
 import { ListInput } from '../../shared/ui/ListInput';
+import type { NewPagePlace } from './WikiTree';
 
 /** The language code a page has until someone names one. */
 export const unspecifiedLanguage = 'und';
 
 export function WikiEditor({
   initial,
-  collectionId,
+  place,
   projectId,
   pages,
   onSaved,
   onClose,
 }: {
   initial: KnowledgePage | null;
-  collectionId: string;
+  /** Where a new page goes. Without a collection or parent, the wiki picks its first collection. */
+  place: NewPagePlace;
   projectId: string;
   pages: KnowledgePageSummary[];
   onSaved: (page: KnowledgePage, published: boolean) => void;
@@ -70,8 +72,7 @@ export function WikiEditor({
       if (!result || dirty)
         result = (
           await command('saveKnowledgeDraft', {
-            collectionId,
-            pageId: result?.id,
+            ...(result ? { pageId: result.id } : { projectId, ...place }),
             expectedRevision: result?.revision ?? 0,
             ...draft,
           })
