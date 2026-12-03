@@ -16,8 +16,10 @@ test('queued placement rechecks a stale offline runner and resumes only after co
 });
 test('failed recovery preserves its reason and backs off across repeated queue ticks', async () => {
   const f = fixture(async () => { throw new Error('Verification runtime unavailable'); }); const s = f.session('study-run');
-  await f.placement.prepare(s); assert.equal(f.calls.length, 1); assert.match(f.runner.health.lastError, /Verification runtime unavailable/); assert.equal(f.runner.health.failureCount, 1);
-  await f.placement.prepare(s); assert.equal(f.calls.length, 1);
+  const placed = await f.placement.prepare(s); assert.equal(f.calls.length, 1); assert.match(f.runner.health.lastError, /Verification runtime unavailable/); assert.equal(f.runner.health.failureCount, 1);
+  assert.match(placed.reason, /Verification runtime unavailable/);
+  // While the recheck backs off, the runner's last error still explains the wait.
+  assert.match((await f.placement.prepare(s)).reason, /^Runner research-runner is offline: Verification runtime unavailable/); assert.equal(f.calls.length, 1);
   f.advance(30000); await f.placement.prepare(s); assert.equal(f.calls.length, 2);
   f.advance(30000); await f.placement.prepare(s); assert.equal(f.calls.length, 2);
   f.advance(30000); await f.placement.prepare(s); assert.equal(f.calls.length, 3);
