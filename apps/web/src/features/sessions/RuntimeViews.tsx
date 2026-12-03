@@ -329,10 +329,7 @@ export function SessionControls({
                 {s.review.status || 'No changes'}
                 {`\n${s.review.diff}`}
               </pre>
-              <p>
-                New files are listed, but their contents aren’t shown here.
-                {s.review.truncated && ' The changes were too long to show in full.'}
-              </p>
+              {s.review.truncated && <p>The changes were too long to show in full.</p>}
             </>
           )}
           {s.checks.map((c, i) => (
