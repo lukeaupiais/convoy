@@ -58,3 +58,15 @@ response in a short-lived terminal grant, but tmux and SSH cannot themselves
 enforce that application token. Deployments must therefore treat access to the
 daemon OS account and SSH agent as an outer trust boundary until the direct
 runner channel consumes `runnerChannels` before attach.
+
+## Project secrets in commands
+
+`shell` and `start_command` carry the project's secrets for the runner's
+environment as `secretEnv`; no other tool or the native terminal gets them. The
+runner checks their names and passes them only through the process environment:
+a sandbox then starts from an environment holding just the secrets instead of
+`--clearenv`, so values never appear on a command line. Every result, progress
+update, retained log chunk and error is masked with `redaction.mjs` (`***`)
+before it is kept or returned. A value split across two output polls can escape
+masking in the retained log; the preview, which is whole, is still masked.
+Agents are told the secret names, never values.
