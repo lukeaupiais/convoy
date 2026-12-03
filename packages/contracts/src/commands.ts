@@ -624,10 +624,10 @@ export type RuntimeCommandInputMap = {
   /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
   openCode: { projectId: string };
   /**
-   * Every file in a code workspace, relative to its root. With `worktree` (a path from
-   * `listWorktrees`), the files of that worktree of the repository instead, read-only.
+   * One folder of a code workspace, its root when `path` is left out. With `worktree` (a path
+   * from `listWorktrees`), that folder of that worktree of the repository instead, read-only.
    */
-  listFiles: SessionTarget & { worktree?: string };
+  listFiles: SessionTarget & { path?: string; worktree?: string };
   readFile: SessionTarget & { path: string; worktree?: string };
   /** The repository's other worktrees, such as the main checkout or ones Codex made, as VS Code lists them. */
   listWorktrees: SessionTarget;
@@ -1101,7 +1101,8 @@ type RuntimeCommandKnownResults = {
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
   };
-  listFiles: { paths: string[]; truncated: boolean };
+  /** Folders first, then files, each by name; `ignored` entries are gitignored. */
+  listFiles: { entries: { name: string; folder: boolean; ignored: boolean }[]; truncated: boolean };
   readFile: { text: string; hash: string };
   listWorktrees: { worktrees: { path: string; branch: string }[] };
   writeFile: { hash: string };

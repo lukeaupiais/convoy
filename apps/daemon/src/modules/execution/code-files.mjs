@@ -16,6 +16,19 @@ const MAX_FILE_CHARS = 2_000_000;
 const MAX_PAGES = 200;
 const MAX_SAVE_CHARS = 200_000;
 
+/** A folder's entries from a runner too old to list one, which answers with file paths under it. */
+function childEntries(folder, paths) {
+  const prefix = folder === '.' ? '' : `${folder}/`;
+  const entries = new Map();
+  for (const file of paths.filter((path) => path.startsWith(prefix))) {
+    const [name, ...rest] = file.slice(prefix.length).split('/');
+    entries.set(name, { name, folder: rest.length > 0, ignored: false });
+  }
+  return [...entries.values()].sort(
+    (a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name),
+  );
+}
+
 /**
  * Reads that also work, read-only, on an agent's worktree when Code opens its branch. From
  * the person's own code workspace they also open any of the repository's other worktrees.
@@ -75,11 +88,16 @@ export function createCodeFiles({ tool, asPerson, openPreview }) {
       if (input.action === 'listWorktrees')
         return { worktrees: (await asPerson(session, { action: 'worktree', operation: 'list' })).worktrees };
       if (input.action === 'listFiles') {
+        // One folder at a time, as VS Code's explorer loads a folder when it opens.
+        const folder = input.path === undefined || input.path === '' ? '.' : path(input.path);
         const result =
           worktree === undefined
-            ? await tool(session, 'list_files', { path: '.', limit: 1000 })
-            : await asPerson(session, { action: 'worktree', operation: 'files', worktree });
-        return { paths: result.paths, truncated: result.truncated };
+            ? await tool(session, 'list_files', { path: folder, entries: true })
+            : await asPerson(session, { action: 'worktree', operation: 'files', worktree, path: folder });
+        return {
+          entries: result.entries ?? childEntries(folder, result.paths),
+          truncated: result.truncated,
+        };
       }
       if (input.action === 'readFile') return read(session, path(input.path), worktree);
       if (input.action === 'changeFiles') {
