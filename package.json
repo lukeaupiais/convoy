@@ -60,6 +60,7 @@
     "material-icon-theme": "^5.40.0",
     "pg": "^8.23.0",
     "pg-cursor": "^2.22.1",
+    "pyright": "^1.1.414",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
@@ -67,7 +68,9 @@
     "typescript": "~5.9.2",
     "typescript-language-server": "^5.3.0",
     "undici": "^7.24.4",
-    "yaml": "^2.9.1"
+    "vscode-langservers-extracted": "^4.10.0",
+    "yaml": "^2.9.1",
+    "yaml-language-server": "^1.25.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

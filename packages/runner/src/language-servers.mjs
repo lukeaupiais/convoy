@@ -51,6 +51,9 @@ async function executable(path) {
  * and its dependencies, or a native server's own folder.
  */
 function mountFor(file) {
+  // The desktop app's archive is one file; the sandbox sees the folder holding it.
+  const archive = file.indexOf('/app.asar/');
+  if (archive >= 0) return dirname(file.slice(0, archive + '/app.asar'.length));
   const at = file.lastIndexOf('/node_modules/');
   return at >= 0 ? file.slice(0, at + '/node_modules'.length) : dirname(file);
 }
@@ -70,8 +73,8 @@ async function bundled(candidate) {
     const manifest = require.resolve(`${candidate.package}/package.json`);
     const { bin } = JSON.parse(await readFile(manifest, 'utf8'));
     const entry = typeof bin === 'string' ? bin : bin?.[candidate.bin];
-    // A packaged desktop app keeps the servers beside its archive, where other processes see them.
-    return entry ? join(dirname(manifest), entry).replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked') : undefined;
+    // In the desktop app the script stays in its archive, which Electron's Node reads.
+    return entry ? join(dirname(manifest), entry) : undefined;
   } catch {
     return undefined;
   }
