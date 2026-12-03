@@ -26,6 +26,7 @@ import {
   createExecution,
   createExecutionSessionModule,
   createSessionExecution,
+  codeReadCommands,
 } from '../modules/execution/index.mjs';
 import {
   createConversations,
@@ -922,7 +923,18 @@ export async function createRuntime({
       expiresAt: Date.now() + 90000,
     };
     await store.save();
-    return { sessionId: s.id, branch: s.workspace.branch };
+    // Branches agents work on in this project, which Code opens read-only.
+    const agentBranches = Object.values(state.sessions)
+      .filter((other) => other.projectId === projectId && other.kind !== 'code' && other.workspace)
+      .map((other) => {
+        const ticket = other.activeTicketId ? catalog.ticket(other.activeTicketId) : undefined;
+        return {
+          sessionId: other.id,
+          branch: other.workspace.branch,
+          title: ticket ? `CVY-${ticket.id} ${ticket.title}` : other.title,
+        };
+      });
+    return { sessionId: s.id, branch: s.workspace.branch, agentBranches };
   }
   function makeSession(id, title) {
     return {
@@ -3137,6 +3149,9 @@ export async function createRuntime({
       await store.save();
       return;
     }
+    // Code opens an agent's branch read-only, without taking the agent's session from it.
+    if (s.kind !== 'code' && codeReadCommands.includes(action))
+      return sessionCommands.execute(s, command, { principal: actor });
     await own(s, command.client, actor);
     if (
       [

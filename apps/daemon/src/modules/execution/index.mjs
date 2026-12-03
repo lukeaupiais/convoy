@@ -14,3 +14,4 @@ export {
   staticCapacityProvider,
 } from './capacity.mjs';
 export { createVerificationRuntimes, normalizeRuntimeSelection, normalizeRuntimeDefinition } from './verification-runtimes.mjs';
+export { codeReadCommands } from './code-files.mjs';

@@ -17,6 +17,7 @@ async function fixture({ placed = true } = {}) {
         return { repository: '/fixture', tools: ['read_file', 'list_files', 'write_file'], shell: true };
       if (request.action === 'provision')
         return { path: `/fixture/.convoy-worktrees/${request.workspaceId}`, branch: `convoy/${request.workspaceId}` };
+      if (request.action === 'diff') return { status: '', diff: '', digest: 'none', truncated: false };
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
       if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
@@ -47,7 +48,12 @@ async function fixture({ placed = true } = {}) {
   };
   const runtime = await createRuntime({
     directory: await mkdtemp(join(tmpdir(), 'convoy-code-test-')),
-    generate: async function* () {},
+    generate: async function* () {
+      yield {
+        type: 'result',
+        message: { role: 'assistant', content: [{ type: 'text', text: 'done' }], timestamp: Date.now(), stopReason: 'stop' },
+      };
+    },
     runners,
     models: [{ id: 'test-model' }],
     auth: credential,
@@ -71,6 +77,7 @@ test('a person opens their own code workspace and reads and saves its files', as
   assert.match(opened.sessionId, /^code-/);
   assert.match(opened.branch, /^convoy\/code-[a-f0-9]{8}$/);
   assert.deepEqual(await f.act('openCode', { projectId: f.projectId }), opened);
+  assert.deepEqual(opened.agentBranches, []);
   assert.equal(f.requests.filter((r) => r.action === 'provision').length, 1);
 
   const session = { sessionId: opened.sessionId };
@@ -101,10 +108,45 @@ test('a project without a runner has no code workspace', async (t) => {
   await assert.rejects(f.act('openCode', { projectId: f.projectId }), /no runner with its repository/);
 });
 
-test('file commands only work on code workspaces', async (t) => {
+test('only your own code workspace can be changed', async (t) => {
   const f = await fixture();
   t.after(() => f.runtime.close());
   const chat = await f.act('createConversation', { requestId: 'chat-one', projectId: f.projectId });
   await f.act('claim', { sessionId: chat.sessionId, label: 'Web' });
-  await assert.rejects(f.act('listFiles', { sessionId: chat.sessionId }), /Only a code workspace/);
+  await assert.rejects(
+    f.act('writeFile', { sessionId: chat.sessionId, path: 'a', content: '', baseHash: '' }),
+    /Only your own code workspace/,
+  );
+  // Reading another session's worktree needs no control of it, only a worktree.
+  await assert.rejects(
+    f.runtime.command({ action: 'listFiles', client: 'other-tab-client', sessionId: chat.sessionId }),
+    /isn’t ready yet/,
+  );
+});
+
+test('Code lists the branches agents work on and opens them read-only', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  await f.act('ensure', { taskId: '1', title: 'Show a run row' });
+  await f.act('claim', { taskId: '1', label: 'Web' });
+  await f.act('start', { taskId: '1', text: 'Go', model: 'test-model', requestId: 'agent-run' });
+  for (let i = 0; i < 150 && !(await f.runtime.snapshot('1')).sessions[0]?.workspace; i++)
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  const agent = (await f.runtime.snapshot('1')).sessions[0];
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(opened.agentBranches, [
+    { sessionId: agent.id, branch: agent.workspace.branch, title: 'CVY-1 Show a run row' },
+  ]);
+  // Reading the agent's branch doesn't take its session from whoever controls it.
+  const reader = { client: 'code-reader-client', sessionId: agent.id };
+  assert.deepEqual(await f.runtime.command({ action: 'listFiles', ...reader }), {
+    paths: ['src/a.ts'],
+    truncated: false,
+  });
+  assert.equal((await f.runtime.command({ action: 'readFile', ...reader, path: 'src/a.ts' })).text, 'one\ntwo\n');
+  await assert.rejects(
+    f.runtime.command({ action: 'writeFile', ...reader, path: 'src/a.ts', content: 'x', baseHash: '' }),
+    /Claim session control|Only your own code workspace/,
+  );
+  assert.equal((await f.runtime.snapshot('1')).sessions[0].lease.client, 'test-web-client');
 });

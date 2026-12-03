@@ -1,8 +1,9 @@
-import { GitBranch, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { BranchMenu, type AgentBranch } from './BranchMenu';
 import { CodeEditor } from './CodeEditor';
 import { FileTree } from './FileTree';
 import { TerminalPanel } from './TerminalPanel';
@@ -22,7 +23,12 @@ export function CodePage({
   runtimeAvailable: boolean;
 }) {
   const [workspace, setWorkspace] = useState<{ sessionId: string; branch: string }>();
+  const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
+  // An agent's branch opened from the branch picker, read-only; otherwise your own workspace.
+  const [viewing, setViewing] = useState<AgentBranch>();
   const [paths, setPaths] = useState<string[]>([]);
+  const pathsRef = useRef(paths);
+  pathsRef.current = paths;
   const [truncated, setTruncated] = useState(false);
   const [folders, setFolders] = useState(new Set<string>());
   const [tabs, setTabs] = useState<Tab[]>([]);
@@ -33,26 +39,48 @@ export function CodePage({
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
     const opened = (await command('openCode', { projectId })).result;
-    setWorkspace(opened);
+    setWorkspace((current) =>
+      current?.sessionId === opened.sessionId && current.branch === opened.branch
+        ? current
+        : { sessionId: opened.sessionId, branch: opened.branch },
+    );
+    setAgentBranches(opened.agentBranches);
     return opened.sessionId;
   }
   useEffect(() => {
     if (!runtimeAvailable) return;
     let live = true;
     setError('');
+    setTabs([]);
+    setActive(undefined);
+    setChanges([]);
     (async () => {
-      const sessionId = await open();
+      const own = await open();
+      const sessionId = viewing?.sessionId ?? own;
       const listed = (await command('listFiles', { sessionId })).result;
       if (!live) return;
       setPaths(listed.paths);
       setTruncated(listed.truncated);
+      if (viewing) return;
       const review = (await command('diff', { sessionId })).result;
       if (live) setChanges(parseChanges(review.status));
     })().catch((caught) => live && setError(errorMessage(caught)));
     return () => {
       live = false;
     };
-  }, [projectId, runtimeAvailable]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, runtimeAvailable, viewing]);
+  async function switchBranch(next?: AgentBranch) {
+    if (next?.sessionId === viewing?.sessionId) return;
+    if (
+      tabs.some((tab) => tab.draft !== tab.text) &&
+      !(await confirmAction('Switch branch without saving your changes?', {
+        confirmLabel: 'Switch without saving',
+      }))
+    )
+      return;
+    setViewing(next);
+  }
   // Keep control while the page is open; a lost lease is taken back on the next file opened.
   useEffect(() => {
     if (!workspace) return;
@@ -65,12 +93,13 @@ export function CodePage({
 
   // Changes made in the terminal show up without asking, as VS Code's source control does.
   async function refreshChanges() {
+    if (viewing) return;
     try {
       const review = (await withControl((sessionId) => command('diff', { sessionId }))).result;
       const next = parseChanges(review.status);
       setChanges(next);
       // A file made in the terminal joins the tree; one deleted there leaves it.
-      const known = new Set(paths);
+      const known = new Set(pathsRef.current);
       if (next.some((change) => (change.letter === 'D') === known.has(change.path))) {
         const listed = (await withControl((sessionId) => command('listFiles', { sessionId })))
           .result;
@@ -86,7 +115,7 @@ export function CodePage({
     const timer = setInterval(() => void refreshChanges(), 15_000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace]);
+  }, [workspace, viewing]);
   // Another tab may have taken control of the workspace; opening Code again takes it back once.
   async function withControl<T>(run: (sessionId: string) => Promise<T>) {
     if (!workspace) throw new Error('This workspace isn’t open yet.');
@@ -102,8 +131,11 @@ export function CodePage({
     if (tabs.some((tab) => tab.path === path) || !workspace) return;
     setError('');
     try {
-      const file = (await withControl((sessionId) => command('readFile', { sessionId, path })))
-        .result;
+      const file = (
+        viewing
+          ? await command('readFile', { sessionId: viewing.sessionId, path })
+          : await withControl((sessionId) => command('readFile', { sessionId, path }))
+      ).result;
       setTabs((list) => [...list, { path, ...file, draft: file.text }]);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -184,7 +216,7 @@ export function CodePage({
             />
             {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
           </div>
-          {changes.length > 0 && (
+          {changes.length > 0 && !viewing && (
             <section className="code-changes" aria-label="Source control">
               <h2>
                 Source control <span>{changes.length}</span>
@@ -256,6 +288,7 @@ export function CodePage({
                 text={tab.draft}
                 onChange={(draft) => edit(tab.path, draft)}
                 onSave={() => void save(tab.path)}
+                readOnly={!!viewing}
               />
             </>
           ) : (
@@ -270,10 +303,13 @@ export function CodePage({
       </div>
       <footer className="code-status">
         {workspace && (
-          <span>
-            <GitBranch size={12} aria-hidden="true" />
-            {workspace.branch}
-          </span>
+          <BranchMenu
+            branch={workspace.branch}
+            agentBranches={agentBranches}
+            viewing={viewing}
+            view={(next) => void switchBranch(next)}
+            onOpen={() => void open().catch(() => {})}
+          />
         )}
       </footer>
     </div>

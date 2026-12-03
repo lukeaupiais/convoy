@@ -964,7 +964,12 @@ type RuntimeCommandKnownResults = {
   exportSkill: { files: Record<string, string>; source: string };
   importTickets: { imported: number; conflicts: number[] };
   openTicketConversation: Conversation;
-  openCode: { sessionId: string; branch: string };
+  openCode: {
+    sessionId: string;
+    branch: string;
+    /** Branches agents work on in the project, which Code opens read-only. */
+    agentBranches: { sessionId: string; branch: string; title: string }[];
+  };
   listFiles: { paths: string[]; truncated: boolean };
   readFile: { text: string; hash: string };
   writeFile: { hash: string };
