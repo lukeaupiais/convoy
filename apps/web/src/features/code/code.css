@@ -144,3 +144,12 @@
     width: 160px;
   }
 }
+
+.code-tab-unsaved {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--color-text);
+}

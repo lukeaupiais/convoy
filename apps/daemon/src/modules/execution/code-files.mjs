@@ -5,6 +5,7 @@ export const codeFileCommands = ['listFiles', 'readFile', 'writeFile'];
 // The editor opens whole files, so a read pages through the runner's line-limited reads.
 const MAX_FILE_CHARS = 2_000_000;
 const MAX_PAGES = 200;
+const MAX_SAVE_CHARS = 200_000;
 
 /**
  * Reads and writes the files of a person's code workspace through the session's own
@@ -51,6 +52,8 @@ export function createCodeFiles({ tool }) {
       if (input.action === 'readFile') return read(session, path(input.path));
       if (typeof input.content !== 'string' || typeof input.baseHash !== 'string')
         throw new Error('Saving needs the file’s content and the hash it was read with.');
+      if (input.content.length > MAX_SAVE_CHARS)
+        throw new Error('Code can save files up to 200,000 characters.');
       const result = await tool(session, 'write_file', {
         path: path(input.path),
         content: input.content,

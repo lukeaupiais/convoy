@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { basicSetup } from 'codemirror';
-import { Compartment, EditorState } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { Compartment, EditorState, Prec } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
 import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { tags } from '@lezer/highlight';
@@ -38,9 +38,24 @@ const highlight = HighlightStyle.define([
   { tag: [tags.invalid], color: 'var(--color-danger)' },
 ]);
 
-/** CodeMirror, read-only for now, with the file's language loaded from its name. */
-export function CodeEditor({ path, text }: { path: string; text: string }) {
+/**
+ * CodeMirror with the file's language loaded from its name. The editor owns the text while it
+ * is open: it starts from `text` and reports each change; ⌘S or Ctrl+S asks to save.
+ */
+export function CodeEditor({
+  path,
+  text,
+  onChange,
+  onSave,
+}: {
+  path: string;
+  text: string;
+  onChange: (text: string) => void;
+  onSave: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
+  const handlers = useRef({ onChange, onSave });
+  handlers.current = { onChange, onSave };
   useEffect(() => {
     const language = new Compartment();
     const view = new EditorView({
@@ -51,7 +66,20 @@ export function CodeEditor({ path, text }: { path: string; text: string }) {
           basicSetup,
           theme,
           syntaxHighlighting(highlight),
-          EditorState.readOnly.of(true),
+          Prec.highest(
+            keymap.of([
+              {
+                key: 'Mod-s',
+                run: () => {
+                  handlers.current.onSave();
+                  return true;
+                },
+              },
+            ]),
+          ),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
+          }),
           language.of([]),
         ],
       }),
@@ -67,6 +95,8 @@ export function CodeEditor({ path, text }: { path: string; text: string }) {
       live = false;
       view.destroy();
     };
-  }, [path, text]);
+    // `text` is only where editing starts; the open editor keeps its own document.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
   return <div className="code-editor" ref={host} />;
 }
