@@ -56,3 +56,10 @@ Ticket comments can mention project members as `@[Name](user:<id>)`
 (`mentions.mjs`). Each mentioned member other than the author gets one mention
 per comment, kept until they mark it done. Snapshots carry only the signed-in
 person's open mentions.
+
+Sprints work as in Jira Scrum (`sprints.mjs`). A project plans sprints, runs at
+most one active sprint, and completes it; completing moves the sprint's
+unfinished tickets to a planned sprint or back to the backlog. A ticket with no
+`sprintId` is in the backlog. For the roadmap, a ticket can have an epic parent
+(a ticket whose work type is `epic`) and start and due dates. These planning
+fields travel in `updateTicket` and are checked here before the catalog runs.
