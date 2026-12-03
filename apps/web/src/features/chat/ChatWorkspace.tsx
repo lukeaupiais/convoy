@@ -5,6 +5,7 @@ import { Menu } from '../../shared/ui/Menu';
 import { formatDateTime } from '../../shared/lib/time';
 import type { Conversation, RuntimeState } from '../../shared/api/runtime';
 import { SessionChat } from './SessionChat';
+import { LinkTicketDialog } from './LinkTicketDialog';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
 
@@ -35,6 +36,7 @@ export function ChatWorkspace({
   const [query, setQuery] = useState('');
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
+  const [linking, setLinking] = useState(false);
   const conversations = state.conversations ?? [];
   const current =
     conversations.find((c) => c.id === selectedId) ?? (!selectedId ? conversations[0] : undefined);
@@ -162,6 +164,11 @@ export function ChatWorkspace({
                 >
                   <Settings size={15} aria-hidden="true" /> Settings
                 </button>
+                {current.projectId && (
+                  <button type="button" role="menuitem" onClick={() => setLinking(true)}>
+                    <Link2 size={15} aria-hidden="true" /> Link a ticket…
+                  </button>
+                )}
                 {tickets.length > 0 && (
                   <div role="group" aria-label="Related tickets">
                     <span className="ui-menu-heading">
@@ -197,6 +204,13 @@ export function ChatWorkspace({
               openAgents={openAgents}
               createTicket={createTicket && ((text) => createTicket(current, text))}
             />
+            {linking && (
+              <LinkTicketDialog
+                state={state}
+                conversation={current}
+                close={() => setLinking(false)}
+              />
+            )}
           </>
         )}
       </div>
