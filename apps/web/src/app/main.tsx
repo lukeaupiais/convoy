@@ -13,7 +13,7 @@ import '../shared/styles/minimal.css';
 import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
-import { NewChatDialog } from '../features/chat/ChatWorkspaceContext';
+import { startChat } from '../features/chat/start-chat';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
@@ -298,7 +298,7 @@ function App() {
     window.addEventListener('hashchange', followAppRoute);
     return () => window.removeEventListener('hashchange', followAppRoute);
   });
-  const [newChatOpen, setNewChatOpen] = useState(false);
+  const startingChat = useRef(false);
   useEffect(() => {
     dispatchTicketNavigation({ type: 'ticket-selected' });
     setTicketMenuOpen(false);
@@ -381,7 +381,6 @@ function App() {
   const current = tasks.find((t) => t.id === selected);
   useRestoreFocus(Boolean(current));
   useRestoreFocus(newTask !== null);
-  useRestoreFocus(newChatOpen);
   const currentTicket = liveRuntime?.tickets.find((ticket) => ticket.id === selected);
   const currentExecution = liveRuntime?.sessions.find(
     (session) =>
@@ -416,9 +415,17 @@ function App() {
       setToast(errorMessage(e), true);
     }
   }
-  function newChat() {
-    if (runtimeStale) return;
-    setNewChatOpen(true);
+  async function newChat() {
+    if (runtimeStale || !liveRuntime || startingChat.current) return;
+    startingChat.current = true;
+    try {
+      setChatConversationId(await startChat(liveRuntime, project?.id));
+      navigate('Chat');
+    } catch (e) {
+      setToast(errorMessage(e), true);
+    } finally {
+      startingChat.current = false;
+    }
   }
   function inspectConversation(id: string) {
     setChatConversationId(id);
@@ -865,18 +872,6 @@ function App() {
           />
         )}
       </main>
-      {newChatOpen && liveRuntime && (
-        <NewChatDialog
-          state={liveRuntime}
-          projectId={project?.id}
-          close={() => setNewChatOpen(false)}
-          created={(id) => {
-            setNewChatOpen(false);
-            setChatConversationId(id);
-            navigate('Chat');
-          }}
-        />
-      )}
       {current && (
         <div
           className="modal-backdrop"

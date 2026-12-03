@@ -7,11 +7,8 @@ const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const url = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const stubs = {
-  '../../shared/ui/Select': `import { jsx } from '${import.meta.resolve('react/jsx-runtime')}';
-    export const Select = (props) => jsx('select', props);`,
   '../../shared/api/runtime': 'export const command = async () => ({ result: {} });',
-  '../../shared/lib/browser':
-    'export const copyText = async () => {}; export const newId = () => "id";',
+  '../../shared/lib/browser': 'export const copyText = async () => {};',
   './chat-workspace-context.css': '',
   '../../shared/ui/useDetailsPopover': 'export const useDetailsPopover = () => null;',
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
@@ -38,7 +35,7 @@ const js = ts
   .replace(/(from )?['"](\.\.?\/[^'"]+)['"]/g, (match, from, path) =>
     path in stubs ? `${from ?? ''}'${url(stubs[path])}'` : match,
   );
-const { ChatWorkspaceContext, NewChatDialog } = await import(url(js));
+const { ChatWorkspaceContext } = await import(url(js));
 
 const state = (extra = {}) => ({
   projects: [{ id: 'p', name: 'Convoy', placement: { mode: 'pinned', runnerId: 'r' } }],
@@ -99,18 +96,4 @@ test('queued, preparing, failed and lost chats explain what is happening', () =>
     context({ assignment: { state: 'uncertain', message: 'Lost contact.' } }),
     /Workspace needs a check[\s\S]*Lost contact\.[\s\S]*Chat settings/,
   );
-});
-
-test('the new chat dialog starts in the current project and lists its repositories', () => {
-  const html = renderToStaticMarkup(
-    createElement(NewChatDialog, { state: state(), projectId: 'p', close() {}, created() {} }),
-  );
-  assert.match(html, /Project default/);
-  assert.match(html, /My laptop · convoy/);
-  assert.match(html, /An isolated workspace is prepared with your first message\./);
-  const plain = renderToStaticMarkup(
-    createElement(NewChatDialog, { state: state(), close() {}, created() {} }),
-  );
-  assert.match(plain, /Just a chat\. No ticket required\./);
-  assert.doesNotMatch(plain, /Chat workspace/);
 });
