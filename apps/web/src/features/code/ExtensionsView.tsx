@@ -72,7 +72,9 @@ export function ExtensionsView({
             <button onClick={() => actions.setEnabled(extension.id, !state.enabled)}>
               {state.enabled ? 'Disable' : 'Enable'}
             </button>
-            <button onClick={() => actions.uninstall(extension.id)}>Uninstall</button>
+            {!extension.builtIn && (
+              <button onClick={() => actions.uninstall(extension.id)}>Uninstall</button>
+            )}
           </Menu>
         ) : (
           <button
