@@ -181,6 +181,16 @@ export function createCommandAuthorization({
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;
     }
+    if (command.action === 'saveSprint' && !command.id) {
+      await projectId(command.projectId, 'project.write', command, actor);
+      return;
+    }
+    if (['saveSprint', 'deleteSprint', 'startSprint', 'completeSprint'].includes(command.action)) {
+      const sprint = state.sprints?.find((value) => value.id === command.id);
+      if (!sprint) denied();
+      await projectId(sprint.projectId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'dismissMention') {
       const mention = state.mentions?.find((value) => value.id === command.id);
       if (!mention) denied();
