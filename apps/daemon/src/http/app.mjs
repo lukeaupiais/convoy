@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { sessionStream } from './session-stream.mjs';
+import { runtimeLive } from './runtime-live.mjs';
 import { createStaticAssets } from './static-assets.mjs';
 import {
   clearSessionCookie,
@@ -72,6 +73,20 @@ export function createApp({
       if (streamRoute && req.method === 'GET') {
         if (!(await sessionStream(req, res, runtime, streamRoute[1], requestIdentity.principal)))
           json(404, { error: 'Session not found.' });
+        return;
+      }
+      const liveUrl = new URL(req.url ?? '/', 'http://local');
+      if (liveUrl.pathname === '/api/runtime/live' && req.method === 'GET') {
+        const id = liveUrl.searchParams.get('session') ?? undefined;
+        const view = liveUrl.searchParams.get('view') ?? undefined;
+        if (
+          (id !== undefined && !/^(\d{1,10}|chat-[a-f0-9-]{36})$/.test(id)) ||
+          (view !== undefined && !['overview', 'attention'].includes(view))
+        )
+          return json(400, { error: 'Invalid live view.' });
+        const client = liveUrl.searchParams.get('client') ?? undefined;
+        if (!(await runtimeLive(req, res, runtime, { id, view, client, principal: requestIdentity.principal })))
+          json(404, { error: 'Not found.' });
         return;
       }
       const workflowWebhookRoute = /^\/api\/workflow-events\/([A-Za-z0-9][\w.-]{0,99})$/.exec(req.url ?? '');
