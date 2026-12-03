@@ -25,6 +25,11 @@ export function ExtensionPage({
           <div className="code-ext-actions">
             {state ? (
               <>
+                {extension.themes && state.enabled && (
+                  <button className="primary" onClick={actions.selectTheme}>
+                    Set Color Theme
+                  </button>
+                )}
                 <button
                   className="secondary"
                   onClick={() => actions.setEnabled(extension.id, !state.enabled)}
