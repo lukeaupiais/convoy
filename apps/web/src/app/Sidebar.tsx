@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Code2,
   LayoutGrid,
   MessageSquare,
   Workflow,
@@ -27,9 +28,9 @@ type Props = {
   pins: { id: number; title: string }[];
   inspect: (id: number) => void;
   unpin: (id: number) => void;
-  projects: { id: string; name: string }[];
+  projects: { id: string; name: string; placement: { mode: string } }[];
   projectId?: string;
-  openProject: (id: string, page: 'Project board' | 'Workflows' | 'Wiki') => void;
+  openProject: (id: string, page: 'Project board' | 'Workflows' | 'Wiki' | 'Code') => void;
   inboxCount: number;
   search: ReactNode;
 };
@@ -85,11 +86,16 @@ export function Sidebar({
       previous?.focus();
     };
   }, [small, open]);
-  const projectViews = [
-    ['Project board', 'Board', LayoutGrid],
-    ['Workflows', 'Workflows', Workflow],
-    ['Wiki', 'Wiki', BookOpen],
-  ] as const;
+  // Code appears only where the project's work runs on a runner that holds its repository.
+  const projectViews = (project: { placement: { mode: string } }) =>
+    (
+      [
+        ['Project board', 'Board', LayoutGrid],
+        ['Workflows', 'Workflows', Workflow],
+        ['Code', 'Code', Code2],
+        ['Wiki', 'Wiki', BookOpen],
+      ] as const
+    ).filter(([view]) => view !== 'Code' || project.placement.mode !== 'none');
   const navButton = (id: string, label: string, Icon: typeof BookOpen) => (
     <button
       key={id}
@@ -164,7 +170,7 @@ export function Sidebar({
               <span className="nav-label-text">{project.name}</span>
             </button>
             {isExpanded(project.id) &&
-              projectViews.map(([view, label, Icon]) => (
+              projectViews(project).map(([view, label, Icon]) => (
                 <button
                   key={view}
                   className="nav-project-view"
