@@ -36,7 +36,6 @@ const {
   workflowActivityHistory,
   workflowArtifactCollection,
   workflowArtifactPreviewKind,
-  workflowAttentionLabel,
   approvalControlInvalidated,
   workflowDecisionCapabilities,
   workflowDecisionLabel,
@@ -450,40 +449,6 @@ test('known engine states use concise operator labels with readable generic fall
   assert.equal(workflowStatusLabel('awaiting_continue'), 'Waiting to continue');
   assert.equal(workflowStatusLabel('awaiting_submission'), 'Waiting to continue');
   assert.equal(workflowStatusLabel('paused_by_adapter'), 'Paused by adapter');
-});
-
-test('required workflow attention takes precedence over running and preserves the underlying status', () => {
-  const runningQuestion = {
-    status: 'running',
-    pendingQuestion: { id: 'question-1', question: 'Which option?' },
-    flow: { status: 'running' },
-  };
-  assert.equal(workflowAttentionLabel(runningQuestion), 'Answer needed');
-  assert.equal(workflowStatusLabel(runningQuestion.flow.status), 'Running');
-  assert.equal(
-    workflowAttentionLabel({
-      status: 'running',
-      pending: { id: 'tool-1', tool: 'read' },
-      flow: { status: 'running' },
-    }),
-    'Approval needed',
-  );
-  assert.equal(
-    workflowAttentionLabel({
-      status: 'running',
-      assignment: { state: 'uncertain' },
-      flow: { status: 'running' },
-    }),
-    'Recovery needed',
-  );
-  assert.equal(
-    workflowAttentionLabel({ status: 'running', flow: { status: 'waiting_gate' } }),
-    'Decision needed',
-  );
-  assert.equal(
-    workflowAttentionLabel({ status: 'running', flow: { status: 'running' } }),
-    undefined,
-  );
 });
 
 test('artifact collections expose a bounded item count and ignore uncaptured legacy paths', () => {

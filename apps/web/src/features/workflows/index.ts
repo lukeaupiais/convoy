@@ -18,7 +18,6 @@ export {
   workflowDecisionCapabilities,
   workflowDecisionLabel,
   workflowNeedsRecovery,
-  workflowAttentionLabel,
   workflowRunOutput,
   workflowStatusLabel,
   requiredGateActivityTarget,

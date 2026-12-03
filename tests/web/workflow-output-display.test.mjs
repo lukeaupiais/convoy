@@ -254,7 +254,7 @@ test('failed activity leads with recovery and keeps the exact recorded error in 
     events: [{ seq: 1, type: 'submission_rejected', message: 'Expected <countValue>.' }],
   });
   assert.doesNotMatch(html, />Recovery needed</);
-  assert.match(html, /Step failed/);
+  assert.match(html, /Observe result failed/);
   assert.match(html, /Expected &lt;countValue&gt;\./);
   assert.doesNotMatch(html, /<summary>Details<\/summary>/);
   assert.doesNotMatch(html, /<small aria-label="Execution status/);
@@ -273,7 +273,7 @@ test('uncertain assignment takes precedence over an older failed event in recove
   );
   assert.match(html, /The earlier work may still be running/);
   assert.match(html, /Inspect the original runner\./);
-  assert.doesNotMatch(html, /Old validation error|Step failed/);
+  assert.doesNotMatch(html, /Old validation error|Observe result failed/);
 });
 
 // Isolate the ticket presentation from session controls; the browser check covers
