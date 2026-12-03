@@ -75,3 +75,9 @@ test('only the person mentioned can mark a mention done', async () => {
   assert.equal(work.snapshot({ principal: luke }).mentions.length, 0);
   assert.equal(state.mentions.length, 1);
 });
+
+test('whoever wrote a mention is named without an open ticket, so the Inbox can say who', async () => {
+  const { work } = fixture();
+  await work.command(comment('@[Luke](user:luke) please look'), { principal: kim });
+  assert.deepEqual(work.catalog.namedUsers(), [{ projectId: 'alpha', userId: 'kim' }]);
+});

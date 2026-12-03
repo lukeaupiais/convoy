@@ -596,9 +596,15 @@ export function createCatalog({ state, save, execution, externalTickets, context
   return {
     project, ticket, assertEditable, boards,
     /** Distinct people assigned to tickets, by project, so boards can show their names. */
-    assignedUsers() {
+    /** People shown by name without an open ticket: assignees, and whoever wrote a mention. */
+    namedUsers() {
       const seen = new Map();
-      for (const t of state.tickets) if (t.assignee?.kind === 'user') seen.set(`${t.projectId}\u0000${t.assignee.id}`, { projectId: t.projectId, userId: t.assignee.id });
+      const add = (projectId, userId) => seen.set(`${projectId}\u0000${userId}`, { projectId, userId });
+      for (const t of state.tickets) if (t.assignee?.kind === 'user') add(t.projectId, t.assignee.id);
+      for (const mention of state.mentions ?? []) {
+        const projectId = ticket(mention.ticketId)?.projectId;
+        if (projectId && mention.by.kind === 'user') add(projectId, mention.by.id);
+      }
       return [...seen.values()];
     },
     matchesWorkflowWait({ ticketId, activeTicketId, ticketSource = 'active_ticket', relationKind, status, acceptedStatus }) {
