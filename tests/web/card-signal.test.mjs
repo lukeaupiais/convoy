@@ -3,45 +3,66 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
-const source = await readFile(
-  new URL('../../apps/web/src/features/board/card-signal.ts', import.meta.url),
-  'utf8',
-);
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const compile = async (path) =>
+  ts.transpileModule(await readFile(new URL(path, import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+const url = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+const runState = url(await compile('../../apps/web/src/shared/lib/run-state.ts'));
 const { cardSignal } = await import(
-  'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
+  url(
+    (await compile('../../apps/web/src/features/board/card-signal.ts')).replace(
+      "'../../shared/lib/run-state'",
+      `'${runState}'`,
+    ),
+  )
 );
 
-test('a card asks for the person only when its run waits on them', () => {
-  assert.deepEqual(cardSignal({ executionStatus: 'waiting_gate' }), {
-    text: 'Needs your review',
-    tone: 'attention',
+test('a card says Needs you only when its run waits on the person', () => {
+  for (const executionStatus of [
+    'waiting_gate',
+    'awaiting_review',
+    'waiting_question',
+    'waiting_approval',
+    'awaiting_continue',
+  ])
+    assert.deepEqual(
+      cardSignal({ id: 1, executionStatus }),
+      { word: 'Needs you' },
+      executionStatus,
+    );
+});
+
+test('a run that went wrong says Failed, including a step that ended without its result', () => {
+  for (const executionStatus of ['failed', 'interrupted', 'awaiting_submission'])
+    assert.equal(cardSignal({ id: 1, executionStatus }).word, 'Failed', executionStatus);
+});
+
+test('the live session wins over the stored status, and its stuck reason is the tip', () => {
+  const session = {
+    status: 'paused',
+    queueReason: 'Verify needs Docker on Demo app.',
+    pendingQuestion: { id: 'q', question: 'Which branch?' },
+    events: [],
+  };
+  assert.deepEqual(cardSignal({ id: 1, executionStatus: 'running' }, session), {
+    word: 'Needs you',
+    detail: 'Verify needs Docker on Demo app.',
   });
-  assert.equal(cardSignal({ executionStatus: 'awaiting_review' }).text, 'Needs your review');
-  assert.equal(cardSignal({ executionStatus: 'waiting_question' }).text, 'Needs your answer');
-  assert.equal(cardSignal({ executionStatus: 'waiting_approval' }).text, 'Needs your approval');
 });
 
-test('failures show as a single danger signal', () => {
-  assert.equal(cardSignal({ executionStatus: 'failed' }).text, 'Run failed');
-  assert.equal(cardSignal({ executionStatus: 'interrupted' }).text, 'Run stopped');
-  assert.equal(cardSignal({ externalLinks: [{ syncState: 'error' }] }).text, 'Sync failed');
-  assert.equal(
-    cardSignal({ externalPublish: { state: 'pending' } }).text,
-    'Publishing needs review',
-  );
+test('sync and publishing problems use the same two words', () => {
+  assert.deepEqual(cardSignal({ id: 1, externalLinks: [{ syncState: 'error' }] }), {
+    word: 'Failed',
+    detail: 'Sync failed',
+  });
+  assert.deepEqual(cardSignal({ id: 1, externalPublish: { state: 'pending' } }), {
+    word: 'Needs you',
+    detail: 'Publishing needs review',
+  });
 });
 
-test('a run waiting on the person outranks a sync problem', () => {
-  assert.equal(
-    cardSignal({ executionStatus: 'waiting_gate', externalLinks: [{ syncState: 'error' }] }).text,
-    'Needs your review',
-  );
-});
-
-test('running, idle or accepted tickets have no signal', () => {
-  for (const executionStatus of ['running', 'idle', 'accepted', undefined])
-    assert.equal(cardSignal({ executionStatus }), null);
+test('working, queued, idle or done tickets stay quiet', () => {
+  for (const executionStatus of ['running', 'queued', 'idle', 'completed', undefined])
+    assert.equal(cardSignal({ id: 1, executionStatus }), null, String(executionStatus));
 });
