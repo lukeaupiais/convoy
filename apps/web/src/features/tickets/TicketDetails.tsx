@@ -1,3 +1,4 @@
+import { reviewReached } from '../../shared/lib/review-reached';
 import { writableTicketStatuses } from '../integrations';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -1047,7 +1048,7 @@ export function TicketDetails({
                         working={workflowWorking || !runtimeAvailable}
                         act={actWorkflow}
                         openReview={
-                          session.workspace && onOpenReview
+                          session.workspace && onOpenReview && reviewReached(session)
                             ? () => onOpenReview(session.id)
                             : undefined
                         }
