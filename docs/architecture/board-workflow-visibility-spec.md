@@ -1,47 +1,35 @@
-# Board automation visibility
+# Board rules
 
-Status: implementation uses canonical automations and owner-resolved effects.
+Status: implemented in the web app on the existing automations model.
 
 ## Model
 
-The authorized `boardAutomations` projection describes two relationships:
+A board's rules are the project's automation rules (`automations` in the
+snapshot) that start a workflow and either name this board or apply to the whole
+project. A column's rules are the ones whose `when.columnId` is that column. The
+web app reads them directly; there is no separate board projection.
 
-- Triggers: event rules explicitly bound to a column or board, or project-wide
-  rules shown separately at board level.
-- Effects: declared workflow actions that may affect board placement or a grouped
-  field. These describe possibilities, not proof a branch executed.
-
-Workflows supplies exact rule/node/version references. Work resolves direct
-placements, literal field changes, related-ticket creation and declared external
-status mappings. The control plane composes authorized owner snapshots. The UI
-must not infer relationships from names, customer work types or arbitrary JSON.
-
-Only the latest publication and older publications pinned by authorized rules
-participate. Explicit ticket targets must be visible and relevant; dynamic targets
-remain unresolved. Team/project eligibility applies to each board. Missing
-external mappings never become guessed column relationships.
+Rules are saved and deleted with the same `saveAutomation` and
+`deleteAutomation` commands as the Automations page, so the daemon validates
+events, conditions, board and column bindings and workflow versions as before.
 
 ## Presentation
 
-An icon-only lightning button, tooltip **Automations**, opens the board inspector.
-Project automations are collapsed by default. Column lightning appears only for
-verified column triggers/effects; empty inspectors remain in column menus.
+The board's lightning button, and a column's when it has rules, opens a list of
+rules written as sentences: "When a ticket enters **In progress**, start **Team
+delivery**". Each has an on/off switch; Edit and Delete show on hover. Add rule
+writes a rule in place as one sentence of dropdowns: the event (a ticket enters
+a column, is created or is updated), optional "if" conditions on type or status,
+and the workflow to start. The sentence is the rule's name.
 
-Group relationships by workflow identity. Expand the sole workflow automatically.
-Use short owner-provided labels under **Triggers** and **Effects**. Keep distinct
-rules/actions and exact versions on child rows. Show disabled/unavailable states
-explicitly; keep unresolved effects in a separate collapsed group. Reveal scope, conditions, version and mapping
-provenance in the referenced inspector; no explanatory prose in the initial list.
+Schedules, other events, input bindings and run limits stay on the Automations
+page. What a workflow does to cards is read from its own steps in the editor.
 
-Use the existing square beveled theme. Disclosure supports keyboard activation;
-Escape closes and restores focus. Keep popovers within the viewport. Context
-changes clear previous data and stale responses cannot restore it.
+Escape closes the list and returns focus; dropdowns and confirmations inside it
+don't close it.
 
 ## Acceptance
 
-Verify project-vs-column scope, multiple triggers for one workflow, pinned older
-publications, mapped external status effects, unknown mapping/target behavior,
-authorization, disabled rules, exact navigation and accessible disclosure. Use
-unrelated procurement, editorial and facilities configurations. Mutation tests
-must prove field updates emit before/after entry facts and unchanged fields do not
-retrigger. See the automation specification for offline migration and execution.
+Verify board, project and column scope; on/off; adding, editing and deleting a
+rule; and that field updates emit before/after entry facts and unchanged fields
+do not retrigger. See the automation specification for execution.

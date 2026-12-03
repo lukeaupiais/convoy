@@ -24,7 +24,7 @@ rules and ownership. Source READMEs describe the boundaries within each director
 - [Durable automation](architecture/durable-automation.md)
 - [Workflow interaction and ticket workspaces](architecture/workflow-interaction.md)
 - [Automations and workflow selection](architecture/workflow-selection-and-automation-spec.md)
-- [Board automation visibility](architecture/board-workflow-visibility-spec.md)
+- [Board rules](architecture/board-workflow-visibility-spec.md)
 - [Structured workflow submissions](architecture/structured-submissions.md)
 - [Approved workflow replies](architecture/approved-workflow-replies.md)
 - [Execution policy and runner authority](architecture/execution-access.md)

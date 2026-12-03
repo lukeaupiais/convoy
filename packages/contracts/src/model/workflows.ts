@@ -51,13 +51,6 @@ export type WorkflowHumanReview = {
   reservation?: WorkflowActivityReservation;
 };
 
-export type WorkflowReference = {
-  workflowId: string;
-  workflowVersion: number;
-  ruleId?: string;
-  ruleRevision?: number;
-  nodeId?: string;
-};
 export type WorkflowActivityAttempt = {
   instance: string;
   nodeId: string;
@@ -211,56 +204,6 @@ export type WorkflowRun = {
     /** Read-only projection on getWorkflowRun; it does not grant control. */
     ownedByCurrentCaller?: boolean;
   };
-};
-type BoardAutomationReference = WorkflowReference & {
-  scope: 'column' | 'board' | 'project';
-  workflowName?: string;
-  available: boolean;
-  olderVersion: boolean;
-  projectId?: string;
-  boardId?: string;
-  columnId?: string;
-  name: string;
-  label: string;
-  unresolved?: boolean;
-  indirect?: boolean;
-  detail?: string;
-};
-export type BoardAutomationRelationship = BoardAutomationReference &
-  (
-    | {
-        kind: 'start_rule';
-        ruleId: string;
-        ruleRevision: number;
-        event: import('./automations').AutomationEvent;
-        enabled: boolean;
-        decision?: {
-          triggerKey: string;
-          status: AutomationDecision['status'];
-          ruleRevision?: number;
-          workflowId: string;
-          workflowVersion?: number;
-          ticketId: number;
-          at?: string;
-        };
-      }
-    | {
-        kind: 'effect';
-        nodeId: string;
-        operation: WorkflowActionOperation;
-        referencedBy?: {
-          ruleId: string;
-          name: string;
-          projectId: string;
-          boardId?: string;
-          columnId?: string;
-        }[];
-      }
-  );
-export type BoardAutomationView = {
-  boardId: string;
-  boardRevision: number;
-  relationships: BoardAutomationRelationship[];
 };
 export type WorkflowAdvance = 'automatic' | 'manual';
 export type WorkflowPermission = 'none' | 'read' | 'read-write' | 'full';

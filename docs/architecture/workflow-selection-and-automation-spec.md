@@ -38,8 +38,8 @@ fields. Unsupported configuration is visible and rejected on save. The only
 rule action in this delivery is `start_workflow`; general direct-action authoring
 and new correlated wait/resume semantics are excluded.
 
-See [board automation visibility](board-workflow-visibility-spec.md) for the
-relationship projection. Workflow actions use canonical `input`; move actions
+See [board rules](board-workflow-visibility-spec.md) for how a board lists and
+edits its rules. Workflow actions use canonical `input`; move actions
 use `input.placement.columnId`. Embedded triggers and legacy development-ticket
 commands are removed. Generic related-ticket creation carries explicit
 relationship and target-board configuration.

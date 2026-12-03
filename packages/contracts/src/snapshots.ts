@@ -45,7 +45,6 @@ import type {
 import type {
   WorkflowDefinition,
   WorkflowActivityDescriptor,
-  BoardAutomationView,
   AutomationRule,
   WorkflowEffect,
   AutomationDecision,
@@ -194,7 +193,6 @@ export type RuntimeSnapshot = {
   workflowCompositionPolicies?: import('./model/workflows').WorkflowCompositionPolicySnapshot;
   automationCapabilities?: AutomationCapabilities;
   automations?: AutomationRule[];
-  boardAutomations?: Record<string, BoardAutomationView>;
   defaultWorkflowIds?: { organizations: Record<string, string>; projects: Record<string, string> };
   defaultWorkflowId?: string;
   modelChecks: Record<string, ModelCheck>;
