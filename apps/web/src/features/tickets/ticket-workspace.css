@@ -958,7 +958,50 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
-.ticket-comment-box > div {
+.mention-field {
+  position: relative;
+}
+.mention-options {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--space-1));
+  left: var(--space-3);
+  min-width: 260px;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+  list-style: none;
+}
+.mention-options li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 4px var(--space-2);
+  border-left: 2px solid transparent;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.mention-options li[aria-selected='true'] {
+  border-left-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+.mention-options small {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+.mention-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-surface-selected);
+  font-size: var(--text-xs);
+}
+.ticket-comment-box > div:not(.mention-field) {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
