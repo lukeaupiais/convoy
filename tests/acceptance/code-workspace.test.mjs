@@ -18,6 +18,9 @@ async function fixture({ placed = true } = {}) {
       if (request.action === 'provision')
         return { path: `/fixture/.convoy-worktrees/${request.workspaceId}`, branch: `convoy/${request.workspaceId}` };
       if (request.action === 'diff') return { status: '', diff: '', digest: 'none', truncated: false };
+      if (request.action === 'commit') return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
+      if (request.action === 'push')
+        return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
       if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
@@ -96,6 +99,21 @@ test('a person opens their own code workspace and reads and saves its files', as
     /changed since it was read/,
   );
 
+  // Commit and push go to the runner for this workspace's worktree.
+  assert.deepEqual(await f.act('commitCode', { ...session, message: 'Change a' }), {
+    commit: 'abc1234',
+    sync: { upstream: null, ahead: 1, behind: 0 },
+  });
+  assert.equal((await f.act('pushCode', session)).sync.upstream, 'origin/convoy/code-x');
+  const sent = f.requests.filter((r) => ['commit', 'push'].includes(r.action));
+  assert.deepEqual(
+    sent.map(({ action, workspace, message }) => ({ action, workspace, message })),
+    [
+      { action: 'commit', workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`, message: 'Change a' },
+      { action: 'push', workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`, message: undefined },
+    ],
+  );
+
   // A code workspace isn't a chat or a run.
   const snapshot = await f.runtime.snapshot();
   assert.ok(!snapshot.sessions.some((s) => s.id === opened.sessionId));
@@ -117,6 +135,7 @@ test('only your own code workspace can be changed', async (t) => {
     f.act('writeFile', { sessionId: chat.sessionId, path: 'a', content: '', baseHash: '' }),
     /Only your own code workspace/,
   );
+  await assert.rejects(f.act('pushCode', { sessionId: chat.sessionId }), /Only your own code workspace/);
   // Reading another session's worktree needs no control of it, only a worktree.
   await assert.rejects(
     f.runtime.command({ action: 'listFiles', client: 'other-tab-client', sessionId: chat.sessionId }),
@@ -146,6 +165,10 @@ test('Code lists the branches agents work on and opens them read-only', async (t
   assert.equal((await f.runtime.command({ action: 'readFile', ...reader, path: 'src/a.ts' })).text, 'one\ntwo\n');
   await assert.rejects(
     f.runtime.command({ action: 'writeFile', ...reader, path: 'src/a.ts', content: 'x', baseHash: '' }),
+    /Claim session control|Only your own code workspace/,
+  );
+  await assert.rejects(
+    f.runtime.command({ action: 'commitCode', ...reader, message: 'x' }),
     /Claim session control|Only your own code workspace/,
   );
   assert.equal((await f.runtime.snapshot('1')).sessions[0].lease.client, 'test-web-client');

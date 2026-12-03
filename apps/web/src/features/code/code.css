@@ -313,3 +313,33 @@
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
 }
+
+.code-commit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px var(--space-2);
+}
+
+.code-commit textarea {
+  min-height: 44px;
+  resize: vertical;
+  font-size: var(--text-sm);
+}
+
+.code-commit .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px var(--space-2);
+}
+
+.code-sync {
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-xs);
+}
