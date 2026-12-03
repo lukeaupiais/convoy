@@ -179,7 +179,7 @@ const templatePrompts: Record<string, string> = {
   Implement: 'Make the change the ticket asks for. Keep it small, and don’t push, merge or deploy.',
 };
 
-function templateWorkflow(template: WorkflowTemplate): GraphWorkflow {
+export function templateWorkflow(template: WorkflowTemplate): GraphWorkflow {
   if (template === 'blank') return blankWorkflow();
   const types: NodeKind[] =
     template === 'team-delivery'

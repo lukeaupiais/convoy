@@ -3,7 +3,16 @@ import { api, type RuntimeState } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 
 /** The ChatGPT subscription's sign-in, shown as its connection's actions; `children` adds more. */
-export function AuthControls({ state, children }: { state: RuntimeState; children?: ReactNode }) {
+export function AuthControls({
+  state,
+  children,
+  signInLabel = 'Sign in',
+}: {
+  state: RuntimeState;
+  children?: ReactNode;
+  /** The sign-in button's words, and whether it leads (a primary button) where it says more. */
+  signInLabel?: string;
+}) {
   const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
   const device = state.auth.device;
@@ -25,16 +34,31 @@ export function AuthControls({ state, children }: { state: RuntimeState; childre
     <>
       <div className="provider-actions">
         {state.auth.connected ? (
-          <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={working}
+            onClick={() => act('disconnect')}
+          >
             Sign out
           </button>
         ) : signingIn ? (
-          <button className="secondary" disabled={working} onClick={() => act('disconnect')}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={working}
+            onClick={() => act('disconnect')}
+          >
             Cancel sign-in
           </button>
         ) : (
-          <button className="secondary" disabled={working} onClick={() => act('login')}>
-            Sign in
+          <button
+            type="button"
+            className={signInLabel === 'Sign in' ? 'secondary' : 'primary'}
+            disabled={working}
+            onClick={() => act('login')}
+          >
+            {signInLabel}
           </button>
         )}
         {children}
