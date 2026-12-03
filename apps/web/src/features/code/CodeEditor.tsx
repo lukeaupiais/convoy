@@ -10,6 +10,8 @@ import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemi
 import { languages } from '@codemirror/language-data';
 import { tags } from '@lezer/highlight';
 import { editorPath, editorReadFile, editorSave } from './extensions';
+import { activeEditor, setActiveEditor } from './commands';
+import { goTo } from './go-to';
 import { vscodeSetup } from './vscode-setup';
 
 // Size and type stay Convoy's whatever colour theme is picked.
@@ -64,6 +66,7 @@ export function CodeEditor({
   extensions = [],
   colorTheme,
   readFile,
+  reveal,
 }: {
   path: string;
   text: string;
@@ -77,6 +80,8 @@ export function CodeEditor({
   colorTheme?: EditorExtension;
   /** Reads another file of the repository, for extensions such as Prettier. */
   readFile?: (path: string) => Promise<string | undefined>;
+  /** A line (and column) to show; a new object moves there again. */
+  reveal?: { line: number; column?: number };
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onChange, onSave, readFile });
@@ -110,6 +115,7 @@ export function CodeEditor({
           ),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
+            if (update.focusChanged && update.view.hasFocus) setActiveEditor(update.view);
           }),
           language.of([]),
           EditorState.readOnly.of(readOnly),
@@ -123,6 +129,7 @@ export function CodeEditor({
       (other) => handlers.current.readFile?.(other) ?? Promise.resolve(undefined),
     );
     added.current = { view, compartment, colors };
+    setActiveEditor(view);
     let live = true;
     void LanguageDescription.matchFilename(languages, path)
       ?.load()
@@ -132,6 +139,7 @@ export function CodeEditor({
       .catch(() => {});
     return () => {
       live = false;
+      if (activeEditor() === view) setActiveEditor(undefined);
       view.destroy();
     };
     // `text` is only where editing starts; the open editor keeps its own document.
@@ -145,5 +153,9 @@ export function CodeEditor({
     const current = added.current;
     current?.view.dispatch({ effects: current.colors.reconfigure(colorTheme ?? convoyTheme) });
   }, [colorTheme]);
+  useEffect(() => {
+    const current = added.current;
+    if (current && reveal) goTo(current.view, reveal.line, reveal.column);
+  }, [reveal]);
   return <div className="code-editor" ref={host} />;
 }

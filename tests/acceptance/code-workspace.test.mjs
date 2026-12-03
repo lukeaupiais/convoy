@@ -475,3 +475,14 @@ test('Code lists the repository’s other worktrees and reads them through the p
     /from your own code workspace/,
   );
 });
+
+test('Quick Open finds files by the letters of their names', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  const found = await f.act('findFiles', { sessionId, query: 'src/A.t' });
+  assert.ok(found.paths.includes('src/a.ts'));
+  const sent = f.requests.filter((r) => r.name === 'list_files').at(-1);
+  assert.deepEqual(sent.args, { path: '.', glob: '*[aA]*[.]*[tT]*', limit: 1000 });
+  await assert.rejects(f.act('findFiles', { sessionId, query: '[]' }), /part of a file name/);
+});

@@ -9,6 +9,7 @@ export const codeFileCommands = [
   'pushCode',
   'openPreview',
   'listWorktrees',
+  'findFiles',
 ];
 
 // The editor opens whole files, so a read pages through the runner's line-limited reads.
@@ -33,7 +34,18 @@ function childEntries(folder, paths) {
  * Reads that also work, read-only, on an agent's worktree when Code opens its branch. From
  * the person's own code workspace they also open any of the repository's other worktrees.
  */
-export const codeReadCommands = ['listFiles', 'readFile'];
+export const codeReadCommands = ['listFiles', 'readFile', 'findFiles'];
+
+/** A glob for file names holding these letters in order, in any case: utl matches util.ts. */
+export function nameGlob(query) {
+  const name = requiredText(query, 'File name', 200).split('/').at(-1);
+  const letters = [...name.replace(/\s+/g, '')].filter((char) => !'[]\\!{}'.includes(char)).slice(0, 40);
+  if (letters.length === 0) throw new Error('Type part of a file name.');
+  const each = letters.map((char) =>
+    char.toLowerCase() === char.toUpperCase() ? `[${char}]` : `[${char.toLowerCase()}${char.toUpperCase()}]`,
+  );
+  return `*${each.join('*')}*`;
+}
 
 /**
  * Reads and writes the files of a person's code workspace through the session's own
@@ -100,6 +112,12 @@ export function createCodeFiles({ tool, asPerson, openPreview }) {
         };
       }
       if (input.action === 'readFile') return read(session, path(input.path), worktree);
+      // Quick Open: files whose names hold the query's letters in order, found by the runner's ripgrep.
+      if (input.action === 'findFiles') {
+        if (worktree !== undefined) throw new Error('Quick Open searches the branch you have open.');
+        const result = await tool(session, 'list_files', { path: '.', glob: nameGlob(input.query), limit: 1000 });
+        return { paths: result.paths, truncated: result.truncated };
+      }
       if (input.action === 'changeFiles') {
         if (!['mkdir', 'move', 'delete'].includes(input.operation))
           throw new Error('Choose a new folder, a move or a delete.');

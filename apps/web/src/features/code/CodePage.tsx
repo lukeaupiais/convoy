@@ -11,10 +11,13 @@ import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
 import { FileTree } from './FileTree';
 import { PreviewPane } from './PreviewPane';
+import { QuickInput } from './QuickInput';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
 import { changes as parseChanges, type Change } from './changes';
+import { activeEditor, registerCodeCommand } from './commands';
+import { keyLabel, registerEditorCommands } from './editor-commands';
 import {
   catalog,
   enabledThemes,
@@ -143,6 +146,10 @@ export function CodePage({
   const [appPreview, setAppPreview] = useState<LocalAddress>();
   const [notice, setNotice] = useState<number>();
   const [saves, setSaves] = useState(0);
+  // Quick Open's text while it is open: '' for files, '>' commands, ':' a line.
+  const [quick, setQuick] = useState<string>();
+  // Where to put the cursor in a file opened at a line, such as path:12 in Quick Open.
+  const [reveal, setReveal] = useState<{ path: string; line: number; column?: number }>();
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
@@ -257,8 +264,9 @@ export function CodePage({
       return run(await open());
     }
   }
-  async function openFile(path: string) {
+  async function openFile(path: string, line?: number, column?: number) {
     setActive(path);
+    if (line) setReveal({ path, line, column });
     if (tabs.some((tab) => tab.path === path) || !workspace) return;
     setError('');
     try {
@@ -386,18 +394,84 @@ export function CodePage({
       void loadFolder(path).catch((caught) => setError(errorMessage(caught)));
   }
 
+  const tab = tabs.find((value) => value.path === active);
+  // VS Code's quick input keys work anywhere in Code, even while the editor has focus.
+  useEffect(() => {
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+    const onKey = (event: KeyboardEvent) => {
+      const mod = mac ? event.metaKey : event.ctrlKey;
+      const key = event.key.toLowerCase();
+      let opened: string | undefined;
+      if (mod && key === 'p' && !event.altKey) opened = event.shiftKey ? '>' : '';
+      else if (event.key === 'F1') opened = '>';
+      else if (event.ctrlKey && !event.metaKey && key === 'g' && !event.shiftKey) opened = ':';
+      if (opened === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setQuick(opened);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  const saveActive = useRef(() => {});
+  saveActive.current = () => {
+    if (tab) void save(tab.path, activeEditor()?.state.doc.toString());
+  };
+  useEffect(() => {
+    const removers = [
+      registerEditorCommands(),
+      registerCodeCommand({
+        id: 'workbench.quickOpen',
+        title: 'Go to File...',
+        keys: keyLabel('Mod-p'),
+        run: () => setQuick(''),
+      }),
+      registerCodeCommand({
+        id: 'workbench.gotoLine',
+        title: 'Go to Line/Column...',
+        keys: keyLabel('Ctrl-g'),
+        run: () => setQuick(':'),
+      }),
+      registerCodeCommand({
+        id: 'workbench.save',
+        title: 'Save',
+        category: 'File',
+        keys: keyLabel('Mod-s'),
+        run: () => saveActive.current(),
+      }),
+      registerCodeCommand({
+        id: 'workbench.explorer',
+        title: 'Show Explorer',
+        category: 'View',
+        run: () => setSidebar('files'),
+      }),
+      registerCodeCommand({
+        id: 'workbench.extensions',
+        title: 'Show Extensions',
+        category: 'View',
+        run: () => setSidebar('extensions'),
+      }),
+      registerCodeCommand({
+        id: 'workbench.colorTheme',
+        title: 'Color Theme',
+        category: 'Preferences',
+        run: () => setPicking(true),
+      }),
+    ];
+    return () => removers.forEach((remove) => remove());
+  }, []);
+
   const tree = useMemo(() => fileTree(listings), [listings]);
   const letters = useMemo(
     () => new Map(changes.map((change) => [change.path, change.letter])),
     [changes],
   );
-  const reveal = (path: string) => {
+  const showInTree = (path: string, line?: number) => {
     setFolders((open) => new Set([...open, ...parentFolders(path)]));
     for (const folder of parentFolders(path))
       if (!listingsRef.current.has(folder)) void loadFolder(folder).catch(() => {});
-    void openFile(path);
+    void openFile(path, line);
   };
-  const tab = tabs.find((value) => value.path === active);
   const extension =
     active === `extension:${extensionTab}`
       ? catalog.find((value) => value.id === extensionTab)
@@ -445,7 +519,7 @@ export function CodePage({
                   open={folders}
                   toggle={toggle}
                   selected={active}
-                  select={reveal}
+                  select={showInTree}
                   letters={letters}
                   icons={icons}
                 />
@@ -458,7 +532,7 @@ export function CodePage({
                   changes={changes}
                   sync={sync}
                   active={active}
-                  reveal={reveal}
+                  reveal={showInTree}
                   commit={commit}
                   push={push}
                   icons={icons}
@@ -538,6 +612,7 @@ export function CodePage({
                     extensions={loaded}
                     colorTheme={colorTheme}
                     readFile={readOther}
+                    reveal={reveal?.path === tab.path ? reveal : undefined}
                   />
                 </>
               ) : extension ? (
@@ -599,6 +674,17 @@ export function CodePage({
           )}
         </section>
       </div>
+      {quick !== undefined && (
+        <QuickInput
+          initial={quick}
+          findFiles={async (query) =>
+            (await readVia((at) => command('findFiles', { ...at, query }))).result.paths
+          }
+          recent={[...tabs].reverse().map((value) => value.path)}
+          open={(path, line) => showInTree(path, line)}
+          close={() => setQuick(undefined)}
+        />
+      )}
       {picking && (
         <ThemePicker
           themes={themes}
