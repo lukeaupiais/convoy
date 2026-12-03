@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LayoutGrid,
   MessageSquare,
@@ -31,6 +31,7 @@ type Props = {
   projectId?: string;
   openProject: (id: string, page: 'Project board' | 'Workflows') => void;
   inboxCount: number;
+  search: ReactNode;
 };
 export function Sidebar({
   page,
@@ -46,6 +47,7 @@ export function Sidebar({
   projectId,
   openProject,
   inboxCount,
+  search,
 }: Props) {
   // Projects the person opened or closed by hand; the others follow the current project.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -66,7 +68,8 @@ export function Sidebar({
       if (e.key === 'Escape') close();
       if (e.key !== 'Tab') return;
       const nodes = [
-        ...(ref.current?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]') ?? []),
+        ...(ref.current?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input') ??
+          []),
       ].filter((n) => n.getClientRects().length);
       if (e.shiftKey && document.activeElement === nodes[0]) {
         e.preventDefault();
@@ -127,6 +130,7 @@ export function Sidebar({
           <X size={18} />
         </button>
       </div>
+      {search}
       <nav aria-label="Main navigation">
         <button
           title="Inbox"

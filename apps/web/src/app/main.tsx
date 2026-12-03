@@ -22,6 +22,7 @@ import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
+import { SidebarSearch } from './SidebarSearch';
 import '../shared/styles/navigation.css';
 import { BoardStudio } from '../features/board/BoardStudio';
 import '../shared/styles/readability.css';
@@ -114,6 +115,14 @@ function App() {
     const value = read<unknown>('convoy.pins.v1', []);
     return Array.isArray(value) ? value.filter(Number.isSafeInteger) : [];
   });
+  function toggleSidebar() {
+    setCollapsed((v) => {
+      try {
+        localStorage.setItem('convoy.sidebar.collapsed', JSON.stringify(!v));
+      } catch {}
+      return !v;
+    });
+  }
   function togglePin(id: number) {
     setPins((ids) => {
       const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
@@ -511,14 +520,7 @@ function App() {
         open={mobile}
         close={() => setMobile(false)}
         collapsed={collapsed}
-        toggle={() =>
-          setCollapsed((v) => {
-            try {
-              localStorage.setItem('convoy.sidebar.collapsed', JSON.stringify(!v));
-            } catch {}
-            return !v;
-          })
-        }
+        toggle={toggleSidebar}
         pins={pins.map((id) => tasks.find((t) => t.id === id)).filter((t): t is Task => !!t)}
         inspect={(id) => {
           setMobile(false);
@@ -529,6 +531,19 @@ function App() {
         projectId={project?.id}
         openProject={(id, next) => void openProject(id, next)}
         inboxCount={inbox.items.length}
+        search={
+          <SidebarSearch
+            state={liveRuntime}
+            projectId={project?.id}
+            collapsed={collapsed && !mobile}
+            expand={toggleSidebar}
+            openTicket={(id) => {
+              setMobile(false);
+              setSelected(id);
+            }}
+            openChat={inspectConversation}
+          />
+        }
       />
       <main id="main-content" tabIndex={-1}>
         <header className="topbar">

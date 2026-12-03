@@ -1,0 +1,111 @@
+.sidebar-search {
+  margin: 0 0 10px;
+}
+.sidebar-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  color: var(--color-text-subtle);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+.sidebar-search-box:focus-within {
+  border-color: var(--color-accent);
+}
+.app .sidebar .sidebar-search-box input {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+.sidebar-search-box input::placeholder {
+  color: var(--color-text-subtle);
+}
+.sidebar-search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+.sidebar-search-icon {
+  display: flex;
+  align-items: center;
+  padding: 11px 10px;
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+}
+.sidebar-search-results {
+  position: fixed;
+  z-index: 60;
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  padding: 6px 0;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-md);
+}
+.sidebar-search-group {
+  margin: 8px 14px 4px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-subtle);
+}
+.sidebar-search-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.sidebar-search-option svg {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+.sidebar-search-option[aria-selected='true'] {
+  background: var(--color-surface-selected);
+}
+.sidebar-search-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sidebar-search-title mark {
+  background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.sidebar-search-meta {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+.sidebar-search-empty {
+  margin: 8px 14px;
+  color: var(--color-text-subtle);
+}
+@media (max-width: 800px) {
+  .sidebar-search-box {
+    height: 44px;
+  }
+  .sidebar-search-option {
+    min-height: 44px;
+  }
+  /* The drawer clips anything floating outside it, so results push the menu down instead. */
+  .sidebar-search-results {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 4px;
+  }
+}
