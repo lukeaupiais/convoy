@@ -389,6 +389,10 @@ export function createCommandAuthorization({
       await organization(organizationId, 'environment.manage', command, actor);
       return;
     }
+    if (command.action === 'setProjectDatabase') {
+      await projectId(command.projectId, 'project.manage', command, actor);
+      return;
+    }
     if (command.action === 'setPlacement' || command.action === 'setExecutionProfile') {
       const id = command.taskId ? ticket(command.taskId)?.projectId : command.projectId;
       await projectId(id, 'project.manage', command, actor);

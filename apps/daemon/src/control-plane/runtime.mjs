@@ -1137,6 +1137,7 @@ export async function createRuntime({
     sessionExecution,
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
+    project: (id) => state.projects.find((value) => value.id === id),
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({

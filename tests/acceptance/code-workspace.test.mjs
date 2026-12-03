@@ -21,6 +21,7 @@ async function fixture({ placed = true } = {}) {
       if (request.action === 'commit') return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
+      if (request.action === 'data') return { asked: request.request };
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
       if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
@@ -172,4 +173,31 @@ test('Code lists the branches agents work on and opens them read-only', async (t
     /Claim session control|Only your own code workspace/,
   );
   assert.equal((await f.runtime.snapshot('1')).sessions[0].lease.client, 'test-web-client');
+});
+
+test('Data queries the project database through your own workspace, never with a password', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(await f.act('findDatabases', { sessionId }), { asked: { op: 'find' } });
+  await assert.rejects(f.act('dataTables', { sessionId }), /Connect a database first/);
+  const project = (await f.runtime.snapshot()).projects[0];
+  const env = { source: 'env', file: '.env', key: 'DATABASE_URL', label: 'app_dev' };
+  await assert.rejects(
+    f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: { ...env, file: '../secrets' } }),
+    /env file/,
+  );
+  const saved = await f.act('setProjectDatabase', { projectId: f.projectId, revision: project.revision, database: env });
+  assert.deepEqual(saved.database, { ...env, readOnly: true });
+  const table = { schema: 'public', name: 'users' };
+  const asked = await f.act('dataTable', { sessionId, table, filter: { column: 'email', op: 'contains', value: 'ada' }, offset: 50 });
+  assert.deepEqual(asked, {
+    asked: { op: 'table', database: saved.database, table, filter: { column: 'email', op: 'contains', value: 'ada' }, sort: undefined, offset: 50 },
+  });
+  assert.equal((await f.act('runQuery', { sessionId, sql: 'select 1' })).asked.sql, 'select 1');
+  await assert.rejects(f.act('runQuery', { sessionId, sql: ' ' }), /Write a query/);
+  // Someone else's tab can't run queries in your workspace.
+  await assert.rejects(f.runtime.command({ action: 'runQuery', client: 'other-client', sessionId, sql: 'select 1' }), /Claim session control/);
+  const cleared = await f.act('setProjectDatabase', { projectId: f.projectId, revision: saved.revision, database: null });
+  assert.equal(cleared.database, undefined);
 });

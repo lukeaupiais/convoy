@@ -21,6 +21,8 @@ export type Project = {
   revision: number;
   placement: Placement;
   executionProfile: ExecutionProfileId;
+  /** The database the Data view opens. */
+  database?: import('./data').ProjectDatabase;
 };
 export type TicketScalar = string | number | boolean | null;
 export type ExternalTicketLink = {
