@@ -1,6 +1,6 @@
 import { requiredText } from '../../shared/validation.mjs';
 
-export const codeFileCommands = ['listFiles', 'readFile', 'writeFile'];
+export const codeFileCommands = ['listFiles', 'readFile', 'writeFile', 'commitCode', 'pushCode'];
 
 // The editor opens whole files, so a read pages through the runner's line-limited reads.
 const MAX_FILE_CHARS = 2_000_000;
@@ -13,9 +13,9 @@ export const codeReadCommands = ['listFiles', 'readFile'];
 /**
  * Reads and writes the files of a person's code workspace through the session's own
  * execution grant, so every path and stale-write guard of the runner still applies.
- * Only a code workspace can be written; an agent's worktree can only be read.
+ * Only a code workspace can be written, committed or pushed; an agent's worktree can only be read.
  */
-export function createCodeFiles({ tool }) {
+export function createCodeFiles({ tool, git }) {
   function codeSession(session, action) {
     if (session.kind !== 'code' && !codeReadCommands.includes(action))
       throw new Error('Only your own code workspace can be changed.');
@@ -55,6 +55,8 @@ export function createCodeFiles({ tool }) {
         return { paths: result.paths, truncated: result.truncated };
       }
       if (input.action === 'readFile') return read(session, path(input.path));
+      if (input.action === 'commitCode') return git(session, { action: 'commit', message: input.message });
+      if (input.action === 'pushCode') return git(session, { action: 'push' });
       if (typeof input.content !== 'string' || typeof input.baseHash !== 'string')
         throw new Error('Saving needs the file’s content and the hash it was read with.');
       if (input.content.length > MAX_SAVE_CHARS)

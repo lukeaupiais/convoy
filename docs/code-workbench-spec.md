@@ -60,13 +60,32 @@ content hash it replaces and fails if the file changed since it was read.
 - `writeTerminal { sessionId, terminalId, input }` sends keystrokes to a
   terminal opened with the existing `openTerminal`. Output keeps using
   `readTerminalOutput`.
-- Workspace changes reuse the existing `diff` session command.
+- Workspace changes reuse the existing `diff` session command. Its result also
+  says how the branch stands against its remote (`sync`: upstream, ahead,
+  behind).
+- `commitCode { sessionId, message }` commits every change in the workspace, as
+  VS Code does when nothing is staged.
+- `pushCode { sessionId }` pushes the branch. The first push publishes it to
+  origin under its own name and sets it as the upstream.
 
 `listFiles`, `readFile` and `diff` also accept an agent's session in the same
 project, read-only, for the branch picker.
 
+## Commit and push
+
+The Source control section works like VS Code's: a message box and Commit while
+the workspace has changes, then Publish branch (or Push with the number of
+commits) once there are commits the remote doesn't have. The status bar shows
+`↓ ↑` counts beside the branch once it is published.
+
+Commit and push are the person's explicit actions, so the runner runs Git
+itself, outside the sandbox, with the computer's own Git identity and
+credentials, on contained runners too. Repository hooks stay disabled, so
+opening Code never runs code from the repository. Only the workspace's owner,
+holding its lease, can commit or push; agent branches stay read-only.
+
 ## Out of scope
 
-Committing, pushing and switching your own branches from the UI, extensions,
+Pulling, switching and renaming your own branches from the UI, extensions,
 search across files, language servers, and more than one terminal. Each can be
 added later behind the same view.

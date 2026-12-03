@@ -53,6 +53,8 @@ export type WorkerRequest =
       })
   | (WorkspaceRequest & ExecutionAccess & { action: 'workspace_guidance' })
   | (WorkspaceRequest & ExecutionAccess & { action: 'diff'; ignoreArtifact?: string })
+  | (WorkspaceRequest & { action: 'commit'; message: string })
+  | (WorkspaceRequest & { action: 'push' })
   | (WorkspaceRequest &
       ExecutionAccess & {
         action: 'tool';

@@ -210,6 +210,8 @@ export const runtimeCommandContracts = {
   listFiles: session(),
   readFile: session(['path']),
   writeFile: session(['path', 'content', 'baseHash']),
+  commitCode: session(['message']),
+  pushCode: session(),
   pauseWorkflow: session(),
   probeModel: contract(['model']),
   probeRunner: contract(['runnerId']),
