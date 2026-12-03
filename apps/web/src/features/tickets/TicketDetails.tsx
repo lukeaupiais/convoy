@@ -60,6 +60,7 @@ import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
 import { Menu } from '../../shared/ui/Menu';
 import { TicketPullRequests } from './TicketPullRequests';
+import { TicketChats } from './TicketChats';
 import { TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { assigneeName } from './ticket-assignee';
@@ -273,6 +274,7 @@ export function TicketDetails({
   onSelectTicket,
   onOpenWorkflowRun,
   onOpenReview,
+  onOpenConversation,
 }: {
   state: RuntimeState;
   ticket: Ticket;
@@ -281,6 +283,8 @@ export function TicketDetails({
   onOpenWorkflowRun?: (runId: string) => void;
   /** Opens the review page for an agent's session or a linked pull request. */
   onOpenReview?: (reviewId: string) => void;
+  /** Opens a chat this ticket is linked to. */
+  onOpenConversation?: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   // Edit properties swaps the ticket for a form: focus its first property, and return to
@@ -737,6 +741,7 @@ export function TicketDetails({
                 runtimeAvailable={runtimeAvailable}
                 openReview={onOpenReview}
               />
+              <TicketChats state={state} ticket={ticket} openConversation={onOpenConversation} />
               <TicketTimeline
                 state={state}
                 ticket={ticket}

@@ -28,7 +28,7 @@ summary:focus-visible {
   button,
   .primary,
   .secondary,
-  .copy-message,
+  .message-action,
   .mobile-menu,
   summary {
     min-height: 44px;

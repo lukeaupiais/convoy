@@ -407,7 +407,11 @@
   border: 1px solid var(--chat-line);
   border-radius: 0;
 }
-.app .chat-workspace .copy-message {
+.app .chat-workspace .message-actions {
+  display: flex;
+  gap: 2px;
+}
+.app .chat-workspace .message-action {
   min-width: 28px;
   min-height: 28px;
   margin-top: 4px;
@@ -415,7 +419,7 @@
   color: var(--chat-muted);
   border-radius: 0;
 }
-.app .chat-workspace .copy-message:hover {
+.app .chat-workspace .message-action:hover {
   color: var(--chat-ink);
   background: var(--chat-card);
 }
@@ -780,11 +784,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .app .chat-workspace .copy-message {
+  .app .chat-workspace .message-action {
     opacity: 0.45;
   }
-  .app .chat-workspace .chat-message:hover .copy-message,
-  .app .chat-workspace .copy-message:focus-visible {
+  .app .chat-workspace .chat-message:hover .message-action,
+  .app .chat-workspace .message-action:focus-visible {
     opacity: 1;
   }
 }
@@ -916,7 +920,7 @@
   border-radius: 0;
   box-shadow: none;
 }
-.app .chat-workspace :is(.secondary, .attachment-toolbar button, .copy-message):hover {
+.app .chat-workspace :is(.secondary, .attachment-toolbar button, .message-action):hover {
   background: var(--color-surface-selected);
 }
 .app .chat-workspace :is(.message-prose a, .workspace-terminal button) {

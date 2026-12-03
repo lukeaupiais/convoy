@@ -14,6 +14,7 @@ import { ChatWorkspace } from '../features/chat/ChatWorkspace';
 import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
 import { startChat } from '../features/chat/start-chat';
+import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { InboxPage, useInbox } from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
@@ -212,6 +213,13 @@ function App() {
   }
   const [newTask, setNewTask] = useState<Status | null>(null);
   const [newTaskDestination, setNewTaskDestination] = useState('');
+  // A ticket started from a chat message: its draft, and the chat to link it back to.
+  const [newTaskSource, setNewTaskSource] = useState<{
+    sessionId: string;
+    projectId?: string | null;
+    title: string;
+    description: string;
+  } | null>(null);
   const [newTaskPlacement, setNewTaskPlacement] = useState<{
     boardId: string;
     columnId: string;
@@ -322,6 +330,7 @@ function App() {
     if (newTask === null) {
       setNewTaskPlacement(null);
       setNewTaskDestination('');
+      setNewTaskSource(null);
     }
   }, [newTask]);
   useEffect(() => {
@@ -798,6 +807,14 @@ function App() {
             openReview={openReview}
             openProviders={() => navigate('Providers')}
             openAgents={() => navigate('Agents')}
+            createTicket={(conversation, text) => {
+              setNewTaskSource({
+                sessionId: conversation.sessionId,
+                projectId: conversation.projectId,
+                ...ticketDraftFromMessage(text),
+              });
+              setNewTask('Backlog');
+            }}
           />
         )}
         {page === 'Review' &&
@@ -980,6 +997,7 @@ function App() {
                   ticket={currentTicket}
                   onOpenWorkflowRun={openWorkflowRun}
                   onOpenReview={openReview}
+                  onOpenConversation={inspectConversation}
                   runtimeAvailable={!runtimeStale}
                   onSelectTicket={(id) => {
                     setSelected(id);
@@ -1069,6 +1087,20 @@ function App() {
                     priority: 'Medium',
                   });
                   const createdTicket = createResult.result;
+                  if (newTaskSource) {
+                    createRequest.current = '';
+                    setNewTask(null);
+                    try {
+                      await linkTicketToChat(newTaskSource.sessionId, createdTicket.id);
+                      setToast(`Created CVY-${createdTicket.id} from this chat.`);
+                    } catch (linkError) {
+                      setToast(
+                        `CVY-${createdTicket.id} was created, but couldn’t be linked to this chat: ${errorMessage(linkError)}`,
+                        true,
+                      );
+                    }
+                    return;
+                  }
                   if (newTaskPlacement) {
                     try {
                       await command('setBoardPlacement', {
@@ -1119,7 +1151,9 @@ function App() {
                 <Select
                   name="projectId"
                   required
-                  defaultValue={placementBoard?.projectIds[0] ?? project?.id ?? ''}
+                  defaultValue={
+                    newTaskSource?.projectId ?? placementBoard?.projectIds[0] ?? project?.id ?? ''
+                  }
                 >
                   <option value="" disabled>
                     Choose a project
@@ -1142,6 +1176,7 @@ function App() {
                 <input
                   autoFocus
                   name="title"
+                  defaultValue={newTaskSource?.title}
                   placeholder="What needs to happen?"
                   required
                   maxLength={120}
@@ -1151,6 +1186,7 @@ function App() {
                 Description
                 <textarea
                   name="description"
+                  defaultValue={newTaskSource?.description}
                   placeholder="Context, expected outcome, and acceptance criteria…"
                   rows={4}
                 />
