@@ -29,6 +29,7 @@ import { useSessionStream } from '../../shared/api/useSessionStream';
 import { buildTimeline } from './activity';
 import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
+import { agentName } from './agent-name';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
@@ -466,7 +467,7 @@ export function SessionChat({
               <div className="chat-message-body">
                 <div className="chat-message-meta">
                   {e.type === 'assistant' && <AgentMark id={e.agentSessionId ?? taskId} />}
-                  <strong>{e.type === 'user' ? 'You' : 'Convoy'}</strong>
+                  <strong>{e.type === 'user' ? 'You' : agentName(state, taskId)}</strong>
                 </div>
                 {e.type === 'assistant_interrupted' && <small>Interrupted response</small>}
                 {e.text && (e.type === 'user' ? <p>{e.text}</p> : <MessageText text={e.text} />)}
@@ -725,7 +726,11 @@ export function SessionChat({
               <textarea
                 ref={composerInput}
                 aria-label="Message"
-                placeholder={running ? 'Add direction for the next turn…' : 'Message Convoy…'}
+                placeholder={
+                  running
+                    ? 'Add direction for the next turn…'
+                    : `Message ${agentName(state, taskId)}…`
+                }
                 value={local.draft}
                 maxLength={12000}
                 rows={1}

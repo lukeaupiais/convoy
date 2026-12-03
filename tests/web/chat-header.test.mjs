@@ -28,6 +28,18 @@ const compiled = ts
   .replace(
     /from ['"]\.\.\/\.\.\/shared\/lib\/number['"]/,
     `from 'data:text/javascript;base64,${Buffer.from('export const countLabel = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;').toString('base64')}'`,
+  )
+  .replace(
+    /from ['"]\.\/agent-name['"]/,
+    `from 'data:text/javascript;base64,${Buffer.from(
+      ts.transpileModule(
+        await readFile(
+          new URL('../../apps/web/src/features/chat/agent-name.ts', import.meta.url),
+          'utf8',
+        ),
+        { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+      ).outputText,
+    ).toString('base64')}'`,
   );
 const { AgentRunBar } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
@@ -96,4 +108,26 @@ test('active work offers Stop instead of Review and preserves accessible status'
 
 test('settings retain workspace inspection even before change evidence exists', () => {
   assert.match(render({ compact: false, showStatus: true }), /aria-label="Review changes"/);
+});
+
+test('a ticket run is signed with the agent assigned to the ticket', async () => {
+  const { agentName } = await import(
+    `data:text/javascript;base64,${Buffer.from(
+      ts.transpileModule(
+        await readFile(
+          new URL('../../apps/web/src/features/chat/agent-name.ts', import.meta.url),
+          'utf8',
+        ),
+        { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+      ).outputText,
+    ).toString('base64')}`
+  );
+  const tickets = [
+    { id: 1, executionSessionId: 'run', assignee: { kind: 'agent', name: 'Pi' } },
+    { id: 2, executionSessionId: 'mine', assignee: { kind: 'user', id: 'u1' } },
+  ];
+  assert.equal(agentName({ tickets }, 'run'), 'Pi');
+  assert.equal(agentName({ tickets }, 'mine'), 'Convoy');
+  assert.equal(agentName({ tickets }, 'chat'), 'Convoy');
+  assert.equal(agentName(null, 'run'), 'Convoy');
 });

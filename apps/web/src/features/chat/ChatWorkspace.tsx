@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Search, Link2, MoreHorizontal, Settings } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
@@ -37,7 +37,20 @@ export function ChatWorkspace({
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
   const [linking, setLinking] = useState(false);
-  const conversations = state.conversations ?? [];
+  const all = state.conversations ?? [];
+  // A ticket's agent run has its own chat. Those live with the ticket, so Chat lists your own
+  // conversations and keeps the runs one tab away.
+  const runSessions = new Set(state.tickets.map((t) => t.executionSessionId).filter(Boolean));
+  const isRun = (c: Conversation) => runSessions.has(c.sessionId);
+  const selected = all.find((c) => c.id === selectedId);
+  const selectedRun = !!selected && isRun(selected);
+  const [runsShown, setShowRuns] = useState(selectedRun);
+  // Opening a run from its ticket shows the list it belongs to.
+  useEffect(() => {
+    if (selectedRun) setShowRuns(true);
+  }, [selectedId, selectedRun]);
+  const runCount = all.filter(isRun).length;
+  const conversations = all.filter((c) => isRun(c) === runsShown);
   // Chats that need you come first, then the most recent; with none chosen, the top one opens.
   const ordered = [...conversations].sort((a, b) => {
     const attention = (id: string) => {
@@ -53,13 +66,31 @@ export function ChatWorkspace({
       (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
     );
   });
-  const current =
-    conversations.find((c) => c.id === selectedId) ?? (!selectedId ? ordered[0] : undefined);
+  const current = selected ?? (!selectedId ? ordered[0] : undefined);
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
   return (
     <section className="chat-workspace" aria-label="Chat">
       <div className="conversation-list">
-        <div className="conversation-heading">Chats</div>
+        <div className="conversation-heading" role="tablist" aria-label="Chat lists">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!runsShown}
+            onClick={() => setShowRuns(false)}
+          >
+            Chats
+          </button>
+          {runCount > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={runsShown}
+              onClick={() => setShowRuns(true)}
+            >
+              Agent runs <span>{runCount}</span>
+            </button>
+          )}
+        </div>
         <div className="conversation-search">
           <Search size={14} />
           <input
@@ -109,6 +140,11 @@ export function ChatWorkspace({
                 </small>
               </button>
             ))}
+          {!query && !conversations.length && (
+            <p className="conversation-no-results">
+              {runsShown ? 'No agent runs yet.' : 'No chats yet.'}
+            </p>
+          )}
           {query &&
             !conversations.some((c) => c.title.toLowerCase().includes(query.toLowerCase())) && (
               <p className="conversation-no-results">No chats found.</p>

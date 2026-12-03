@@ -1,3 +1,4 @@
+import { agentName } from './agent-name';
 import { Activity, CheckCircle2, FileDiff, GitBranch, Layers3, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { RuntimeState, Session } from '../../shared/api/runtime';
@@ -92,7 +93,9 @@ export function AgentRunBar({
             <strong>{status}</strong>
             {!compact && (
               <small>
-                {currentAgent?.name && currentAgent.name !== 'main' ? currentAgent.name : 'Convoy'}
+                {currentAgent?.name && currentAgent.name !== 'main'
+                  ? currentAgent.name
+                  : agentName(state, session.id)}
                 {running && elapsedLabel(startedAt, clock)
                   ? ` · ${elapsedLabel(startedAt, clock)}`
                   : ''}
