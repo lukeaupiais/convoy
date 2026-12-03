@@ -10,7 +10,7 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { activitySentence, activityActorName, relativeTime } = await import(
+const { activitySentence, activityActorName, relativeTime, shownInTimeline } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
@@ -41,9 +41,20 @@ test('each entry reads as one plain sentence', () => {
   );
   assert.equal(sentence('relationChanged', { ticketId: 7, change: 'linked' }), 'Sam linked CVY-7');
   assert.equal(
-    sentence('run', { workflow: 'Team delivery', state: 'waiting' }, { kind: 'system' }),
-    'Team delivery is waiting for your review',
+    sentence('run', { workflow: 'Team delivery', state: 'failed' }, { kind: 'system' }),
+    'Team delivery failed',
   );
+});
+
+test('runs show only when they started and how they ended', () => {
+  const run = (state) => ({ kind: 'run', data: { workflow: 'Team delivery', state } });
+  assert.deepEqual(
+    ['started', 'running', 'waiting', 'finished', 'failed', 'cancelled'].filter((state) =>
+      shownInTimeline(run(state)),
+    ),
+    ['started', 'finished', 'failed', 'cancelled'],
+  );
+  assert.equal(shownInTimeline({ kind: 'comment', data: {} }), true);
 });
 
 test('times read as now, minutes, hours or days', () => {

@@ -27,12 +27,15 @@ function objectName(ref: string | undefined, who: string, names: Names) {
 
 const runStates: Record<string, string> = {
   started: 'started',
-  running: 'is running',
-  waiting: 'is waiting for your review',
   finished: 'finished',
   failed: 'failed',
   cancelled: 'was cancelled',
 };
+
+/** A run shows only when it started and how it ended; its steps are in the Workflow tab. */
+export function shownInTimeline(entry: TicketActivityEntry) {
+  return entry.kind !== 'run' || entry.data.state in runStates;
+}
 
 /** One plain sentence for an entry other than a comment. */
 export function activitySentence(entry: TicketActivityEntry, names: Names) {

@@ -13,7 +13,7 @@ test('run states read in plain words', () => {
   assert.equal(ticketRunState({ status: 'idle', flow: { status: 'cancelled' } }), 'cancelled');
 });
 
-test('existing runs set a baseline, and each later change is recorded once', () => {
+test('existing runs set a baseline, then each run records when it started and how it ended', () => {
   const session = { status: 'idle', workflow: { name: 'Team delivery' }, flow: { id: 'run-1', instance: 'a', status: 'waiting_gate' } };
   const quiet = { status: 'idle' };
   const state = { tickets: [{ id: 1 }, { id: 2 }] };
@@ -33,6 +33,20 @@ test('existing runs set a baseline, and each later change is recorded once', () 
   sessions[2] = { status: 'running', workflow: { name: 'Bug fix' }, flow: { id: 'run-2', instance: 'a', status: 'running' } };
   runs.observe();
   sessions[2].status = 'awaiting_review';
+  sessions[2].flow.instance = 'b';
   runs.observe();
-  assert.deepEqual(recorded.slice(1), [[2, 'started', 'Bug fix'], [2, 'waiting', 'Bug fix']]);
+  sessions[2].status = 'failed';
+  runs.observe();
+  sessions[2].status = 'running';
+  runs.observe();
+  sessions[2].status = 'failed';
+  runs.observe();
+  assert.deepEqual(
+    recorded.slice(1),
+    [[2, 'started', 'Bug fix'], [2, 'failed', 'Bug fix']],
+    'steps, waits and a recovery that fails again add nothing',
+  );
+  sessions[2] = { status: 'running', workflow: { name: 'Bug fix' }, flow: { id: 'run-3', instance: 'a', status: 'running' } };
+  runs.observe();
+  assert.deepEqual(recorded.at(-1), [2, 'started', 'Bug fix'], 'a new run starts again');
 });
