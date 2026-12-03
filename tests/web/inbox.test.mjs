@@ -14,37 +14,24 @@ const { inboxCategory, inboxAction, inboxDetail } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
-test('anything waiting on a person is a review; only what went wrong is Failed', () => {
-  for (const status of [
-    'Review needed',
-    'Decision needed',
-    'Answer needed',
-    'Approval needed',
-    'Waiting to continue',
-    'Review requested',
-  ])
-    assert.equal(inboxCategory(status), 'review', status);
-  for (const status of [
-    'Failed',
-    'Workflow start failed',
-    'Workflow start blocked',
-    'Recovery needed',
-    'Check what happened',
-  ])
-    assert.equal(inboxCategory(status), 'failed', status);
+test('a row that needs you goes under Needs you; only what went wrong is Failed', () => {
+  assert.equal(inboxCategory('Needs you'), 'review');
+  assert.equal(inboxCategory('Failed'), 'failed');
+  assert.equal(inboxCategory('Mentioned'), 'mention');
 });
 
 test('a row that can’t be answered in place offers one plain action', () => {
-  assert.equal(inboxAction('review', 'Review needed'), 'Review changes');
-  assert.equal(inboxAction('review', 'Answer needed'), 'Answer');
-  assert.equal(inboxAction('review', 'Waiting to continue'), 'Open');
-  assert.equal(inboxAction('failed', 'Failed'), 'Inspect');
+  assert.equal(inboxAction({ status: 'Needs you', action: 'Review changes' }), 'Review changes');
+  assert.equal(inboxAction({ status: 'Needs you', action: 'Answer' }), 'Answer');
+  assert.equal(inboxAction({ status: 'Needs you' }), 'Open');
+  assert.equal(inboxAction({ status: 'Failed' }), 'Inspect');
 });
 
-test('the detail line never repeats the status', () => {
-  assert.equal(inboxDetail('Decision needed'), 'Decision needed');
-  assert.equal(inboxDetail('Approval needed', 'Approval needed: bash'), 'Approval needed: bash');
-  assert.equal(inboxDetail('Answer needed', 'Which branch?'), 'Answer needed · Which branch?');
+test('a row that needs you shows only what it waits on; others lead with their word', () => {
+  assert.equal(inboxDetail('Needs you'), 'Needs you');
+  assert.equal(inboxDetail('Needs you', 'Approval needed: bash'), 'Approval needed: bash');
+  assert.equal(inboxDetail('Failed', 'Implement ended without its result'), 'Failed · Implement ended without its result');
+  assert.equal(inboxDetail('Failed', 'Failed. Check it.'), 'Failed. Check it.');
 });
 
 const { createElement } = await import('react');
@@ -166,7 +153,7 @@ test('a waiting tool call or decision step is answered from its row', () => {
   assert.match(html, />Approve<\/button>.*>Request changes<\/button>/);
   assert.match(html, /inbox-failed.*>Inspect<\/button>/);
   assert.match(html, /Cache project list.*>Retry<\/button>/);
-  assert.match(html, /Reviews <span>2<\/span>.*Failed <span>2<\/span>/);
+  assert.match(html, /Needs you <span>2<\/span>.*Failed <span>2<\/span>/);
 });
 
 test('a mention is its own Inbox category and quotes the comment', () => {

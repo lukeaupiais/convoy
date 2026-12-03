@@ -1,4 +1,5 @@
 import type { RuntimeState } from '../../shared/api/runtime';
+import { workflowRunWord } from '../../shared/lib/run-state';
 import { liveModel, sessionReason, sessionStatus } from './sessionMonitor';
 
 export type AttentionTarget =
@@ -13,6 +14,8 @@ export type AttentionItem = {
   status: string;
   /** Detail beyond the status; left out when the row's action already says it. */
   reason?: string;
+  /** The row's button when it can't be answered in place, if not Open or Inspect. */
+  action?: 'Review changes' | 'Answer';
   /** When it last changed; shown so rows from the same workflow can be told apart. */
   at?: string;
   target: AttentionTarget;
@@ -24,6 +27,18 @@ export type AttentionItem = {
   /** A comment that mentions you; marking it done takes it out of the Inbox. */
   mentionId?: string;
 };
+
+/** A blocked effect failed; one that may or may not have happened needs you to check it. */
+function effectWord(effect: { status: string }) {
+  return effect.status === 'blocked' ? 'Failed' : 'Needs you';
+}
+
+/** What a run waits on, in a few words after its state. */
+function runReason(status: string, step?: string) {
+  if (status === 'awaiting_submission') return `${step ?? 'The step'} ended without its result`;
+  if (status === 'awaiting_continue') return `${step ?? 'The step'} is done. Continue when ready`;
+  return step;
+}
 
 /** A waiting tool call, decision step or failed step that the Inbox row can answer in place. */
 function quickAnswer(session: RuntimeState['sessions'][number]): AttentionItem['answer'] {
@@ -57,6 +72,11 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
   );
   const items: AttentionItem[] = model.attention.map((session) => ({
     id: `session:${session.id}`,
+    ...(session.status === 'awaiting_review'
+      ? { action: 'Review changes' as const }
+      : session.pendingQuestion
+        ? { action: 'Answer' as const }
+        : {}),
     title:
       state.tickets.find((ticket) => ticket.id === session.activeTicketId)?.title ?? session.title,
     status: sessionStatus(session, model.uncertainEffectFor(session)),
@@ -66,7 +86,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     at: session.updatedAt,
     ...(model.uncertainEffectFor(session) ? {} : { answer: quickAnswer(session) }),
     target:
-      session.workspace && sessionStatus(session) === 'Review needed'
+      session.workspace && session.status === 'awaiting_review'
         ? { kind: 'review', id: session.id }
         : { kind: 'conversation', id: session.conversationId ?? session.id },
   }));
@@ -94,24 +114,13 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     const workflow = state.workflows.find(
       (value) => value.id === run.workflowId && value.version === run.workflowVersion,
     );
-    // Runs of one workflow wait on different steps; the step's name says which decision it is.
-    const step =
-      run.status === 'waiting_gate'
-        ? workflow?.nodes.find((node) => node.id === run.nodeId)?.name
-        : undefined;
+    // Runs of one workflow wait on different steps; the step's name says which one it is.
+    const step = workflow?.nodes.find((node) => node.id === run.nodeId)?.name;
     items.push({
       id: `run:${run.id}`,
       title: workflow?.name ?? 'Workflow run',
-      status: uncertain
-        ? uncertain.status === 'blocked'
-          ? 'Recovery needed'
-          : 'Check what happened'
-        : run.status === 'waiting_gate'
-          ? 'Decision needed'
-          : ['failed', 'interrupted'].includes(run.status)
-            ? 'Failed'
-            : 'Waiting to continue',
-      reason: uncertain?.message ?? step,
+      status: uncertain ? effectWord(uncertain) : workflowRunWord(run),
+      reason: uncertain?.message ?? runReason(run.status, step),
       at: run.updatedAt ?? run.startedAt,
       target: { kind: 'workflow', id: run.id },
     });
@@ -122,8 +131,8 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       title:
         state.tickets.find((ticket) => ticket.id === failure.ticketId)?.title ??
         `CVY-${failure.ticketId}`,
-      status: failure.status === 'failed' ? 'Workflow start failed' : 'Workflow start blocked',
-      reason: failure.message ?? 'The workflow couldn’t start.',
+      status: 'Failed',
+      reason: `The workflow couldn’t start${failure.message ? `: ${failure.message}` : '.'}`,
       target: { kind: 'ticket', id: failure.ticketId },
     });
   }
@@ -137,7 +146,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     items.push({
       id: `effect:${effect.effectKey}`,
       title: 'Workflow effect',
-      status: effect.status === 'blocked' ? 'Recovery needed' : 'Check what happened',
+      status: effectWord(effect),
       reason: effect.message ?? `Check ${effect.operation} before retrying.`,
       target: session
         ? { kind: 'conversation', id: session.conversationId ?? session.id }
@@ -177,8 +186,9 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
     items.push({
       id: `pull:${pull.id}`,
       title: pull.title,
-      status: 'Review requested',
-      reason: `${pull.author.login} · pull request #${pull.number}`,
+      status: 'Needs you',
+      reason: `Review requested by ${pull.author.login} · pull request #${pull.number}`,
+      action: 'Review changes',
       at: pull.updatedAt,
       target: { kind: 'review', id: `pull-${pull.id}` },
     });

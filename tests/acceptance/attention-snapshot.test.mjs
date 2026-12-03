@@ -11,7 +11,8 @@ const compile = async file => ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
-const attentionSource = (await compile('attention.ts')).replace("from './sessionMonitor'", `from '${url((await compile('sessionMonitor.ts')).replace("from '../../shared/lib/tool-names'", `from '${url('export const toolName = (tool) => tool;')}'`))}'`);
+const runState = url(ts.transpileModule(await readFile(new URL('../../apps/web/src/shared/lib/run-state.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+const attentionSource = (await compile('attention.ts')).replace("from '../../shared/lib/run-state'", `from '${runState}'`).replace("from './sessionMonitor'", `from '${url((await compile('sessionMonitor.ts')).replace("from '../../shared/lib/tool-names'", `from '${url('export const toolName = (tool) => tool;')}'`).replace("from '../../shared/lib/run-state'", `from '${runState}'`))}'`);
 const { attentionItems } = await import(url(attentionSource));
 
 test('compact attention snapshots preserve real workflow decisions and conversation targets', async t => {
