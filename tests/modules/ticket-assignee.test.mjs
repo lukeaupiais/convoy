@@ -90,5 +90,5 @@ test('boards can list the people assigned to tickets, once per project', async (
   const { state, work, update } = fixture();
   await update({ assignee: { kind: 'user', id: 'sam' } });
   state.tickets[1].assignee = { kind: 'user', id: 'sam' };
-  assert.deepEqual(work.catalog.assignedUsers(), [{ projectId: 'alpha', userId: 'sam' }]);
+  assert.deepEqual(work.catalog.namedUsers(), [{ projectId: 'alpha', userId: 'sam' }]);
 });
