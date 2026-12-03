@@ -170,6 +170,7 @@ export async function createRuntime({
   provider = { id: 'injected-provider', name: 'Injected provider', capabilities: [] },
   auth,
   runners,
+  previews,
   boards,
   externalTickets,
   github,
@@ -1152,6 +1153,20 @@ export async function createRuntime({
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
     project: (id) => state.projects.find((value) => value.id === id),
+    openPreview: async (session, port, path) => {
+      if (!previews) throw new Error('Previews aren’t available on this Convoy server.');
+      sessionExecution.assertPreview(session);
+      const { id } = session;
+      const { actorKey } = session.lease;
+      // Each request rechecks that the person who opened it still controls the workspace.
+      const forward = (request) => {
+        const current = state.sessions[id];
+        if (!current?.lease || current.lease.expiresAt < Date.now() || current.lease.actorKey !== actorKey)
+          throw new Error('Open Code again to keep previewing.');
+        return sessionExecution.preview(current, { ...request, port });
+      };
+      return previews.open({ key: `${id}:${port}`, forward, path });
+    },
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({

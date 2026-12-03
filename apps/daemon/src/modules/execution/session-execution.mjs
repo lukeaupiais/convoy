@@ -477,6 +477,13 @@ export function createSessionExecution({
     }
   }
 
+  function previewRunner(session) {
+    const runner = runnerFor(session);
+    if (executionAccess(session, runner).accessMode !== 'trusted')
+      throw new Error('Previews need a runner with full access.');
+    return runner;
+  }
+
   async function readGuidance(session, signal) {
     if (!session.workspace || !['running', 'released'].includes(session.assignment?.state))
       throw new Error('Guidance requires a current, reconciled workspace assignment.');
@@ -507,6 +514,17 @@ export function createSessionExecution({
     readCommandOutput,
     sendCommandInput,
     tool,
+    // An app the person started in their terminal listens on the runner's loopback only when
+    // the terminal runs directly on the computer; a contained terminal has no network.
+    assertPreview: (session) => void previewRunner(session),
+    preview(session, request) {
+      return runners.execute(previewRunner(session), {
+        ...request,
+        action: 'preview_fetch',
+        workspace: session.workspace.path,
+        accessMode: 'trusted',
+      });
+    },
     /** Commit, push and Data queries in a code workspace, which the runner runs as the person, not in the sandbox. */
     asPerson: (session, request) =>
       runners.execute(runnerFor(session), { ...request, workspace: session.workspace.path }),

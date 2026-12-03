@@ -1,4 +1,5 @@
 import { createApp } from '../http/app.mjs';
+import { createPreviews } from '../http/preview-server.mjs';
 import { models, generate, provider } from '../adapters/providers/provider.mjs';
 import { createCodexSubscriptionProvider } from '../adapters/providers/codex-subscription.mjs';
 import { createAuth } from '../adapters/auth/auth.mjs';
@@ -18,6 +19,7 @@ import { join } from 'node:path';
 let server;
 let auth;
 let runtime;
+let previews;
 let lockPath;
 let stopping = false;
 
@@ -34,6 +36,7 @@ async function shutdown(code = 0) {
       server.closeAllConnections();
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
+    previews?.closeAll();
     auth?.close();
     await runtime?.close();
     if (lockPath) await unlink(lockPath);
@@ -98,6 +101,9 @@ async function main() {
         endpoint: connection.endpoint?.origin ?? connection.endpoint,
       }),
   });
+  // App previews are served from their own ports on the host people reach Convoy by.
+  const previewHost = new URL(configuration.publicOrigin).hostname.replace(/^\[|\]$/gu, '');
+  previews = createPreviews({ listenHost: configuration.listenHost, hostname: previewHost });
   runtime = await createRuntime({
     directory: join(root, 'runtime'),
     legacyDirectory,
@@ -112,6 +118,7 @@ async function main() {
     generate,
     provider,
     auth,
+    previews,
     runners: createRunners({ deployment: createWorkerDeployment({ directory: workerDirectory }) }),
     deployment,
     providerAdapters,
@@ -129,6 +136,7 @@ async function main() {
     deployment,
     access: configuration.access,
     staticDirectory,
+    previewFrames: previewHost,
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);

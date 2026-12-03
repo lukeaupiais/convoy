@@ -642,6 +642,8 @@ export type RuntimeCommandInputMap = {
   runQuery: SessionTarget & { sql: string };
   /** `database: null` disconnects. */
   setProjectDatabase: { projectId: string; revision: number; database: ProjectDatabase | null };
+  /** Opens a preview of an app listening on `port` on the runner; `path` defaults to /. */
+  openPreview: SessionTarget & { port: number; path?: string };
   pauseWorkflow: SessionTarget;
   probeModel: { model: string };
   probeRunner: { runnerId: string };
@@ -1084,6 +1086,8 @@ type RuntimeCommandKnownResults = {
   dataStructure: DataStructure;
   runQuery: DataQueryResult;
   setProjectDatabase: Project;
+  /** `url` enters the preview once; `origin` is where the app is then served. */
+  openPreview: { origin: string; url: string };
   publishProfile: CapabilityProfile;
   publishSkill: SkillRevision;
   resetVerificationRuntime: { id: string; generation: number; state: string };

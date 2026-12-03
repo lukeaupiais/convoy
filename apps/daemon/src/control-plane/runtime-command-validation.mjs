@@ -233,6 +233,7 @@ export const runtimeCommandContracts = {
   dataStructure: session(['table']),
   runQuery: session(['sql']),
   setProjectDatabase: contract(['projectId', 'revision'], ['database']),
+  openPreview: session(['port'], ['path']),
   pauseWorkflow: session(),
   probeModel: contract(['model']),
   probeRunner: contract(['runnerId']),
