@@ -974,6 +974,8 @@ type RuntimeCommandKnownResults = {
   readCommandOutput: { text: string; cursor: number; hasMore: boolean };
   readTerminalOutput: { text?: string; data?: string; cursor: number; hasMore: boolean };
   openTerminal: { terminalId: string; state: string };
+  /** The worktree's `git status --short` and diff against HEAD. */
+  diff: { status: string; diff: string; truncated: boolean };
   writeTerminal: { terminalId: string };
   resizeTerminal: { terminalId: string; cols: number; rows: number };
   registerRunner: Runner;

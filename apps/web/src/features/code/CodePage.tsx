@@ -6,6 +6,7 @@ import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { CodeEditor } from './CodeEditor';
 import { FileTree } from './FileTree';
 import { TerminalPanel } from './TerminalPanel';
+import { changes as parseChanges, type Change } from './changes';
 import { fileTree, parentFolders } from './file-tree';
 import './code.css';
 
@@ -27,6 +28,7 @@ export function CodePage({
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [active, setActive] = useState<string>();
   const [error, setError] = useState('');
+  const [changes, setChanges] = useState<Change[]>([]);
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
@@ -44,6 +46,8 @@ export function CodePage({
       if (!live) return;
       setPaths(listed.paths);
       setTruncated(listed.truncated);
+      const review = (await command('diff', { sessionId })).result;
+      if (live) setChanges(parseChanges(review.status));
     })().catch((caught) => live && setError(errorMessage(caught)));
     return () => {
       live = false;
@@ -59,6 +63,30 @@ export function CodePage({
     return () => clearInterval(timer);
   }, [workspace]);
 
+  // Changes made in the terminal show up without asking, as VS Code's source control does.
+  async function refreshChanges() {
+    try {
+      const review = (await withControl((sessionId) => command('diff', { sessionId }))).result;
+      const next = parseChanges(review.status);
+      setChanges(next);
+      // A file made in the terminal joins the tree; one deleted there leaves it.
+      const known = new Set(paths);
+      if (next.some((change) => (change.letter === 'D') === known.has(change.path))) {
+        const listed = (await withControl((sessionId) => command('listFiles', { sessionId })))
+          .result;
+        setPaths(listed.paths);
+        setTruncated(listed.truncated);
+      }
+    } catch {
+      // A failed check keeps the last list; the next one tries again.
+    }
+  }
+  useEffect(() => {
+    if (!workspace) return;
+    const timer = setInterval(() => void refreshChanges(), 15_000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace]);
   // Another tab may have taken control of the workspace; opening Code again takes it back once.
   async function withControl<T>(run: (sessionId: string) => Promise<T>) {
     if (!workspace) throw new Error('This workspace isn’t open yet.');
@@ -101,6 +129,7 @@ export function CodePage({
       setTabs((list) =>
         list.map((value) => (value.path === path ? { ...value, text: content, hash } : value)),
       );
+      void refreshChanges();
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -131,22 +160,55 @@ export function CodePage({
   }
 
   const tree = useMemo(() => fileTree(paths), [paths]);
+  const letters = useMemo(
+    () => new Map(changes.map((change) => [change.path, change.letter])),
+    [changes],
+  );
+  const reveal = (path: string) => {
+    setFolders((open) => new Set([...open, ...parentFolders(path)]));
+    void openFile(path);
+  };
   const tab = tabs.find((value) => value.path === active);
   return (
     <div className="code-page">
       <div className="code-work">
         <nav className="code-explorer" aria-label="Explorer">
-          <FileTree
-            nodes={tree}
-            open={folders}
-            toggle={toggle}
-            selected={active}
-            select={(path) => {
-              setFolders((open) => new Set([...open, ...parentFolders(path)]));
-              void openFile(path);
-            }}
-          />
-          {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
+          <div className="code-files">
+            <FileTree
+              nodes={tree}
+              open={folders}
+              toggle={toggle}
+              selected={active}
+              select={reveal}
+              letters={letters}
+            />
+            {truncated && <p className="code-note">Showing the first {paths.length} files.</p>}
+          </div>
+          {changes.length > 0 && (
+            <section className="code-changes" aria-label="Source control">
+              <h2>
+                Source control <span>{changes.length}</span>
+              </h2>
+              <ul>
+                {changes.map((change) => (
+                  <li key={change.path}>
+                    <button
+                      title={change.path}
+                      disabled={change.letter === 'D'}
+                      aria-current={change.path === active}
+                      onClick={() => reveal(change.path)}
+                    >
+                      <span className="code-change-name">{change.path.split('/').at(-1)}</span>
+                      <span className="code-change-folder">
+                        {change.path.split('/').slice(0, -1).join('/')}
+                      </span>
+                      <span className={`code-letter is-${change.letter}`}>{change.letter}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </nav>
         <section className="code-editor-area" aria-label="Editor">
           {tabs.length > 0 && (
