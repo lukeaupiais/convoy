@@ -12,14 +12,19 @@ import { languages } from '@codemirror/language-data';
 import { tags } from '@lezer/highlight';
 import { editorSave } from './extensions';
 
-const theme = EditorView.theme(
+// Size and type stay Convoy's whatever colour theme is picked.
+const layout = EditorView.theme({
+  '&': { height: '100%' },
+  '.cm-scroller': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: 'var(--text-md)',
+    lineHeight: '1.6',
+  },
+});
+
+const convoyColors = EditorView.theme(
   {
-    '&': { height: '100%', color: 'var(--color-text)', backgroundColor: 'var(--color-surface)' },
-    '.cm-scroller': {
-      fontFamily: 'var(--font-mono)',
-      fontSize: 'var(--text-md)',
-      lineHeight: '1.6',
-    },
+    '&': { color: 'var(--color-text)', backgroundColor: 'var(--color-surface)' },
     '.cm-gutters': {
       backgroundColor: 'var(--color-surface)',
       color: 'var(--color-text-subtle)',
@@ -44,6 +49,8 @@ const highlight = HighlightStyle.define([
   { tag: [tags.invalid], color: 'var(--color-danger)' },
 ]);
 
+const convoyTheme = [convoyColors, syntaxHighlighting(highlight)];
+
 /**
  * CodeMirror with the file's language loaded from its name. The editor owns the text while it
  * is open: it starts from `text` and reports each change; ⌘S or Ctrl+S asks to save.
@@ -55,6 +62,7 @@ export function CodeEditor({
   onSave,
   readOnly = false,
   extensions = [],
+  colorTheme,
 }: {
   path: string;
   text: string;
@@ -63,14 +71,19 @@ export function CodeEditor({
   readOnly?: boolean;
   /** Installed extensions, which apply to open editors as soon as they change. */
   extensions?: EditorExtension[];
+  /** A picked colour theme; without one the editor uses Convoy's colours. */
+  colorTheme?: EditorExtension;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onChange, onSave });
   handlers.current = { onChange, onSave };
-  const added = useRef<{ view: EditorView; compartment: Compartment }>(undefined);
+  const added = useRef<{ view: EditorView; compartment: Compartment; colors: Compartment }>(
+    undefined,
+  );
   useEffect(() => {
     const language = new Compartment();
     const compartment = new Compartment();
+    const colors = new Compartment();
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
@@ -78,8 +91,8 @@ export function CodeEditor({
         extensions: [
           compartment.of(extensions),
           basicSetup,
-          theme,
-          syntaxHighlighting(highlight),
+          layout,
+          colors.of(colorTheme ?? convoyTheme),
           Prec.highest(
             keymap.of([
               {
@@ -100,7 +113,7 @@ export function CodeEditor({
       }),
     });
     editorSave.set(view, () => handlers.current.onSave());
-    added.current = { view, compartment };
+    added.current = { view, compartment, colors };
     let live = true;
     void LanguageDescription.matchFilename(languages, path)
       ?.load()
@@ -119,5 +132,9 @@ export function CodeEditor({
     const current = added.current;
     current?.view.dispatch({ effects: current.compartment.reconfigure(extensions) });
   }, [extensions]);
+  useEffect(() => {
+    const current = added.current;
+    current?.view.dispatch({ effects: current.colors.reconfigure(colorTheme ?? convoyTheme) });
+  }, [colorTheme]);
   return <div className="code-editor" ref={host} />;
 }

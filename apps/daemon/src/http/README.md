@@ -15,3 +15,11 @@ principal.
 When the desktop bootstrap supplies a built static directory, this boundary serves
 only the UI entry point and Vite assets after the same host/origin checks. API
 routes keep their existing authentication and command policy.
+
+`GET /api/runtime/live` is the browser's live channel (SSE), one per tab. It
+takes up to four `view` params (`full`, `overview`, `attention` or
+`session:<id>`, the same reads as `GET /api/runtime`) plus the browser's `client`
+id. It sends a `snapshot` frame (`{ view, state }`) per view, then `patch` frames
+(`{ view, set, unset }` of top-level keys) only when a save changes what that
+view can read. A view it cannot read (a deleted session) gets an `unavailable`
+frame instead of closing the connection.

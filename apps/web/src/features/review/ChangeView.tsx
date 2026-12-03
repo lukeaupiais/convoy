@@ -45,7 +45,7 @@ function FileDiff({
         </label>
       </header>
       {file.untracked ? (
-        <p className="review-empty">This file is new. Its contents aren’t shown yet.</p>
+        <p className="review-empty">This new file is too large to show here.</p>
       ) : file.hunks.length ? (
         file.hunks.map((hunk, index) => (
           <div className="review-hunk" key={index}>

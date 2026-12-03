@@ -59,13 +59,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
-.project-runs li.is-needs-you .project-run-status {
-  color: var(--color-accent);
-  font-weight: 600;
-}
-.project-run-status.is-completed {
-  color: var(--color-teal);
-}
 .project-runs > p {
   color: var(--color-text-muted);
 }

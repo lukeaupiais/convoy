@@ -32,6 +32,21 @@ test('workspace fingerprint ignores large clean tracked files but detects change
   await writeFile(join(workspace.path, 'small.txt'), 'before');
   assert.equal((await executeRunner({ action: 'diff', workspace: workspace.path })).digest, before.digest);
 });
+test('a review diff shows the contents of new files git does not track yet', async t => {
+  const repository = await mkdtemp(join(tmpdir(), 'convoy-new-file-diff-'));
+  t.after(() => rm(repository, { recursive: true, force: true }));
+  await processRun('git', ['init', repository]);
+  await writeFile(join(repository, 'README.md'), 'hello');
+  await processRun('git', ['add', 'README.md'], { cwd: repository });
+  await processRun('git', ['-c', 'user.name=Convoy Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture'], { cwd: repository });
+  const workspace = await executeRunner({ action: 'provision', repository, workspaceId: 'new-file-diff' });
+  await mkdir(join(workspace.path, 'src'), { recursive: true });
+  await writeFile(join(workspace.path, 'src', 'added.ts'), 'export const added = 1;\n');
+  const review = await executeRunner({ action: 'diff', workspace: workspace.path });
+  assert.match(review.status, /\?\? src\/added\.ts/);
+  assert.match(review.diff, /\+\+\+ b\/src\/added\.ts/);
+  assert.match(review.diff, /\n\+export const added = 1;/);
+});
 test('portable adapter transports JSON without interpolating request values', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'convoy-ssh-contract-'));
   await writeFile(join(root, 'hello.txt'), 'remote-contract');

@@ -175,6 +175,7 @@ export async function createRuntime({
   github,
   credentialBroker,
   credentialBrokerFactory,
+  secretSealer,
   enterpriseIdentity = {},
   providerAdapters = {
     adapterFor(connection) {
@@ -301,6 +302,7 @@ export async function createRuntime({
   }
   const work = createWork({
     state,
+    sealer: secretSealer,
     isProjectMember: async (projectId, userId) => {
       try {
         await requireProjectPermission(projectId, 'project.write', { kind: 'user', userId });

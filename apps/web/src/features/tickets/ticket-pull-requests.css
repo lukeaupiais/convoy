@@ -123,3 +123,48 @@
     flex-wrap: wrap;
   }
 }
+.ticket-chats {
+  display: grid;
+  gap: var(--space-2);
+}
+.ticket-chats h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.ticket-chats ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  list-style: none;
+}
+.ticket-chats li + li {
+  border-top: 1px solid var(--color-border);
+}
+.ticket-chats button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: 10px var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-align: left;
+}
+.ticket-chats button:hover {
+  background: var(--color-surface-selected);
+}
+.ticket-chats svg {
+  color: var(--color-text-muted);
+}
+.ticket-chats span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-chats small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
