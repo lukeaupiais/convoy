@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   CommandEnvelope,
   RuntimeAction,
@@ -7,11 +7,10 @@ import type {
   RuntimeState,
   Session,
 } from '../../../../../packages/contracts/src';
-import { newId } from '../lib/browser';
+import { client, reconnectLive, watchRuntime } from './live';
 
 export type * from '../../../../../packages/contracts/src';
-
-export const client = newId();
+export { client } from './live';
 let contextGeneration = 0;
 
 export class RuntimeApiError extends Error {
@@ -116,84 +115,54 @@ export async function command<Action extends RuntimeAction>(
   }
   if (action === 'selectActiveContext') {
     contextGeneration++;
-    window.dispatchEvent(new Event('convoy-context-changed'));
+    reconnectLive();
   }
   return result;
 }
 
+/** A pushed runtime view; the daemon sends changes, so nothing polls. */
 export function useRuntime(
   taskId?: number | string,
   overview: boolean | 'attention' = false,
   enabled = true,
 ) {
-  const [state, setState] = useState<RuntimeState | null>(null);
-  const [loadedScope, setLoadedScope] = useState('');
-  const [error, setError] = useState('');
+  const view = taskId
+    ? `session:${taskId}`
+    : overview === 'attention'
+      ? 'attention'
+      : overview
+        ? 'overview'
+        : 'full';
+  const [current, setCurrent] = useState<{
+    view: string;
+    state: RuntimeState | null;
+    failed: boolean;
+  }>({ view: '', state: null, failed: false });
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const reload = useRef<(() => void) | null>(null);
-  const scope = JSON.stringify([taskId ?? null, overview]);
 
   useEffect(() => {
     if (!enabled) {
-      reload.current = null;
       setIsRefreshing(false);
       return;
     }
-    let live = true;
-    let timer: ReturnType<typeof setTimeout>;
-    let request = 0;
-    const load = async (reconnect = false) => {
-      const currentRequest = ++request;
-      const generation = contextGeneration;
-      if (reconnect) setIsRefreshing(true);
-      try {
-        const value = await api<RuntimeState>(
-          `/api/runtime${taskId ? `/${encodeURIComponent(String(taskId))}` : overview === 'attention' ? '?view=attention' : overview ? '?view=overview' : ''}`,
-        );
-        if (live && currentRequest === request && generation === contextGeneration) {
-          setState(value);
-          setLoadedScope(scope);
-          setError('');
-        }
-      } catch {
-        if (live && currentRequest === request && generation === contextGeneration)
-          setError(
-            'Connection lost. Existing work may still be running. Reconnect before sending another command.',
-          );
-      } finally {
-        if (live && currentRequest === request) setIsRefreshing(false);
-      }
-      if (live && currentRequest === request) timer = setTimeout(() => void load(), 1000);
-    };
-    const reconnect = () => {
-      clearTimeout(timer);
-      void load(true);
-    };
-    reload.current = reconnect;
-    const contextChanged = () => {
-      clearTimeout(timer);
-      request++;
-      setState(null);
-      setError('');
-      setIsRefreshing(false);
-      void load();
-    };
-    window.addEventListener('convoy-context-changed', contextChanged);
-    void load();
-    return () => {
-      live = false;
-      request++;
-      clearTimeout(timer);
-      if (reload.current === reconnect) reload.current = null;
-      window.removeEventListener('convoy-context-changed', contextChanged);
-    };
-  }, [taskId, overview, enabled]);
+    return watchRuntime(view, (state, failed) => {
+      setCurrent({ view, state, failed });
+      if (state && !failed) setIsRefreshing(false);
+    });
+  }, [view, enabled]);
 
-  const refresh = () => reload.current?.();
+  const failed = enabled && current.view === view && current.failed;
+  const refresh = () => {
+    if (!enabled) return;
+    setIsRefreshing(true);
+    reconnectLive();
+  };
   return {
-    state,
-    error,
-    isStale: !enabled || !state || loadedScope !== scope || !!error || isRefreshing,
+    state: current.state,
+    error: failed
+      ? 'Connection lost. Existing work may still be running. Reconnect before sending another command.'
+      : '',
+    isStale: !enabled || !current.state || current.view !== view || failed || isRefreshing,
     isRefreshing,
     refresh,
   };
