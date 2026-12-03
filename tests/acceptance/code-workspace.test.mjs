@@ -33,6 +33,12 @@ async function fixture({ placed = true, previews } = {}) {
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action === 'data') return { asked: request.request };
+      if (request.action === 'worktree') {
+        if (request.operation === 'list')
+          return { worktrees: [{ path: '/fixture', branch: 'main' }, { path: '/codex/feature', branch: 'codex/feature' }] };
+        if (request.operation === 'files') return { paths: ['codex.ts'], truncated: false };
+        return { text: 'codex\n', sha256: 'hash:codex', truncated: false, nextOffset: null, nextColumn: null };
+      }
       if (request.action !== 'tool') throw new Error(`Unexpected ${request.action}`);
       const { name, args } = request;
       if (name === 'list_files') return { paths: [...files.keys()].sort(), truncated: false };
@@ -384,4 +390,45 @@ test('a contained runner has no previews', async (t) => {
   t.after(() => f.runtime.close());
   const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
   await assert.rejects(f.act('openPreview', { ...session, port: 5173 }), /full access/);
+});
+
+test('Code lists the repository’s other worktrees and reads them through the person’s own workspace', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  const session = { sessionId: opened.sessionId };
+  assert.deepEqual((await f.act('listWorktrees', session)).worktrees, [
+    { path: '/fixture', branch: 'main' },
+    { path: '/codex/feature', branch: 'codex/feature' },
+  ]);
+  const worktree = '/codex/feature';
+  assert.deepEqual(await f.act('listFiles', { ...session, worktree }), { paths: ['codex.ts'], truncated: false });
+  assert.deepEqual(await f.act('readFile', { ...session, worktree, path: 'codex.ts' }), {
+    text: 'codex\n',
+    hash: 'hash:codex',
+  });
+  const workspace = `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`;
+  assert.deepEqual(
+    f.requests.filter((r) => r.action === 'worktree').map(({ operation, workspace: at, worktree: from, path }) => ({ operation, at, from, path })),
+    [
+      { operation: 'list', at: workspace, from: undefined, path: undefined },
+      { operation: 'files', at: workspace, from: worktree, path: undefined },
+      { operation: 'read', at: workspace, from: worktree, path: 'codex.ts' },
+    ],
+  );
+  // Only the workspace's own client reads through it, and only reads: nothing is written to another worktree.
+  await assert.rejects(
+    f.runtime.command({ action: 'listFiles', client: 'other-tab-client', ...session, worktree }),
+    /Claim session control/,
+  );
+  await assert.rejects(
+    async () => f.act('writeFile', { ...session, worktree, path: 'codex.ts', content: '', baseHash: '' }),
+    /Unsupported field for writeFile: worktree/,
+  );
+  // An agent's session can't be used to reach other worktrees.
+  const chat = await f.act('createConversation', { requestId: 'chat-wt', projectId: f.projectId });
+  await assert.rejects(
+    f.act('listFiles', { sessionId: chat.sessionId, worktree }),
+    /from your own code workspace/,
+  );
 });

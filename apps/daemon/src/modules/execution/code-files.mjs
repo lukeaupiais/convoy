@@ -7,6 +7,7 @@ export const codeFileCommands = [
   'commitCode',
   'pushCode',
   'openPreview',
+  'listWorktrees',
 ];
 
 // The editor opens whole files, so a read pages through the runner's line-limited reads.
@@ -14,7 +15,10 @@ const MAX_FILE_CHARS = 2_000_000;
 const MAX_PAGES = 200;
 const MAX_SAVE_CHARS = 200_000;
 
-/** Reads that also work, read-only, on an agent's worktree when Code opens its branch. */
+/**
+ * Reads that also work, read-only, on an agent's worktree when Code opens its branch. From
+ * the person's own code workspace they also open any of the repository's other worktrees.
+ */
 export const codeReadCommands = ['listFiles', 'readFile'];
 
 /**
@@ -23,22 +27,31 @@ export const codeReadCommands = ['listFiles', 'readFile'];
  * Only a code workspace can be written, committed, pushed or previewed; an agent's worktree can only be read.
  */
 export function createCodeFiles({ tool, asPerson, openPreview }) {
-  function codeSession(session, action) {
-    if (session.kind !== 'code' && !codeReadCommands.includes(action))
+  function codeSession(session, input) {
+    if (session.kind !== 'code' && !codeReadCommands.includes(input.action))
       throw new Error('Only your own code workspace can be changed.');
+    // The repository's other worktrees open through the person's own code workspace, on its runner.
+    if (session.kind !== 'code' && input.worktree !== undefined)
+      throw new Error('Open other worktrees from your own code workspace.');
     if (!session.workspace) throw new Error('This workspace isn’t ready yet. Open Code again.');
     if (session.assignment?.state === 'uncertain')
       throw new Error('Confirm what happened on the original runner before using this workspace.');
   }
   const path = (value) => requiredText(value, 'File path', 1000);
+  const worktreeOf = (input) =>
+    input.worktree === undefined ? undefined : requiredText(input.worktree, 'Worktree', 4096);
 
-  async function read(session, file) {
+  async function read(session, file, worktree) {
+    const readPage = (args) =>
+      worktree === undefined
+        ? tool(session, 'read_file', args)
+        : asPerson(session, { action: 'worktree', operation: 'read', worktree, path: args.path, offset: args.offset, column: args.column });
     let text = '';
     let hash;
     let offset = 1;
     let column = 0;
     for (let page = 0; page < MAX_PAGES; page++) {
-      const result = await tool(session, 'read_file', { path: file, offset, column, limit: 2000 });
+      const result = await readPage({ path: file, offset, column, limit: 2000 });
       if (hash && result.sha256 !== hash)
         throw new Error('The file changed while it was being read. Open it again.');
       hash = result.sha256;
@@ -56,12 +69,18 @@ export function createCodeFiles({ tool, asPerson, openPreview }) {
   return {
     handles: (action) => codeFileCommands.includes(action),
     async command(session, input) {
-      codeSession(session, input.action);
+      codeSession(session, input);
+      const worktree = worktreeOf(input);
+      if (input.action === 'listWorktrees')
+        return { worktrees: (await asPerson(session, { action: 'worktree', operation: 'list' })).worktrees };
       if (input.action === 'listFiles') {
-        const result = await tool(session, 'list_files', { path: '.', limit: 1000 });
+        const result =
+          worktree === undefined
+            ? await tool(session, 'list_files', { path: '.', limit: 1000 })
+            : await asPerson(session, { action: 'worktree', operation: 'files', worktree });
         return { paths: result.paths, truncated: result.truncated };
       }
-      if (input.action === 'readFile') return read(session, path(input.path));
+      if (input.action === 'readFile') return read(session, path(input.path), worktree);
       if (input.action === 'commitCode') return asPerson(session, { action: 'commit', message: input.message });
       if (input.action === 'pushCode') return asPerson(session, { action: 'push' });
       if (input.action === 'openPreview') {
