@@ -34,6 +34,7 @@ function linear() {
   const fetcher = async (_url, init) => {
     const { query, variables } = JSON.parse(init.body);
     const reply = data => ({ ok: true, json: async () => ({ data }) });
+    if (query.includes('labels(first: 100)')) return reply({ team: { labels: { nodes: [{ name: 'Bug' }, { name: 'Feature' }] } } });
     if (query.includes('states(')) return reply({ team: { states: { nodes: states } } });
     if (query.includes('issueUpdate')) {
       updates.push(variables);
@@ -84,4 +85,37 @@ test('a board move changes the Linear state, and a Linear change moves the card'
   assert.equal(f.state.workFacts.filter(fact => fact.event === 'ticket_moved' && fact.payload?.ticketId === t.id).length >= 1, true);
   await assert.rejects(f.catalog.command({ action: 'setBoardPlacement', boardId: f.board.id, ticketId: t.id, revision: t.revision, placement: { columnId: 'c3' } }), /no status matched to In review/);
   assert.equal(f.updates.length, 1);
+});
+
+test('Linear labels map to work types and a Linear Project becomes an Epic its issues sit under', async () => {
+  const f = await fixture();
+  assert.deepEqual(f.source.typeMap, { Bug: 'bug' });
+  assert.deepEqual(f.source.levelMap, { project: 'epic' });
+  Object.assign(f.issues.get('i1'), { labels: { nodes: [{ name: 'Bug' }] }, project: { id: 'p1', name: 'Payments', url: 'https://linear.app/acme/project/payments' }, updatedAt: 'v7' });
+  await f.catalog.command({ action: 'syncTicketImportBinding', id: f.binding.id });
+  const epic = f.state.tickets.find(t => t.title === 'Payments');
+  assert.equal(epic.workType, 'epic');
+  assert.equal(epic.externalLinks[0].container, true);
+  assert.equal(f.byKey('LIN-1').workType, 'bug');
+  assert.equal(f.byKey('LIN-1').parentId, epic.id);
+  assert.equal(f.byKey('LIN-2').parentId, f.byKey('LIN-1').id);
+  // Feature isn't a work type; choosing Story for it is kept on later syncs.
+  f.source.typeMap.Feature = 'story';
+  f.issues.get('i2').labels = { nodes: [{ name: 'Feature' }] }; f.issues.get('i2').updatedAt = 'v8';
+  await f.catalog.command({ action: 'syncTicketImportBinding', id: f.binding.id });
+  assert.equal(f.byKey('LIN-2').workType, 'story');
+  assert.equal(f.source.typeMap.Feature, 'story');
+});
+
+test('the mapping tables can be edited, within the board and the project', async () => {
+  const f = await fixture();
+  const save = patch => f.catalog.command({ action: 'saveSourceMapping', id: f.source.id, revision: f.source.revision, ...patch });
+  await save({ typeMap: { Bug: 'bug', Feature: 'story' }, levelMap: { project: '' }, statusMap: { ...f.source.statusMap, Canceled: 'Backlog' } });
+  assert.deepEqual([f.source.typeMap.Feature, f.source.levelMap.project, f.source.statusMap.Canceled], ['story', '', 'Backlog']);
+  await assert.rejects(save({ typeMap: { Bug: 'saga' } }), /work types/);
+  await assert.rejects(save({ levelMap: { project: 'task' } }), /top-level/);
+  await assert.rejects(save({ levelMap: { list: 'epic' } }), /top-level/);
+  await assert.rejects(save({ statusMap: { Done: 'Shipped' } }), /columns/);
+  await f.catalog.command({ action: 'syncTicketImportBinding', id: f.binding.id });
+  assert.equal(f.source.typeMap.Feature, 'story');
 });

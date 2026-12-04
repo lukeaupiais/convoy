@@ -462,6 +462,14 @@ export type RuntimeCommandInputMap = {
     );
   deleteTicketConnection: { id: string; revision: number };
   probeTicketConnection: { id: string };
+  saveSourceMapping: {
+    id: string;
+    revision: number;
+    statusMap?: Record<string, string>;
+    statusTargets?: Record<string, string>;
+    typeMap?: Record<string, string>;
+    levelMap?: Record<string, string>;
+  };
   browseTicketSource: {
     organizationId: string;
     provider: 'linear' | 'clickup';
@@ -1072,6 +1080,7 @@ type RuntimeCommandKnownResults = {
   completeSprint: { sprint: import('./model/work').Sprint; moved: number };
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
+  saveSourceMapping: TicketConnection;
   browseTicketSource: { items: import('./model/work').SourceContainer[] };
   saveGithubConnection: GithubConnection;
   deleteGithubConnection: { id: string; deleted: true };

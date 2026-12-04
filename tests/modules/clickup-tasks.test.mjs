@@ -78,3 +78,20 @@ test('moving a ClickUp card sets the matched ClickUp status', async () => {
   assert.deepEqual([put.url.endsWith('/task/b'), put.body], [true, { status: 'complete' }]);
   assert.equal(t.status, 'Done');
 });
+
+test('ClickUp task types map to work types by name, and Lists can become Epics', async () => {
+  const f = await fixture();
+  assert.deepEqual(f.source.typeMap, { 0: 'task', 1: 'milestone' });
+  assert.deepEqual(f.source.levelMap, { folder: '', list: '' });
+  Object.assign(f.tasks.get('a'), { custom_item_id: 1, list: { id: '901', name: 'Sprint backlog' }, team_id: '7', date_updated: '5' });
+  f.source.levelMap.list = 'epic';
+  await f.catalog.command({ action: 'syncTicketImportBinding', id: f.binding.id });
+  // A Milestone is top level, so the list's Epic holds nothing here; the sub-task keeps its parent.
+  assert.equal(f.byTitle('Guest checkout').workType, 'milestone');
+  assert.equal(f.byTitle('Guest checkout').parentId, undefined);
+  assert.equal(f.byTitle('Sprint backlog').workType, 'epic');
+  assert.equal(f.byTitle('Address form').parentId, f.byTitle('Guest checkout').id);
+  f.tasks.get('a').custom_item_id = 0; f.tasks.get('a').date_updated = '6';
+  await f.catalog.command({ action: 'syncTicketImportBinding', id: f.binding.id });
+  assert.equal(f.byTitle('Guest checkout').parentId, f.byTitle('Sprint backlog').id);
+});

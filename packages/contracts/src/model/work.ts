@@ -145,6 +145,12 @@ type TicketConnectionBase = {
   statusMap?: Record<string, string>;
   /** Linear, ClickUp and GitHub Issues: the source status a move to each board status sets. */
   statusTargets?: Record<string, string>;
+  /** Linear and ClickUp: the source's own kinds of work (task types, labels), read on sync. */
+  sourceTypes?: { id: string; name: string }[];
+  /** Which work type each source type becomes; '' or missing uses the import's default. */
+  typeMap?: Record<string, string>;
+  /** Which top-level work type each container kind (Linear project, ClickUp list) becomes; '' for none. */
+  levelMap?: Record<string, string>;
   revision: number;
 };
 /** The remote container a connection points at, chosen in the picker. */

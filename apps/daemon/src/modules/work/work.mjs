@@ -18,6 +18,7 @@ const commands = [
   'deleteTicketConnection',
   'probeTicketConnection',
   'browseTicketSource',
+  'saveSourceMapping',
   'previewExternalTickets',
   'publishTicket',
   'reconcileTicketPublish',
