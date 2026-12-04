@@ -10,6 +10,7 @@ export const codeFileCommands = [
   'openPreview',
   'listWorktrees',
   'findFiles',
+  'searchFiles',
 ];
 
 // The editor opens whole files, so a read pages through the runner's line-limited reads.
@@ -34,7 +35,7 @@ function childEntries(folder, paths) {
  * Reads that also work, read-only, on an agent's worktree when Code opens its branch. From
  * the person's own code workspace they also open any of the repository's other worktrees.
  */
-export const codeReadCommands = ['listFiles', 'readFile', 'findFiles'];
+export const codeReadCommands = ['listFiles', 'readFile', 'findFiles', 'searchFiles'];
 
 /** A glob for file names holding these letters in order, in any case: utl matches util.ts. */
 export function nameGlob(query) {
@@ -123,6 +124,22 @@ export function createCodeFiles({ tool, asPerson, openPreview }) {
           throw new Error('Choose a new folder, a move or a delete.');
         const to = input.operation === 'move' ? path(input.to) : undefined;
         return asPerson(session, { action: 'explorer', operation: input.operation, path: path(input.path), to });
+}
+
+      // Find in Files: the runner's ripgrep search, which skips .git, .env files and Convoy's own folders.
+      if (input.action === 'searchFiles') {
+        if (worktree !== undefined) throw new Error('Search the worktree you have open.');
+        const result = await tool(session, 'search_files', {
+          query: requiredText(input.query, 'Search', 500),
+          regex: input.regex === true,
+          caseSensitive: input.caseSensitive === true,
+          ...(input.glob === undefined ? {} : { glob: requiredText(input.glob, 'Files to include', 300) }),
+          limit: 500,
+        });
+        return {
+          hits: result.hits.map(({ path: file, line, text }) => ({ path: file, line, text })),
+          truncated: result.truncated,
+        };
       }
       if (input.action === 'commitCode') return asPerson(session, { action: 'commit', message: input.message });
       if (input.action === 'pushCode') return asPerson(session, { action: 'push' });

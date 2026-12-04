@@ -633,6 +633,16 @@ export type RuntimeCommandInputMap = {
   listWorktrees: SessionTarget;
   /** Quick Open: paths of files whose names hold the query's letters in order, at most 1,000. */
   findFiles: SessionTarget & { query: string };
+  /**
+   * Find in Files: lines matching `query` (text, or a regular expression with `regex`), at
+   * most 500. `glob` limits it to some files, such as `src/**` or `*.ts`.
+   */
+  searchFiles: SessionTarget & {
+    query: string;
+    regex?: boolean;
+    caseSensitive?: boolean;
+    glob?: string;
+  };
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
   /** New folder, rename or move (`to`), and delete of a file or folder, from Code's explorer. */
@@ -1115,6 +1125,7 @@ type RuntimeCommandKnownResults = {
   readFile: { text: string; hash: string };
   listWorktrees: { worktrees: { path: string; branch: string }[] };
   findFiles: { paths: string[]; truncated: boolean };
+  searchFiles: { hits: { path: string; line: number; text: string }[]; truncated: boolean };
   writeFile: { hash: string };
   changeFiles: { path: string };
   commitCode: { commit: string; sync: BranchSync };
