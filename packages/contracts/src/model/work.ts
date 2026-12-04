@@ -43,6 +43,8 @@ export type ExternalTicketLink = {
   remoteId: string;
   remoteKey: string;
   url: string;
+  /** The ticket stands for a remote container (a Linear project, a ClickUp list), not an issue. */
+  container?: true;
   syncState: 'linked' | 'error' | 'outcome-unknown';
   message?: string;
   remoteTitle?: string;

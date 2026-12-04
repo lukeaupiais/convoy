@@ -6,29 +6,38 @@ sync bindings spec](ticket-sync-bindings-spec.md).
 Status: Linear first slice implemented; remaining platforms and background sync
 are future work. This document states the intended complete behavior.
 
-## Current Linear setup
+## Connecting a board
 
-An organization administrator adds a Linear connection on the **Integrations**
-page with a name, Linear team UUID, and a credential environment
-variable such as `CONVOY_LINEAR_TOKEN_MAIN`. Set that variable in the daemon
-environment to a Linear API key with access to the selected team, then restart
-the daemon. Convoy stores
-the variable name, never the key. Test, edit, disable, or delete unused
-connections there. Enable a connection as a destination in Board settings,
-then choose **Convoy only**, **Ask each time**, or **Create in [connection]**.
+A project administrator connects Linear, ClickUp or GitHub Issues under the
+project's **Settings › Connected boards**: pick the app, name a credential
+environment variable (`CONVOY_LINEAR_TOKEN_*`, `CONVOY_CLICKUP_TOKEN_*` or
+`CONVOY_GITHUB_TOKEN_*`), and choose where tickets come from. Set that variable
+in the daemon environment first: the picker uses it to walk the account the way
+its own sidebar does (ClickUp Workspace › Space › Folder › List, or Linear Team ›
+Project), and any level can be chosen. A ClickUp Space or Folder also names the
+List new tickets go to. Convoy stores the variable name, never the key. Custom
+HTTP sources stay on the workspace **Integrations** page.
 
-The current connector imports team issues through a project import binding,
-creates issues when selected, and sends title and description edits on tickets
-created by Convoy. Imported tickets take title and description from Linear.
-Status is two-way: on each sync Convoy matches the team's workflow states to the
-project's board columns (by name, then by kind, keeping earlier choices) and
-stores the match on the connection. A matched issue follows its Linear state,
-and moving its card sets the matched state in Linear. A column with no matched
-state refuses the move. Sub-issues keep their parent, at any depth.
+Each connected board has three tables, filled by name on the first sync and
+kept afterwards:
 
-A ClickUp connection names one list and a `CONVOY_CLICKUP_TOKEN_*` variable
-holding a ClickUp API token. It imports the list's tasks with sub-tasks at every
-level and closed tasks included, matches the list's statuses to board columns
+- **Statuses → columns**, and which status a move made in Convoy sets.
+- **Types → work types**: ClickUp task types (Task, Milestone and the
+  workspace's own) or Linear labels map to the project's work types (Settings ›
+  Work types). Unmapped ones use the import's default type.
+- **Containers → levels**: a Linear Project becomes an Epic its issues sit under
+  (unless the board reads that one project); a ClickUp List or Folder can too.
+
+Linear issues come with their state, labels, project and parent. Status is
+two-way: a matched issue follows its Linear state, and moving its card sets the
+matched state in Linear. A column with no matched state refuses the move.
+Sub-issues keep their parent, at any depth. Tickets whose status has no column
+on a board wait in a **Needs mapping** row above the columns. A board fed by
+several sources has a **Source** filter.
+
+A ClickUp connection reads a Space, Folder or List with a `CONVOY_CLICKUP_TOKEN_*`
+variable holding a ClickUp API token. It imports the tasks with sub-tasks at every
+level and closed tasks included, matches the statuses of every list in scope to board columns
 the same way, and sets the matched ClickUp status when a card moves. Creating
 and content edits use the task's Markdown description.
 

@@ -5,6 +5,7 @@ import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { createPortal } from 'react-dom';
 import { GripVertical, Plus, Settings2, Trash2, X } from 'lucide-react';
 import { assigneeFilters, matchesAssignee, type AssigneeFilter } from './assignee-filter';
+import { matchesSource, sourceFilters, type SourceFilter } from './source-filter';
 import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
 import { BoardView } from './BoardView';
@@ -149,6 +150,8 @@ export function BoardStudio({
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
+  const sources = sourceFilters(state, projectId);
   // Like a Jira Scrum board: the active sprint by default, once the project has sprints.
   const sprints = openSprints(state, projectId);
   const [sprintChoice, setSprintChoice] = useState<string>();
@@ -452,6 +455,19 @@ export function BoardStudio({
               onChange={(e) => setAssigneeFilter(e.target.value as AssigneeFilter)}
             >
               {assigneeFilters.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
+          {view !== 'timeline' && sources.length > 0 && (
+            <Select
+              aria-label="Source filter"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+            >
+              {sources.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
@@ -1013,6 +1029,7 @@ export function BoardStudio({
           tickets={authoritativeTickets.filter(
             (t) =>
               matchesAssignee(t, assigneeFilter, state.currentUser?.id) &&
+              matchesSource(t, sourceFilter) &&
               t.title.toLowerCase().includes(query.trim().toLowerCase()),
           )}
           runtimeAvailable={runtimeAvailable}
@@ -1047,7 +1064,8 @@ export function BoardStudio({
             (t) =>
               !isEpic(t) &&
               (!sprint || t.sprintId === sprint.id) &&
-              matchesAssignee(t, assigneeFilter, state.currentUser?.id),
+              matchesAssignee(t, assigneeFilter, state.currentUser?.id) &&
+              matchesSource(t, sourceFilter),
           );
           return (
             <Activity key={id} mode={id === board.id ? 'visible' : 'hidden'}>

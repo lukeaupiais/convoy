@@ -410,6 +410,12 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
   agents run, each with its own save.
 - Instructions: New instruction, open one, Shared instructions; the editor sets name,
   scope, target and content, imports a file and publishes a version.
+- Work types: rename, recolour, change the icon, mark top level, reorder, add;
+  remove a type no ticket uses; Save work types or Discard changes.
+- Connected boards: Connect a board (ClickUp, Linear or GitHub Issues; token
+  variable; a container picker; for a ClickUp Space or Folder, the list new
+  tickets go to); per board Sync now, Pause or Resume, Mapping (status, type and
+  level tables; Save mapping), and Map now when a status needs a column.
 
 ### Agents
 
@@ -430,7 +436,8 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 - Connections and Plugins & MCP tabs.
 - Per connection: enable; sync interval, Sync, pause or enable import; bind an
   import; edit (⋯): Test, Disable, name and settings, Save, Delete.
-- Add a Linear connection or a custom ticket source (collapsed).
+- Add a custom ticket source (collapsed). Linear, ClickUp and GitHub boards
+  connect per project under Settings › Connected boards.
 - Register an extension after reviewing its manifest; read a registered
   manifest.
 
