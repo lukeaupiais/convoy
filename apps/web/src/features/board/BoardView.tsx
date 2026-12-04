@@ -1,5 +1,13 @@
 import { memo, useMemo, useState, type CSSProperties } from 'react';
-import { ChevronsLeft, ChevronsRight, Flag, UserRound, Plus } from 'lucide-react';
+import {
+  ChevronsLeft,
+  ChevronsRight,
+  CornerDownRight,
+  Flag,
+  ListChecks,
+  UserRound,
+  Plus,
+} from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { columnColor } from './column-colors';
 import { BoardRules } from '../workflows/index';
@@ -10,6 +18,7 @@ import { cardSignal } from './card-signal';
 import { RunWord } from '../../shared/ui/RunWord';
 import { doneColumnId } from './done-column';
 import { assigneeLabel } from './assignee-filter';
+import { cardTrees, type CardTree } from './card-tree';
 
 export type BoardViewProps = {
   board: Board;
@@ -48,8 +57,33 @@ export function sameBoardView(previous: BoardViewProps, next: BoardViewProps) {
     value.state.ticketImportMemberships,
     value.state.automations,
     value.state.workflows,
+    value.state.tickets.map((t) => [t.id, t.parentId, t.title, t.status]),
   ];
   return JSON.stringify(presented(previous)) === JSON.stringify(presented(next));
+}
+
+function CardParent({ tree }: { tree?: CardTree }) {
+  if (!tree?.parentTitle) return null;
+  return (
+    <span className="card-parent">
+      <CornerDownRight size={12} aria-hidden="true" />
+      <span>{tree.parentTitle}</span>
+    </span>
+  );
+}
+
+function CardSubtasks({ tree }: { tree?: CardTree }) {
+  if (!tree?.total) return null;
+  return (
+    <span className="card-subtasks" title={`${tree.done} of ${tree.total} sub-tasks done`}>
+      <ListChecks size={12} aria-hidden="true" />
+      {tree.done}/{tree.total}
+      <span
+        className="card-subtasks-bar"
+        style={{ '--done': `${(100 * tree.done) / tree.total}%` } as CSSProperties}
+      />
+    </span>
+  );
 }
 
 export const BoardView = memo(function BoardView({
@@ -69,6 +103,7 @@ export const BoardView = memo(function BoardView({
   const sourceName = (link: NonNullable<Ticket['externalLinks']>[number]) =>
     state.ticketConnections?.find((source) => source.id === link.connectionId)?.name ??
     link.provider;
+  const trees = useMemo(() => cardTrees(state.tickets), [state.tickets]);
   const boardTickets = useMemo(() => {
     const ids = new Set((board.tickets ?? []).map((p) => p.ticketId));
     const f = board.filters ?? {};
@@ -268,6 +303,7 @@ export const BoardView = memo(function BoardView({
                         onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
                       >
                         <button className="custom-card-open" onClick={() => onSelectTicket(t.id)}>
+                          <CardParent tree={trees.get(t.id)} />
                           <strong title={t.title}>{t.title}</strong>
                           {signal(t)}
                           <span className="ticket-card-meta">
@@ -309,6 +345,7 @@ export const BoardView = memo(function BoardView({
                               </span>
                             )}
                           </span>
+                          <CardSubtasks tree={trees.get(t.id)} />
                         </button>
                         {t.externalLinks?.[0] && (
                           <a

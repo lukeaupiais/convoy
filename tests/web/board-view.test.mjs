@@ -10,7 +10,7 @@ const callback=()=>{};
 const base={
  board:{id:'suppliers',columns:[{id:'intake',name:'Intake'}],tickets:[{ticketId:1,columnId:'intake'}],filters:{},cardFields:['priority']},
  tickets:[{id:1,title:'Review supplier',revision:1}],
- state:{projects:[{id:'p',name:'Purchasing'}],ticketConnections:[{id:'source',enabled:true}],ticketImportMemberships:[],automations:[],workflows:[]},
+ state:{projects:[{id:'p',name:'Purchasing'}],ticketConnections:[{id:'source',enabled:true}],ticketImportMemberships:[],automations:[],workflows:[],tickets:[{id:1,title:'Review supplier',status:'Intake'},{id:2,title:'Check terms',status:'Intake',parentId:1}]},
  query:'',view:'board',runtimeAvailable:true,moves:{},moveRevision:0,
  projectName:callback,onMove:callback,onSelectTicket:callback,onNewTicket:callback,
 };
@@ -29,6 +29,8 @@ test('ticket edits, placement, field configuration and automation changes always
   next=>next.state.ticketConnections[0].enabled=false,
   next=>next.state.ticketImportMemberships.push({ticketId:1,bindingId:'import'}),
   next=>next.state.automations.push({id:'rule'}),
+  next=>next.state.tickets[1].status='Done',
+  next=>delete next.state.tickets[1].parentId,
  ]){const next=copy();change(next);assert.equal(sameBoardView(base,next),false);}
 });
 test('disconnect, error, pending moves, view selection and changed actions never get cached away',()=>{
