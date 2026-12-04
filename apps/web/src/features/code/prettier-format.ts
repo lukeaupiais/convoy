@@ -48,9 +48,11 @@ async function settings(view: EditorView, read: ReadFile) {
   return {};
 }
 
+const parserFor = (path: string) => parsers[path.split('.').at(-1)?.toLowerCase() ?? ''];
+
 /** Formats the open file in place. Files Prettier doesn't know, or can't parse, stay as they are. */
 async function format(view: EditorView, path: string, read: ReadFile) {
-  const known = parsers[path.split('.').at(-1)?.toLowerCase() ?? ''];
+  const known = parserFor(path);
   if (!known) return;
   const before = view.state.doc.toString();
   try {
@@ -69,7 +71,10 @@ async function format(view: EditorView, path: string, read: ReadFile) {
   }
 }
 
-/** ⇧⌥F formats the file, and saving formats it first, as with VS Code's format on save. */
+/**
+ * ⇧⌥F formats the file, and saving formats it first, as with VS Code's format on save. Prettier
+ * is the formatter for the languages it knows; the language server formats the others.
+ */
 export function prettierKeys(
   pathOf: (view: EditorView) => string | undefined,
   save: (view: EditorView) => void,
@@ -81,7 +86,8 @@ export function prettierKeys(
         key: 'Shift-Alt-f',
         run: (view) => {
           const path = pathOf(view);
-          if (path) void format(view, path, read);
+          if (!path || !parserFor(path)) return false;
+          void format(view, path, read);
           return true;
         },
       },
