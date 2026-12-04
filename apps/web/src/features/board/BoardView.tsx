@@ -19,6 +19,7 @@ import { RunWord } from '../../shared/ui/RunWord';
 import { doneColumnId } from './done-column';
 import { assigneeLabel } from './assignee-filter';
 import { cardTrees, type CardTree } from './card-tree';
+import { needsMapping } from './source-filter';
 import { workTypeOf } from '../../shared/lib/work-types';
 import { WorkTypeIcon } from '../../shared/ui/WorkTypeIcon';
 
@@ -129,6 +130,29 @@ export const BoardView = memo(function BoardView({
           .includes(query.toLowerCase()),
     );
   }, [tickets, board, query, projectName, state.ticketImportMemberships]);
+  // Tickets whose source status has no column here wait in their own row, not in the first column.
+  const [unmapped, placed] = useMemo(() => {
+    const waiting = boardTickets.filter((t) => needsMapping(board, t));
+    return [
+      waiting,
+      waiting.length ? boardTickets.filter((t) => !waiting.includes(t)) : boardTickets,
+    ];
+  }, [board, boardTickets]);
+  const mappingRow = unmapped.length > 0 && (
+    <div className="board-needs-mapping" role="region" aria-label="Needs mapping">
+      <strong>Needs mapping</strong>
+      <span>
+        {unmapped.length === 1 ? '1 ticket has' : `${unmapped.length} tickets have`} a status no
+        column here shows.
+      </span>
+      {unmapped.slice(0, 6).map((t) => (
+        <button key={t.id} type="button" className="secondary" onClick={() => onSelectTicket(t.id)}>
+          CVY-{t.id} · {t.status}
+        </button>
+      ))}
+      <a href="#/settings/project/boards">Map statuses</a>
+    </div>
+  );
   const doneId = doneColumnId(board.columns);
   const [doneOpen, setDoneOpen] = useState(false);
   const collapsed = (columnId: string) => columnId === doneId && !doneOpen;
@@ -145,10 +169,10 @@ export const BoardView = memo(function BoardView({
   };
   const lanes = useMemo(() => {
     const mode = board.swimlanes?.mode ?? 'none';
-    if (mode === 'none') return [{ name: '', tickets: boardTickets }];
+    if (mode === 'none') return [{ name: '', tickets: placed }];
     const field = mode === 'field' ? (board.swimlanes.field ?? 'label') : mode;
     const groups = new Map<string, Ticket[]>();
-    boardTickets.forEach((t) => {
+    placed.forEach((t) => {
       const value =
         field === 'agent'
           ? assigneeLabel(t, state.projectMembers)
@@ -156,11 +180,12 @@ export const BoardView = memo(function BoardView({
       groups.set(value, [...(groups.get(value) ?? []), t]);
     });
     return [...groups].map(([name, laneTickets]) => ({ name, tickets: laneTickets }));
-  }, [board, boardTickets, state.projects, state.projectMembers]);
+  }, [board, placed, state.projects, state.projectMembers]);
   return view === 'list' ? (
     <div className="board-ticket-list" data-board-id={board.id}>
+      {mappingRow}
       {board.columns.map((column) => {
-        const rows = boardTickets.filter((t) => columnFor(board, t) === column.id);
+        const rows = placed.filter((t) => columnFor(board, t) === column.id);
         return (
           <details className="board-list-group" key={column.id} open={column.id !== doneId}>
             <summary>
@@ -217,161 +242,169 @@ export const BoardView = memo(function BoardView({
       })}
     </div>
   ) : (
-    <div
-      data-board-id={board.id}
-      className={`custom-board ${board.density ?? 'comfortable'}`}
-      style={{ '--column-count': board.columns.length } as CSSProperties}
-    >
-      {lanes.map((lane) => (
-        <div className="board-lane" key={lane.name || 'all'}>
-          {lane.name && (
-            <div className="board-lane-title">
-              {lane.name}
-              <span>{lane.tickets.length}</span>
-            </div>
-          )}
-          <div
-            className="board-columns"
-            style={
-              doneId && !doneOpen
-                ? {
-                    gridTemplateColumns: board.columns
-                      .map((column) => (collapsed(column.id) ? '44px' : 'var(--column-width)'))
-                      .join(' '),
-                  }
-                : undefined
-            }
-          >
-            {board.columns.map((column) => {
-              const cards = lane.tickets.filter((t) => columnFor(board, t) === column.id);
-              return (
-                <section
-                  className={collapsed(column.id) ? 'custom-column collapsed' : 'custom-column'}
-                  style={
-                    {
-                      '--column-color': columnColor(column.color),
-                    } as CSSProperties
-                  }
-                  key={column.id}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    const id = Number(e.dataTransfer.getData('text/plain'));
-                    const t = tickets.find((x) => x.id === id);
-                    if (runtimeAvailable && t) void onMove(board, t, column.id);
-                  }}
-                >
-                  <header>
-                    <span className="column-swatch" style={{ background: 'var(--column-color)' }} />
-                    <h2>{column.name}</h2>
-                    {column.id === doneId && (
-                      <button
-                        className="column-collapse"
-                        aria-expanded={doneOpen}
-                        aria-label={doneOpen ? `Collapse ${column.name}` : `Expand ${column.name}`}
-                        onClick={() => setDoneOpen((open) => !open)}
-                      >
-                        {doneOpen ? <ChevronsLeft size={15} /> : <ChevronsRight size={15} />}
-                      </button>
-                    )}
-                    <BoardRules
-                      key={`${board.id}:${column.id}`}
-                      state={state}
-                      board={board}
-                      columnId={column.id}
-                      runtimeAvailable={runtimeAvailable}
-                    />
-                    <span>
-                      {cards.length}
-                      {column.wipLimit ? ` / ${column.wipLimit}` : ''}
-                    </span>
-                    {runtimeAvailable &&
-                      (!board.filters.origins?.length ||
-                        board.filters.origins.includes('convoy')) &&
-                      !board.filters.importBindingIds?.length && (
+    <>
+      {mappingRow}
+      <div
+        data-board-id={board.id}
+        className={`custom-board ${board.density ?? 'comfortable'}`}
+        style={{ '--column-count': board.columns.length } as CSSProperties}
+      >
+        {lanes.map((lane) => (
+          <div className="board-lane" key={lane.name || 'all'}>
+            {lane.name && (
+              <div className="board-lane-title">
+                {lane.name}
+                <span>{lane.tickets.length}</span>
+              </div>
+            )}
+            <div
+              className="board-columns"
+              style={
+                doneId && !doneOpen
+                  ? {
+                      gridTemplateColumns: board.columns
+                        .map((column) => (collapsed(column.id) ? '44px' : 'var(--column-width)'))
+                        .join(' '),
+                    }
+                  : undefined
+              }
+            >
+              {board.columns.map((column) => {
+                const cards = lane.tickets.filter((t) => columnFor(board, t) === column.id);
+                return (
+                  <section
+                    className={collapsed(column.id) ? 'custom-column collapsed' : 'custom-column'}
+                    style={
+                      {
+                        '--column-color': columnColor(column.color),
+                      } as CSSProperties
+                    }
+                    key={column.id}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      const id = Number(e.dataTransfer.getData('text/plain'));
+                      const t = tickets.find((x) => x.id === id);
+                      if (runtimeAvailable && t) void onMove(board, t, column.id);
+                    }}
+                  >
+                    <header>
+                      <span
+                        className="column-swatch"
+                        style={{ background: 'var(--column-color)' }}
+                      />
+                      <h2>{column.name}</h2>
+                      {column.id === doneId && (
                         <button
-                          className="column-add"
-                          aria-label={`Add ticket to ${column.name}`}
-                          onClick={() => onNewTicket(board.id, column.id)}
+                          className="column-collapse"
+                          aria-expanded={doneOpen}
+                          aria-label={
+                            doneOpen ? `Collapse ${column.name}` : `Expand ${column.name}`
+                          }
+                          onClick={() => setDoneOpen((open) => !open)}
                         >
-                          <Plus size={15} />
+                          {doneOpen ? <ChevronsLeft size={15} /> : <ChevronsRight size={15} />}
                         </button>
                       )}
-                  </header>
-                  <div className="custom-column-cards" hidden={collapsed(column.id)}>
-                    {cards.map((t) => (
-                      <article
-                        className="custom-card"
-                        draggable={runtimeAvailable && !sourceOwnsBoardField(board, t, state)}
-                        aria-busy={moves.isBusy(t.id)}
-                        key={t.id}
-                        onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
-                      >
-                        <button className="custom-card-open" onClick={() => onSelectTicket(t.id)}>
-                          <CardParent tree={trees.get(t.id)} />
-                          <strong title={t.title}>{t.title}</strong>
-                          {signal(t)}
-                          <span className="ticket-card-meta">
-                            <span className="task-id">
-                              <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
-                            </span>
-                            {board.cardFields.includes('priority') && (
-                              <span
-                                className={`ticket-priority priority-${t.priority.toLowerCase()}`}
-                                title={`${t.priority} priority`}
-                              >
-                                <Flag size={12} />
-                                {t.priority}
-                              </span>
-                            )}
-                            {board.cardFields
-                              .filter(
-                                (f) =>
-                                  !['title', 'priority', 'agent', 'project', 'label'].includes(f),
-                              )
-                              .map((f) => {
-                                const value = valueFor(
-                                  t as Ticket & { customFields?: Record<string, string> },
-                                  f,
-                                  state.projects,
-                                );
-                                return value !== '' ? (
-                                  <span className="ticket-label" key={f}>
-                                    {f.startsWith('custom.') ? f.slice(7) + ': ' : ''}
-                                    {String(value)}
-                                  </span>
-                                ) : null;
-                              })}
-                            {board.cardFields.includes('agent') && (
-                              <span
-                                className="ticket-assignee"
-                                title={assigneeLabel(t, state.projectMembers)}
-                              >
-                                <UserRound size={12} />
-                                {assigneeLabel(t, state.projectMembers)}
-                              </span>
-                            )}
-                          </span>
-                          <CardSubtasks tree={trees.get(t.id)} />
-                        </button>
-                        {t.externalLinks?.[0] && (
-                          <a
-                            className="board-external-link"
-                            href={t.externalLinks[0].url}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                      <BoardRules
+                        key={`${board.id}:${column.id}`}
+                        state={state}
+                        board={board}
+                        columnId={column.id}
+                        runtimeAvailable={runtimeAvailable}
+                      />
+                      <span>
+                        {cards.length}
+                        {column.wipLimit ? ` / ${column.wipLimit}` : ''}
+                      </span>
+                      {runtimeAvailable &&
+                        (!board.filters.origins?.length ||
+                          board.filters.origins.includes('convoy')) &&
+                        !board.filters.importBindingIds?.length && (
+                          <button
+                            className="column-add"
+                            aria-label={`Add ticket to ${column.name}`}
+                            onClick={() => onNewTicket(board.id, column.id)}
                           >
-                            {sourceName(t.externalLinks[0])} ↗
-                          </a>
+                            <Plus size={15} />
+                          </button>
                         )}
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+                    </header>
+                    <div className="custom-column-cards" hidden={collapsed(column.id)}>
+                      {cards.map((t) => (
+                        <article
+                          className="custom-card"
+                          draggable={runtimeAvailable && !sourceOwnsBoardField(board, t, state)}
+                          aria-busy={moves.isBusy(t.id)}
+                          key={t.id}
+                          onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
+                        >
+                          <button className="custom-card-open" onClick={() => onSelectTicket(t.id)}>
+                            <CardParent tree={trees.get(t.id)} />
+                            <strong title={t.title}>{t.title}</strong>
+                            {signal(t)}
+                            <span className="ticket-card-meta">
+                              <span className="task-id">
+                                <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
+                              </span>
+                              {board.cardFields.includes('priority') && (
+                                <span
+                                  className={`ticket-priority priority-${t.priority.toLowerCase()}`}
+                                  title={`${t.priority} priority`}
+                                >
+                                  <Flag size={12} />
+                                  {t.priority}
+                                </span>
+                              )}
+                              {board.cardFields
+                                .filter(
+                                  (f) =>
+                                    !['title', 'priority', 'agent', 'project', 'label'].includes(f),
+                                )
+                                .map((f) => {
+                                  const value = valueFor(
+                                    t as Ticket & { customFields?: Record<string, string> },
+                                    f,
+                                    state.projects,
+                                  );
+                                  return value !== '' ? (
+                                    <span className="ticket-label" key={f}>
+                                      {f.startsWith('custom.') ? f.slice(7) + ': ' : ''}
+                                      {String(value)}
+                                    </span>
+                                  ) : null;
+                                })}
+                              {board.cardFields.includes('agent') && (
+                                <span
+                                  className="ticket-assignee"
+                                  title={assigneeLabel(t, state.projectMembers)}
+                                >
+                                  <UserRound size={12} />
+                                  {assigneeLabel(t, state.projectMembers)}
+                                </span>
+                              )}
+                            </span>
+                            <CardSubtasks tree={trees.get(t.id)} />
+                          </button>
+                          {t.externalLinks?.[0] && (
+                            <a
+                              className="board-external-link"
+                              href={t.externalLinks[0].url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {sourceName(t.externalLinks[0])} ↗
+                            </a>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 }, sameBoardView);
