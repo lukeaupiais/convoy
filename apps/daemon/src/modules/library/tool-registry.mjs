@@ -295,12 +295,17 @@ export const conversationTools = [
     name: 'create_ticket',
     description:
       'Record scoped work in the backlog, unassigned and not running. Requires approval. Never create tickets just to have a conversation.',
-    parameters: schema({
-      requestKey: str('Stable unique key for this ticket, reused on retries'),
-      projectId: str('Explicit project ID from list_work'),
-      title: str('Short title'),
-      description: str('Self-contained brief with scope, acceptance criteria and relevant context'),
-    }),
+    // parentId is optional, so a top-level ticket needs no extra argument.
+    parameters: {
+      ...schema({
+        requestKey: str('Stable unique key for this ticket, reused on retries'),
+        projectId: str('Explicit project ID from list_work'),
+        title: str('Short title'),
+        description: str('Self-contained brief with scope, acceptance criteria and relevant context'),
+        parentId: { type: 'integer', description: 'Ticket ID this is a sub-task of, from list_work' },
+      }),
+      required: ['requestKey', 'projectId', 'title', 'description'],
+    },
   },
   {
     name: 'link_ticket',
