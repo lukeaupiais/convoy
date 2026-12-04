@@ -13,6 +13,11 @@ export function createTicketSources(adapters) {
       const value = adapter(connection);
       return value.listIssuesPage ? value.listIssuesPage(connection, limit, cursor) : { items: await value.listIssues(connection, limit) };
     },
+    /** The source's own statuses, for sources Convoy matches to board columns itself. */
+    listStatuses(connection) {
+      const value = adapter(connection);
+      return value.listStatuses ? value.listStatuses(connection) : null;
+    },
     getIssue(connection, remoteId) { return adapter(connection).getIssue(connection, remoteId); },
     async listComments(connection, remoteId) {
       const value = adapter(connection);

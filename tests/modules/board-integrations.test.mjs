@@ -503,7 +503,7 @@ test('WIP and unsupported mappings reject source moves before dispatch', async (
   await f.catalog.command({ action: 'saveBoard', ...f.board, columns: f.board.columns.map(v => v.id === 'study' ? { ...v, wipLimit: 1 } : v) });
   await f.catalog.command({ action: 'createTicket', requestId: 'occupant', projectId: 'alpha', title: 'Occupant', status: 'Investigating' });
   await assert.rejects(f.catalog.command({ action: 'setBoardPlacement', boardId: f.board.id, ticketId: f.ticket.id, revision: f.ticket.revision, placement: { columnId: 'study' } }), /is full/);
-  await assert.rejects(f.catalog.command({ action: 'updateTicket', taskId: f.ticket.id, revision: f.ticket.revision, patch: { status: 'Unsupported' } }), /mapping/);
+  await assert.rejects(f.catalog.command({ action: 'updateTicket', taskId: f.ticket.id, revision: f.ticket.revision, patch: { status: 'Unsupported' } }), /no status matched to Unsupported/);
   assert.equal(calls, 0);
 });
 
@@ -529,7 +529,7 @@ test('ambiguous status mappings and read-only connections cannot dispatch change
   let calls = 0;
   const f = await statusBoardFixture(async () => { calls++; });
   f.source.manifest.values.status.other = 'Accepted';
-  await assert.rejects(f.catalog.command({ action: 'updateTicket', taskId: f.ticket.id, revision: f.ticket.revision, patch: { status: 'Accepted' } }), /mapping/);
+  await assert.rejects(f.catalog.command({ action: 'updateTicket', taskId: f.ticket.id, revision: f.ticket.revision, patch: { status: 'Accepted' } }), /no status matched to Accepted/);
   f.source.capabilities.statusWrite = false;
   await assert.rejects(f.catalog.command({ action: 'setBoardPlacement', boardId: f.board.id, ticketId: f.ticket.id, revision: f.ticket.revision, placement: { columnId: 'study' } }), /owned by the external source/);
   assert.equal(calls, 0);

@@ -17,13 +17,17 @@ the variable name, never the key. Test, edit, disable, or delete unused
 connections there. Enable a connection as a destination in Board settings,
 then choose **Convoy only**, **Ask each time**, or **Create in [connection]**.
 
-The current connector imports team issues on demand through a project import
-binding, creates issues
-when selected, and sends title and description edits on tickets created by
-Convoy. Imported tickets take title and description from Linear. Conflicting
+The current connector imports team issues through a project import binding,
+creates issues when selected, and sends title and description edits on tickets
+created by Convoy. Imported tickets take title and description from Linear.
+Status is two-way: on each sync Convoy matches the team's workflow states to the
+project's board columns (by name, then by kind, keeping earlier choices) and
+stores the match on the connection. A matched issue follows its Linear state,
+and moving its card sets the matched state in Linear. A column with no matched
+state refuses the move. Sub-issues keep their parent, at any depth. Conflicting
 remote edits are shown on the ticket for explicit resolution. A remote creation
 with an uncertain outcome must be reconciled before another attempt. Webhooks,
-scheduled polling, other fields, OAuth, and Azure DevOps/Asana adapters
+other fields, OAuth, and Azure DevOps/Asana adapters
 are not implemented yet.
 
 An import binding selects a connection, destination project, and work type.
