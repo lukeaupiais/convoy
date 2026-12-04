@@ -67,6 +67,7 @@ export function CodeEditor({
   colorTheme,
   readFile,
   reveal,
+  languageServer,
 }: {
   path: string;
   text: string;
@@ -82,17 +83,23 @@ export function CodeEditor({
   readFile?: (path: string) => Promise<string | undefined>;
   /** A line (and column) to show; a new object moves there again. */
   reveal?: { line: number; column?: number };
+  /** The file's connection to its language server, once that server is running. */
+  languageServer?: EditorExtension;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onChange, onSave, readFile });
   handlers.current = { onChange, onSave, readFile };
-  const added = useRef<{ view: EditorView; compartment: Compartment; colors: Compartment }>(
-    undefined,
-  );
+  const added = useRef<{
+    view: EditorView;
+    compartment: Compartment;
+    colors: Compartment;
+    server: Compartment;
+  }>(undefined);
   useEffect(() => {
     const language = new Compartment();
     const compartment = new Compartment();
     const colors = new Compartment();
+    const server = new Compartment();
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
@@ -118,6 +125,7 @@ export function CodeEditor({
             if (update.focusChanged && update.view.hasFocus) setActiveEditor(update.view);
           }),
           language.of([]),
+          server.of(languageServer ?? []),
           EditorState.readOnly.of(readOnly),
         ],
       }),
@@ -128,7 +136,7 @@ export function CodeEditor({
       view,
       (other) => handlers.current.readFile?.(other) ?? Promise.resolve(undefined),
     );
-    added.current = { view, compartment, colors };
+    added.current = { view, compartment, colors, server };
     setActiveEditor(view);
     let live = true;
     void LanguageDescription.matchFilename(languages, path)
@@ -157,5 +165,9 @@ export function CodeEditor({
     const current = added.current;
     if (current && reveal) goTo(current.view, reveal.line, reveal.column);
   }, [reveal]);
+  useEffect(() => {
+    const current = added.current;
+    current?.view.dispatch({ effects: current.server.reconfigure(languageServer ?? []) });
+  }, [languageServer]);
   return <div className="code-editor" ref={host} />;
 }

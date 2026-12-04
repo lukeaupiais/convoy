@@ -486,6 +486,21 @@
   font-size: var(--text-xs);
 }
 
+.code-language {
+  height: 22px;
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-xs);
+}
+
+.code-language:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
 .code-activity {
   display: flex;
   flex: none;
@@ -988,6 +1003,62 @@
 
 .code-quick mark {
   background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* Language server tooltips and the references panel, in Convoy's colours. */
+.code-editor .cm-tooltip {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+}
+
+.code-editor .cm-tooltip.cm-tooltip-hover,
+.code-editor .cm-lsp-signature-tooltip {
+  max-width: min(560px, 80vw);
+  font-size: var(--text-sm);
+}
+
+.code-editor .cm-lsp-documentation code,
+.code-editor .cm-lsp-documentation pre {
+  font-family: var(--font-mono);
+}
+
+.code-editor .cm-panels {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.code-editor .cm-lsp-reference-panel {
+  max-height: 30vh;
+  padding: var(--space-1) 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.code-editor .cm-lsp-reference-file {
+  padding: 2px var(--space-3);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.code-editor .cm-lsp-reference {
+  padding: 1px var(--space-5);
+  white-space: pre;
+  cursor: pointer;
+}
+
+.code-editor .cm-lsp-reference[aria-selected] {
+  background: var(--color-surface-selected);
+}
+
+.code-editor .cm-lsp-reference strong {
   color: var(--color-accent);
   font-weight: 600;
 }
