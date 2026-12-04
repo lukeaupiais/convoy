@@ -574,3 +574,21 @@ test('opening files and folders doesn’t wait behind a slow command', async (t)
   release();
   await commit;
 });
+
+test('reading files doesn’t make open tabs rebuild their snapshots', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await f.act('claim', session);
+  let changes = 0;
+  const unsubscribe = f.runtime.subscribe((change) => change.type === 'change' && changes++);
+  t.after(unsubscribe);
+  await f.act('listFiles', { ...session, path: 'src' });
+  await f.act('readFile', { ...session, path: 'src/a.ts' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(changes, 0);
+  // A save that changes the read model still tells them.
+  await f.act('heartbeat', session);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(changes > 0);
+});
