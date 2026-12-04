@@ -3,6 +3,7 @@ import { command, type RuntimeState, type Ticket } from '../../shared/api/runtim
 import { errorMessage } from '../../shared/lib/error';
 import { Select } from '../../shared/ui/Select';
 import { isEpic, openSprints } from '../board';
+import { parentChoices } from '../../shared/lib/ticket-tree';
 
 const patch = (ticket: Ticket, value: Record<string, unknown>) =>
   command('updateTicket', { taskId: ticket.id, revision: ticket.revision, patch: value });
@@ -32,7 +33,7 @@ function usePlanning(ticket: Ticket) {
 
 /**
  * Jira's planning fields, each shown only once it means something: Sprint when the project has
- * sprints, Parent when it has epics, and the dates the Timeline draws.
+ * sprints, Parent (an epic or any other ticket, for sub-tasks), and the dates the Timeline draws.
  */
 export function TicketPlanningFields({
   state,
@@ -45,9 +46,7 @@ export function TicketPlanningFields({
 }) {
   const sprints = openSprints(state, ticket.projectId);
   const current = (state.sprints ?? []).find((s) => s.id === ticket.sprintId);
-  const epics = state.tickets.filter(
-    (t) => t.projectId === ticket.projectId && isEpic(t) && t.id !== ticket.id,
-  );
+  const parents = parentChoices(state.tickets, ticket);
   const sprint = usePlanning(ticket);
   const parent = usePlanning(ticket);
   const dates = usePlanning(ticket);
@@ -77,7 +76,7 @@ export function TicketPlanningFields({
           </dd>
         </div>
       )}
-      {epics.length > 0 && !isEpic(ticket) && (
+      {parents.length > 0 && (
         <div>
           <dt>Parent</dt>
           <dd>
@@ -91,9 +90,9 @@ export function TicketPlanningFields({
               }
             >
               <option value="">None</option>
-              {epics.map((epic) => (
-                <option key={epic.id} value={String(epic.id)}>
-                  {epic.title}
+              {parents.map((t) => (
+                <option key={t.id} value={String(t.id)}>
+                  {isEpic(t) ? t.title : `CVY-${t.id} ${t.title}`}
                 </option>
               ))}
             </Select>

@@ -145,6 +145,7 @@ export const runtimeCommandContracts = {
       'boardId',
       'destination',
       'workType',
+      'parentId',
     ],
   ),
   createRelatedTicket: contract(
