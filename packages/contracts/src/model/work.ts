@@ -131,9 +131,9 @@ type TicketConnectionBase = {
     reply?: boolean;
     statusWrite?: boolean;
   };
-  /** Linear and ClickUp: what each source status means on the board, filled by name and kind on first sync. */
+  /** Linear, ClickUp and GitHub Issues: what each source status means on the board, filled by name and kind on first sync. */
   statusMap?: Record<string, string>;
-  /** Linear and ClickUp: the source status a move to each board status sets. */
+  /** Linear, ClickUp and GitHub Issues: the source status a move to each board status sets. */
   statusTargets?: Record<string, string>;
   revision: number;
 };
@@ -143,6 +143,14 @@ export type TicketConnection = TicketConnectionBase &
     | {
         provider: 'clickup';
         listId: string;
+        credentialEnv: string;
+        manifest?: never;
+        teamId?: never;
+      }
+    | {
+        provider: 'github-issues';
+        /** owner/name */
+        repository: string;
         credentialEnv: string;
         manifest?: never;
         teamId?: never;

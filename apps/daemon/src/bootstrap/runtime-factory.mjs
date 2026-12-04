@@ -3,6 +3,7 @@ import { createRuntime as createControlPlaneRuntime } from '../control-plane/run
 import { initialControlPlaneState } from '../control-plane/state-schema.mjs';
 import { createLinearTickets } from '../adapters/linear-tickets.mjs';
 import { createClickupTasks } from '../adapters/clickup-tasks.mjs';
+import { createGithubIssues } from '../adapters/github-issues.mjs';
 import { createCustomTicketSource } from '../adapters/custom-ticket-source.mjs';
 import { createTicketSources } from '../adapters/ticket-sources.mjs';
 import { createGithubPullRequests } from '../adapters/github-pull-requests.mjs';
@@ -41,6 +42,7 @@ export async function createRuntime({
   const externalTickets = createTicketSources({
     linear: createLinearTickets(),
     clickup: createClickupTasks(),
+    'github-issues': createGithubIssues(),
     'custom-http': createCustomTicketSource({
       allowedPrivateOrigins: (process.env.CONVOY_TICKET_SOURCE_PRIVATE_ORIGINS ?? '')
         .split(',')
