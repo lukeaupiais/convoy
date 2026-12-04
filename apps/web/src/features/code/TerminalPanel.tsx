@@ -1,11 +1,13 @@
 import { ChevronDown, ChevronUp, ExternalLink, Globe } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { command } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { localAddresses, portScanner, type LocalAddress } from './ports';
+
+export type PanelView = 'terminal' | 'ports' | 'problems';
 
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -22,6 +24,9 @@ export function TerminalPanel({
   onAddress,
   preview,
   openInTab,
+  view,
+  setView,
+  problems,
 }: {
   sessionId: string;
   /** Runs a command, taking control of the workspace back once if this tab lost it. */
@@ -31,10 +36,15 @@ export function TerminalPanel({
   onAddress: (address: LocalAddress) => void;
   preview: (address: LocalAddress) => void;
   openInTab: (address: LocalAddress) => void;
+  /** The panel's tab, which the status bar's problem counts also choose. */
+  view: PanelView;
+  setView: (view: PanelView) => void;
+  problems: { count: number; content: ReactNode };
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
-  const [view, setView] = useState<'terminal' | 'ports'>('terminal');
+  // Choosing a tab from outside, such as the status bar, shows the panel.
+  useEffect(() => setOpen(true), [view]);
   const handlers = useRef({ onAddress, preview });
   handlers.current = { onAddress, preview };
   const [error, setError] = useState('');
@@ -166,6 +176,18 @@ export function TerminalPanel({
           Ports{ports.length > 0 && <span className="code-panel-count">{ports.length}</span>}
         </button>
         <button
+          className="code-panel-tab"
+          role="tab"
+          aria-selected={view === 'problems'}
+          onClick={() => {
+            setView('problems');
+            setOpen(true);
+          }}
+        >
+          Problems
+          {problems.count > 0 && <span className="code-panel-count">{problems.count}</span>}
+        </button>
+        <button
           className="code-panel-toggle"
           aria-label={open ? 'Hide panel' : 'Show panel'}
           aria-expanded={open}
@@ -182,6 +204,7 @@ export function TerminalPanel({
       )}
       {/* The shell keeps running while Ports is shown. */}
       {open && <div className="code-terminal" ref={host} hidden={view !== 'terminal'} />}
+      {open && view === 'problems' && <div className="code-ports">{problems.content}</div>}
       {open && view === 'ports' && (
         <div className="code-ports">
           {ports.length === 0 ? (

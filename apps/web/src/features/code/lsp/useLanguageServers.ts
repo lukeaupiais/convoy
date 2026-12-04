@@ -3,10 +3,23 @@ import type { Extension } from '@codemirror/state';
 import { useEffect, useRef, useState } from 'react';
 import { command } from '../../../shared/api/runtime';
 import { errorMessage } from '../../../shared/lib/error';
-import { languageOf, uriOf } from './languages';
+import { languageOf, pathOf, uriOf } from './languages';
 import { sanitizeHTML } from './sanitize';
 import { runnerTransport } from './transport';
 import { CodeWorkspace, mapReadFiles, type Tabs } from './workspace';
+
+type Position = { line: number; character: number };
+/** An LSP diagnostic; severity 1 is an error, 2 a warning, 3 a note. */
+export type Diagnostic = {
+  range: { start: Position; end: Position };
+  severity?: number;
+  message: string;
+  source?: string;
+  code?: string | number;
+};
+
+/** What a server reported for one file, as the Problems panel lists it. */
+export type FileProblems = { path: string; server: string; diagnostics: Diagnostic[] };
 
 export type ServerState =
   { status: 'starting' | 'ready' } | { status: 'unavailable' | 'stopped'; message: string };
@@ -31,6 +44,8 @@ export function useLanguageServers({
   activePath: string | undefined;
 }) {
   const [states, setStates] = useState<Record<string, ServerState>>({});
+  // Errors, warnings and notes by file URI, kept while their server runs.
+  const [problems, setProblems] = useState<Record<string, FileProblems>>({});
   const running = useRef(new Map<string, Running>());
   const plugins = useRef(new Map<string, Extension>());
   const control = useRef(withControl);
@@ -46,6 +61,9 @@ export function useLanguageServers({
     running.current.delete(server);
     for (const key of plugins.current.keys())
       if (key.startsWith(`${server}:`)) plugins.current.delete(key);
+    setProblems((current) =>
+      Object.fromEntries(Object.entries(current).filter(([, file]) => file.server !== server)),
+    );
   }
   async function start(server: string) {
     const started = generation.current;
@@ -84,6 +102,24 @@ export function useLanguageServers({
           sanitizeHTML,
           workspace: (owner) => new CodeWorkspace(owner, opened.rootUri, tabsRef.current),
           extensions: languageServerExtensions(),
+          // Every file's diagnostics also feed the Problems panel; squiggles still draw them.
+          notificationHandlers: {
+            'textDocument/publishDiagnostics': (
+              _client,
+              params: { uri: string; diagnostics: Diagnostic[] },
+            ) => {
+              const path = pathOf(opened.rootUri, params.uri);
+              const shown = params.diagnostics.filter((item) => (item.severity ?? 1) <= 3);
+              if (path && !stale())
+                setProblems((current) => {
+                  const { [params.uri]: _old, ...rest } = current;
+                  return shown.length
+                    ? { ...rest, [params.uri]: { path, server, diagnostics: shown } }
+                    : rest;
+                });
+              return false;
+            },
+          },
         }),
       ).connect(transport);
       running.current.set(server, {
@@ -119,12 +155,25 @@ export function useLanguageServers({
       requested.current.clear();
       for (const key of [...running.current.keys()]) forget(key);
       setStates({});
+      setProblems({});
     },
     [sessionId],
   );
 
   return {
     states,
+    problems,
+    /** Opens a file at a position a server reported, as clicking a problem does. */
+    async reveal(file: FileProblems, diagnostic: Diagnostic) {
+      const found = running.current.get(file.server);
+      if (!found) return tabsRef.current.open(file.path);
+      const view = await found.client.workspace.displayFile(uriOf(found.rootUri, file.path));
+      if (!view) return;
+      const { doc } = view.state;
+      const line = doc.line(Math.min(diagnostic.range.start.line + 1, doc.lines));
+      const anchor = Math.min(line.from + diagnostic.range.start.character, line.to);
+      view.dispatch({ selection: { anchor }, scrollIntoView: true });
+    },
     /** The active file's server, for the status bar. */
     server,
     restart(name: string) {
