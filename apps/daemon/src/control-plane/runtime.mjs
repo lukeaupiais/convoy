@@ -2383,6 +2383,16 @@ export async function createRuntime({
     };
   }
 
+  /**
+   * Code's reads skip the command queue and the dispatch after it: they change nothing a
+   * dispatch acts on, and opening a file or folder shouldn't wait behind a slow command, such
+   * as git status on a large repository or another session's work.
+   */
+  function codeRead(command) {
+    if (codeReadCommands.includes(command.action) || command.action === 'listWorktrees') return true;
+    return command.action === 'diff' && state.sessions[String(command.sessionId ?? '')]?.kind === 'code';
+  }
+
   // Presence is a heartbeat view hint: it skips the command queue, persistence and the audit log.
   async function setPresence(command, actor) {
     await identity.assertPrincipalActive(actor);
@@ -3557,7 +3567,8 @@ export async function createRuntime({
           'stopLanguageServer',
           'pauseWorkflow',
           'cancelWorkflow',
-        ].includes(command.action)
+        ].includes(command.action) ||
+        codeRead(command)
       )
         return trackWork(executeAudited(command, authenticatedPrincipal));
       const result = queue

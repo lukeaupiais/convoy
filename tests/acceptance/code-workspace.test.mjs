@@ -8,7 +8,7 @@ import { createSecretSealer } from '../../apps/daemon/src/adapters/auth/secret-s
 
 const credential = { token: async () => 'test-token', status: async () => ({ connected: true }) };
 
-async function fixture({ placed = true, previews } = {}) {
+async function fixture({ placed = true, previews, commitGate } = {}) {
   const files = new Map([['src/a.ts', 'one\ntwo\n']]);
   const requests = [];
   const runners = {
@@ -27,8 +27,10 @@ async function fixture({ placed = true, previews } = {}) {
         };
       if (request.action === 'diff')
         return { status: '', diff: '', digest: 'none', truncated: false };
-      if (request.action === 'commit')
+      if (request.action === 'commit') {
+        await commitGate?.promise;
         return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
+      }
       if (request.action === 'preview_fetch') return { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
@@ -553,4 +555,22 @@ test('Quick Open finds files by the letters of their names', async (t) => {
   const sent = f.requests.filter((r) => r.name === 'list_files').at(-1);
   assert.deepEqual(sent.args, { path: '.', glob: '*[aA]*[.]*[tT]*', limit: 1000 });
   await assert.rejects(f.act('findFiles', { sessionId, query: '[]' }), /part of a file name/);
+});
+
+test('opening files and folders doesn’t wait behind a slow command', async (t) => {
+  let release;
+  const commitGate = { promise: new Promise((resolve) => (release = resolve)) };
+  const f = await fixture({ commitGate });
+  t.after(() => f.runtime.close());
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  let committed = false;
+  const commit = f.act('commitCode', { ...session, message: 'Slow' }).then(() => (committed = true));
+  await new Promise((resolve) => setImmediate(resolve));
+  // Reads answer while the commit still holds the command queue.
+  assert.equal((await f.act('listFiles', { ...session, path: 'src' })).entries[0].name, 'a.ts');
+  assert.equal((await f.act('readFile', { ...session, path: 'src/a.ts' })).text, 'one\ntwo\n');
+  assert.equal((await f.act('diff', session)).status, '');
+  assert.equal(committed, false);
+  release();
+  await commit;
 });
