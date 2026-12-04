@@ -33,6 +33,7 @@ import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
 import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import { ProjectWorkTypes } from '../features/projects/ProjectWorkTypes';
+import { ConnectedBoards } from '../features/integrations';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -489,6 +490,7 @@ function App() {
         'Project agents': 'Agents',
         'Project secrets': 'Secrets',
         'Project work types': 'Work types',
+        'Project boards': 'Connected boards',
         'Project production': 'Production',
         Agents: 'Agent profiles',
         Review: 'Review changes',
@@ -759,6 +761,17 @@ function App() {
               style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
             >
               <ProjectWorkTypes key={project.id} project={project} state={liveRuntime} />
+            </fieldset>
+          </section>
+        )}
+        {page === 'Project boards' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ConnectedBoards key={project.id} project={project} state={liveRuntime} />
             </fieldset>
           </section>
         )}
