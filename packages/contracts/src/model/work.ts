@@ -25,6 +25,16 @@ export type Project = {
   database?: import('./data').ProjectDatabase;
   /** Queries saved in the Data view, shared with the project. */
   queries?: import('./data').SavedDataQuery[];
+  /** The kinds of work the project's tickets can be (Epic, Story, Bug...). */
+  workTypes?: WorkType[];
+};
+/** A kind of work, as in Jira. Top-level types never sit under another ticket. */
+export type WorkType = {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  topLevel?: boolean;
 };
 export type TicketScalar = string | number | boolean | null;
 export type ExternalTicketLink = {

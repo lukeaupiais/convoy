@@ -385,8 +385,8 @@ export type RuntimeCommandInputMap = {
     agent?: string;
     priority?: 'Low' | 'Medium' | 'High';
     customFields?: Record<string, string | number | boolean | null>;
-    /** Only 'epic' overrides the board's work type. */
-    workType?: 'epic';
+    /** One of the project's work types; otherwise Sub-task under a parent, else the board's type. */
+    workType?: string;
     /** Creates the ticket as a sub-task of this ticket in the same project. */
     parentId?: number;
   };
@@ -984,8 +984,10 @@ export type RuntimeCommandInputMap = {
       parentId?: number | null;
       startDate?: string | null;
       dueDate?: string | null;
+      workType?: string;
     };
   };
+  saveWorkTypes: { projectId: string; workTypes: import('./model/work').WorkType[] };
   validateSkill: { files: Record<string, string> };
 };
 
@@ -1048,6 +1050,7 @@ type RuntimeCommandKnownResults = {
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;
   deleteSprint: { id: string };
+  saveWorkTypes: import('./model/work').WorkType[];
   startSprint: import('./model/work').Sprint;
   completeSprint: { sprint: import('./model/work').Sprint; moved: number };
   saveTicketConnection: TicketConnection;
