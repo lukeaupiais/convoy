@@ -151,3 +151,32 @@ test('an audit record without a unique id stops the store', async () => {
   store.data.securityAuditRecords.push({ id: 'a1' }, { id: 'a1' });
   await assert.rejects(store.save(), /unique item IDs/);
 });
+
+test('saves asked for while one is being written share the next write', async () => {
+  const rows = new Map();
+  const commits = [];
+  let release;
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed) => {
+      commits.push(changed.map((row) => row.key));
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+      if (commits.length === 2) await new Promise((resolve) => (release = resolve));
+    },
+    close: async () => {},
+  };
+  const store = await createRowStore(driver, { sessions: {} });
+  store.data.sessions.a = { id: 'a' };
+  const first = store.save();
+  await new Promise((resolve) => setImmediate(resolve));
+  // While the first write waits, three more saves are asked for.
+  const later = ['b', 'c', 'd'].map((id) => {
+    store.data.sessions[id] = { id };
+    return store.save();
+  });
+  assert.equal(later[0], later[2]);
+  release();
+  await Promise.all([first, ...later]);
+  assert.deepEqual(commits.slice(1), [['a'], ['b', 'c', 'd']]);
+  assert.deepEqual((await createRowStore(driver, { sessions: {} })).data, store.data);
+});
