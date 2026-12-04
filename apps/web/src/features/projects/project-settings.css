@@ -98,3 +98,27 @@
     min-height: 44px;
   }
 }
+/* Where agents run starts from one field: the folder with the project's code. */
+.code-folder-form {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+.code-folder-form label {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  max-width: 560px;
+}
+.code-folder-form input {
+  font-family: var(--font-mono);
+}
+@media (max-width: 800px) {
+  .code-folder-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .code-folder-form button {
+    min-height: 44px;
+  }
+}

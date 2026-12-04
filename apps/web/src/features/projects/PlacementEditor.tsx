@@ -4,6 +4,7 @@ import type { Placement, Project, RuntimeState, Ticket } from '../../shared/api/
 import { Select } from '../../shared/ui/Select';
 import { ListInput } from '../../shared/ui/ListInput';
 import { errorMessage } from '../../shared/lib/error';
+import { folderRunners, runnerFor } from './code-folder';
 
 const runnerTools = [
   ['read_file', 'Read files'],
@@ -51,8 +52,35 @@ export function PlacementEditor({
       setWorking(false);
     }
   }
-  return (
-    <div className="placement-editor">
+  const runners = folderRunners(state, ticket ? undefined : (target as Project).organizationId);
+  const pinned =
+    value.mode === 'pinned' ? runners.find((runner) => runner.id === value.runnerId) : undefined;
+  const [folder, setFolder] = useState(pinned?.repository ?? '');
+  async function chooseFolder() {
+    const repository = folder.trim();
+    if (!repository) return;
+    setWorking(true);
+    setMessage('');
+    setError('');
+    try {
+      const runnerId = await runnerFor(state, runners, String(target.id), repository);
+      const placement: Placement = { ...value, mode: 'pinned', runnerId };
+      const response = await command('setPlacement', {
+        projectId: String(target.id),
+        revision,
+        placement,
+      });
+      setValue(placement);
+      setRevision(response.result.revision);
+      setMessage('Agents now work in this folder.');
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setWorking(false);
+    }
+  }
+  const form = (
+    <>
       <div className="runtime-form">
         <label>
           Run on
@@ -179,8 +207,66 @@ export function PlacementEditor({
           Undo changes
         </button>
       </div>
+    </>
+  );
+  const status = (
+    <>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
+    </>
+  );
+  // A ticket overrides the project's choice, so it keeps the full form.
+  if (ticket)
+    return (
+      <div className="placement-editor">
+        {form}
+        {status}
+      </div>
+    );
+  // A project starts from its code folder; pools, labels and tools wait behind More options.
+  return (
+    <div className="placement-editor">
+      <form
+        className="code-folder-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void chooseFolder();
+        }}
+      >
+        <label>
+          Code folder
+          <input
+            value={folder}
+            list="placement-code-folders"
+            placeholder="/home/you/code/project"
+            spellCheck={false}
+            onChange={(event) => setFolder(event.target.value)}
+          />
+          <datalist id="placement-code-folders">
+            {[...new Set(runners.map((runner) => runner.repository))].map((path) => (
+              <option key={path} value={path} />
+            ))}
+          </datalist>
+        </label>
+        <button
+          className="primary"
+          disabled={working || !folder.trim() || folder.trim() === pinned?.repository}
+        >
+          {working ? 'Checking…' : 'Use this folder'}
+        </button>
+      </form>
+      <p className="field-hint">
+        {pinned
+          ? `Agents work on a copy of this folder on ${state.environments.find((e) => e.id === pinned.environmentId)?.name ?? pinned.name}${pinned.online ? '' : ', which is offline'}.`
+          : value.mode === 'pool'
+            ? 'Agents run on any runner in a pool. See More options.'
+            : 'Agents reply in text until you choose a folder. They work on a copy, never the folder itself.'}
+      </p>
+      {status}
+      <details className="disclosure">
+        <summary>More options: text replies only, runner pools, labels and tools</summary>
+        {form}
+      </details>
     </div>
   );
 }

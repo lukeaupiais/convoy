@@ -1,47 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { command } from '../../shared/api/runtime';
-import type { Project, Runner, RuntimeState } from '../../shared/api/runtime';
+import type { Project, RuntimeState } from '../../shared/api/runtime';
+import { folderRunners, runnerFor } from './code-folder';
 import { errorMessage } from '../../shared/lib/error';
 import './new-project-dialog.css';
 
 /** Where a new project goes after it is made: its board, or the screen that imports one. */
 export type NewProjectStart = 'empty' | 'import';
-
-/**
- * The runner that works in a folder for a new project: the one already on that folder gains
- * the project; otherwise this computer starts one there, as the agent setup does.
- */
-async function runnerFor(
-  state: RuntimeState,
-  runners: Runner[],
-  projectId: string,
-  repository: string,
-) {
-  const existing = runners.find((runner) => runner.repository === repository);
-  if (existing) {
-    await command('updateRunner', {
-      runnerId: existing.id,
-      revision: existing.revision,
-      name: existing.name,
-      maxConcurrent: existing.maxConcurrent,
-      enabled: existing.enabled,
-      tags: existing.tags,
-      projectIds: [...existing.projectIds, projectId],
-      accessMode: existing.accessMode,
-      draining: existing.draining,
-    });
-    return existing.id;
-  }
-  const local = state.environments.find((value) => value.kind === 'local' && value.enabled);
-  const created = await command('registerRunner', {
-    ...(local ? { environmentId: local.id } : { kind: 'local' as const }),
-    name: repository.split(/[\\/]/).filter(Boolean).at(-1) ?? 'This computer',
-    repository,
-    projectIds: [projectId],
-  });
-  return created.result.id;
-}
 
 /**
  * New project, as in Linear: a name, an optional summary, the repository agents work in,
@@ -61,9 +27,7 @@ export function NewProjectDialog({
   const [error, setError] = useState('');
   const [start, setStart] = useState<NewProjectStart>('empty');
   const organizationId = state.activeContext?.organizationId;
-  const runners = state.runners.filter(
-    (runner) => !runner.organizationId || runner.organizationId === organizationId,
-  );
+  const runners = folderRunners(state, organizationId);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
