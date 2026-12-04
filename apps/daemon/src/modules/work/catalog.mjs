@@ -6,6 +6,24 @@ import { agreesWith, mappedStatus, matchStatuses, projectStatuses, statusTarget 
 /** Sources whose own statuses Convoy reads and matches to board columns. */
 const statusReadingProviders = ['linear', 'clickup', 'github-issues'];
 import { requiredText as text } from '../../shared/validation.mjs';
+
+const credentialPrefixes = { linear: 'CONVOY_LINEAR_TOKEN_', clickup: 'CONVOY_CLICKUP_TOKEN_' };
+function credentialName(provider, value) {
+  const prefix = credentialPrefixes[provider];
+  if (typeof value !== 'string' || !new RegExp(`^${prefix}[A-Z0-9_]{1,60}$`).test(value)) throw new Error(`Credential environment variable must start with ${prefix}.`);
+}
+const scopeKinds = { linear: ['team', 'project'], clickup: ['space', 'folder', 'list'] };
+/** Where a Linear or ClickUp connection reads from, as chosen in the picker. None means its team or list. */
+function sourceScope(c) {
+  if (c.scope === undefined || !scopeKinds[c.provider]) return undefined;
+  const { kind, id, name } = c.scope ?? {};
+  if (!scopeKinds[c.provider].includes(kind)) throw new Error('Choose a team, project, space, folder or list from the picker.');
+  if (typeof id !== 'string' || !/^[A-Za-z0-9-]{1,60}$/.test(id)) throw new Error('The chosen container has an invalid ID.');
+  if (kind === 'team' && id !== c.teamId) throw new Error('The chosen team must be the connection\'s team.');
+  if (kind === 'list' && id !== c.listId) throw new Error('The chosen list must be where new tasks go.');
+  if (c.provider === 'clickup' && kind !== 'list' && (typeof c.workspaceId !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(c.workspaceId))) throw new Error('ClickUp spaces and folders need their workspace.');
+  return { kind, id, name: text(name, 'Container name', 200) };
+}
 export const phases = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, workTypes: givenWorkTypes, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
   state.projects ??= [{ id: 'agent-platform', organizationId: 'personal', name: 'My project', description: '', revision: 1, placement: { mode: 'none' }, executionProfile: 'ask' }];
@@ -687,21 +705,24 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (old && old.organizationId !== c.organizationId) throw new Error('Connection organization cannot change.');
         if (old && old.provider !== c.provider) throw new Error('Connection provider cannot change.');
         if (!['linear', 'clickup', 'github-issues', 'custom-http'].includes(c.provider)) throw new Error('Ticket connection provider is unsupported.');
+        const linked = old && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id));
+        const scope = sourceScope(c);
+        if (linked && JSON.stringify([old.scope?.kind, old.scope?.id]) !== JSON.stringify([scope?.kind, scope?.id])) throw new Error('A connection with linked tickets cannot point somewhere else. Add another connection instead.');
         if (c.provider === 'github-issues') {
-          if (old && old.repository !== c.repository && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change GitHub repositories.');
+          if (old && old.repository !== c.repository && linked) throw new Error('A connection with linked tickets cannot change GitHub repositories.');
           if (typeof c.repository !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(c.repository)) throw new Error('GitHub repository must look like owner/name.');
           if (!/^CONVOY_GITHUB_TOKEN_[A-Z0-9_]{1,60}$/.test(c.credentialEnv)) throw new Error('Credential environment variable must start with CONVOY_GITHUB_TOKEN_.');
           if (c.projectNumber !== undefined && c.projectNumber !== null && !(Number.isInteger(c.projectNumber) && c.projectNumber > 0)) throw new Error('GitHub project number must be the number from the project\'s URL.');
         }
         if (c.provider === 'clickup') {
-          if (old && old.listId !== c.listId && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change ClickUp lists.');
+          if (old && old.listId !== c.listId && linked) throw new Error('A connection with linked tickets cannot change ClickUp lists.');
           if (typeof c.listId !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(c.listId)) throw new Error('ClickUp list ID must be the ID from the list\'s URL.');
-          if (!/^CONVOY_CLICKUP_TOKEN_[A-Z0-9_]{1,60}$/.test(c.credentialEnv)) throw new Error('Credential environment variable must start with CONVOY_CLICKUP_TOKEN_.');
+          credentialName(c.provider, c.credentialEnv);
         }
         if (c.provider === 'linear') {
           if (old && old.teamId !== c.teamId && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change Linear teams.');
           if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(c.teamId)) throw new Error('Linear team ID must be a UUID.');
-          if (!/^CONVOY_LINEAR_TOKEN_[A-Z0-9_]{1,60}$/.test(c.credentialEnv)) throw new Error('Credential environment variable must start with CONVOY_LINEAR_TOKEN_.');
+          credentialName(c.provider, c.credentialEnv);
         }
         const manifest = c.provider === 'custom-http' ? structuredClone(c.manifest) : undefined;
         if (c.provider === 'custom-http') {
@@ -720,8 +741,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
           if (JSON.stringify(identity(old.manifest)) !== JSON.stringify(identity(manifest))) throw new Error('A connection with linked tickets can change value mappings only. Create another connection for a different source.');
         }
         if (c.enabled !== undefined && typeof c.enabled !== 'boolean') throw new Error('Connection enabled must be a boolean.');
-        const providerFields = c.provider === 'linear' ? { teamId: c.teamId, credentialEnv: c.credentialEnv }
-          : c.provider === 'clickup' ? { listId: c.listId, credentialEnv: c.credentialEnv }
+        const providerFields = c.provider === 'linear' ? { teamId: c.teamId, credentialEnv: c.credentialEnv, ...(scope ? { scope } : {}) }
+          : c.provider === 'clickup' ? { listId: c.listId, credentialEnv: c.credentialEnv, ...(scope ? { scope, workspaceId: c.workspaceId } : {}) }
           : c.provider === 'github-issues' ? { repository: c.repository, credentialEnv: c.credentialEnv, ...(c.projectNumber ? { projectNumber: c.projectNumber } : {}) } : { manifest };
         // Another GitHub project means other statuses: match them afresh.
         const rematch = c.provider === 'github-issues' && old && (old.projectNumber ?? null) !== (c.projectNumber ?? null);
@@ -746,6 +767,14 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === source.id) || t.externalPublish?.connectionId === source.id)) throw new Error('Connection has linked or pending tickets. Disable it instead.');
         state.ticketConnections = state.ticketConnections.filter(value => value.id !== source.id);
         await save(); return { id: source.id, deleted: true };
+      }
+      if (c.action === 'browseTicketSource') {
+        if (!['linear', 'clickup'].includes(c.provider)) throw new Error('Only Linear and ClickUp can be browsed.');
+        credentialName(c.provider, c.credentialEnv);
+        if (c.parent !== undefined && (typeof c.parent?.kind !== 'string' || typeof c.parent?.id !== 'string')) throw new Error('Browse from a container Convoy listed.');
+        if (!externalTickets?.browse) throw new Error('Ticket source browsing is unavailable.');
+        const items = await externalTickets.browse({ provider: c.provider, credentialEnv: c.credentialEnv }, c.parent);
+        return { items: Array.isArray(items) ? items.slice(0, 500) : [] };
       }
       if (c.action === 'probeTicketConnection') {
         const source = connection(c.id);

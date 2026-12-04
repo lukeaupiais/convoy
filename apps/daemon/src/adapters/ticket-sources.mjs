@@ -18,6 +18,12 @@ export function createTicketSources(adapters) {
       const value = adapter(connection);
       return value.listStatuses ? value.listStatuses(connection) : null;
     },
+    /** The containers under `parent` (or the top ones) that a connection can point at. */
+    browse(connection, parent) {
+      const value = adapter(connection);
+      if (!value.browse) throw new Error('This ticket source has nothing to browse.');
+      return value.browse(connection, parent);
+    },
     getIssue(connection, remoteId) { return adapter(connection).getIssue(connection, remoteId); },
     async listComments(connection, remoteId) {
       const value = adapter(connection);
