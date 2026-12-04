@@ -387,3 +387,32 @@
 .app-navigation .settings-nav .select-trigger:hover {
   background: var(--color-surface-hover);
 }
+/* The section's own "+", as in Linear: quiet until the row is pointed at. */
+.app .app-navigation nav .nav-section-label .nav-section-add {
+  display: inline-flex;
+  width: auto;
+  margin-left: auto;
+  padding: 2px;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  opacity: 0;
+}
+.app .app-navigation nav .nav-section-label:hover .nav-section-add,
+.app .app-navigation nav .nav-section-label .nav-section-add:focus-visible {
+  opacity: 1;
+}
+.app .app-navigation nav .nav-section-label .nav-section-add:hover {
+  color: var(--color-text);
+}
+.nav-collapsed .nav-section-add {
+  display: none;
+}
+@media (max-width: 800px) {
+  .app .app-navigation nav .nav-section-label .nav-section-add {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    opacity: 1;
+  }
+}

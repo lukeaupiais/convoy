@@ -33,6 +33,7 @@ import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
 import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import { ProjectWorkTypes } from '../features/projects/ProjectWorkTypes';
+import { NewProjectDialog } from '../features/projects/NewProjectDialog';
 import { ConnectedBoards } from '../features/integrations';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
@@ -225,6 +226,7 @@ function App() {
     navigate('Workflows');
   }
   const [newTask, setNewTask] = useState<Status | null>(null);
+  const [creatingProject, setCreatingProject] = useState(false);
   const [newTaskDestination, setNewTaskDestination] = useState('');
   // A ticket started from a chat message: its draft, and the chat to link it back to.
   const [newTaskSource, setNewTaskSource] = useState<{
@@ -583,6 +585,7 @@ function App() {
         }
         projectId={project?.id}
         openProject={(id, next) => void openProject(id, next)}
+        newProject={liveRuntime && !runtimeStale ? () => setCreatingProject(true) : undefined}
         inboxCount={inbox.items.length}
         search={
           <SidebarSearch
@@ -617,12 +620,7 @@ function App() {
                   projectId={project.id}
                   runtimeAvailable={!runtimeStale}
                   selectContext={(context) => void selectContext(context)}
-                  createProject={() => {
-                    navigate('Project settings');
-                    requestAnimationFrame(() =>
-                      document.querySelector<HTMLInputElement>('#new-project-name')?.focus(),
-                    );
-                  }}
+                  createProject={() => setCreatingProject(true)}
                   manageProject={() => navigate('Project settings')}
                 />
                 <span className="board-context-divider" aria-hidden="true">
@@ -812,38 +810,6 @@ function App() {
                 onManageAgents={() => navigate('Agents')}
               />
             </fieldset>
-            <div>
-              <h2>Create another project</h2>
-              <form
-                className="runtime-form"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (runtimeStale) return;
-                  const f = new FormData(e.currentTarget);
-                  try {
-                    const value = await command('saveProject', {
-                      name: String(f.get('name') ?? ''),
-                      description: '',
-                    });
-                    await selectContext({
-                      organizationId: value.result.organizationId,
-                      projectId: value.result.id,
-                    });
-                    setToast('Project created.');
-                  } catch (e) {
-                    setToast(errorMessage(e), true);
-                  }
-                }}
-              >
-                <label>
-                  Project name
-                  <input id="new-project-name" name="name" required />
-                </label>
-                <button className="primary" disabled={runtimeStale}>
-                  Create project
-                </button>
-              </form>
-            </div>
           </section>
         )}
 
@@ -1185,6 +1151,20 @@ function App() {
             </div>
           </section>
         </div>
+      )}
+      {creatingProject && liveRuntime && !runtimeStale && (
+        <NewProjectDialog
+          state={liveRuntime}
+          onClose={() => setCreatingProject(false)}
+          onCreated={async (created, start) => {
+            await selectContext(
+              { organizationId: created.organizationId, projectId: created.id },
+              false,
+            );
+            navigate(start === 'import' ? 'Project boards' : 'Project board');
+            setToast(`${created.name} created.`);
+          }}
+        />
       )}
       {newTask && (
         <div
