@@ -30,7 +30,16 @@ A ClickUp connection names one list and a `CONVOY_CLICKUP_TOKEN_*` variable
 holding a ClickUp API token. It imports the list's tasks with sub-tasks at every
 level and closed tasks included, matches the list's statuses to board columns
 the same way, and sets the matched ClickUp status when a card moves. Creating
-and content edits use the task's Markdown description. Conflicting
+and content edits use the task's Markdown description.
+
+A GitHub Issues connection names one `owner/name` repository and a
+`CONVOY_GITHUB_TOKEN_*` variable, the same kind the pull request source uses, so
+one token serves both. It imports open and closed issues (never pull requests)
+with sub-issues under their parent. Open covers every column before the last:
+moving an open issue between those columns leaves GitHub alone, Done closes it
+as completed, and a reopen on GitHub moves the card back to the column Open
+matches. A column that already targets the issue's GitHub state keeps the card
+on sync. Conflicting
 remote edits are shown on the ticket for explicit resolution. A remote creation
 with an uncertain outcome must be reconciled before another attempt. Webhooks,
 other fields, OAuth, and Azure DevOps/Asana adapters

@@ -37,6 +37,9 @@ export function matchStatuses(remote, columns, current = {}) {
       sources.find(status => status.type !== 'canceled') ?? sources[0];
     if (pick) statusTargets[column] = pick.name;
   }
+  // A source with few statuses (GitHub's open and closed) covers every other column with its fallback.
+  const covering = remote.find(status => status.fallback);
+  if (covering) for (const column of columns.slice(0, -1)) statusTargets[column] ??= covering.name;
   return { statusMap, statusTargets };
 }
 
@@ -46,6 +49,10 @@ export function statusTarget(source, status) {
   const matches = Object.entries(source.manifest?.values?.status ?? {}).filter(([, value]) => value === status);
   return matches.length === 1 ? matches[0][0] : undefined;
 }
+
+/** Whether a ticket in this Convoy status already agrees with the source status, so it stays put. */
+export const agreesWith = (source, status, raw) =>
+  status !== undefined && raw !== undefined && Boolean(source.statusTargets) && source.statusTargets[status] === raw;
 
 /** The Convoy status a source status means. */
 export const mappedStatus = (source, raw) =>

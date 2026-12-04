@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createBoards } from './boards.mjs';
-import { mappedStatus, matchStatuses, projectStatuses, statusTarget } from './source-statuses.mjs';
+import { agreesWith, mappedStatus, matchStatuses, projectStatuses, statusTarget } from './source-statuses.mjs';
 
 /** Sources whose own statuses Convoy reads and matches to board columns. */
-const statusReadingProviders = ['linear', 'clickup'];
+const statusReadingProviders = ['linear', 'clickup', 'github-issues'];
 import { requiredText as text } from '../../shared/validation.mjs';
 export const phases = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
@@ -243,10 +243,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
   const link = (source, remote) => {
     if (typeof remote.remoteId !== 'string' || !remote.remoteId || typeof remote.remoteKey !== 'string' || !remote.remoteKey) throw new Error('External issue identity is incomplete.');
     const fallbackUrl = source.provider === 'linear' ? `https://linear.app/issue/${encodeURIComponent(remote.remoteKey)}`
-      : source.provider === 'clickup' ? `https://app.clickup.com/t/${encodeURIComponent(remote.remoteId)}` : source.manifest?.connection?.baseUrl;
+      : source.provider === 'clickup' ? `https://app.clickup.com/t/${encodeURIComponent(remote.remoteId)}`
+      : source.provider === 'github-issues' ? `https://github.com/${source.repository}/issues/${encodeURIComponent(remote.remoteId)}` : source.manifest?.connection?.baseUrl;
     const url = new URL(remote.url ?? fallbackUrl);
     if (!['https:', 'http:'].includes(url.protocol)) throw new Error('External issue URL is invalid.');
     if (source.provider === 'linear' && url.hostname !== 'linear.app') throw new Error('Linear issue URL is invalid.');
+    if (source.provider === 'github-issues' && (url.protocol !== 'https:' || url.hostname !== 'github.com')) throw new Error('GitHub issue URL is invalid.');
     if (source.provider === 'clickup' && (url.protocol !== 'https:' || !/(^|\.)clickup\.com$/.test(url.hostname))) throw new Error('ClickUp task URL is invalid.');
     return { connectionId: source.id, provider: source.provider, remoteId: remote.remoteId,
       remoteKey: remote.remoteKey, url: url.href, syncState: 'linked', ...(remote.remoteVersion ? { remoteVersion: remote.remoteVersion } : {}) };
@@ -331,6 +333,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
       const result = await externalTickets.setStatus(source, link.remoteId, {
         status: rawStatus, remoteVersion: change.remoteVersion, evidenceMessageId, requestId,
       });
+      // A column that targets the resulting source status keeps the card there (GitHub's Open covers several).
+      if (agreesWith(source, c.expectedStatus, result.rawStatus)) result.status = c.expectedStatus;
       if (c.expectedStatus !== undefined && result.status !== c.expectedStatus) throw new Error('Ticket source did not confirm the requested status.');
       if (result.status === undefined) throw new Error('Ticket source did not map the resulting status.');
       boards.validateTicketUpdate(t, { status: result.status });
@@ -463,8 +467,11 @@ export function createCatalog({ state, save, execution, externalTickets, context
         const titleChanged = previous.remoteTitle !== normalized.title;
         const descriptionChanged = previous.remoteDescription !== (normalized.description ?? '');
         const previousStatus = previous.mappedStatus ?? previous.remoteStatus;
+        // A card in a column that targets the source status already agrees with it and stays put.
+        const agrees = agreesWith(source, takesStatus ? existing.status : previousStatus, normalized.rawStatus);
+        if (agrees) remoteLink.mappedStatus = takesStatus ? existing.status : previousStatus;
         const previousPriority = previous.mappedPriority ?? previous.remotePriority;
-        const statusChanged = normalized.status !== undefined && (takesStatus ? existing.status !== normalized.status : previousStatus !== undefined && previousStatus !== normalized.status);
+        const statusChanged = normalized.status !== undefined && !agrees && (takesStatus ? existing.status !== normalized.status : previousStatus !== undefined && previousStatus !== normalized.status);
         const priorityChanged = normalized.priority !== undefined && previousPriority !== undefined && previousPriority !== normalized.priority;
         const changed = titleChanged || descriptionChanged || statusChanged || priorityChanged || previous.remoteVersion !== normalized.remoteVersion;
         const ownedByExternal = field => (remoteLink.fieldOwnership[field] ?? 'external') === 'external';
@@ -676,7 +683,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (old && c.revision !== old.revision) throw new Error('Ticket connection changed somewhere else.');
         if (old && old.organizationId !== c.organizationId) throw new Error('Connection organization cannot change.');
         if (old && old.provider !== c.provider) throw new Error('Connection provider cannot change.');
-        if (!['linear', 'clickup', 'custom-http'].includes(c.provider)) throw new Error('Ticket connection provider is unsupported.');
+        if (!['linear', 'clickup', 'github-issues', 'custom-http'].includes(c.provider)) throw new Error('Ticket connection provider is unsupported.');
+        if (c.provider === 'github-issues') {
+          if (old && old.repository !== c.repository && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change GitHub repositories.');
+          if (typeof c.repository !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(c.repository)) throw new Error('GitHub repository must look like owner/name.');
+          if (!/^CONVOY_GITHUB_TOKEN_[A-Z0-9_]{1,60}$/.test(c.credentialEnv)) throw new Error('Credential environment variable must start with CONVOY_GITHUB_TOKEN_.');
+        }
         if (c.provider === 'clickup') {
           if (old && old.listId !== c.listId && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change ClickUp lists.');
           if (typeof c.listId !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(c.listId)) throw new Error('ClickUp list ID must be the ID from the list\'s URL.');
@@ -705,7 +717,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
         }
         if (c.enabled !== undefined && typeof c.enabled !== 'boolean') throw new Error('Connection enabled must be a boolean.');
         const providerFields = c.provider === 'linear' ? { teamId: c.teamId, credentialEnv: c.credentialEnv }
-          : c.provider === 'clickup' ? { listId: c.listId, credentialEnv: c.credentialEnv } : { manifest };
+          : c.provider === 'clickup' ? { listId: c.listId, credentialEnv: c.credentialEnv }
+          : c.provider === 'github-issues' ? { repository: c.repository, credentialEnv: c.credentialEnv } : { manifest };
         const native = statusReadingProviders.includes(c.provider);
         const capabilities = { import: true, create: native, update: native,
           threadRead: Boolean(c.provider === 'custom-http' && manifest?.operations?.thread),
