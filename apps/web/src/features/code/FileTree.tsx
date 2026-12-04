@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type DragEvent, type MouseEvent } from 'react';
 import { FileIcon } from './FileIcon';
 import type { IconFor } from './file-icons';
 import type { TreeNode } from './file-tree';
@@ -12,10 +12,26 @@ export type TreeEdit =
 export type TreeActions = {
   toggle: (path: string) => void;
   select: (path: string) => void;
+  /** Right-click, or Shift+F10, on a row. */
+  menu: (node: TreeNode, event: MouseEvent) => void;
   rename: (node: TreeNode) => void;
+  remove: (node: TreeNode) => void;
+  /** Drops the dragged path into a folder, '' for the root. */
+  drop: (from: string, folder: string) => void;
   /** The typed name, or undefined when Esc cancelled it. */
   finishEdit: (name: string | undefined) => void;
 };
+
+// What VS Code's explorer says when you point at a file's letter.
+const gitStatus: Record<string, string> = {
+  M: 'Modified',
+  A: 'Index Added',
+  D: 'Deleted',
+  R: 'Renamed',
+  U: 'Untracked',
+};
+
+const dragType = 'application/x-convoy-path';
 
 /** VS Code's inline name box: Enter or leaving it keeps the name, Esc cancels. */
 function NameInput({ initial, done }: { initial: string; done: (name?: string) => void }) {
@@ -43,6 +59,31 @@ function NameInput({ initial, done }: { initial: string; done: (name?: string) =
   );
 }
 
+/** Lets a folder row (or the tree's root) take a dragged row, highlighting while one is over it. */
+export function useDropTarget(folder: string, drop: TreeActions['drop']) {
+  const [over, setOver] = useState(false);
+  return {
+    over,
+    props: {
+      onDragOver: (event: DragEvent) => {
+        if (!event.dataTransfer.types.includes(dragType)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setOver(true);
+      },
+      onDragLeave: () => setOver(false),
+      onDrop: (event: DragEvent) => {
+        setOver(false);
+        const from = event.dataTransfer.getData(dragType);
+        if (!from) return;
+        event.preventDefault();
+        event.stopPropagation();
+        drop(from, folder);
+      },
+    },
+  };
+}
+
 function Row({
   node,
   depth,
@@ -60,6 +101,7 @@ function Row({
   editing?: TreeEdit;
   actions: TreeActions;
 }) {
+  const target = useDropTarget(node.path, actions.drop);
   const renaming = editing?.kind === 'rename' && editing.path === node.path;
   const chevron = node.folder ? (
     expanded ? (
@@ -80,20 +122,38 @@ function Row({
     );
   return (
     <button
-      className={node.ignored ? 'is-ignored' : undefined}
+      className={[node.ignored && 'is-ignored', target.over && 'is-drop'].filter(Boolean).join(' ')}
       style={{ paddingLeft: 14 + depth * 14 }}
       title={node.path}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData(dragType, node.path);
+        event.dataTransfer.effectAllowed = 'move';
+      }}
+      {...(node.folder ? target.props : {})}
       onClick={() => (node.folder ? actions.toggle(node.path) : actions.select(node.path))}
+      onContextMenu={(event) => actions.menu(node, event)}
       onKeyDown={(event) => {
-        if (event.key !== 'F2') return;
+        if (event.key === 'F2') actions.rename(node);
+        else if (event.key === 'Delete' || (event.key === 'Backspace' && event.metaKey))
+          actions.remove(node);
+        else return;
         event.preventDefault();
-        actions.rename(node);
       }}
     >
       {chevron}
       <FileIcon icons={icons} name={node.name} folder={node.folder} open={expanded} />
-      {node.name}
-      {letter && <span className={`code-letter is-${letter}`}>{letter}</span>}
+      <span className={letter ? `code-tree-name is-git-${letter}` : 'code-tree-name'}>
+        {node.name}
+      </span>
+      {letter && (
+        <span
+          className={`code-letter is-${letter}`}
+          title={node.folder ? 'Contains changes' : gitStatus[letter]}
+        >
+          {node.folder ? '•' : letter}
+        </span>
+      )}
     </button>
   );
 }

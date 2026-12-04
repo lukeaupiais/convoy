@@ -18,3 +18,21 @@ export function changes(status: string): Change[] {
       return { path, letter };
     });
 }
+
+/**
+ * The letter each changed file shows in the explorer, and its folders too, as VS Code colours
+ * a folder holding changes. A folder takes the first change's letter, M over the others.
+ */
+export function treeLetters(list: Change[]) {
+  const letters = new Map<string, string>();
+  for (const { path, letter } of list) {
+    letters.set(path, letter);
+    const parts = path.split('/');
+    for (let depth = 1; depth < parts.length; depth++) {
+      const folder = parts.slice(0, depth).join('/');
+      const had = letters.get(folder);
+      if (!had || (letter === 'M' && had !== 'M')) letters.set(folder, letter);
+    }
+  }
+  return letters;
+}

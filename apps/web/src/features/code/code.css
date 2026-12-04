@@ -318,6 +318,13 @@
   padding-bottom: var(--space-2);
 }
 
+.code-files-tree.is-drop,
+.code-explorer button.is-drop {
+  background: var(--color-surface-hover);
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
 .code-tree-edit {
   display: flex;
   align-items: center;
@@ -334,6 +341,24 @@
   background: var(--color-canvas);
   color: var(--color-text);
   font-size: inherit;
+}
+
+.code-context-menu {
+  position: fixed;
+  z-index: 60;
+}
+
+.code-context-menu hr {
+  margin: var(--space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.code-context-menu kbd {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--color-text-subtle);
+  font-family: inherit;
 }
 
 .code-changes {
@@ -1098,4 +1123,23 @@
 .code-search-results mark {
   background: color-mix(in srgb, var(--color-accent) 30%, transparent);
   color: var(--color-text);
+}
+
+.code-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.code-tree-name.is-git-M,
+.code-tree-name.is-git-R {
+  color: var(--color-warning);
+}
+
+.code-tree-name.is-git-A,
+.code-tree-name.is-git-U {
+  color: var(--color-success);
+}
+
+.code-tree-name.is-git-D {
+  color: var(--color-danger);
 }

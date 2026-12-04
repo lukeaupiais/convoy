@@ -17,7 +17,7 @@ import { replaceAll, searchPattern, type SearchQuery } from './search';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
-import { changes as parseChanges, type Change } from './changes';
+import { changes as parseChanges, treeLetters, type Change } from './changes';
 import { activeEditor, registerCodeCommand } from './commands';
 import { keyLabel, registerEditorCommands } from './editor-commands';
 import {
@@ -575,10 +575,7 @@ export function CodePage({
   }, []);
 
   const tree = useMemo(() => fileTree(listings), [listings]);
-  const letters = useMemo(
-    () => new Map(changes.map((change) => [change.path, change.letter])),
-    [changes],
-  );
+  const letters = useMemo(() => treeLetters(changes), [changes]);
   const showInTree = (path: string, line?: number) => {
     setFolders((open) => new Set([...open, ...parentFolders(path)]));
     for (const folder of parentFolders(path))
