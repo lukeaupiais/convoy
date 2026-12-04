@@ -39,7 +39,14 @@ with sub-issues under their parent. Open covers every column before the last:
 moving an open issue between those columns leaves GitHub alone, Done closes it
 as completed, and a reopen on GitHub moves the card back to the column Open
 matches. A column that already targets the issue's GitHub state keeps the card
-on sync. Conflicting
+on sync.
+
+A GitHub Issues connection can also name a Projects board (`projectNumber`, from
+the project's URL, owned by the repository's owner; the token needs project
+access). Its Status options are then the statuses matched to columns, one to
+one as with Linear: moving a card sets the item's Status, adding the issue to
+the project if needed, and closes or reopens the issue when the Status means
+done or not. Issues outside the project keep their Convoy status. Conflicting
 remote edits are shown on the ticket for explicit resolution. A remote creation
 with an uncertain outcome must be reconciled before another attempt. Webhooks,
 other fields, OAuth, and Azure DevOps/Asana adapters
