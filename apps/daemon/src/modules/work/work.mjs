@@ -230,7 +230,7 @@ export function createWork({
         ? catalog.boards.command(accepted)
         : catalog.command(accepted));
       applyAssignees(accepted, result, before, assigned, context?.principal);
-      sprints.applyPlanning(accepted, planned);
+      sprints.applyPlanning(accepted, planned, result);
       await save();
       await activity.observe(accepted, result, before, context?.principal);
       await catalog.workflowEvents.recordCommand(accepted, result);

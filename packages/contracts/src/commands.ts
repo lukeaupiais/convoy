@@ -387,6 +387,8 @@ export type RuntimeCommandInputMap = {
     customFields?: Record<string, string | number | boolean | null>;
     /** Only 'epic' overrides the board's work type. */
     workType?: 'epic';
+    /** Creates the ticket as a sub-task of this ticket in the same project. */
+    parentId?: number;
   };
   createRelatedTicket: RequestIdentity & {
     sourceTicketId: number;

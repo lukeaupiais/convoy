@@ -76,14 +76,28 @@ test('tickets take an epic parent and roadmap dates, checked', async () => {
   const { state, work } = fixture();
   await plan(work, state, 3, { parentId: 1, startDate: '2026-12-02', dueDate: '2026-12-09', title: 'Send emails' });
   assert.deepEqual([state.tickets[2].parentId, state.tickets[2].startDate, state.tickets[2].dueDate, state.tickets[2].title], [1, '2026-12-02', '2026-12-09', 'Send emails']);
-  await assert.rejects(plan(work, state, 3, { parentId: 2 }), /Parent must be an epic/);
-  await assert.rejects(plan(work, state, 3, { parentId: 4 }), /Parent must be an epic/);
+  await assert.rejects(plan(work, state, 3, { parentId: 4 }), /Parent must be a ticket in this project/);
+  await assert.rejects(plan(work, state, 3, { parentId: 99 }), /Parent must be a ticket in this project/);
   await assert.rejects(plan(work, state, 1, { parentId: 1 }), /cannot have a parent/);
   await assert.rejects(plan(work, state, 3, { dueDate: '2026-12-01' }), /after the start date/);
   await assert.rejects(plan(work, state, 3, { dueDate: '12/09/2026' }), /must be a date/);
   await plan(work, state, 3, { parentId: null, dueDate: null });
   assert.equal(state.tickets[2].parentId, undefined);
   assert.equal(state.tickets[2].dueDate, undefined);
+});
+
+test('sub-tasks nest at any depth under any ticket, without loops', async () => {
+  const { state, work } = fixture();
+  await plan(work, state, 2, { parentId: 1 });
+  await plan(work, state, 3, { parentId: 2 });
+  assert.deepEqual([state.tickets[1].parentId, state.tickets[2].parentId], [1, 2]);
+  await assert.rejects(plan(work, state, 2, { parentId: 3 }), /under itself or one of its sub-tasks/);
+  await assert.rejects(plan(work, state, 3, { parentId: 3 }), /under itself/);
+  const child = await work.command({ action: 'createTicket', requestId: 'sub-1', projectId: 'alpha', title: 'Bounce handling', parentId: 3 });
+  assert.equal(state.tickets.find((t) => t.id === child.id).parentId, 3);
+  await assert.rejects(work.command({ action: 'createTicket', requestId: 'sub-2', projectId: 'alpha', title: 'X', parentId: 4 }), /Parent must be a ticket in this project/);
+  await assert.rejects(work.command({ action: 'createTicket', requestId: 'sub-3', projectId: 'alpha', title: 'X', workType: 'epic', parentId: 1 }), /epic cannot have a parent/);
+  assert.equal(state.tickets.some((t) => t.title === 'X'), false);
 });
 
 test('an epic is created by asking for that work type', async () => {
