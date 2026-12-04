@@ -83,6 +83,7 @@ export function createWorkTypes({ state }) {
   return {
     commands: ['saveWorkTypes'],
     ensure,
+    list: typesOf,
     known,
     topLevel,
     command(c) {

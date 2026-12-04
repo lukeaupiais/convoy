@@ -24,6 +24,11 @@ export function createTicketSources(adapters) {
       if (!value.browse) throw new Error('This ticket source has nothing to browse.');
       return value.browse(connection, parent);
     },
+    /** The source's own kinds of work, for sources Convoy maps to work types. */
+    listTypes(connection) {
+      const value = adapter(connection);
+      return value.listTypes ? value.listTypes(connection) : null;
+    },
     getIssue(connection, remoteId) { return adapter(connection).getIssue(connection, remoteId); },
     async listComments(connection, remoteId) {
       const value = adapter(connection);

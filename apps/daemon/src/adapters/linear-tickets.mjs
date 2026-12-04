@@ -47,9 +47,11 @@ export function createLinearTickets({ fetcher = fetch } = {}) {
       ...(issue.state ? { rawStatus: issue.state.name, ...(status !== undefined ? { status } : {}) } : {}),
       ...('parent' in issue ? { parentRemoteId: issue.parent?.id ?? null } : {}),
       ...(issue.team ? { sourceScope: issue.team.id } : {}),
+      ...(issue.labels ? { remoteTypes: issue.labels.nodes.map(label => label.name) } : {}),
+      ...('project' in issue ? { containers: issue.project && !projectOf(connection) ? [{ kind: 'project', id: issue.project.id, name: issue.project.name, url: issue.project.url }] : [] } : {}),
     };
   };
-  const fields = 'id identifier url title description updatedAt state { id name type } parent { id }';
+  const fields = 'id identifier url title description updatedAt state { id name type } parent { id } labels(first: 20) { nodes { name } } project { id name url }';
   async function states(connection) {
     const data = await call(connection,
       'query($id: String!) { team(id: $id) { states(first: 100) { nodes { id name type position } } } }',
@@ -95,6 +97,11 @@ export function createLinearTickets({ fetcher = fetch } = {}) {
         `query($id: String!) { issue(id: $id) { ${fields} team { id } } }`,
         { id: remoteId });
       return normalize(connection, data.issue);
+    },
+    /** Linear has no issue types; its team labels (Bug, Feature) stand in for them. */
+    async listTypes(connection) {
+      const data = await call(connection, 'query($id: String!) { team(id: $id) { labels(first: 100) { nodes { name } } } }', { id: connection.teamId });
+      return [...new Set((data.team?.labels?.nodes ?? []).map(label => label.name))].map(name => ({ id: name, name }));
     },
     async listStatuses(connection) {
       return (await states(connection)).map(({ name, type }) => ({ name, type }));

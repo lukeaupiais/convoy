@@ -232,7 +232,7 @@ export function createCommandAuthorization({
       await ticketId(relation.targetTicketId, 'project.write', command, actor);
       return;
     }
-    if (command.action === 'deleteTicketConnection' || command.action === 'probeTicketConnection') {
+    if (command.action === 'deleteTicketConnection' || command.action === 'probeTicketConnection' || command.action === 'saveSourceMapping') {
       const existing = state.ticketConnections?.find((value) => value.id === command.id);
       if (!existing) denied();
       await organization(existing.organizationId, 'organization.manage', command, actor);

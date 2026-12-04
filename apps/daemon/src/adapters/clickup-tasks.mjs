@@ -54,6 +54,12 @@ export function createClickupTasks({ fetcher = fetch } = {}) {
       fieldOwnership: { title: 'external', description: 'external', ...(status !== undefined ? { status: 'external' } : {}) },
       ...(raw !== undefined ? { rawStatus: raw, ...(status !== undefined ? { status } : {}) } : {}),
       parentRemoteId: task.parent ?? null,
+      // custom_item_id 0 is a plain Task; Folders hidden by ClickUp hold folderless Lists.
+      remoteTypes: [String(task.custom_item_id ?? 0)],
+      containers: [
+        ...(task.folder?.id && !task.folder.hidden ? [{ kind: 'folder', id: String(task.folder.id), name: task.folder.name, url: `https://app.clickup.com/${task.team_id ?? ''}` }] : []),
+        ...(task.list?.id ? [{ kind: 'list', id: String(task.list.id), name: task.list.name, url: `https://app.clickup.com/${task.team_id ?? ''}/v/li/${task.list.id}` }] : []),
+      ],
     };
   };
   return {
@@ -74,6 +80,13 @@ export function createClickupTasks({ fetcher = fetch } = {}) {
           if (!seen.has(status.status)) seen.set(status.status, { name: status.status, type: kinds[status.type] ?? 'started' });
       }
       return [...seen.values()];
+    },
+    /** Task, Milestone and the Workspace's own task types. */
+    async listTypes(connection) {
+      const base = [{ id: '0', name: 'Task' }, { id: '1', name: 'Milestone' }];
+      if (!connection.workspaceId) return base;
+      const data = await call(connection, 'GET', `team/${id(connection.workspaceId)}/custom_item`);
+      return [...base, ...(data.custom_items ?? []).map(item => ({ id: String(item.id), name: item.name }))];
     },
     /** The picker: Workspaces, then Spaces, then Folders and Lists. Any but a Workspace can be chosen. */
     async browse(connection, parent) {

@@ -176,6 +176,7 @@ export const runtimeCommandContracts = {
   ),
   deleteTicketConnection: contract(['id', 'revision']),
   probeTicketConnection: contract(['id']),
+  saveSourceMapping: contract(['id', 'revision'], ['statusMap', 'statusTargets', 'typeMap', 'levelMap']),
   browseTicketSource: contract(['organizationId', 'provider', 'credentialEnv'], ['parent']),
   saveGithubConnection: contract(
     ['organizationId', 'name', 'repositories', 'credentialEnv'],
