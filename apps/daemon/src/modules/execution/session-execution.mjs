@@ -525,6 +525,20 @@ export function createSessionExecution({
         accessMode: 'trusted',
       });
     },
+    /** Code's language servers, with the authority the workspace's terminal has. */
+    languageServer(session, request) {
+      const runner = runnerFor(session);
+      const target = { ...request, workspace: session.workspace.path };
+      if (request.action !== 'language_start') return runners.execute(runner, target);
+      const access = executionAccess(session, runner);
+      if (!access.grant.envelope.process.terminal)
+        throw new Error('These permissions don’t allow running language servers.');
+      return runners.execute(runner, {
+        ...target,
+        accessMode: access.accessMode,
+        ...(session.workingDirectory ? { workingDirectory: session.workingDirectory } : {}),
+      });
+    },
     /** Commit, push and Data queries in a code workspace, which the runner runs as the person, not in the sandbox. */
     asPerson: (session, request) =>
       runners.execute(runnerFor(session), { ...request, workspace: session.workspace.path }),

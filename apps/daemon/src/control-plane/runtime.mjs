@@ -3551,6 +3551,10 @@ export async function createRuntime({
           'terminalConnection',
           'readTerminalOutput',
           'stopTerminal',
+          // A language server read waits for the server, and the editor waits on every message.
+          'sendLanguageServer',
+          'readLanguageServer',
+          'stopLanguageServer',
           'pauseWorkflow',
           'cancelWorkflow',
         ].includes(command.action)

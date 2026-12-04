@@ -1,5 +1,6 @@
 import { codeDataCommands, createCodeData } from './code-data.mjs';
 import { codeFileCommands, createCodeFiles } from './code-files.mjs';
+import { codeLanguageCommands, createCodeLanguage } from './code-language.mjs';
 
 const sessionCommands = [
   'resetVerificationRuntime',
@@ -16,6 +17,7 @@ const sessionCommands = [
   'revokeChannelGrant',
   ...codeFileCommands,
   ...codeDataCommands,
+  ...codeLanguageCommands,
 ];
 
 /** Lease-authorized retained-command and native-terminal operations. */
@@ -33,6 +35,7 @@ export function createExecutionSessionModule({
     openPreview,
   });
   const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project, secret });
+  const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer });
   return {
     id: 'execution',
     sessionCommands,
@@ -40,6 +43,7 @@ export function createExecutionSessionModule({
       if(command.action==='resetVerificationRuntime') return resetVerificationRuntime(session,command);
       if (codeFiles.handles(command.action)) return codeFiles.command(session, command);
       if (codeData.handles(command.action)) return codeData.command(session, command);
+      if (codeLanguage.handles(command.action)) return codeLanguage.command(session, command);
       if (command.action === 'renewChannelGrant')
         return channelGrants.renew({
           id: command.id,
