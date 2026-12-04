@@ -126,6 +126,7 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
     written.set(name, { items: Array.isArray(data[name]) && stored.length ? data[name].slice() : [], keys });
   }
   let queue = Promise.resolve();
+  let pending;
   let failure;
   const fail = (error) => {
     if (!failure) {
@@ -159,13 +160,19 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
   if (!stored.length) await commit(flatten(data), append());
   return {
     data,
+    // Saves asked for while another is being written share one write, made once that one is
+    // done, of the state as it is then: it holds every change made before those saves were asked.
     save() {
       if (failure) return Promise.reject(failure);
-      let rows;
-      let appended;
-      try { rows = flatten(data); appended = append(); }
-      catch (error) { fail(error); return Promise.reject(error); }
-      const next = queue.then(() => commit(rows, appended)).catch((error) => { fail(error); throw error; });
+      if (pending) return pending;
+      const next = queue
+        .then(() => {
+          pending = undefined;
+          if (failure) throw failure;
+          return commit(flatten(data), append());
+        })
+        .catch((error) => { fail(error); throw error; });
+      pending = next;
       queue = next;
       return next;
     },
