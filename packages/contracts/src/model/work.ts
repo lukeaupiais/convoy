@@ -131,15 +131,22 @@ type TicketConnectionBase = {
     reply?: boolean;
     statusWrite?: boolean;
   };
-  /** Linear: what each source status means on the board, filled by name and kind on first sync. */
+  /** Linear and ClickUp: what each source status means on the board, filled by name and kind on first sync. */
   statusMap?: Record<string, string>;
-  /** Linear: the source status a move to each board status sets. */
+  /** Linear and ClickUp: the source status a move to each board status sets. */
   statusTargets?: Record<string, string>;
   revision: number;
 };
 export type TicketConnection = TicketConnectionBase &
   (
     | { provider: 'linear'; teamId: string; credentialEnv: string; manifest?: never }
+    | {
+        provider: 'clickup';
+        listId: string;
+        credentialEnv: string;
+        manifest?: never;
+        teamId?: never;
+      }
     | {
         provider: 'custom-http';
         manifest: TicketSourceManifest;

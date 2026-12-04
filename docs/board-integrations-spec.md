@@ -24,7 +24,13 @@ Status is two-way: on each sync Convoy matches the team's workflow states to the
 project's board columns (by name, then by kind, keeping earlier choices) and
 stores the match on the connection. A matched issue follows its Linear state,
 and moving its card sets the matched state in Linear. A column with no matched
-state refuses the move. Sub-issues keep their parent, at any depth. Conflicting
+state refuses the move. Sub-issues keep their parent, at any depth.
+
+A ClickUp connection names one list and a `CONVOY_CLICKUP_TOKEN_*` variable
+holding a ClickUp API token. It imports the list's tasks with sub-tasks at every
+level and closed tasks included, matches the list's statuses to board columns
+the same way, and sets the matched ClickUp status when a card moves. Creating
+and content edits use the task's Markdown description. Conflicting
 remote edits are shown on the ticket for explicit resolution. A remote creation
 with an uncertain outcome must be reconciled before another attempt. Webhooks,
 other fields, OAuth, and Azure DevOps/Asana adapters
