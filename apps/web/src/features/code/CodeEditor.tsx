@@ -15,6 +15,19 @@ import { settingsExtensions, type CodeSettings } from './settings';
 import { vscodeSetup } from './vscode-setup';
 import { convoyTheme, layout } from './editor-theme';
 
+export type Cursor = { line: number; column: number; selected: number; cursors: number };
+
+const cursorOf = (state: EditorState): Cursor => {
+  const { main, ranges } = state.selection;
+  const line = state.doc.lineAt(main.head);
+  return {
+    line: line.number,
+    column: main.head - line.from + 1,
+    selected: ranges.reduce((total, range) => total + range.to - range.from, 0),
+    cursors: ranges.length,
+  };
+};
+
 /**
  * CodeMirror with the file's language loaded from its name. The editor owns the text while it
  * is open: it starts from `text` and reports each change; ⌘S or Ctrl+S asks to save.
@@ -31,6 +44,7 @@ export function CodeEditor({
   reveal,
   languageServer,
   settings,
+  onCursor,
 }: {
   path: string;
   text: string;
@@ -50,10 +64,12 @@ export function CodeEditor({
   languageServer?: EditorExtension;
   /** Code's editor settings; other editors, such as Data's, keep CodeMirror's own. */
   settings?: CodeSettings;
+  /** The main cursor's line and column, and how much is selected, for the status bar. */
+  onCursor?: (cursor: Cursor) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const handlers = useRef({ onChange, onSave, readFile });
-  handlers.current = { onChange, onSave, readFile };
+  const handlers = useRef({ onChange, onSave, readFile, onCursor });
+  handlers.current = { onChange, onSave, readFile, onCursor };
   const added = useRef<{
     view: EditorView;
     compartment: Compartment;
@@ -91,6 +107,8 @@ export function CodeEditor({
           EditorView.updateListener.of((update) => {
             if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
             if (update.focusChanged && update.view.hasFocus) setActiveEditor(update.view);
+            if (update.selectionSet || update.docChanged)
+              handlers.current.onCursor?.(cursorOf(update.state));
           }),
           language.of([]),
           server.of(languageServer ?? []),
@@ -105,6 +123,7 @@ export function CodeEditor({
       (other) => handlers.current.readFile?.(other) ?? Promise.resolve(undefined),
     );
     added.current = { view, compartment, colors, server, configured };
+    handlers.current.onCursor?.(cursorOf(view.state));
     setActiveEditor(view);
     let live = true;
     void LanguageDescription.matchFilename(languages, path)

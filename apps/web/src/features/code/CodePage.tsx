@@ -5,7 +5,10 @@ import { command, type BranchSync } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './BranchMenu';
-import { CodeEditor } from './CodeEditor';
+import { Breadcrumbs } from './Breadcrumbs';
+import { CodeEditor, type Cursor } from './CodeEditor';
+import { LanguageDescription } from '@codemirror/language';
+import { languages } from '@codemirror/language-data';
 import { DiffView } from './DiffView';
 import { originalText } from './original';
 import { ExtensionPage } from './ExtensionPage';
@@ -16,7 +19,7 @@ import { PreviewPane } from './PreviewPane';
 import { QuickInput } from './QuickInput';
 import { SearchView } from './SearchView';
 import { SettingsPage } from './SettingsPage';
-import { readSettings, writeSettings, type CodeSettings } from './settings';
+import { detectIndentation, readSettings, writeSettings, type CodeSettings } from './settings';
 import { replaceAll, searchPattern, type SearchQuery } from './search';
 import { SourceControl } from './SourceControl';
 import { Outline } from './Outline';
@@ -164,6 +167,7 @@ export function CodePage({
     setActive(`extension:${id}`);
   }
   const [settings, setSettings] = useState<CodeSettings>(readSettings);
+  const [cursor, setCursor] = useState<Cursor>();
   const changeSettings = (change: (current: CodeSettings) => CodeSettings) =>
     setSettings((current) => {
       const next = change(current);
@@ -714,6 +718,18 @@ export function CodePage({
   }, []);
 
   const tree = useMemo(() => fileTree(listings), [listings]);
+  // The status bar's indentation and language for the open file, as VS Code names them.
+  const indentation = useMemo(() => {
+    const detected = settings.detectIndentation && tab ? detectIndentation(tab.text) : undefined;
+    const spaces = detected?.insertSpaces ?? settings.insertSpaces;
+    return spaces
+      ? `Spaces: ${detected?.tabSize ?? settings.tabSize}`
+      : `Tab Size: ${settings.tabSize}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings, tab?.path, tab?.text]);
+  const language = tab
+    ? (LanguageDescription.matchFilename(languages, tab.path)?.name ?? 'Plain Text')
+    : '';
   const letters = useMemo(() => treeLetters(changes), [changes]);
   const showInTree = (path: string, line?: number) => {
     setFolders((open) => new Set([...open, ...parentFolders(path)]));
@@ -913,7 +929,7 @@ ${tab?.draft ?? ''}`}
               )}
               {tab ? (
                 <>
-                  <div className="code-crumbs">{tab.path.split('/').join(' › ')}</div>
+                  <Breadcrumbs path={tab.path} tree={tree} open={showInTree} />
                   <CodeEditor
                     key={`${tab.path}:${tab.version ?? 0}`}
                     path={tab.path}
@@ -927,6 +943,7 @@ ${tab?.draft ?? ''}`}
                     reveal={reveal?.path === tab.path ? reveal : undefined}
                     languageServer={viewing ? undefined : languageServers.extensionFor(tab.path)}
                     settings={settings}
+                    onCursor={setCursor}
                   />
                 </>
               ) : active === 'diff:' && diffTab ? (
@@ -1063,6 +1080,19 @@ ${tab?.draft ?? ''}`}
             <CircleX size={13} /> {counts.errors}
             <TriangleAlert size={13} /> {counts.warnings}
           </button>
+        )}
+        {tab && cursor && (
+          <div className="code-status-editor">
+            <button title="Go to Line/Column" onClick={() => setQuick(':')}>
+              Ln {cursor.line}, Col {cursor.column}
+              {cursor.selected > 0 && ` (${cursor.selected} selected)`}
+              {cursor.cursors > 1 && ` (${cursor.cursors} selections)`}
+            </button>
+            <button title="Select Indentation" onClick={openSettings}>
+              {indentation}
+            </button>
+            <span>{language}</span>
+          </div>
         )}
         {languageServers.server && serverState && (
           <button
