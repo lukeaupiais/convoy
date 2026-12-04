@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const doneStatus = /^(done|complete|completed|closed|shipped)$/i;
-const planningFields = ['sprintId', 'parentId', 'startDate', 'dueDate'];
+const planningFields = ['sprintId', 'parentId', 'startDate', 'dueDate', 'workType'];
 const sprintLength = 14;
 
 function date(value, label) {
@@ -29,7 +29,7 @@ function text(value, label, max, allowEmpty = false) {
  * carry roadmap planning: a parent ticket (an epic or any other ticket, so
  * sub-tasks nest like ClickUp's and Linear's) and start and due dates.
  */
-export function createSprints({ state, today = () => new Date().toISOString().slice(0, 10) }) {
+export function createSprints({ state, workTypes, today = () => new Date().toISOString().slice(0, 10) }) {
   state.sprints ??= [];
   const ticket = (id) => state.tickets.find((value) => value.id === id);
   const sprint = (id) => {
@@ -46,7 +46,7 @@ export function createSprints({ state, today = () => new Date().toISOString().sl
   function checkParent(current, parentId) {
     const parent = ticket(parentId);
     if (!parent || parent.projectId !== current.projectId) throw new Error('Parent must be a ticket in this project.');
-    if (current.workType === 'epic') throw new Error('An epic cannot have a parent.');
+    if (workTypes.topLevel(current.projectId, current.workType ?? 'task')) throw new Error('A top-level ticket, like an epic, cannot have a parent.');
     for (let at = parent; at; at = at.parentId !== undefined ? ticket(at.parentId) : null)
       if (at.id === current.id) throw new Error("A ticket can't sit under itself or one of its sub-tasks.");
   }
@@ -128,15 +128,20 @@ export function createSprints({ state, today = () => new Date().toISOString().sl
     planningChange(c) {
       if (c.action === 'createTicket' && c.parentId !== undefined && c.parentId !== null) {
         const { parentId, ...rest } = c;
-        checkParent({ projectId: c.projectId, workType: c.workType === 'epic' ? 'epic' : 'task' }, parentId);
-        return { command: rest, change: { parentId } };
+        const workType = workTypes.creationType(c);
+        checkParent({ projectId: c.projectId, workType }, parentId);
+        return { command: { ...rest, workType }, change: { parentId } };
       }
       if (c.action !== 'updateTicket' || !c.patch || typeof c.patch !== 'object' || Array.isArray(c.patch)) return null;
       if (!planningFields.some((field) => c.patch[field] !== undefined)) return null;
       const current = ticket(c.taskId);
       if (!current) return null;
-      const { sprintId, parentId, startDate, dueDate, ...patch } = c.patch;
+      const { sprintId, parentId, startDate, dueDate, workType, ...patch } = c.patch;
       const change = {};
+      if (workType !== undefined) {
+        workTypes.checkChange({ ...current, ...(parentId !== undefined ? { parentId: parentId ?? undefined } : {}) }, workType);
+        change.workType = workType;
+      }
       if (sprintId !== undefined) {
         if (sprintId !== null) {
           const target = open(sprint(sprintId));
@@ -145,7 +150,7 @@ export function createSprints({ state, today = () => new Date().toISOString().sl
         change.sprintId = sprintId;
       }
       if (parentId !== undefined) {
-        if (parentId !== null) checkParent(current, parentId);
+        if (parentId !== null) checkParent({ ...current, ...(workType !== undefined ? { workType } : {}) }, parentId);
         change.parentId = parentId;
       }
       if (startDate !== undefined) change.startDate = date(startDate, 'Start date');

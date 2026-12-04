@@ -166,6 +166,7 @@ export const runtimeCommandContracts = {
   saveProjectSecret: contract([], ['id', 'revision', 'projectId', 'name', 'value', 'environmentIds']),
   deleteProjectSecret: contract(['id']),
   saveSprint: contract([], ['id', 'projectId', 'name', 'goal', 'startDate', 'endDate']),
+  saveWorkTypes: contract(['projectId', 'workTypes']),
   deleteSprint: contract(['id']),
   startSprint: contract(['id']),
   completeSprint: contract(['id'], ['moveTo']),

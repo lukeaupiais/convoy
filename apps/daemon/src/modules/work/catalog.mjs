@@ -1,14 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createBoards } from './boards.mjs';
+import { createWorkTypes } from './work-types.mjs';
 import { agreesWith, mappedStatus, matchStatuses, projectStatuses, statusTarget } from './source-statuses.mjs';
 
 /** Sources whose own statuses Convoy reads and matches to board columns. */
 const statusReadingProviders = ['linear', 'clickup', 'github-issues'];
 import { requiredText as text } from '../../shared/validation.mjs';
 export const phases = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
-export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
+export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, workTypes: givenWorkTypes, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
   state.projects ??= [{ id: 'agent-platform', organizationId: 'personal', name: 'My project', description: '', revision: 1, placement: { mode: 'none' }, executionProfile: 'ask' }];
   for (const value of state.projects) value.organizationId ??= 'personal';
+  const workTypes = givenWorkTypes ?? createWorkTypes({ state });
+  workTypes.ensure();
   // The first project used to be called "Workspace", the same word as the settings above it.
   // Like Asana and ClickUp, it is now "My project" until someone renames it.
   for (const value of state.projects) if (value.id === 'agent-platform' && value.name === 'Workspace') value.name = 'My project';
@@ -434,7 +437,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     const linked = new Map();
     for (const t of state.tickets) for (const value of t.externalLinks ?? []) if (value.connectionId === source.id) linked.set(value.remoteId, { t, value });
     for (const { t, value } of linked.values()) {
-      if (value.parentRemoteId === undefined || t.workType === 'epic') continue;
+      if (value.parentRemoteId === undefined || workTypes.topLevel(t.projectId, t.workType ?? 'task')) continue;
       const parent = value.parentRemoteId === null ? null : linked.get(value.parentRemoteId)?.t;
       if (value.parentRemoteId !== null && (!parent || parent.projectId !== t.projectId)) continue;
       let loop = false;
@@ -774,7 +777,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (source) externalTickets.assertReady?.(source);
         const id = Math.max(0, ...state.tickets.map(t => Number(t.id)), ...execution.reservedTicketIds()) + 1;
         if (id > 9999999999) throw new Error('Ticket ID range exhausted.');
-        const value = { id, projectId: c.projectId, ...values, revision: 1, origin: 'convoy', workType: c.workType === 'epic' ? 'epic' : board?.creationWorkType ?? 'task', placement: { mode: 'inherit' }, executionProfile: 'inherit', createdAt: new Date().toISOString() };
+        const value = { id, projectId: c.projectId, ...values, revision: 1, origin: 'convoy', workType: workTypes.creationType(c, board?.creationWorkType), placement: { mode: 'inherit' }, executionProfile: 'inherit', createdAt: new Date().toISOString() };
         if (board) boards.assertTicketVisible(board.id, value);
         boards.validateNewTicket(value);
         state.tickets.push(value); state.ticketRequests[request] = id; await save();

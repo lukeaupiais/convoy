@@ -4,6 +4,7 @@ import { createPullRequests } from './pull-requests.mjs';
 import { createMentions } from './mentions.mjs';
 import { createProjectSecrets } from './secrets.mjs';
 import { createSprints } from './sprints.mjs';
+import { createWorkTypes } from './work-types.mjs';
 import { createProduction } from './production.mjs';
 import { agentAssignee, agentLabel, migrateAssignees, validAssignee, validReviewer } from './assignee.mjs';
 
@@ -57,6 +58,8 @@ export function createWork({
   isProjectMember = async () => false,
   ...dependencies
 }) {
+  const workTypes = createWorkTypes(dependencies);
+  dependencies = { ...dependencies, workTypes };
   const catalog = createCatalog(dependencies);
   const mentions = createMentions({ ...dependencies, isProjectMember });
   const activity = createTicketActivity({ ...dependencies, mentions });
@@ -108,7 +111,7 @@ export function createWork({
   const legacyTicketWaitAliases = new Set(['ticket_message_received', 'ticket_source_updated', 'ticket_updated']);
   const work = {
     id: 'work',
-    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...sprints.commands, ...secrets.commands, ...production.commands],
+    commands: [...commands, ...pullRequests.commands, ...mentions.commands, ...sprints.commands, ...secrets.commands, ...production.commands, ...workTypes.commands],
     catalog,
     pullRequests,
     secrets,
@@ -217,6 +220,11 @@ export function createWork({
         await save();
         return result;
       }
+      if (workTypes.commands.includes(command.action)) {
+        const result = workTypes.command(command);
+        await save();
+        return result;
+      }
       if (sprints.commands.includes(command.action)) {
         const result = sprints.command(command);
         await save();
@@ -231,6 +239,7 @@ export function createWork({
         : catalog.command(accepted));
       applyAssignees(accepted, result, before, assigned, context?.principal);
       sprints.applyPlanning(accepted, planned, result);
+      workTypes.ensure();
       await save();
       await activity.observe(accepted, result, before, context?.principal);
       await catalog.workflowEvents.recordCommand(accepted, result);

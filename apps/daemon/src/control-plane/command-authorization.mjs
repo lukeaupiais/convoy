@@ -195,6 +195,10 @@ export function createCommandAuthorization({
       await projectId(existing?.projectId ?? command.projectId, 'project.manage', command, actor);
       return;
     }
+    if (command.action === 'saveWorkTypes') {
+      await projectId(command.projectId, 'project.manage', command, actor);
+      return;
+    }
     if (command.action === 'saveSprint' && !command.id) {
       await projectId(command.projectId, 'project.write', command, actor);
       return;

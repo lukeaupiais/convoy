@@ -95,8 +95,9 @@ test('sub-tasks nest at any depth under any ticket, without loops', async () => 
   await assert.rejects(plan(work, state, 3, { parentId: 3 }), /under itself/);
   const child = await work.command({ action: 'createTicket', requestId: 'sub-1', projectId: 'alpha', title: 'Bounce handling', parentId: 3 });
   assert.equal(state.tickets.find((t) => t.id === child.id).parentId, 3);
+  assert.equal(child.workType, 'subtask');
   await assert.rejects(work.command({ action: 'createTicket', requestId: 'sub-2', projectId: 'alpha', title: 'X', parentId: 4 }), /Parent must be a ticket in this project/);
-  await assert.rejects(work.command({ action: 'createTicket', requestId: 'sub-3', projectId: 'alpha', title: 'X', workType: 'epic', parentId: 1 }), /epic cannot have a parent/);
+  await assert.rejects(work.command({ action: 'createTicket', requestId: 'sub-3', projectId: 'alpha', title: 'X', workType: 'epic', parentId: 1 }), /top-level ticket, like an epic, cannot have a parent/);
   assert.equal(state.tickets.some((t) => t.title === 'X'), false);
 });
 
@@ -105,5 +106,6 @@ test('an epic is created by asking for that work type', async () => {
   const epic = await work.command({ action: 'createTicket', requestId: 'epic-1', projectId: 'alpha', title: 'Teams', workType: 'epic' });
   assert.equal(epic.workType, 'epic');
   const task = await work.command({ action: 'createTicket', requestId: 'task-1', projectId: 'alpha', title: 'Invite', workType: 'story' });
-  assert.equal(task.workType, 'task');
+  assert.equal(task.workType, 'story');
+  await assert.rejects(work.command({ action: 'createTicket', requestId: 'odd-1', projectId: 'alpha', title: 'Odd', workType: 'saga' }), /project's work types/);
 });
