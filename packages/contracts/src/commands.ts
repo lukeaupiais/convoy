@@ -440,6 +440,7 @@ export type RuntimeCommandInputMap = {
     Pick<TicketConnection, 'organizationId' | 'name'> &
     (
       | { provider: 'linear'; teamId: string; credentialEnv: string }
+      | { provider: 'clickup'; listId: string; credentialEnv: string }
       | { provider: 'custom-http'; manifest: import('./model/work').TicketSourceManifest }
     );
   deleteTicketConnection: { id: string; revision: number };

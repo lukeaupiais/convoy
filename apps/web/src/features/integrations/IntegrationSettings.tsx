@@ -64,8 +64,9 @@ function parseManifest(text: string): TicketSourceManifest {
   }
 }
 
+const providerNames = { linear: 'Linear', clickup: 'ClickUp', 'custom-http': 'Custom HTTP' };
 const label = (connection: TicketConnection) =>
-  `${connection.provider === 'linear' ? 'Linear' : 'Custom HTTP'} · ${connection.name}`;
+  `${providerNames[connection.provider]} · ${connection.name}`;
 
 function ConnectionCard({
   connection,

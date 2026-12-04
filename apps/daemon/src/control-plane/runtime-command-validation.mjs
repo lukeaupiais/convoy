@@ -171,7 +171,7 @@ export const runtimeCommandContracts = {
   completeSprint: contract(['id'], ['moveTo']),
   saveTicketConnection: contract(
     ['organizationId', 'name', 'provider'],
-    ['id', 'revision', 'enabled', 'teamId', 'credentialEnv', 'manifest', 'capabilities'],
+    ['id', 'revision', 'enabled', 'teamId', 'listId', 'credentialEnv', 'manifest', 'capabilities'],
   ),
   deleteTicketConnection: contract(['id', 'revision']),
   probeTicketConnection: contract(['id']),

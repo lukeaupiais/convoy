@@ -1,6 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createBoards } from './boards.mjs';
 import { mappedStatus, matchStatuses, projectStatuses, statusTarget } from './source-statuses.mjs';
+
+/** Sources whose own statuses Convoy reads and matches to board columns. */
+const statusReadingProviders = ['linear', 'clickup'];
 import { requiredText as text } from '../../shared/validation.mjs';
 export const phases = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
@@ -24,7 +27,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
   for (const value of state.ticketConnections) {
     value.enabled ??= true;
     value.capabilities ??= { import: true, create: value.provider === 'linear', update: value.provider === 'linear' };
-    if (value.provider === 'linear') value.capabilities.statusWrite = true;
+    if (statusReadingProviders.includes(value.provider)) value.capabilities.statusWrite = true;
   }
   for (const value of state.tickets) {
     value.origin ??= value.source === 'browser-import' ? 'browser-import' : value.source === 'session-migration' ? 'session-migration' : 'convoy';
@@ -239,10 +242,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
   };
   const link = (source, remote) => {
     if (typeof remote.remoteId !== 'string' || !remote.remoteId || typeof remote.remoteKey !== 'string' || !remote.remoteKey) throw new Error('External issue identity is incomplete.');
-    const fallbackUrl = source.provider === 'linear' ? `https://linear.app/issue/${encodeURIComponent(remote.remoteKey)}` : source.manifest?.connection?.baseUrl;
+    const fallbackUrl = source.provider === 'linear' ? `https://linear.app/issue/${encodeURIComponent(remote.remoteKey)}`
+      : source.provider === 'clickup' ? `https://app.clickup.com/t/${encodeURIComponent(remote.remoteId)}` : source.manifest?.connection?.baseUrl;
     const url = new URL(remote.url ?? fallbackUrl);
     if (!['https:', 'http:'].includes(url.protocol)) throw new Error('External issue URL is invalid.');
     if (source.provider === 'linear' && url.hostname !== 'linear.app') throw new Error('Linear issue URL is invalid.');
+    if (source.provider === 'clickup' && (url.protocol !== 'https:' || !/(^|\.)clickup\.com$/.test(url.hostname))) throw new Error('ClickUp task URL is invalid.');
     return { connectionId: source.id, provider: source.provider, remoteId: remote.remoteId,
       remoteKey: remote.remoteKey, url: url.href, syncState: 'linked', ...(remote.remoteVersion ? { remoteVersion: remote.remoteVersion } : {}) };
   };
@@ -607,7 +612,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     if (!externalTickets?.updateIssue) throw new Error('External ticket update adapter is unavailable.');
     if (externalLink.fieldOwnership?.title !== 'convoy' || externalLink.fieldOwnership?.description !== 'convoy') throw new Error('This ticket has external-owned content.');
     externalLink.syncState = 'error';
-    externalLink.message = 'Update pending; check Linear before retrying.';
+    externalLink.message = 'Update pending; check the source before retrying.';
     await save();
     try {
       const remote = await externalTickets.updateIssue(source, externalLink.remoteId, { title: t.title, description: t.description });
@@ -667,7 +672,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (old && c.revision !== old.revision) throw new Error('Ticket connection changed somewhere else.');
         if (old && old.organizationId !== c.organizationId) throw new Error('Connection organization cannot change.');
         if (old && old.provider !== c.provider) throw new Error('Connection provider cannot change.');
-        if (!['linear', 'custom-http'].includes(c.provider)) throw new Error('Ticket connection provider is unsupported.');
+        if (!['linear', 'clickup', 'custom-http'].includes(c.provider)) throw new Error('Ticket connection provider is unsupported.');
+        if (c.provider === 'clickup') {
+          if (old && old.listId !== c.listId && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change ClickUp lists.');
+          if (typeof c.listId !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(c.listId)) throw new Error('ClickUp list ID must be the ID from the list\'s URL.');
+          if (!/^CONVOY_CLICKUP_TOKEN_[A-Z0-9_]{1,60}$/.test(c.credentialEnv)) throw new Error('Credential environment variable must start with CONVOY_CLICKUP_TOKEN_.');
+        }
         if (c.provider === 'linear') {
           if (old && old.teamId !== c.teamId && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change Linear teams.');
           if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(c.teamId)) throw new Error('Linear team ID must be a UUID.');
@@ -690,11 +700,13 @@ export function createCatalog({ state, save, execution, externalTickets, context
           if (JSON.stringify(identity(old.manifest)) !== JSON.stringify(identity(manifest))) throw new Error('A connection with linked tickets can change value mappings only. Create another connection for a different source.');
         }
         if (c.enabled !== undefined && typeof c.enabled !== 'boolean') throw new Error('Connection enabled must be a boolean.');
-        const providerFields = c.provider === 'linear' ? { teamId: c.teamId, credentialEnv: c.credentialEnv } : { manifest };
-        const capabilities = { import: true, create: c.provider === 'linear', update: c.provider === 'linear',
+        const providerFields = c.provider === 'linear' ? { teamId: c.teamId, credentialEnv: c.credentialEnv }
+          : c.provider === 'clickup' ? { listId: c.listId, credentialEnv: c.credentialEnv } : { manifest };
+        const native = statusReadingProviders.includes(c.provider);
+        const capabilities = { import: true, create: native, update: native,
           threadRead: Boolean(c.provider === 'custom-http' && manifest?.operations?.thread),
           reply: Boolean(c.provider === 'custom-http' && manifest?.operations?.reply) };
-        capabilities.statusWrite = c.provider === 'linear' || Boolean(manifest?.operations?.status);
+        capabilities.statusWrite = native || Boolean(manifest?.operations?.status);
         const value = { id: old?.id ?? randomUUID(), organizationId: c.organizationId, provider: c.provider, name: text(c.name, 'Connection name', 100), ...providerFields, ...(old?.statusMap ? { statusMap: old.statusMap, statusTargets: old.statusTargets } : {}), capabilities, enabled: c.enabled ?? old?.enabled ?? true, revision: (old?.revision ?? 0) + 1 };
         if (old) Object.assign(old, value); else state.ticketConnections.push(value);
         await save(); return value;
