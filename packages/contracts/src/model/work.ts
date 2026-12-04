@@ -151,6 +151,8 @@ export type TicketConnection = TicketConnectionBase &
         provider: 'github-issues';
         /** owner/name */
         repository: string;
+        /** A Projects board of the repository's owner whose Status options the columns match. */
+        projectNumber?: number;
         credentialEnv: string;
         manifest?: never;
         teamId?: never;

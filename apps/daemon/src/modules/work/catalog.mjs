@@ -688,6 +688,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
           if (old && old.repository !== c.repository && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change GitHub repositories.');
           if (typeof c.repository !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(c.repository)) throw new Error('GitHub repository must look like owner/name.');
           if (!/^CONVOY_GITHUB_TOKEN_[A-Z0-9_]{1,60}$/.test(c.credentialEnv)) throw new Error('Credential environment variable must start with CONVOY_GITHUB_TOKEN_.');
+          if (c.projectNumber !== undefined && c.projectNumber !== null && !(Number.isInteger(c.projectNumber) && c.projectNumber > 0)) throw new Error('GitHub project number must be the number from the project\'s URL.');
         }
         if (c.provider === 'clickup') {
           if (old && old.listId !== c.listId && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) throw new Error('A connection with linked tickets cannot change ClickUp lists.');
@@ -718,14 +719,20 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (c.enabled !== undefined && typeof c.enabled !== 'boolean') throw new Error('Connection enabled must be a boolean.');
         const providerFields = c.provider === 'linear' ? { teamId: c.teamId, credentialEnv: c.credentialEnv }
           : c.provider === 'clickup' ? { listId: c.listId, credentialEnv: c.credentialEnv }
-          : c.provider === 'github-issues' ? { repository: c.repository, credentialEnv: c.credentialEnv } : { manifest };
+          : c.provider === 'github-issues' ? { repository: c.repository, credentialEnv: c.credentialEnv, ...(c.projectNumber ? { projectNumber: c.projectNumber } : {}) } : { manifest };
+        // Another GitHub project means other statuses: match them afresh.
+        const rematch = c.provider === 'github-issues' && old && (old.projectNumber ?? null) !== (c.projectNumber ?? null);
         const native = statusReadingProviders.includes(c.provider);
         const capabilities = { import: true, create: native, update: native,
           threadRead: Boolean(c.provider === 'custom-http' && manifest?.operations?.thread),
           reply: Boolean(c.provider === 'custom-http' && manifest?.operations?.reply) };
         capabilities.statusWrite = native || Boolean(manifest?.operations?.status);
-        const value = { id: old?.id ?? randomUUID(), organizationId: c.organizationId, provider: c.provider, name: text(c.name, 'Connection name', 100), ...providerFields, ...(old?.statusMap ? { statusMap: old.statusMap, statusTargets: old.statusTargets } : {}), capabilities, enabled: c.enabled ?? old?.enabled ?? true, revision: (old?.revision ?? 0) + 1 };
-        if (old) Object.assign(old, value); else state.ticketConnections.push(value);
+        const value = { id: old?.id ?? randomUUID(), organizationId: c.organizationId, provider: c.provider, name: text(c.name, 'Connection name', 100), ...providerFields, ...(old?.statusMap && !rematch ? { statusMap: old.statusMap, statusTargets: old.statusTargets } : {}), capabilities, enabled: c.enabled ?? old?.enabled ?? true, revision: (old?.revision ?? 0) + 1 };
+        if (old) {
+          if (rematch) { delete old.statusMap; delete old.statusTargets; }
+          if (!value.projectNumber) delete old.projectNumber;
+          Object.assign(old, value);
+        } else state.ticketConnections.push(value);
         await save(); return value;
       }
       if (c.action === 'deleteTicketConnection') {

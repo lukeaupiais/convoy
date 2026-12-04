@@ -441,7 +441,12 @@ export type RuntimeCommandInputMap = {
     (
       | { provider: 'linear'; teamId: string; credentialEnv: string }
       | { provider: 'clickup'; listId: string; credentialEnv: string }
-      | { provider: 'github-issues'; repository: string; credentialEnv: string }
+      | {
+          provider: 'github-issues';
+          repository: string;
+          projectNumber?: number;
+          credentialEnv: string;
+        }
       | { provider: 'custom-http'; manifest: import('./model/work').TicketSourceManifest }
     );
   deleteTicketConnection: { id: string; revision: number };
