@@ -436,9 +436,9 @@ export async function createRuntime({
   const securityAudit = createSecurityAudit({
     state,
     deploymentId: deployment.id,
-    // Audit records aren't in any read model, so recording one doesn't make open tabs
-    // rebuild their (large) snapshots, as other saves do.
-    save: () => save(),
+    // An audit record changes nothing else and isn't in any read model: it is written alone,
+    // without serializing the whole state or making open tabs rebuild their snapshots.
+    save: () => (store.saveAppended ? store.saveAppended() : save()),
     now,
   });
   const providers = createProviders({ state, save: () => store.save() });

@@ -127,6 +127,7 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
   }
   let queue = Promise.resolve();
   let pending;
+  let pendingAppend;
   let failure;
   const fail = (error) => {
     if (!failure) {
@@ -173,6 +174,36 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
         })
         .catch((error) => { fail(error); throw error; });
       pending = next;
+      queue = next;
+      return next;
+    },
+    /**
+     * Writes only what append-only collections (the audit log) added, without serializing the
+     * rest of the state: for a change that touched nothing else. A full save already waiting
+     * covers it.
+     */
+    saveAppended() {
+      if (failure) return Promise.reject(failure);
+      if (pending) return pending;
+      if (pendingAppend) return pendingAppend;
+      const next = queue
+        .then(() => {
+          pendingAppend = undefined;
+          if (failure) throw failure;
+          const appended = append();
+          // A collection's first rows need its shape marker, which a full save would write.
+          for (const name of appendOnly) {
+            const key = identity('$meta', name);
+            if (!Array.isArray(data[name]) || previous.has(key)) continue;
+            const row = { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'array' }) };
+            appended.rows.push(row);
+            previous.set(key, row);
+          }
+          if (appended.rows.length || appended.removed.length)
+            return driver.commit(appended.rows, appended.removed);
+        })
+        .catch((error) => { fail(error); throw error; });
+      pendingAppend = next;
       queue = next;
       return next;
     },
