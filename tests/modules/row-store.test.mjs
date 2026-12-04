@@ -180,3 +180,30 @@ test('saves asked for while one is being written share the next write', async ()
   assert.deepEqual(commits.slice(1), [['a'], ['b', 'c', 'd']]);
   assert.deepEqual((await createRowStore(driver, { sessions: {} })).data, store.data);
 });
+
+test('an audit-only save writes just the new records, with the collection’s marker first time', async () => {
+  const rows = new Map();
+  const commits = [];
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      commits.push(changed.map((row) => `${row.bucket}:${row.key}`));
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  };
+  const store = await createRowStore(driver, { sessions: {} });
+  // The audit log is created after startup, as the audit module does.
+  store.data.securityAuditRecords = [{ id: 'a1' }];
+  store.data.sessions.chat = { id: 'chat' };
+  await store.saveAppended();
+  assert.deepEqual(commits.at(-1).sort(), ['$meta:securityAuditRecords', 'securityAuditRecords:a1']);
+  store.data.securityAuditRecords.push({ id: 'a2' });
+  await store.saveAppended();
+  assert.deepEqual(commits.at(-1), ['securityAuditRecords:a2']);
+  // The session waits for a full save, which doesn't write the records again.
+  await store.save();
+  assert.deepEqual(commits.at(-1), ['sessions:chat']);
+  assert.deepEqual((await createRowStore(driver, { sessions: {} })).data, store.data);
+});
