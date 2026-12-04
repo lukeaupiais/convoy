@@ -64,7 +64,12 @@ function parseManifest(text: string): TicketSourceManifest {
   }
 }
 
-const providerNames = { linear: 'Linear', clickup: 'ClickUp', 'github-issues': 'GitHub Issues', 'custom-http': 'Custom HTTP' };
+const providerNames = {
+  linear: 'Linear',
+  clickup: 'ClickUp',
+  'github-issues': 'GitHub Issues',
+  'custom-http': 'Custom HTTP',
+};
 const label = (connection: TicketConnection) =>
   `${providerNames[connection.provider]} · ${connection.name}`;
 
