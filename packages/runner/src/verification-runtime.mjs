@@ -291,6 +291,18 @@ async function inspect(record, { discover = false } = {}) {
     throw new Error('Runtime container identity or enforcement changed.');
   return value;
 }
+/**
+ * A runtime pins its bundle image by digest, so a Docker prune that removes it breaks every
+ * run that uses it. Say that in plain words instead of Docker's "No such image".
+ */
+export function missingRuntimeImage(definition, localImageIds) {
+  if (localImageIds.includes(definition.image)) return null;
+  const name = definition.name ?? definition.id;
+  return (
+    `The image for the runtime "${name}" (version ${definition.version}) isn't on this machine any more. ` +
+    'A Docker prune may have removed it. Rebuild the image, then publish a new version of the runtime and use it in the workflow.'
+  );
+}
 export async function probeVerificationRuntimeHealth(runCommand = run) {
   let stage = 'Docker runtime';
   try {
@@ -335,6 +347,9 @@ async function prepare(workspace, execution, signal) {
   }
   if (!(await probeVerificationRuntime()))
     throw new Error('Docker cgroup v2 and independent user-service supervision required.');
+  const local = (await docker(['image', 'ls', '--no-trunc', '--quiet'])).toString().split('\n');
+  const missing = missingRuntimeImage(definition, local);
+  if (missing) throw new Error(missing);
   const image = JSON.parse((await docker(['image', 'inspect', definition.image])).toString())[0];
   if (
     image.Id !== definition.image ||
