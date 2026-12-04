@@ -64,14 +64,7 @@ function parseManifest(text: string): TicketSourceManifest {
   }
 }
 
-const providerNames = {
-  linear: 'Linear',
-  clickup: 'ClickUp',
-  'github-issues': 'GitHub Issues',
-  'custom-http': 'Custom HTTP',
-};
-const label = (connection: TicketConnection) =>
-  `${providerNames[connection.provider]} · ${connection.name}`;
+const label = (connection: TicketConnection) => `Custom HTTP · ${connection.name}`;
 
 function ConnectionCard({
   connection,
@@ -83,10 +76,6 @@ function ConnectionCard({
   const [name, setName] = useState(connection.name);
   const [manifestText, setManifestText] = useState(
     connection.provider === 'custom-http' ? JSON.stringify(connection.manifest, null, 2) : '',
-  );
-  const [teamId, setTeamId] = useState(connection.provider === 'linear' ? connection.teamId : '');
-  const [credentialEnv, setCredentialEnv] = useState(
-    connection.provider === 'linear' ? connection.credentialEnv : '',
   );
   const [editing, setEditing] = useState(false);
   // Which action is running, so its button can say so.
@@ -104,10 +93,8 @@ function ConnectionCard({
   const [pollIntervalMinutes, setPollIntervalMinutes] = useState(binding?.pollIntervalMinutes ?? 0);
   useEffect(() => {
     setName(connection.name);
-    if (connection.provider === 'linear') {
-      setTeamId(connection.teamId);
-      setCredentialEnv(connection.credentialEnv);
-    } else setManifestText(JSON.stringify(connection.manifest, null, 2));
+    if (connection.provider === 'custom-http')
+      setManifestText(JSON.stringify(connection.manifest, null, 2));
   }, [connection]);
   const linked = state.tickets.filter(
     (ticket) =>
@@ -132,19 +119,11 @@ function ConnectionCard({
         enabled,
         pollIntervalMinutes,
       };
-      if (connection.provider === 'linear')
-        await command('saveTicketConnection', {
-          ...common,
-          provider: 'linear',
-          teamId: teamId.trim(),
-          credentialEnv: credentialEnv.trim(),
-        });
-      else
-        await command('saveTicketConnection', {
-          ...common,
-          provider: 'custom-http',
-          manifest: parseManifest(manifestText),
-        });
+      await command('saveTicketConnection', {
+        ...common,
+        provider: 'custom-http',
+        manifest: parseManifest(manifestText),
+      });
       setEditing(false);
       setMessage('Connection saved.');
     } catch (caught) {
@@ -374,37 +353,16 @@ function ConnectionCard({
               Name
               <input required value={name} onChange={(event) => setName(event.target.value)} />
             </label>
-            {connection.provider === 'linear' ? (
-              <>
-                <label>
-                  Team ID
-                  <input
-                    required
-                    value={teamId}
-                    onChange={(event) => setTeamId(event.target.value)}
-                  />
-                </label>
-                <label>
-                  Token variable
-                  <input
-                    required
-                    value={credentialEnv}
-                    onChange={(event) => setCredentialEnv(event.target.value)}
-                  />
-                </label>
-              </>
-            ) : (
-              <label>
-                Source manifest
-                <textarea
-                  required
-                  rows={18}
-                  value={manifestText}
-                  onChange={(event) => setManifestText(event.target.value)}
-                  spellCheck={false}
-                />
-              </label>
-            )}
+            <label>
+              Source manifest
+              <textarea
+                required
+                rows={18}
+                value={manifestText}
+                onChange={(event) => setManifestText(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
             <div className="integration-actions">
               <button className="primary" disabled={working}>
                 {pending === 'edit' ? 'Saving…' : 'Save'}
@@ -438,43 +396,20 @@ function ConnectionCard({
 export function IntegrationSettings({ state }: { state: RuntimeState }) {
   const [section, setSection] = useState('connections');
   const organizationId = state.activeContext?.organizationId ?? state.projects[0]?.organizationId;
+  // Linear, ClickUp and GitHub boards connect per project, in its Connected boards settings.
   const connections = (state.ticketConnections ?? []).filter(
-    (connection) => connection.organizationId === organizationId,
+    (connection) =>
+      connection.organizationId === organizationId && connection.provider === 'custom-http',
   );
-  const [linearName, setLinearName] = useState('');
-  const [teamId, setTeamId] = useState('');
-  const [credentialEnv, setCredentialEnv] = useState('CONVOY_LINEAR_TOKEN_MAIN');
   const [customName, setCustomName] = useState('');
   const [manifestText, setManifestText] = useState(starterManifest);
-  const [adding, setAdding] = useState<'' | 'linear' | 'custom'>('');
-  const working = adding !== '';
+  const [adding, setAdding] = useState(false);
+  const working = adding;
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  async function addLinear() {
-    if (!organizationId) return;
-    setAdding('linear');
-    setMessage('');
-    setError('');
-    try {
-      await command('saveTicketConnection', {
-        organizationId,
-        provider: 'linear',
-        name: linearName.trim(),
-        teamId: teamId.trim(),
-        credentialEnv: credentialEnv.trim(),
-      });
-      setLinearName('');
-      setTeamId('');
-      setMessage('Linear connection saved.');
-    } catch (caught) {
-      setError(errorMessage(caught));
-    } finally {
-      setAdding('');
-    }
-  }
   async function addCustom() {
     if (!organizationId) return;
-    setAdding('custom');
+    setAdding(true);
     setMessage('');
     setError('');
     try {
@@ -489,7 +424,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setAdding('');
+      setAdding(false);
     }
   }
   return (
@@ -500,7 +435,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
           aria-pressed={section === 'connections'}
           onClick={() => setSection('connections')}
         >
-          Ticket sources
+          Custom sources
         </button>
         <button
           type="button"
@@ -525,51 +460,12 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
           {connections.map((connection) => (
             <ConnectionCard key={connection.id} connection={connection} state={state} />
           ))}
-          {!connections.length && (
-            <p>
-              No ticket sources yet. Add Linear or a custom source to bring tickets into Convoy.
-            </p>
-          )}
+          {!connections.length && <p>No custom ticket sources yet.</p>}
         </div>
-        <details className="disclosure integration-add" id="add-linear-connection">
-          <summary>Add Linear</summary>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void addLinear();
-            }}
-          >
-            <label>
-              Name
-              <input
-                required
-                value={linearName}
-                onChange={(event) => setLinearName(event.target.value)}
-                placeholder="Product team"
-              />
-            </label>
-            <label>
-              Team ID
-              <input
-                required
-                value={teamId}
-                onChange={(event) => setTeamId(event.target.value)}
-                placeholder="Team UUID"
-              />
-            </label>
-            <label>
-              Token variable
-              <input
-                required
-                value={credentialEnv}
-                onChange={(event) => setCredentialEnv(event.target.value)}
-              />
-            </label>
-            <button className="primary" disabled={working}>
-              {adding === 'linear' ? 'Adding…' : 'Add'}
-            </button>
-          </form>
-        </details>
+        <p className="field-hint">
+          Linear, ClickUp and GitHub boards are connected per project, in its settings under
+          Connected boards.
+        </p>
         <details className="disclosure integration-add" id="add-custom-ticket-source">
           <summary>Add custom ticket source</summary>
           <form
@@ -598,7 +494,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
               />
             </label>
             <button className="primary" disabled={working}>
-              {adding === 'custom' ? 'Adding…' : 'Add'}
+              {adding ? 'Adding…' : 'Add'}
             </button>
           </form>
         </details>

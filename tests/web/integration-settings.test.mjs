@@ -57,40 +57,26 @@ const render = (state) =>
     }),
   );
 
-test('without ticket sources, the page explains how to add one', () => {
+test('without custom sources, the page points Linear, ClickUp and GitHub to project settings', () => {
   const html = render({});
-  assert.match(html, /No ticket sources yet\. Add Linear or a custom source/);
-  assert.match(html, /Add Linear/);
+  assert.match(html, /No custom ticket sources yet\./);
+  assert.match(html, /connected per project, in its settings under\s+Connected boards/);
+  assert.doesNotMatch(html, /Add Linear/);
   assert.match(html, /Add custom ticket source/);
 });
 
-test('a Linear connection shows its name and leaves out other organizations', () => {
+test('custom sources show by name; boards connected to projects and other organizations stay out', () => {
+  const custom = (id, organizationId, name) => ({ id, revision: 1, organizationId, provider: 'custom-http', name, enabled: true,
+    manifest: { connection: { baseUrl: 'https://x.example' } } });
   const html = render({
     ticketConnections: [
-      {
-        id: 'c1',
-        revision: 1,
-        organizationId: 'org',
-        provider: 'linear',
-        name: 'Product team',
-        teamId: 'team',
-        credentialEnv: 'CONVOY_LINEAR_TOKEN_MAIN',
-        enabled: true,
-      },
-      {
-        id: 'c2',
-        revision: 1,
-        organizationId: 'other',
-        provider: 'linear',
-        name: 'Someone else',
-        teamId: 'team',
-        credentialEnv: 'CONVOY_LINEAR_TOKEN_MAIN',
-        enabled: true,
-      },
+      custom('c1', 'org', 'Helpdesk'),
+      custom('c2', 'other', 'Someone else'),
+      { id: 'c3', revision: 1, organizationId: 'org', provider: 'linear', name: 'Product team', teamId: 'team', credentialEnv: 'CONVOY_LINEAR_TOKEN_MAIN', enabled: true },
     ],
   });
-  assert.match(html, /Product team/);
-  assert.doesNotMatch(html, /Someone else/);
-  assert.doesNotMatch(html, /No ticket sources yet/);
+  assert.match(html, /Custom HTTP · Helpdesk/);
+  assert.doesNotMatch(html, /Someone else|Product team/);
+  assert.doesNotMatch(html, /No custom ticket sources yet/);
   assert.match(html, /aria-expanded="false"[^>]*>Edit</);
 });
