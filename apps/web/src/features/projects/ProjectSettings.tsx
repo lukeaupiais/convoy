@@ -13,12 +13,15 @@ export function ProjectSettings({
   project,
   section,
   onManageAgents,
+  onChangeCode,
 }: {
   state: RuntimeState;
   project: Project;
   /** General is the project itself; Agents is how its agents behave and where they run. */
   section: 'general' | 'agents';
   onManageAgents?: () => void;
+  /** Opens where agents run, which is where a project's code folder is chosen. */
+  onChangeCode?: () => void;
 }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -44,52 +47,107 @@ export function ProjectSettings({
         <PlacementEditor key={project.id} state={state} target={project} />
       </div>
     );
+  /** Each field saves as it is left, as in Linear: no Save button to forget. */
+  async function saveField(
+    change: Partial<Pick<Project, 'name' | 'description'>> & {
+      runtime?: Project['runtime'] | null;
+    },
+  ) {
+    const next = { name: project.name, description: project.description, ...change };
+    if (!next.name.trim()) {
+      setError('A project needs a name.');
+      return;
+    }
+    setSaving(true);
+    setMessage('');
+    setError('');
+    try {
+      const response = await command('saveProject', {
+        id: project.id,
+        revision,
+        name: next.name.trim(),
+        description: next.description,
+        ...('runtime' in change ? { runtime: change.runtime ?? null } : {}),
+      });
+      setRevision(response.result.revision);
+      setMessage('Saved.');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+  const runner =
+    project.placement.mode === 'pinned'
+      ? state.runners.find((value) => value.id === project.placement.runnerId)
+      : undefined;
+  const runnerEnvironment = state.environments.find((value) => value.id === runner?.environmentId);
   return (
     <div>
       <h1 className="sr-only">Project settings</h1>
-      <form
-        className="runtime-form"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          setSaving(true);
-          setMessage('');
-          setError('');
-          try {
-            const response = await command('saveProject', {
-              id: project.id,
-              revision,
-              name: String(f.get('name') ?? ''),
-              description: String(f.get('description') ?? ''),
-              runtime: (() => {
-                const d = state.runtimeDefinitions?.find(
-                  (d) => d.projectId === project.id && `${d.id}@${d.version}` === f.get('runtime'),
-                );
-                return d ? { id: d.id, version: d.version, required: false } : null;
-              })(),
-            });
-            setRevision(response.result.revision);
-            setMessage('Project saved.');
-          } catch (caught) {
-            setError(errorMessage(caught));
-          } finally {
-            setSaving(false);
-          }
-        }}
-      >
-        <label>
-          Name
-          <input name="name" defaultValue={project.name} required />
+      <div className="settings-rows">
+        <label className="settings-row">
+          <span>Name</span>
+          <input
+            defaultValue={project.name}
+            maxLength={100}
+            required
+            onBlur={(event) => {
+              if (event.target.value.trim() !== project.name)
+                void saveField({ name: event.target.value });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+            }}
+          />
         </label>
-        <label className="ticket-description-field">
-          Description
-          <textarea name="description" defaultValue={project.description} />
+        <label className="settings-row">
+          <span>Summary</span>
+          <textarea
+            defaultValue={project.description}
+            placeholder="What this project is for"
+            rows={3}
+            onBlur={(event) => {
+              if (event.target.value !== project.description)
+                void saveField({ description: event.target.value });
+            }}
+          />
         </label>
-        <label>
-          Check environment
+        <div className="settings-row">
+          <span>Code folder</span>
+          <div className="settings-row-value">
+            {runner ? (
+              <span>
+                <code>{runner.repository}</code>
+                <small>
+                  {runnerEnvironment?.name ?? runner.name}
+                  {runner.online ? '' : ' · offline'}
+                </small>
+              </span>
+            ) : (
+              <span className="settings-row-empty">
+                {project.placement.mode === 'pool' ? 'Any runner in a pool' : 'None yet'}
+              </span>
+            )}
+            {onChangeCode && (
+              <button type="button" className="secondary" onClick={onChangeCode}>
+                Change
+              </button>
+            )}
+          </div>
+        </div>
+        <label className="settings-row">
+          <span>Check environment</span>
           <Select
-            name="runtime"
             defaultValue={project.runtime ? `${project.runtime.id}@${project.runtime.version}` : ''}
+            onChange={(event) => {
+              const d = state.runtimeDefinitions?.find(
+                (d) => d.projectId === project.id && `${d.id}@${d.version}` === event.target.value,
+              );
+              void saveField({
+                runtime: d ? { id: d.id, version: d.version, required: false } : null,
+              });
+            }}
           >
             <option value="">None</option>
             {(state.runtimeDefinitions ?? [])
@@ -101,12 +159,10 @@ export function ProjectSettings({
               ))}
           </Select>
         </label>
-        <button className="primary wide" disabled={saving}>
-          {saving ? 'Saving…' : 'Save project'}
-        </button>
-        {message && <p role="status">{message}</p>}
-        {error && <p role="alert">{error}</p>}
-      </form>
+      </div>
+      <p className="settings-rows-status" aria-live="polite">
+        {saving ? 'Saving…' : error ? <span role="alert">{error}</span> : message}
+      </p>
       <details className="disclosure check-environment-add">
         <summary>Add a check environment</summary>
         <form

@@ -42,3 +42,59 @@
 .runtime-page.project-settings-page h1.sr-only + .runtime-form {
   margin-top: 0;
 }
+/* General reads as a list of properties, as in Linear: label on the left, value on the right. */
+.settings-rows {
+  display: grid;
+  border-top: 1px solid var(--color-border);
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.app .runtime-page.project-settings-page .settings-row > span:first-child {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.settings-row-value {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-row-value > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-row-value code {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-row-value small,
+.settings-row-empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.settings-row-empty {
+  font-size: var(--text-sm);
+}
+.settings-rows-status {
+  min-height: 1.5em;
+  font-size: var(--text-sm);
+}
+@media (max-width: 800px) {
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .settings-row-value button {
+    min-height: 44px;
+  }
+}

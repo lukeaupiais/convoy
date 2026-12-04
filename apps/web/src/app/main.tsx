@@ -807,7 +807,7 @@ function App() {
                 section="general"
                 project={project}
                 state={liveRuntime}
-                onManageAgents={() => navigate('Agents')}
+                onChangeCode={() => navigate('Project agents')}
               />
             </fieldset>
           </section>
