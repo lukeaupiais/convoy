@@ -6,6 +6,8 @@ import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './BranchMenu';
 import { CodeEditor } from './CodeEditor';
+import { DiffView } from './DiffView';
+import { originalText } from './original';
 import { ExtensionPage } from './ExtensionPage';
 import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
@@ -175,6 +177,35 @@ export function CodePage({
   function closeSettings() {
     if (active === 'settings:') setActive(tabs.at(-1)?.path);
     setSettingsOpen(false);
+  }
+  // One diff open at a time, as VS Code's preview tab: HEAD against the working tree.
+  const [diffTab, setDiffTab] = useState<{ path: string; original: string; modified: string }>();
+  async function openChanges(path: string) {
+    const letter = changes.find((change) => change.path === path)?.letter;
+    if (!letter || viewing) return showInTree(path);
+    setError('');
+    try {
+      const review = (await withControl((sessionId) => command('diff', { sessionId }))).result;
+      const modified =
+        letter === 'D'
+          ? ''
+          : (await withControl((sessionId) => command('readFile', { sessionId, path }))).result
+              .text;
+      const original =
+        letter === 'U' || letter === 'A' ? '' : originalText(review.diff, path, modified);
+      if (original === undefined || review.truncated) {
+        setError(`Couldn’t show the changes to ${path}; opening the file instead.`);
+        return showInTree(path);
+      }
+      setDiffTab({ path, original, modified });
+      setActive('diff:');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  }
+  function closeDiff() {
+    if (active === 'diff:') setActive(tabs.at(-1)?.path);
+    setDiffTab(undefined);
   }
   function closeExtension() {
     if (active === `extension:${extensionTab}`) setActive(tabs.at(-1)?.path);
@@ -566,6 +597,10 @@ export function CodePage({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
+  const openChangesRef = useRef(() => {});
+  openChangesRef.current = () => {
+    if (tab) void openChanges(tab.path);
+  };
   const saveActive = useRef(() => {});
   saveActive.current = () => {
     if (tab) void save(tab.path, activeEditor()?.state.doc.toString());
@@ -631,6 +666,12 @@ export function CodePage({
         category: 'View',
         keys: keyLabel('Alt-z'),
         run: () => changeSettings((current) => ({ ...current, wordWrap: !current.wordWrap })),
+      }),
+      registerCodeCommand({
+        id: 'git.openChange',
+        title: 'Open Changes',
+        category: 'Git',
+        run: () => openChangesRef.current(),
       }),
       registerCodeCommand({
         id: 'workbench.colorTheme',
@@ -734,7 +775,7 @@ export function CodePage({
                   changes={changes}
                   sync={sync}
                   active={active}
-                  reveal={showInTree}
+                  reveal={(path) => void openChanges(path)}
                   commit={commit}
                   push={push}
                   icons={icons}
@@ -746,7 +787,7 @@ export function CodePage({
         <section className="code-editor-area" aria-label="Editor">
           <div className="code-editor-split">
             <div className="code-editor-group">
-              {(tabs.length > 0 || extensionTabFor || settingsOpen) && (
+              {(tabs.length > 0 || extensionTabFor || settingsOpen || diffTab) && (
                 <div className="code-tabs" role="tablist">
                   {tabs.map((value) => (
                     <div
@@ -776,6 +817,24 @@ export function CodePage({
                       </button>
                     </div>
                   ))}
+                  {diffTab && (
+                    <div
+                      className="code-tab is-extension"
+                      role="tab"
+                      aria-selected={active === 'diff:'}
+                    >
+                      <button title={diffTab.path} onClick={() => setActive('diff:')}>
+                        {diffTab.path.split('/').at(-1)} (Working Tree)
+                      </button>
+                      <button
+                        className="code-tab-close"
+                        aria-label={`Close ${diffTab.path} (Working Tree)`}
+                        onClick={closeDiff}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  )}
                   {settingsOpen && (
                     <div className="code-tab" role="tab" aria-selected={active === 'settings:'}>
                       <button onClick={openSettings}>Settings</button>
@@ -831,6 +890,13 @@ export function CodePage({
                     settings={settings}
                   />
                 </>
+              ) : active === 'diff:' && diffTab ? (
+                <DiffView
+                  key={diffTab.path}
+                  {...diffTab}
+                  colorTheme={colorTheme}
+                  openFile={() => showInTree(diffTab.path)}
+                />
               ) : active === 'settings:' ? (
                 <SettingsPage settings={settings} change={(next) => changeSettings(() => next)} />
               ) : extension ? (

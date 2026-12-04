@@ -1348,3 +1348,78 @@
 .code-setting .select-trigger {
   width: 200px;
 }
+
+/* The side-by-side diff of a changed file. */
+.code-diff {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.code-diff-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.code-diff-bar > span {
+  margin-right: auto;
+  color: var(--color-text);
+}
+
+.code-diff-bar small {
+  color: var(--color-text-subtle);
+}
+
+.code-diff-bar button {
+  padding: 2px var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-text-subtle);
+}
+
+.code-diff-bar button:hover {
+  color: var(--color-text);
+}
+
+.code-diff-panes {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.code-diff-panes .cm-mergeView {
+  min-height: 100%;
+}
+
+.code-diff-panes .cm-editor {
+  height: auto;
+}
+
+.code-diff-panes .cm-changedLine,
+.code-diff-panes .cm-insertedLine {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+
+.code-diff-panes .cm-deletedChunk,
+.code-diff-panes .cm-mergeViewEditor:first-child .cm-changedLine {
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+}
+
+.code-diff-panes .cm-changedText {
+  background: color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.code-diff-panes .cm-mergeViewEditor:first-child .cm-changedText {
+  background: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
+.code-diff-panes .cm-collapsedLines {
+  background: var(--color-surface-raised);
+  color: var(--color-text-subtle);
+}
