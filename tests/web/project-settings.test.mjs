@@ -43,15 +43,38 @@ const js = ts
   );
 const { ProjectSettings } = await import(stub(js));
 
-const project = { id: 'p1', name: 'Convoy', description: 'Ship it', revision: 3 };
+const project = {
+  id: 'p1',
+  name: 'Convoy',
+  description: 'Ship it',
+  revision: 3,
+  placement: { mode: 'none' },
+};
 const definition = (projectId, id, version, name) => ({ projectId, id, version, name });
 const render = (state, value = project) =>
-  renderToStaticMarkup(createElement(ProjectSettings, { state, project: value }));
+  renderToStaticMarkup(
+    createElement(ProjectSettings, {
+      state: { runners: [], environments: [], ...state },
+      project: value,
+    }),
+  );
 
-test('the project form starts from the saved name and description', () => {
+test('the project settings start from the saved name and summary', () => {
   const html = render({});
-  assert.match(html, /<input required="" name="name" value="Convoy"\/>/);
-  assert.match(html, /<textarea name="description">Ship it<\/textarea>/);
+  assert.match(html, /<input maxLength="100" required="" value="Convoy"\/>/);
+  assert.match(html, />Ship it<\/textarea>/);
+});
+
+test('the code folder shows where agents work, or that there is none yet', () => {
+  assert.match(render({}), /None yet/);
+  const html = render(
+    {
+      runners: [{ id: 'r1', name: 'convoy', repository: '/code/convoy', environmentId: 'e1', online: true }],
+      environments: [{ id: 'e1', name: 'Local machine' }],
+    },
+    { ...project, placement: { mode: 'pinned', runnerId: 'r1' } },
+  );
+  assert.match(html, /<code>\/code\/convoy<\/code><small>Local machine<\/small>/);
 });
 
 test('only this project’s check environments can be chosen, by name and version', () => {
