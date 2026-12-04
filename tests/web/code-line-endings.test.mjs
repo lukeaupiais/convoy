@@ -23,3 +23,9 @@ test('an LF file is left as it is', () => {
   assert.deepEqual(fromDisk('one\ntwo'), { text: 'one\ntwo', eol: 'LF' });
   assert.equal(toDisk('one\ntwo', 'LF'), 'one\ntwo');
 });
+
+test('a file with both line endings keeps the one most of its lines use', () => {
+  assert.equal(fromDisk('a\r\nb\r\nc\n').eol, 'CRLF');
+  assert.equal(fromDisk('a\nb\nc\r\n').eol, 'LF');
+  assert.equal(fromDisk('a\nb\nc\r\n').text, 'a\nb\nc\n');
+});
