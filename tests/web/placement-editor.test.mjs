@@ -14,6 +14,8 @@ const stubs = {
   '../../shared/ui/ListInput': `import { jsx } from '${jsx}';
     export const ListInput = ({ value }) => jsx('input', { defaultValue: value.join(', ') });`,
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
+  './code-folder':
+    'export const folderRunners = (state) => state.runners; export const runnerFor = async () => "r";',
 };
 const js = ts
   .transpileModule(
@@ -38,7 +40,9 @@ const js = ts
   );
 const { PlacementEditor } = await import(url(js));
 const state = {
-  runners: [{ id: 'r', name: 'convoy', environmentId: 'e' }],
+  runners: [
+    { id: 'r', name: 'convoy', environmentId: 'e', repository: '/code/convoy', online: true },
+  ],
   environments: [{ id: 'e', name: 'My laptop' }],
   runnerPools: [{ id: 'p', name: 'Builders' }],
 };
@@ -77,4 +81,19 @@ test('a pool offers its pools and how to choose a runner', () => {
   assert.match(html, /Least busy/);
   assert.match(html, /Pool order/);
   assert.doesNotMatch(html, /Select runner/);
+});
+
+test('a project starts from its code folder, with the rest behind More options', () => {
+  const html = render({ mode: 'pinned', runnerId: 'r' });
+  assert.match(html, /Code folder<input [^>]*value="\/code\/convoy"/);
+  assert.match(html, /Agents work on a copy of this folder on My laptop\./);
+  assert.match(html, /<details class="disclosure"><summary>More options/);
+});
+
+test('a project without a folder says agents reply in text', () => {
+  assert.match(render({ mode: 'none' }), /Agents reply in text until you choose a folder/);
+});
+
+test('a ticket keeps the full form without a code folder', () => {
+  assert.doesNotMatch(render({ mode: 'inherit' }, true), /Code folder|More options/);
 });

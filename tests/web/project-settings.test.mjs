@@ -69,7 +69,9 @@ test('the code folder shows where agents work, or that there is none yet', () =>
   assert.match(render({}), /None yet/);
   const html = render(
     {
-      runners: [{ id: 'r1', name: 'convoy', repository: '/code/convoy', environmentId: 'e1', online: true }],
+      runners: [
+        { id: 'r1', name: 'convoy', repository: '/code/convoy', environmentId: 'e1', online: true },
+      ],
       environments: [{ id: 'e1', name: 'Local machine' }],
     },
     { ...project, placement: { mode: 'pinned', runnerId: 'r1' } },
