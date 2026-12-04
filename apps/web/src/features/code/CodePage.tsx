@@ -28,6 +28,7 @@ import { flatten, kindNames } from './lsp/symbols';
 import { TerminalPanel, type PanelView } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
 import { serverNames } from './lsp/languages';
+import { registerLanguageCommands } from './lsp/commands';
 import { useLanguageServers } from './lsp/useLanguageServers';
 import { changes as parseChanges, treeLetters, type Change } from './changes';
 import { activeEditor, registerCodeCommand, setSymbolProvider } from './commands';
@@ -674,6 +675,7 @@ export function CodePage({
   useEffect(() => {
     const removers = [
       registerEditorCommands(),
+      registerLanguageCommands(),
       registerCodeCommand({
         id: 'workbench.quickOpen',
         title: 'Go to File...',
