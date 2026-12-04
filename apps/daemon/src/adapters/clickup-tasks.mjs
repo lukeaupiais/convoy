@@ -9,7 +9,11 @@ function credential(connection) {
 /** ClickUp status types as the kinds Convoy matches board columns by. */
 const kinds = { open: 'backlog', custom: 'started', done: 'completed', closed: 'completed' };
 
-/** ClickUp tasks in one list, sub-tasks at every level included, with status both ways. */
+const id = value => encodeURIComponent(value);
+/** The container a connection reads: a Space, a Folder or a List. New tasks go to `listId`. */
+const scopeOf = connection => connection.scope ?? { kind: 'list', id: connection.listId };
+
+/** ClickUp tasks in a Space, Folder or List, sub-tasks at every level included, with status both ways. */
 export function createClickupTasks({ fetcher = fetch } = {}) {
   async function call(connection, method, path, body) {
     const response = await fetcher(`${api}/${path}`, {
@@ -25,7 +29,17 @@ export function createClickupTasks({ fetcher = fetch } = {}) {
     }
     return response.json();
   }
-  const list = connection => call(connection, 'GET', `list/${encodeURIComponent(connection.listId)}`);
+  const list = (connection, listId = connection.listId) => call(connection, 'GET', `list/${id(listId)}`);
+  /** The Lists inside a Space (in and outside its Folders) or a Folder, at most 50. */
+  async function listsIn(connection, scope) {
+    if (scope.kind === 'list') return [{ id: scope.id }];
+    if (scope.kind === 'folder') return (await call(connection, 'GET', `folder/${id(scope.id)}/list?archived=false`)).lists ?? [];
+    const [folders, loose] = await Promise.all([
+      call(connection, 'GET', `space/${id(scope.id)}/folder?archived=false`),
+      call(connection, 'GET', `space/${id(scope.id)}/list?archived=false`),
+    ]);
+    return [...(folders.folders ?? []).flatMap(folder => folder.lists ?? []), ...(loose.lists ?? [])].slice(0, 50);
+  }
   const normalize = (connection, task) => {
     if (!task?.id || !task.name) throw new Error('ClickUp returned an incomplete task.');
     const raw = task.status?.status;
@@ -45,35 +59,63 @@ export function createClickupTasks({ fetcher = fetch } = {}) {
   return {
     assertReady(connection) { credential(connection); },
     async probe(connection) {
-      const value = await list(connection);
-      if (String(value.id) !== String(connection.listId)) throw new Error('ClickUp list is unavailable to this credential.');
+      const scope = scopeOf(connection);
+      const value = await call(connection, 'GET', `${scope.kind}/${id(scope.id)}`);
+      if (String(value.id) !== String(scope.id)) throw new Error(`ClickUp ${scope.kind} is unavailable to this credential.`);
       return { sourceName: value.name, itemCount: value.task_count ?? undefined };
     },
+    /** Every status used by a List in scope, in the order the first List shows them. */
     async listStatuses(connection) {
-      const value = await list(connection);
-      if (!Array.isArray(value.statuses)) throw new Error('ClickUp list statuses are unavailable.');
-      return [...value.statuses]
-        .sort((a, b) => a.orderindex - b.orderindex)
-        .map(status => ({ name: status.status, type: kinds[status.type] ?? 'started' }));
+      const seen = new Map();
+      for (const { id: listId } of await listsIn(connection, scopeOf(connection))) {
+        const value = await list(connection, listId);
+        if (!Array.isArray(value.statuses)) throw new Error('ClickUp list statuses are unavailable.');
+        for (const status of [...value.statuses].sort((a, b) => a.orderindex - b.orderindex))
+          if (!seen.has(status.status)) seen.set(status.status, { name: status.status, type: kinds[status.type] ?? 'started' });
+      }
+      return [...seen.values()];
+    },
+    /** The picker: Workspaces, then Spaces, then Folders and Lists. Any but a Workspace can be chosen. */
+    async browse(connection, parent) {
+      const node = (kind, value, workspaceId) => ({ kind, id: String(value.id), name: value.name, workspaceId,
+        selectable: kind !== 'workspace', hasChildren: kind !== 'list' });
+      if (!parent) return ((await call(connection, 'GET', 'team')).teams ?? []).map(team => node('workspace', team, String(team.id)));
+      const ws = parent.workspaceId;
+      if (parent.kind === 'workspace')
+        return ((await call(connection, 'GET', `team/${id(parent.id)}/space?archived=false`)).spaces ?? []).map(space => node('space', space, ws));
+      if (parent.kind === 'space') {
+        const [folders, loose] = await Promise.all([
+          call(connection, 'GET', `space/${id(parent.id)}/folder?archived=false`),
+          call(connection, 'GET', `space/${id(parent.id)}/list?archived=false`),
+        ]);
+        return [...(folders.folders ?? []).map(folder => node('folder', folder, ws)), ...(loose.lists ?? []).map(value => node('list', value, ws))];
+      }
+      if (parent.kind === 'folder')
+        return ((await call(connection, 'GET', `folder/${id(parent.id)}/list?archived=false`)).lists ?? []).map(value => node('list', value, ws));
+      return [];
     },
     async listIssues(connection, limit) {
       return (await this.listIssuesPage(connection, limit)).items.slice(0, limit);
     },
-    // ClickUp pages are 100 tasks; the cursor is the next page number.
+    // ClickUp pages are 100 tasks; the cursor is the next page number. A Space or Folder reads the
+    // Workspace's filtered tasks, which has no last_page flag: a full page means there may be more.
     async listIssuesPage(connection, _limit, cursor) {
       const page = cursor === undefined ? 0 : Number(cursor);
       if (!Number.isInteger(page) || page < 0) throw new Error('ClickUp page cursor is invalid.');
-      const data = await call(connection, 'GET',
-        `list/${encodeURIComponent(connection.listId)}/task?page=${page}&subtasks=true&include_closed=true&include_markdown_description=true`);
+      const scope = scopeOf(connection);
+      const query = `page=${page}&subtasks=true&include_closed=true&include_markdown_description=true`;
+      const path = scope.kind === 'list' ? `list/${id(scope.id)}/task?${query}`
+        : `team/${id(connection.workspaceId)}/task?${query}&${scope.kind === 'space' ? 'space_ids' : 'project_ids'}[]=${id(scope.id)}`;
+      const data = await call(connection, 'GET', path);
       if (!Array.isArray(data.tasks)) throw new Error('ClickUp tasks are unavailable.');
-      const more = data.last_page === false && data.tasks.length > 0;
+      const more = data.tasks.length > 0 && (data.last_page === false || (data.last_page === undefined && data.tasks.length >= 100));
       return { items: data.tasks.map(task => normalize(connection, task)), nextCursor: more ? String(page + 1) : undefined };
     },
     async getIssue(connection, remoteId) {
       return normalize(connection, await call(connection, 'GET', `task/${encodeURIComponent(remoteId)}?include_markdown_description=true`));
     },
     async createIssue(connection, ticket) {
-      const task = await call(connection, 'POST', `list/${encodeURIComponent(connection.listId)}/task`,
+      const task = await call(connection, 'POST', `list/${id(connection.listId)}/task`,
         { name: ticket.title, markdown_content: ticket.description ?? '' });
       if (!task?.id) throw new Error('ClickUp did not confirm task creation.');
       return normalize(connection, task);

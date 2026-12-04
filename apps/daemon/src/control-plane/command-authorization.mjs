@@ -140,6 +140,10 @@ export function createCommandAuthorization({
       await organization(command.organizationId, 'organization.manage', command, actor);
       return;
     }
+    if (command.action === 'browseTicketSource') {
+      await organization(command.organizationId, 'organization.manage', command, actor);
+      return;
+    }
     if (command.action === 'saveGithubConnection') {
       const existing = command.id ? state.githubConnections?.find((value) => value.id === command.id) : undefined;
       if (command.id && !existing) denied();

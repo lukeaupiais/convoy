@@ -147,13 +147,38 @@ type TicketConnectionBase = {
   statusTargets?: Record<string, string>;
   revision: number;
 };
+/** The remote container a connection points at, chosen in the picker. */
+export type SourceScope = {
+  kind: 'team' | 'project' | 'space' | 'folder' | 'list';
+  id: string;
+  name: string;
+};
+/** One container the picker lists. */
+export type SourceContainer = SourceScope & {
+  kind: SourceScope['kind'] | 'workspace';
+  selectable: boolean;
+  hasChildren: boolean;
+  teamId?: string;
+  workspaceId?: string;
+};
 export type TicketConnection = TicketConnectionBase &
   (
-    | { provider: 'linear'; teamId: string; credentialEnv: string; manifest?: never }
+    | {
+        provider: 'linear';
+        teamId: string;
+        credentialEnv: string;
+        /** A Team, or one Project in it. None reads the whole team. */
+        scope?: SourceScope;
+        manifest?: never;
+      }
     | {
         provider: 'clickup';
+        /** Where new tasks go; also what is read when there is no scope. */
         listId: string;
         credentialEnv: string;
+        /** A Space, Folder or List; Spaces and Folders are read through their Workspace. */
+        scope?: SourceScope;
+        workspaceId?: string;
         manifest?: never;
         teamId?: never;
       }

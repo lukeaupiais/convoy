@@ -439,8 +439,19 @@ export type RuntimeCommandInputMap = {
   saveTicketConnection: Partial<Pick<TicketConnection, 'id' | 'revision' | 'enabled'>> &
     Pick<TicketConnection, 'organizationId' | 'name'> &
     (
-      | { provider: 'linear'; teamId: string; credentialEnv: string }
-      | { provider: 'clickup'; listId: string; credentialEnv: string }
+      | {
+          provider: 'linear';
+          teamId: string;
+          credentialEnv: string;
+          scope?: import('./model/work').SourceScope;
+        }
+      | {
+          provider: 'clickup';
+          listId: string;
+          credentialEnv: string;
+          scope?: import('./model/work').SourceScope;
+          workspaceId?: string;
+        }
       | {
           provider: 'github-issues';
           repository: string;
@@ -451,6 +462,12 @@ export type RuntimeCommandInputMap = {
     );
   deleteTicketConnection: { id: string; revision: number };
   probeTicketConnection: { id: string };
+  browseTicketSource: {
+    organizationId: string;
+    provider: 'linear' | 'clickup';
+    credentialEnv: string;
+    parent?: import('./model/work').SourceContainer;
+  };
   saveGithubConnection: Partial<Pick<GithubConnection, 'id' | 'revision' | 'enabled'>> &
     Pick<GithubConnection, 'organizationId' | 'name' | 'repositories' | 'credentialEnv'>;
   deleteGithubConnection: { id: string; revision: number };
@@ -1055,6 +1072,7 @@ type RuntimeCommandKnownResults = {
   completeSprint: { sprint: import('./model/work').Sprint; moved: number };
   saveTicketConnection: TicketConnection;
   deleteTicketConnection: { id: string; deleted: true };
+  browseTicketSource: { items: import('./model/work').SourceContainer[] };
   saveGithubConnection: GithubConnection;
   deleteGithubConnection: { id: string; deleted: true };
   probeGithubConnection: { login: string; repositoryCount: number };

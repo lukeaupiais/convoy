@@ -20,6 +20,16 @@ async function graphql(connection, query, variables, fetcher = fetch) {
   return body.data;
 }
 
+function page(connection, issues, normalize) {
+  if (!issues?.nodes) throw new Error('Linear team or issues unavailable.');
+  const { nodes, pageInfo } = issues;
+  if (pageInfo?.hasNextPage && (!pageInfo.endCursor || !nodes.length)) throw new Error('Linear returned an invalid next page.');
+  return { items: nodes.map(issue => normalize(connection, issue)), nextCursor: pageInfo?.hasNextPage ? pageInfo.endCursor : undefined };
+}
+
+/** A Linear Project narrows a connection to that project's issues; otherwise it reads the whole Team. */
+const projectOf = connection => connection.scope?.kind === 'project' ? connection.scope.id : undefined;
+
 export function createLinearTickets({ fetcher = fetch } = {}) {
   const call = (connection, query, variables) => graphql(connection, query, variables, fetcher);
   // A matched workflow state makes status two-way; sub-issues keep their parent.
@@ -55,12 +65,27 @@ export function createLinearTickets({ fetcher = fetch } = {}) {
         'query($id: String!) { team(id: $id) { id name } }',
         { id: connection.teamId });
       if (data.team?.id !== connection.teamId) throw new Error('Linear team is unavailable to this credential.');
-      return { sourceName: data.team.name, teamName: data.team.name, itemCount: undefined };
+      const project = projectOf(connection);
+      if (!project) return { sourceName: data.team.name, teamName: data.team.name, itemCount: undefined };
+      const found = await call(connection, 'query($id: String!) { project(id: $id) { id name teams { nodes { id } } } }', { id: project });
+      if (found.project?.id !== project || !found.project.teams?.nodes?.some(team => team.id === connection.teamId))
+        throw new Error('Linear project is unavailable to this credential or team.');
+      return { sourceName: found.project.name, teamName: data.team.name, itemCount: undefined };
+    },
+    /** The picker: Teams, then each Team's Projects. Both can be chosen. */
+    async browse(connection, parent) {
+      if (!parent) {
+        const data = await call(connection, 'query { teams(first: 100) { nodes { id name } } }', {});
+        return (data.teams?.nodes ?? []).map(team => ({ kind: 'team', id: team.id, name: team.name, teamId: team.id, selectable: true, hasChildren: true }));
+      }
+      if (parent.kind !== 'team') return [];
+      const data = await call(connection, 'query($id: String!) { team(id: $id) { projects(first: 100) { nodes { id name } } } }', { id: parent.id });
+      return (data.team?.projects?.nodes ?? []).map(project => ({ kind: 'project', id: project.id, name: project.name, teamId: parent.id, selectable: true, hasChildren: false }));
     },
     async createIssue(connection, ticket) {
       const data = await call(connection,
         'mutation($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url title } } }',
-        { input: { teamId: connection.teamId, title: ticket.title, description: ticket.description } });
+        { input: { teamId: connection.teamId, ...(projectOf(connection) ? { projectId: projectOf(connection) } : {}), title: ticket.title, description: ticket.description } });
       const issue = data.issueCreate?.issue;
       if (!data.issueCreate?.success || !issue?.id || !issue?.identifier || !issue?.url) throw new Error('Linear did not confirm issue creation.');
       return normalize(connection, issue);
@@ -95,13 +120,17 @@ export function createLinearTickets({ fetcher = fetch } = {}) {
       return (await this.listIssuesPage(connection, limit)).items;
     },
     async listIssuesPage(connection, limit, cursor) {
+      const project = projectOf(connection);
+      if (project) {
+        const data = await call(connection,
+          `query($team: ID!, $project: ID!, $first: Int!, $after: String) { issues(first: $first, after: $after, filter: { team: { id: { eq: $team } }, project: { id: { eq: $project } } }) { nodes { ${fields} } pageInfo { hasNextPage endCursor } } }`,
+          { team: connection.teamId, project, first: limit, after: cursor ?? null });
+        return page(connection, data.issues, normalize);
+      }
       const data = await call(connection,
         `query($id: String!, $first: Int!, $after: String) { team(id: $id) { issues(first: $first, after: $after) { nodes { ${fields} } pageInfo { hasNextPage endCursor } } } }`,
         { id: connection.teamId, first: limit, after: cursor ?? null });
-      if (!data.team?.issues?.nodes) throw new Error('Linear team or issues unavailable.');
-      const { nodes, pageInfo } = data.team.issues;
-      if (pageInfo?.hasNextPage && (!pageInfo.endCursor || !nodes.length)) throw new Error('Linear returned an invalid next page.');
-      return { items: nodes.map(issue => normalize(connection, issue)), nextCursor: pageInfo?.hasNextPage ? pageInfo.endCursor : undefined };
+      return page(connection, data.team?.issues, normalize);
     },
   };
 }
