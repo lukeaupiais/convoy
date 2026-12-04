@@ -1423,3 +1423,85 @@
   background: var(--color-surface-raised);
   color: var(--color-text-subtle);
 }
+
+.code-outline {
+  flex: none;
+  max-height: 35%;
+  overflow: auto;
+  border-top: 1px solid var(--color-border);
+  padding-bottom: var(--space-2);
+}
+
+.code-section-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: var(--space-2) var(--space-2) 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.code-outline-list,
+.code-outline-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.code-outline-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 2px var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.code-outline-row:hover {
+  background: var(--color-surface-hover);
+}
+
+.code-outline-twisty {
+  display: inline-flex;
+  width: 14px;
+  flex: none;
+}
+
+.code-outline-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.code-outline-detail {
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+}
+
+.code-symbol-icon {
+  flex: none;
+  color: var(--color-info);
+}
+
+.code-symbol-icon.is-kind-6,
+.code-symbol-icon.is-kind-9,
+.code-symbol-icon.is-kind-12 {
+  color: var(--color-accent);
+}
+
+.code-symbol-icon.is-kind-13,
+.code-symbol-icon.is-kind-14 {
+  color: var(--color-teal);
+}

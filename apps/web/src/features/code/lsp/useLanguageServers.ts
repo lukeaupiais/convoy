@@ -5,6 +5,7 @@ import { command } from '../../../shared/api/runtime';
 import { errorMessage } from '../../../shared/lib/error';
 import { languageOf, pathOf, uriOf } from './languages';
 import { sanitizeHTML } from './sanitize';
+import { normalizeSymbols, type CodeSymbol } from './symbols';
 import { runnerTransport } from './transport';
 import { CodeWorkspace, mapReadFiles, type Tabs } from './workspace';
 
@@ -160,19 +161,34 @@ export function useLanguageServers({
     [sessionId],
   );
 
+  /** Opens a file at a position a server reported, as clicking a problem or symbol does. */
+  async function reveal(path: string, at: Position) {
+    const language = languageOf(path);
+    const found = language && running.current.get(language.server);
+    if (!found) return tabsRef.current.open(path);
+    const view = await found.client.workspace.displayFile(uriOf(found.rootUri, path));
+    if (!view) return;
+    const { doc } = view.state;
+    const line = doc.line(Math.min(at.line + 1, doc.lines));
+    const anchor = Math.min(line.from + at.character, line.to);
+    view.dispatch({ selection: { anchor }, scrollIntoView: true });
+  }
+
   return {
     states,
     problems,
-    /** Opens a file at a position a server reported, as clicking a problem does. */
-    async reveal(file: FileProblems, diagnostic: Diagnostic) {
-      const found = running.current.get(file.server);
-      if (!found) return tabsRef.current.open(file.path);
-      const view = await found.client.workspace.displayFile(uriOf(found.rootUri, file.path));
-      if (!view) return;
-      const { doc } = view.state;
-      const line = doc.line(Math.min(diagnostic.range.start.line + 1, doc.lines));
-      const anchor = Math.min(line.from + diagnostic.range.start.character, line.to);
-      view.dispatch({ selection: { anchor }, scrollIntoView: true });
+    reveal,
+    /** The open file's symbols from its server; empty when it has none or no server. */
+    async symbolsOf(path: string): Promise<CodeSymbol[]> {
+      const language = languageOf(path);
+      const found = language && running.current.get(language.server);
+      if (!found || !found.client.serverCapabilities?.documentSymbolProvider) return [];
+      found.client.sync();
+      return normalizeSymbols(
+        await found.client.request('textDocument/documentSymbol', {
+          textDocument: { uri: uriOf(found.rootUri, path) },
+        }),
+      );
     },
     /** The active file's server, for the status bar. */
     server,
