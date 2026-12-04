@@ -12,6 +12,7 @@ import { tags } from '@lezer/highlight';
 import { editorPath, editorReadFile, editorSave } from './extensions';
 import { activeEditor, setActiveEditor } from './commands';
 import { goTo } from './go-to';
+import { settingsExtensions, type CodeSettings } from './settings';
 import { vscodeSetup } from './vscode-setup';
 
 // Size and type stay Convoy's whatever colour theme is picked.
@@ -68,6 +69,7 @@ export function CodeEditor({
   readFile,
   reveal,
   languageServer,
+  settings,
 }: {
   path: string;
   text: string;
@@ -85,6 +87,8 @@ export function CodeEditor({
   reveal?: { line: number; column?: number };
   /** The file's connection to its language server, once that server is running. */
   languageServer?: EditorExtension;
+  /** Code's editor settings; other editors, such as Data's, keep CodeMirror's own. */
+  settings?: CodeSettings;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onChange, onSave, readFile });
@@ -94,12 +98,14 @@ export function CodeEditor({
     compartment: Compartment;
     colors: Compartment;
     server: Compartment;
+    configured: Compartment;
   }>(undefined);
   useEffect(() => {
     const language = new Compartment();
     const compartment = new Compartment();
     const colors = new Compartment();
     const server = new Compartment();
+    const configured = new Compartment();
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
@@ -109,6 +115,7 @@ export function CodeEditor({
           vscodeSetup,
           layout,
           colors.of(colorTheme ?? convoyTheme),
+          configured.of(settings ? settingsExtensions(settings, text) : []),
           Prec.highest(
             keymap.of([
               {
@@ -136,7 +143,7 @@ export function CodeEditor({
       view,
       (other) => handlers.current.readFile?.(other) ?? Promise.resolve(undefined),
     );
-    added.current = { view, compartment, colors, server };
+    added.current = { view, compartment, colors, server, configured };
     setActiveEditor(view);
     let live = true;
     void LanguageDescription.matchFilename(languages, path)
@@ -161,6 +168,12 @@ export function CodeEditor({
     const current = added.current;
     current?.view.dispatch({ effects: current.colors.reconfigure(colorTheme ?? convoyTheme) });
   }, [colorTheme]);
+  useEffect(() => {
+    const current = added.current;
+    if (!current || !settings) return;
+    const extension = settingsExtensions(settings, current.view.state.doc.toString());
+    current.view.dispatch({ effects: current.configured.reconfigure(extension) });
+  }, [settings]);
   useEffect(() => {
     const current = added.current;
     if (current && reveal) goTo(current.view, reveal.line, reveal.column);

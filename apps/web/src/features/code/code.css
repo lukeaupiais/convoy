@@ -1283,3 +1283,68 @@
 .code-problem-info {
   color: var(--color-info);
 }
+
+/* Settings: VS Code's settings editor, as a tab. */
+.code-settings {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4) var(--space-6);
+}
+
+.code-settings-search {
+  width: 100%;
+  max-width: 720px;
+  margin-bottom: var(--space-4);
+  padding: 6px var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+.code-setting {
+  max-width: 720px;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.code-setting h3 {
+  position: relative;
+  margin: 0 0 var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.code-setting h3 > span:not(.code-setting-modified) {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.code-setting-modified {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: -10px;
+  width: 2px;
+  background: var(--color-accent);
+}
+
+.code-setting label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.code-setting input[type='number'] {
+  width: 120px;
+  padding: 4px var(--space-2);
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+.code-setting .select-trigger {
+  width: 200px;
+}

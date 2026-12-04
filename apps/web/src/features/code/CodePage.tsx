@@ -13,6 +13,8 @@ import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
 import { QuickInput } from './QuickInput';
 import { SearchView } from './SearchView';
+import { SettingsPage } from './SettingsPage';
+import { readSettings, writeSettings, type CodeSettings } from './settings';
 import { replaceAll, searchPattern, type SearchQuery } from './search';
 import { SourceControl } from './SourceControl';
 import { ProblemsView, problemCounts } from './ProblemsView';
@@ -156,6 +158,23 @@ export function CodePage({
   function showExtension(id: string) {
     setExtensionTab(id);
     setActive(`extension:${id}`);
+  }
+  const [settings, setSettings] = useState<CodeSettings>(readSettings);
+  const changeSettings = (change: (current: CodeSettings) => CodeSettings) =>
+    setSettings((current) => {
+      const next = change(current);
+      writeSettings(next);
+      return next;
+    });
+  // The Settings tab, open beside the files when `settingsOpen`; active when `active` names it.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const openSettings = () => {
+    setSettingsOpen(true);
+    setActive('settings:');
+  };
+  function closeSettings() {
+    if (active === 'settings:') setActive(tabs.at(-1)?.path);
+    setSettingsOpen(false);
   }
   function closeExtension() {
     if (active === `extension:${extensionTab}`) setActive(tabs.at(-1)?.path);
@@ -353,6 +372,15 @@ export function CodePage({
       setSaving(false);
     }
   }
+  // Files: Auto Save afterDelay saves the open file a second after typing stops.
+  const activeTab = tabs.find((value) => value.path === active);
+  useEffect(() => {
+    if (settings.autoSave !== 'afterDelay' || viewing || !activeTab) return;
+    if (activeTab.draft === activeTab.text) return;
+    const timer = setTimeout(() => void save(activeTab.path), 1000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.autoSave, activeTab?.draft, viewing]);
   // Commits what is saved, as VS Code does; unsaved edits stay in their tabs.
   async function commit(message: string) {
     setError('');
@@ -519,7 +547,13 @@ export function CodePage({
       let opened: string | undefined;
       if (mod && key === 'p' && !event.altKey) opened = event.shiftKey ? '>' : '';
       else if (event.key === 'F1') opened = '>';
-      else if (mod && event.shiftKey && (key === 'f' || key === 'h')) {
+      else if (mod && key === ',') {
+        event.preventDefault();
+        return openSettings();
+      } else if (event.altKey && !mod && event.code === 'KeyZ') {
+        event.preventDefault();
+        return changeSettings((current) => ({ ...current, wordWrap: !current.wordWrap }));
+      } else if (mod && event.shiftKey && (key === 'f' || key === 'h')) {
         event.preventDefault();
         event.stopPropagation();
         return showSearch(key === 'h');
@@ -583,6 +617,20 @@ export function CodePage({
         title: 'Show Extensions',
         category: 'View',
         run: () => setSidebar('extensions'),
+      }),
+      registerCodeCommand({
+        id: 'workbench.settings',
+        title: 'Open Settings',
+        category: 'Preferences',
+        keys: keyLabel('Mod-,'),
+        run: openSettings,
+      }),
+      registerCodeCommand({
+        id: 'workbench.wordWrap',
+        title: 'Toggle Word Wrap',
+        category: 'View',
+        keys: keyLabel('Alt-z'),
+        run: () => changeSettings((current) => ({ ...current, wordWrap: !current.wordWrap })),
       }),
       registerCodeCommand({
         id: 'workbench.colorTheme',
@@ -698,7 +746,7 @@ export function CodePage({
         <section className="code-editor-area" aria-label="Editor">
           <div className="code-editor-split">
             <div className="code-editor-group">
-              {(tabs.length > 0 || extensionTabFor) && (
+              {(tabs.length > 0 || extensionTabFor || settingsOpen) && (
                 <div className="code-tabs" role="tablist">
                   {tabs.map((value) => (
                     <div
@@ -728,6 +776,18 @@ export function CodePage({
                       </button>
                     </div>
                   ))}
+                  {settingsOpen && (
+                    <div className="code-tab" role="tab" aria-selected={active === 'settings:'}>
+                      <button onClick={openSettings}>Settings</button>
+                      <button
+                        className="code-tab-close"
+                        aria-label="Close Settings"
+                        onClick={closeSettings}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  )}
                   {extensionTabFor && (
                     <div
                       className="code-tab is-extension"
@@ -768,8 +828,11 @@ export function CodePage({
                     readFile={readOther}
                     reveal={reveal?.path === tab.path ? reveal : undefined}
                     languageServer={viewing ? undefined : languageServers.extensionFor(tab.path)}
+                    settings={settings}
                   />
                 </>
+              ) : active === 'settings:' ? (
+                <SettingsPage settings={settings} change={(next) => changeSettings(() => next)} />
               ) : extension ? (
                 <ExtensionPage
                   extension={extension}
