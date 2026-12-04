@@ -11,6 +11,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { formatDateTime } from '../../shared/lib/time';
 import { Select } from '../../shared/ui/Select';
 import { SourcePicker } from './SourcePicker';
+import { SourceMappings, projectColumns } from './SourceMappings';
 import './connected-boards.css';
 
 type App = 'clickup' | 'linear' | 'github-issues';
@@ -78,6 +79,7 @@ function ConnectedBoard({
   binding: TicketImportBinding;
   connection: TicketConnection;
 }) {
+  const [mapping, setMapping] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -85,6 +87,13 @@ function ConnectedBoard({
     t.externalLinks?.some((link) => link.connectionId === connection.id),
   ).length;
   const app = apps[connection.provider as App]?.name ?? 'Custom source';
+  // A status whose column no board has any more, or a column moves can't set, needs a choice.
+  const columns = projectColumns(state, binding.projectId);
+  const unmapped =
+    Object.values(connection.statusMap ?? {}).filter((column) => !columns.includes(column)).length +
+    (connection.statusTargets
+      ? columns.filter((column) => !connection.statusTargets?.[column]).length
+      : 0);
   async function run(label: string, action: () => Promise<string>) {
     setBusy(label);
     setMessage('');
@@ -135,6 +144,14 @@ function ConnectedBoard({
           >
             {busy === 'sync' ? 'Syncing…' : 'Sync now'}
           </button>
+          <button
+            type="button"
+            className="secondary"
+            aria-expanded={mapping}
+            onClick={() => setMapping(!mapping)}
+          >
+            {mapping ? 'Close mapping' : 'Mapping'}
+          </button>
           <button type="button" className="secondary" disabled={!!busy} onClick={pause}>
             {binding.enabled ? 'Pause' : 'Resume'}
           </button>
@@ -149,6 +166,22 @@ function ConnectedBoard({
           <> · Syncs when you ask</>
         )}
       </p>
+      {unmapped > 0 && !mapping && (
+        <p className="connected-board-warning">
+          {unmapped === 1 ? '1 status needs' : `${unmapped} statuses need`} a column.{' '}
+          <button type="button" className="link-button" onClick={() => setMapping(true)}>
+            Map now
+          </button>
+        </p>
+      )}
+      {mapping && (
+        <SourceMappings
+          key={connection.revision}
+          state={state}
+          connection={connection}
+          projectId={binding.projectId}
+        />
+      )}
       {binding.lastError && <p role="alert">{binding.lastError}</p>}
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
