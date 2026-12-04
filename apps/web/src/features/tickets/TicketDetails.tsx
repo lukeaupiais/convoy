@@ -64,6 +64,7 @@ import { PresenceNote } from '../../shared/ui/PresenceStack';
 import { TicketProductionLinks } from './TicketProductionLinks';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketChats } from './TicketChats';
+import { TicketSubTasks } from './TicketSubTasks';
 import { TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { assigneeName } from './ticket-assignee';
@@ -731,6 +732,12 @@ export function TicketDetails({
                   doing="editing the description"
                 />
               </section>
+              <TicketSubTasks
+                state={state}
+                ticket={ticket}
+                runtimeAvailable={runtimeAvailable}
+                onSelectTicket={onSelectTicket}
+              />
               {/* Attachments belong to the description, so they sit above the activity. */}
               <TicketFiles
                 ticket={ticket}

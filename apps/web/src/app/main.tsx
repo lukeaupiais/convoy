@@ -7,6 +7,7 @@ import {
   TicketDetails,
   TicketExecution,
   TicketMenuActions,
+  TicketBreadcrumb,
   TicketPresence,
 } from '../features/tickets';
 import React, { useEffect, useRef, useState } from 'react';
@@ -993,9 +994,19 @@ function App() {
             aria-label={`Ticket CVY-${current.id}`}
           >
             <div className="detail-top">
-              <span className="task-id">
-                CVY-{current.id} · {projectName(current.projectId)}
-              </span>
+              {currentTicket ? (
+                <TicketBreadcrumb
+                  ticket={currentTicket}
+                  tickets={liveRuntime?.tickets ?? []}
+                  projectName={projectName(current.projectId)}
+                  connections={liveRuntime?.ticketConnections}
+                  onSelectTicket={setSelected}
+                />
+              ) : (
+                <span className="task-id">
+                  {projectName(current.projectId)} / CVY-{current.id}
+                </span>
+              )}
               <span className="ticket-window-controls">
                 {currentTicket && (
                   <TicketPresence
