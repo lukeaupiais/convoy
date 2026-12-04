@@ -145,6 +145,8 @@ type TicketConnectionBase = {
   statusMap?: Record<string, string>;
   /** Linear, ClickUp and GitHub Issues: the source status a move to each board status sets. */
   statusTargets?: Record<string, string>;
+  /** 'source' when Convoy only follows the source's status and its cards can't be moved here. */
+  statusMode?: 'source';
   /** Linear and ClickUp: the source's own kinds of work (task types, labels), read on sync. */
   sourceTypes?: { id: string; name: string }[];
   /** Which work type each source type becomes; '' or missing uses the import's default. */
