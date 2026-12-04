@@ -336,6 +336,24 @@
   font-size: inherit;
 }
 
+.code-context-menu {
+  position: fixed;
+  z-index: 60;
+}
+
+.code-context-menu hr {
+  margin: var(--space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.code-context-menu kbd {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--color-text-subtle);
+  font-family: inherit;
+}
+
 .code-changes {
   flex: none;
   max-height: 40%;
