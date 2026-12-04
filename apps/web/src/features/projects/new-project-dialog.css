@@ -1,0 +1,139 @@
+.new-project-dialog {
+  width: min(560px, calc(100vw - 24px));
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: var(--shadow-popover);
+}
+.new-project-dialog::backdrop {
+  background: var(--color-scrim);
+}
+.new-project-dialog header,
+.new-project-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+}
+.new-project-dialog header {
+  border-bottom: 1px solid var(--color-border);
+}
+.new-project-dialog footer {
+  justify-content: flex-end;
+  gap: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+.new-project-dialog header h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.new-project-dialog header button {
+  display: inline-flex;
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+}
+.new-project-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+/* Name and summary read as the document itself, as in Linear: no boxes until focused. */
+.new-project-dialog .new-project-name,
+.new-project-dialog .new-project-summary {
+  width: 100%;
+  padding: var(--space-1) 0;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  resize: none;
+}
+.new-project-dialog .new-project-name {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.new-project-dialog .new-project-summary {
+  min-height: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+.new-project-dialog .new-project-name:focus-visible,
+.new-project-dialog .new-project-summary:focus-visible {
+  outline: none;
+}
+.new-project-field {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  border-top: 1px solid var(--color-border);
+}
+.new-project-field small {
+  grid-column: 2;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+.new-project-start {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.new-project-start legend {
+  float: left;
+  grid-row: span 2;
+  padding: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.new-project-start label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+}
+.new-project-start label:has(input:checked) {
+  border-color: var(--color-teal);
+  background: var(--color-surface-selected);
+}
+.new-project-start input {
+  margin-top: 3px;
+  accent-color: var(--color-teal);
+}
+.new-project-start span {
+  display: grid;
+  gap: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.new-project-start strong {
+  color: var(--color-text);
+  font-weight: 500;
+}
+@media (max-width: 800px) {
+  .new-project-field,
+  .new-project-start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .new-project-start legend {
+    grid-row: auto;
+  }
+  .new-project-field small {
+    grid-column: 1;
+  }
+  .new-project-dialog footer button,
+  .new-project-start label {
+    min-height: 44px;
+  }
+}

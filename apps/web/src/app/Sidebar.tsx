@@ -12,6 +12,7 @@ import {
   CircleUser,
   Inbox,
   Pin,
+  Plus,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
@@ -40,6 +41,8 @@ type Props = {
   ) => void;
   inboxCount: number;
   search: ReactNode;
+  /** Opens the New project dialog; left out while Convoy can't take changes. */
+  newProject?: () => void;
 };
 export function Sidebar({
   page,
@@ -56,6 +59,7 @@ export function Sidebar({
   openProject,
   inboxCount,
   search,
+  newProject,
 }: Props) {
   // Projects the person opened or closed by hand; the others follow the current project.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -178,6 +182,20 @@ export function Sidebar({
             {projects.length > 0 && (
               <div className="nav-section-label">
                 <span className="nav-label-text">Projects</span>
+                {newProject && (
+                  <button
+                    type="button"
+                    className="nav-section-add"
+                    aria-label="New project"
+                    title="New project"
+                    onClick={() => {
+                      close();
+                      newProject();
+                    }}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             )}
             {projects.map((project) => (

@@ -387,3 +387,28 @@
 .app-navigation .settings-nav .select-trigger:hover {
   background: var(--color-surface-hover);
 }
+/* The section's own "+", as in Linear, always in view so a new project is one click away. */
+.app .app-navigation nav .nav-section-label .nav-section-add {
+  display: inline-flex;
+  width: auto;
+  margin-left: auto;
+  padding: 4px;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+}
+.app .app-navigation nav .nav-section-label .nav-section-add:hover,
+.app .app-navigation nav .nav-section-label .nav-section-add:focus-visible {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+.nav-collapsed .nav-section-add {
+  display: none;
+}
+@media (max-width: 800px) {
+  .app .app-navigation nav .nav-section-label .nav-section-add {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
