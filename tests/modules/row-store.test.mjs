@@ -109,3 +109,45 @@ test('audit records written once still persist as the history grows', async () =
   const reopened = await createRowStore(driver, fallback);
   assert.deepEqual(reopened.data, store.data);
 });
+
+test('a save writes only the audit records added since the last one', async () => {
+  const rows = new Map();
+  const commits = [];
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      commits.push({ changed: changed.map((row) => `${row.bucket}:${row.key}`), removed: removed.map((row) => `${row.bucket}:${row.key}`) });
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  };
+  const fallback = { securityAuditRecords: [] };
+  const store = await createRowStore(driver, fallback);
+  store.data.securityAuditRecords.push({ id: 'a1', sequence: 1 }, { id: 'a2', sequence: 2 });
+  await store.save();
+  store.data.securityAuditRecords.push({ id: 'a3', sequence: 3 });
+  await store.save();
+  assert.deepEqual(commits.at(-1), { changed: ['securityAuditRecords:a3'], removed: [] });
+
+  // After reopening, history already written is not written again.
+  const reopened = await createRowStore(driver, fallback);
+  assert.deepEqual(reopened.data, store.data);
+  reopened.data.securityAuditRecords.push({ id: 'a4', sequence: 4 });
+  await reopened.save();
+  assert.deepEqual(commits.at(-1), { changed: ['securityAuditRecords:a4'], removed: [] });
+  assert.equal(rows.get('securityAuditRecords:a4').position, 3);
+
+  // A collection replaced rather than appended to is written whole, dropping what it lost.
+  reopened.data.securityAuditRecords = [{ id: 'b1', sequence: 1 }];
+  await reopened.save();
+  assert.deepEqual(commits.at(-1).changed, ['securityAuditRecords:b1']);
+  assert.deepEqual(commits.at(-1).removed.sort(), ['securityAuditRecords:a1', 'securityAuditRecords:a2', 'securityAuditRecords:a3', 'securityAuditRecords:a4']);
+  assert.deepEqual((await createRowStore(driver, fallback)).data, reopened.data);
+});
+
+test('an audit record without a unique id stops the store', async () => {
+  const store = await createRowStore({ load: async () => [], commit: async () => {}, close: async () => {} }, { securityAuditRecords: [] });
+  store.data.securityAuditRecords.push({ id: 'a1' }, { id: 'a1' });
+  await assert.rejects(store.save(), /unique item IDs/);
+});

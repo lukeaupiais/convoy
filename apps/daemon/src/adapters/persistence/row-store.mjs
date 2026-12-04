@@ -29,30 +29,51 @@ function itemKey(name, item) {
   return item?.id;
 }
 
-// Append-only collections never change an item once written, so each item is serialized once.
+// Append-only collections never change an item once written. A save writes only the items
+// added since the last one, so its cost doesn't grow with the collection's history.
 const appendOnly = new Set(['securityAuditRecords']);
-const serialized = new WeakMap();
-function payload(name, item) {
-  if (!appendOnly.has(name) || !item || typeof item !== 'object') return JSON.stringify(item);
-  let value = serialized.get(item);
-  if (value === undefined) serialized.set(item, (value = JSON.stringify(item)));
-  return value;
+
+function arrayRows(name, items, from = 0, seen = new Set()) {
+  const rows = new Map();
+  for (let position = from; position < items.length; position++) {
+    const item = items[position];
+    const key = itemKey(name, item);
+    if ((typeof key !== 'string' && typeof key !== 'number') || seen.has(String(key)))
+      throw new Error(`Persisted collection ${name} needs unique item IDs.`);
+    seen.add(String(key));
+    rows.set(identity(name, String(key)), { bucket: name, key: String(key), position, payload: JSON.stringify(item) });
+  }
+  return rows;
+}
+
+/**
+ * The rows an append-only collection adds since `written`, the items and keys of the last
+ * save, which it brings up to date. A collection that was rewritten rather than appended to
+ * is written whole.
+ */
+function appendedRows(name, items, written) {
+  const kept = items.length >= written.items.length && written.items.every((item, index) => items[index] === item);
+  if (kept) {
+    const rows = arrayRows(name, items, written.items.length, written.keys);
+    for (let index = written.items.length; index < items.length; index++) written.items.push(items[index]);
+    return { rows, removed: [] };
+  }
+  const rows = arrayRows(name, items);
+  const keys = new Set([...rows.values()].map((row) => row.key));
+  const removed = [...written.keys].filter((key) => !keys.has(key)).map((key) => ({ bucket: name, key }));
+  written.items = items.slice();
+  written.keys = keys;
+  return { rows, removed };
 }
 
 function flatten(data) {
   const rows = new Map();
   for (const [name, value] of Object.entries(data)) {
-    if (Array.isArray(value)) {
+    if (Array.isArray(value) && appendOnly.has(name)) {
       rows.set(identity('$meta', name), { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'array' }) });
-      const seen = new Set();
-      for (let position = 0; position < value.length; position++) {
-        const item = value[position];
-        const key = itemKey(name, item);
-        if ((typeof key !== 'string' && typeof key !== 'number') || seen.has(String(key)))
-          throw new Error(`Persisted collection ${name} needs unique item IDs.`);
-        seen.add(String(key));
-        rows.set(identity(name, String(key)), { bucket: name, key: String(key), position, payload: payload(name, item) });
-      }
+    } else if (Array.isArray(value)) {
+      rows.set(identity('$meta', name), { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'array' }) });
+      for (const [key, row] of arrayRows(name, value)) rows.set(key, row);
     } else if (name === 'sessions' && value && typeof value === 'object') {
       rows.set(identity('$meta', name), { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'map' }) });
       for (const [key, item] of Object.entries(value))
@@ -96,7 +117,14 @@ function inflate(rows, fallback) {
 export async function createRowStore(driver, fallback, legacyState, onFatal = () => {}) {
   const stored = await driver.load();
   const data = stored.length ? inflate(stored, fallback) : legacyState ?? structuredClone(fallback);
-  let previous = new Map(stored.map((row) => [identity(row.bucket, row.key), row]));
+  const isAppended = (row) => appendOnly.has(row.bucket);
+  let previous = new Map(stored.filter((row) => !isAppended(row)).map((row) => [identity(row.bucket, row.key), row]));
+  // What each append-only collection held at the last save, by item and key.
+  const written = new Map();
+  for (const name of appendOnly) {
+    const keys = new Set(stored.filter((row) => row.bucket === name).map((row) => row.key));
+    written.set(name, { items: Array.isArray(data[name]) && stored.length ? data[name].slice() : [], keys });
+  }
   let queue = Promise.resolve();
   let failure;
   const fail = (error) => {
@@ -105,9 +133,9 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
       void Promise.resolve().then(() => onFatal(error)).catch(() => {});
     }
   };
-  async function commit(rows) {
-    const changed = [];
-    const removed = [];
+  async function commit(rows, appended = { rows: [], removed: [] }) {
+    const changed = appended.rows;
+    const removed = appended.removed;
     for (const [key, row] of rows)
       if (previous.get(key)?.payload !== row.payload || previous.get(key)?.position !== row.position)
         changed.push(row);
@@ -116,15 +144,28 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
     if (changed.length || removed.length) await driver.commit(changed, removed);
     previous = rows;
   }
-  if (!stored.length) await commit(flatten(data));
+  // Rows for the items appended since the last save; a failed save stops the store, so the
+  // collection's last save is recorded as soon as its rows are made.
+  function append() {
+    const result = { rows: [], removed: [] };
+    for (const name of appendOnly) {
+      if (!Array.isArray(data[name])) continue;
+      const { rows, removed } = appendedRows(name, data[name], written.get(name));
+      for (const row of rows.values()) result.rows.push(row);
+      for (const row of removed) result.removed.push(row);
+    }
+    return result;
+  }
+  if (!stored.length) await commit(flatten(data), append());
   return {
     data,
     save() {
       if (failure) return Promise.reject(failure);
       let rows;
-      try { rows = flatten(data); }
+      let appended;
+      try { rows = flatten(data); appended = append(); }
       catch (error) { fail(error); return Promise.reject(error); }
-      const next = queue.then(() => commit(rows)).catch((error) => { fail(error); throw error; });
+      const next = queue.then(() => commit(rows, appended)).catch((error) => { fail(error); throw error; });
       queue = next;
       return next;
     },
