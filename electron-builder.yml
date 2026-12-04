@@ -12,6 +12,10 @@ files:
   - packages/runner/src/**
   - dist/**
   - '!**/*.md'
+# Language servers run as their own processes, which can't read inside the archive.
+asarUnpack:
+  - node_modules/typescript/**
+  - node_modules/typescript-language-server/**
 extraResources:
   - from: dist-worker
     to: dist-worker
