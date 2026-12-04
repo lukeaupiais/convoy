@@ -20,6 +20,7 @@ test('the one Settings entry covers every former settings link', () => {
     [
       'Project settings',
       'Project work types',
+      'Project boards',
       'Project agents',
       'Project secrets',
       'Project production',

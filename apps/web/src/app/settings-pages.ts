@@ -8,6 +8,7 @@ export const settingsGroups: readonly (readonly [
     [
       ['Project settings', 'General'],
       ['Project work types', 'Work types'],
+      ['Project boards', 'Connected boards'],
       ['Project agents', 'Agents'],
       ['Project secrets', 'Secrets'],
       ['Project production', 'Production'],
