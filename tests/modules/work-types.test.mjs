@@ -70,12 +70,13 @@ test('types in use, duplicate IDs and impossible top-level types are refused', (
   );
 });
 
-test('new tickets get the asked type, Sub-task under a parent, else the board default or Task', () => {
+test('new tickets get the asked type, Sub-task under a parent, else the board type or Task', () => {
   const { types } = fixture();
   assert.equal(types.creationType({ projectId: 'alpha', workType: 'bug' }), 'bug');
   assert.equal(types.creationType({ projectId: 'alpha', parentId: 2 }), 'subtask');
   assert.equal(types.creationType({ projectId: 'alpha' }, 'story'), 'story');
-  assert.equal(types.creationType({ projectId: 'alpha' }, 'gone'), 'task');
+  assert.equal(types.creationType({ projectId: 'alpha' }, 'support'), 'support');
+  assert.equal(types.creationType({ projectId: 'alpha' }), 'task');
   assert.throws(() => types.creationType({ projectId: 'alpha', workType: 'saga' }), /work types/);
 });
 

@@ -101,7 +101,8 @@ export function createWorkTypes({ state }) {
         return c.workType;
       }
       if (c.parentId != null && known(c.projectId, 'subtask')) return 'subtask';
-      return boardType && known(c.projectId, boardType) ? boardType : 'task';
+      // A board's own creation type wins: its filters only show tickets of that type.
+      return boardType || 'task';
     },
     /** Check a type change on an existing ticket. */
     checkChange(t, workType) {
