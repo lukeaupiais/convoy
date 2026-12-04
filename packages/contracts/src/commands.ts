@@ -631,6 +631,8 @@ export type RuntimeCommandInputMap = {
   readFile: SessionTarget & { path: string; worktree?: string };
   /** The repository's other worktrees, such as the main checkout or ones Codex made, as VS Code lists them. */
   listWorktrees: SessionTarget;
+  /** Quick Open: paths of files whose names hold the query's letters in order, at most 1,000. */
+  findFiles: SessionTarget & { query: string };
   /** `baseHash` is the hash the file had when read, empty for a new file. */
   writeFile: SessionTarget & { path: string; content: string; baseHash: string };
   /** New folder, rename or move (`to`), and delete of a file or folder, from Code's explorer. */
@@ -1112,6 +1114,7 @@ type RuntimeCommandKnownResults = {
   listFiles: { entries: { name: string; folder: boolean; ignored: boolean }[]; truncated: boolean };
   readFile: { text: string; hash: string };
   listWorktrees: { worktrees: { path: string; branch: string }[] };
+  findFiles: { paths: string[]; truncated: boolean };
   writeFile: { hash: string };
   changeFiles: { path: string };
   commitCode: { commit: string; sync: BranchSync };

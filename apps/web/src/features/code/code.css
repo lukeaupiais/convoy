@@ -900,3 +900,19 @@
   align-items: center;
   gap: 6px;
 }
+
+/* Quick Open and the Command Palette share the theme picker's box. */
+.code-quick [role='option'] .code-quick-label {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-quick mark {
+  background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+}
