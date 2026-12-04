@@ -1,7 +1,8 @@
 import { CopyMinus, FilePlus, FolderPlus, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { registerCodeCommand } from './commands';
 import { ExplorerMenu, type ExplorerMenuItem } from './ExplorerMenu';
 import { FileTree, useDropTarget, type TreeActions, type TreeEdit } from './FileTree';
 import type { IconFor } from './file-icons';
@@ -126,6 +127,54 @@ export function Explorer({
       void loadFolder(folder).catch((caught) => setError(errorMessage(caught)));
   }
   const copy = (path: string) => void navigator.clipboard?.writeText(path).catch(() => {});
+
+  // The explorer's commands in the Command Palette, named as VS Code names them.
+  const latest = useRef({ startNew, target, refresh, copy, active, readOnly, setOpen });
+  latest.current = { startNew, target, refresh, copy, active, readOnly, setOpen };
+  useEffect(() => {
+    const run = latest.current;
+    const file = () => {
+      const path = latest.current.active;
+      return path && !path.startsWith('extension:') ? path : undefined;
+    };
+    const commands = [
+      {
+        id: 'explorer.newFile',
+        title: 'New File...',
+        category: 'File',
+        run: () => latest.current.startNew('file', latest.current.target()),
+      },
+      {
+        id: 'explorer.newFolder',
+        title: 'New Folder...',
+        category: 'File',
+        run: () => latest.current.startNew('folder', latest.current.target()),
+      },
+      {
+        id: 'explorer.refresh',
+        title: 'Refresh Explorer',
+        category: 'File',
+        run: () => latest.current.refresh(),
+      },
+      {
+        id: 'explorer.collapse',
+        title: 'Collapse Folders in Explorer',
+        category: 'File',
+        run: () => latest.current.setOpen(() => new Set()),
+      },
+      {
+        id: 'explorer.copyRelativePath',
+        title: 'Copy Relative Path of Active File',
+        category: 'File',
+        run: () => {
+          const path = file();
+          if (path) latest.current.copy(path);
+        },
+      },
+    ].filter((command) => !(run.readOnly && command.id.startsWith('explorer.new')));
+    const removers = commands.map(registerCodeCommand);
+    return () => removers.forEach((remove) => remove());
+  }, [readOnly]);
 
   const actions: TreeActions = {
     toggle: (path) => {
