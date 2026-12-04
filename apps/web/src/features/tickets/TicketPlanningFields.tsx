@@ -4,6 +4,8 @@ import { errorMessage } from '../../shared/lib/error';
 import { Select } from '../../shared/ui/Select';
 import { isEpic, openSprints } from '../board';
 import { parentChoices } from '../../shared/lib/ticket-tree';
+import { projectWorkTypes, workTypeOf } from '../../shared/lib/work-types';
+import { WorkTypeIcon } from '../../shared/ui/WorkTypeIcon';
 
 const patch = (ticket: Ticket, value: Record<string, unknown>) =>
   command('updateTicket', { taskId: ticket.id, revision: ticket.revision, patch: value });
@@ -32,7 +34,7 @@ function usePlanning(ticket: Ticket) {
 }
 
 /**
- * Jira's planning fields, each shown only once it means something: Sprint when the project has
+ * Jira's planning fields: the work type, then each other field only once it means something: Sprint when the project has
  * sprints, Parent (an epic or any other ticket, for sub-tasks), and the dates the Timeline draws.
  */
 export function TicketPlanningFields({
@@ -46,13 +48,41 @@ export function TicketPlanningFields({
 }) {
   const sprints = openSprints(state, ticket.projectId);
   const current = (state.sprints ?? []).find((s) => s.id === ticket.sprintId);
-  const parents = parentChoices(state.tickets, ticket);
+  const parents = parentChoices(state, ticket);
+  const types = projectWorkTypes(state, ticket.projectId);
+  const type = workTypeOf(state, ticket);
+  const typeChange = usePlanning(ticket);
   const sprint = usePlanning(ticket);
   const parent = usePlanning(ticket);
   const dates = usePlanning(ticket);
   const disabled = !runtimeAvailable;
   return (
     <>
+      <div>
+        <dt>Type</dt>
+        <dd className="ticket-type-field">
+          <WorkTypeIcon type={type} />
+          <Select
+            aria-label="Type"
+            className="ticket-property-picker"
+            value={type.id}
+            disabled={disabled || typeChange.busy}
+            onChange={(e) => void typeChange.save({ workType: e.target.value })}
+          >
+            {!types.some((t) => t.id === type.id) && <option value={type.id}>{type.name}</option>}
+            {types.map((t) => (
+              <option
+                key={t.id}
+                value={t.id}
+                disabled={t.topLevel && ticket.parentId !== undefined}
+              >
+                {t.name}
+              </option>
+            ))}
+          </Select>
+          {typeChange.message}
+        </dd>
+      </div>
       {(sprints.length > 0 || current) && !isEpic(ticket) && (
         <div>
           <dt>Sprint</dt>

@@ -19,6 +19,7 @@ test('the one Settings entry covers every former settings link', () => {
     settingsPages.map(([id]) => id),
     [
       'Project settings',
+      'Project work types',
       'Project agents',
       'Project secrets',
       'Project production',

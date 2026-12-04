@@ -19,6 +19,8 @@ import { RunWord } from '../../shared/ui/RunWord';
 import { doneColumnId } from './done-column';
 import { assigneeLabel } from './assignee-filter';
 import { cardTrees, type CardTree } from './card-tree';
+import { workTypeOf } from '../../shared/lib/work-types';
+import { WorkTypeIcon } from '../../shared/ui/WorkTypeIcon';
 
 export type BoardViewProps = {
   board: Board;
@@ -168,7 +170,9 @@ export const BoardView = memo(function BoardView({
               <div className="board-list-row" key={t.id}>
                 <div className="board-list-ticket">
                   <button onClick={() => onSelectTicket(t.id)}>
-                    <span>CVY-{t.id}</span>
+                    <span>
+                      <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
+                    </span>
                     <strong title={t.title}>{t.title}</strong>
                     {signal(t)}
                   </button>
@@ -307,7 +311,9 @@ export const BoardView = memo(function BoardView({
                           <strong title={t.title}>{t.title}</strong>
                           {signal(t)}
                           <span className="ticket-card-meta">
-                            <span className="task-id">CVY-{t.id}</span>
+                            <span className="task-id">
+                              <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
+                            </span>
                             {board.cardFields.includes('priority') && (
                               <span
                                 className={`ticket-priority priority-${t.priority.toLowerCase()}`}

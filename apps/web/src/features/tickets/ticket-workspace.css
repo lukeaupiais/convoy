@@ -1090,3 +1090,12 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 .ticket-property-date:not(:focus)[data-empty='true'] {
   color: var(--color-text-subtle);
 }
+.ticket-type-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-1);
+}
+.ticket-type-field > p {
+  grid-column: 1 / -1;
+}
