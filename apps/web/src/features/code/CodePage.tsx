@@ -408,8 +408,6 @@ export function CodePage({
     if (!listingsRef.current.has(path))
       void loadFolder(path).catch((caught) => setError(errorMessage(caught)));
   }
-
-  const tab = tabs.find((value) => value.path === active);
   // VS Code's quick input keys work anywhere in Code, even while the editor has focus.
   useEffect(() => {
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
