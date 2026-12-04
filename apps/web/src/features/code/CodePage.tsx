@@ -17,6 +17,8 @@ import { replaceAll, searchPattern, type SearchQuery } from './search';
 import { SourceControl } from './SourceControl';
 import { TerminalPanel } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
+import { serverNames } from './lsp/languages';
+import { useLanguageServers } from './lsp/useLanguageServers';
 import { changes as parseChanges, treeLetters, type Change } from './changes';
 import { activeEditor, registerCodeCommand } from './commands';
 import { keyLabel, registerEditorCommands } from './editor-commands';
@@ -288,11 +290,17 @@ export function CodePage({
     setError('');
     try {
       const file = (await readVia((at) => command('readFile', { ...at, path }))).result;
-      setTabs((list) => [...list, { path, ...file, draft: file.text }]);
+      // A jump from the language server can ask for a file twice; it opens once.
+      setTabs((list) =>
+        list.some((value) => value.path === path)
+          ? list
+          : [...list, { path, ...file, draft: file.text }],
+      );
     } catch (caught) {
       setError(errorMessage(caught));
     }
   }
+  const tab = tabs.find((value) => value.path === active);
   // Another file of the open branch, read for extensions; a missing one is undefined.
   async function readOther(path: string) {
     if (!workspace) return undefined;
@@ -302,6 +310,13 @@ export function CodePage({
       return undefined;
     }
   }
+  const languageServers = useLanguageServers({
+    sessionId: viewing ? undefined : workspace?.sessionId,
+    withControl,
+    tabs: { open: (path) => showInTree(path), read: readOther },
+    activePath: tab?.path,
+  });
+  const serverState = languageServers.server && languageServers.states[languageServers.server];
   const [saving, setSaving] = useState(false);
   function edit(path: string, draft: string) {
     setTabs((list) => list.map((tab) => (tab.path === path ? { ...tab, draft } : tab)));
@@ -488,8 +503,6 @@ export function CodePage({
       return next;
     });
   }
-
-  const tab = tabs.find((value) => value.path === active);
   // VS Code's quick input keys work anywhere in Code, even while the editor has focus.
   useEffect(() => {
     const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -747,6 +760,7 @@ export function CodePage({
                     colorTheme={colorTheme}
                     readFile={readOther}
                     reveal={reveal?.path === tab.path ? reveal : undefined}
+                    languageServer={viewing ? undefined : languageServers.extensionFor(tab.path)}
                   />
                 </>
               ) : extension ? (
@@ -850,6 +864,24 @@ export function CodePage({
             onClick={() => void push()}
           >
             {sync.behind}↓ {sync.ahead}↑
+          </button>
+        )}
+        {languageServers.server && serverState && (
+          <button
+            className="code-language"
+            title={
+              serverState.status === 'ready'
+                ? `${serverNames[languageServers.server]} language server is running`
+                : 'message' in serverState
+                  ? `${serverState.message} Click to start it again.`
+                  : `Starting the ${serverNames[languageServers.server]} language server`
+            }
+            disabled={serverState.status === 'starting' || serverState.status === 'ready'}
+            onClick={() => languageServers.restart(languageServers.server!)}
+          >
+            {'{ }'} {serverNames[languageServers.server]}
+            {serverState.status === 'starting' && ' …'}
+            {(serverState.status === 'stopped' || serverState.status === 'unavailable') && ' ⚠'}
           </button>
         )}
       </footer>
