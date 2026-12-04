@@ -49,7 +49,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
   for (const value of state.ticketConnections) {
     value.enabled ??= true;
     value.capabilities ??= { import: true, create: value.provider === 'linear', update: value.provider === 'linear' };
-    if (statusReadingProviders.includes(value.provider)) value.capabilities.statusWrite = true;
+    if (statusReadingProviders.includes(value.provider)) value.capabilities.statusWrite = value.statusMode !== 'source';
   }
   for (const value of state.tickets) {
     value.origin ??= value.source === 'browser-import' ? 'browser-import' : value.source === 'session-migration' ? 'session-migration' : 'convoy';
@@ -775,8 +775,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
         const capabilities = { import: true, create: native, update: native,
           threadRead: Boolean(c.provider === 'custom-http' && manifest?.operations?.thread),
           reply: Boolean(c.provider === 'custom-http' && manifest?.operations?.reply) };
-        capabilities.statusWrite = native || Boolean(manifest?.operations?.status);
-        const kept = ['sourceTypes', 'typeMap', 'levelMap', ...(rematch ? [] : ['statusMap', 'statusTargets'])];
+        capabilities.statusWrite = native ? old?.statusMode !== 'source' : Boolean(manifest?.operations?.status);
+        const kept = ['statusMode', 'sourceTypes', 'typeMap', 'levelMap', ...(rematch ? [] : ['statusMap', 'statusTargets'])];
         const value = { id: old?.id ?? randomUUID(), organizationId: c.organizationId, provider: c.provider, name: text(c.name, 'Connection name', 100), ...providerFields, ...(old ? Object.fromEntries(kept.filter(key => old[key] !== undefined).map(key => [key, old[key]])) : {}), capabilities, enabled: c.enabled ?? old?.enabled ?? true, revision: (old?.revision ?? 0) + 1 };
         if (old) {
           if (rematch) { delete old.statusMap; delete old.statusTargets; }
@@ -813,6 +813,12 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (typeMap && Object.values(typeMap).some(value => value !== '' && !types.some(type => type.id === value))) throw new Error('Map each source type to one of the project\'s work types.');
         if (levelMap && Object.entries(levelMap).some(([kind, value]) => !(containerKinds[source.provider] ?? []).includes(kind) || value !== '' && !workTypes.topLevel(binding.projectId, value)))
           throw new Error('Containers can only become top-level work types, like Epic.');
+        if (c.statusMode !== undefined) {
+          if (!['two-way', 'source'].includes(c.statusMode) || !statusReadingProviders.includes(source.provider)) throw new Error('Status can be two-way or follow the source only.');
+          // Source only: Convoy follows the source and its cards can't be moved on the board.
+          if (c.statusMode === 'source') source.statusMode = 'source'; else delete source.statusMode;
+          source.capabilities.statusWrite = c.statusMode !== 'source';
+        }
         Object.assign(source, Object.fromEntries(Object.entries({ statusMap, statusTargets, typeMap, levelMap }).filter(([, value]) => value !== undefined)));
         source.revision++;
         await save(); return source;

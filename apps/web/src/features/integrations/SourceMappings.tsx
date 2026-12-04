@@ -45,6 +45,9 @@ export function SourceMappings({
   const [statusTargets, setStatusTargets] = useState(connection.statusTargets ?? {});
   const [typeMap, setTypeMap] = useState(connection.typeMap ?? {});
   const [levelMap, setLevelMap] = useState(connection.levelMap ?? {});
+  const [statusMode, setStatusMode] = useState<'two-way' | 'source'>(
+    connection.statusMode ?? 'two-way',
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -53,12 +56,13 @@ export function SourceMappings({
   const app = appName[connection.provider] ?? 'Source';
   const statuses = Object.keys(connection.statusMap ?? {});
   const changed =
-    JSON.stringify([statusMap, statusTargets, typeMap, levelMap]) !==
+    JSON.stringify([statusMap, statusTargets, typeMap, levelMap, statusMode]) !==
     JSON.stringify([
       connection.statusMap ?? {},
       connection.statusTargets ?? {},
       connection.typeMap ?? {},
       connection.levelMap ?? {},
+      connection.statusMode ?? 'two-way',
     ]);
   function mapStatus(status: string, column: string) {
     const next = { ...statusMap, [status]: column };
@@ -76,6 +80,7 @@ export function SourceMappings({
         revision: connection.revision,
         statusMap,
         statusTargets,
+        statusMode,
         ...(connection.sourceTypes ? { typeMap } : {}),
         ...(Object.keys(levelMap).length ? { levelMap } : {}),
       });
@@ -88,6 +93,35 @@ export function SourceMappings({
   }
   return (
     <div className="source-mappings">
+      {statuses.length > 0 && (
+        <fieldset className="source-status-mode">
+          <legend>Status</legend>
+          <label>
+            <input
+              type="radio"
+              name={`status-mode-${connection.id}`}
+              checked={statusMode === 'two-way'}
+              onChange={() => setStatusMode('two-way')}
+            />
+            <span>
+              Two-way
+              <small>Moving a ticket in Convoy moves it in {app}, and the other way round.</small>
+            </span>
+          </label>
+          <label>
+            <input
+              type="radio"
+              name={`status-mode-${connection.id}`}
+              checked={statusMode === 'source'}
+              onChange={() => setStatusMode('source')}
+            />
+            <span>
+              {app} only
+              <small>Convoy follows {app}. Its tickets can’t be moved on the board.</small>
+            </span>
+          </label>
+        </fieldset>
+      )}
       {statuses.length > 0 && (
         <table className="source-mapping-table">
           <thead>

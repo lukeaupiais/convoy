@@ -467,6 +467,7 @@ export type RuntimeCommandInputMap = {
     revision: number;
     statusMap?: Record<string, string>;
     statusTargets?: Record<string, string>;
+    statusMode?: 'two-way' | 'source';
     typeMap?: Record<string, string>;
     levelMap?: Record<string, string>;
   };

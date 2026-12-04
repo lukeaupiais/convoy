@@ -119,3 +119,16 @@ test('the mapping tables can be edited, within the board and the project', async
   await f.catalog.command({ action: 'syncTicketImportBinding', id: f.binding.id });
   assert.equal(f.source.typeMap.Feature, 'story');
 });
+
+test('a board set to follow Linear only stops board moves from writing back', async () => {
+  const f = await fixture();
+  await f.catalog.command({ action: 'saveSourceMapping', id: f.source.id, revision: f.source.revision, statusMode: 'source' });
+  assert.equal(f.source.capabilities.statusWrite, false);
+  assert.equal(f.source.statusMode, 'source');
+  const saved = await f.catalog.command({ action: 'saveTicketConnection', id: f.source.id, revision: f.source.revision, organizationId: 'org', provider: 'linear', name: 'Product', teamId: f.source.teamId, credentialEnv: env });
+  assert.equal(saved.capabilities.statusWrite, false);
+  await f.catalog.command({ action: 'saveSourceMapping', id: f.source.id, revision: f.source.revision, statusMode: 'two-way' });
+  assert.equal(f.source.capabilities.statusWrite, true);
+  assert.equal(f.source.statusMode, undefined);
+  await assert.rejects(f.catalog.command({ action: 'saveSourceMapping', id: f.source.id, revision: f.source.revision, statusMode: 'sometimes' }), /two-way/);
+});
