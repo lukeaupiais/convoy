@@ -22,16 +22,32 @@ async function graphql(connection, query, variables, fetcher = fetch) {
 
 export function createLinearTickets({ fetcher = fetch } = {}) {
   const call = (connection, query, variables) => graphql(connection, query, variables, fetcher);
-  const normalize = (issue) => issue && ({
-    remoteId: issue.id,
-    remoteKey: issue.identifier,
-    url: issue.url,
-    title: issue.title,
-    description: issue.description ?? '',
-    remoteVersion: issue.updatedAt ?? `${issue.title}\n${issue.description ?? ''}`,
-    fieldOwnership: { title: 'external', description: 'external' },
-    ...(issue.team ? { sourceScope: issue.team.id } : {}),
-  });
+  // A matched workflow state makes status two-way; sub-issues keep their parent.
+  const normalize = (connection, issue) => {
+    if (!issue) return issue;
+    const status = issue.state ? connection.statusMap?.[issue.state.name] : undefined;
+    return {
+      remoteId: issue.id,
+      remoteKey: issue.identifier,
+      url: issue.url,
+      title: issue.title,
+      description: issue.description ?? '',
+      remoteVersion: issue.updatedAt ?? `${issue.title}\n${issue.description ?? ''}`,
+      fieldOwnership: { title: 'external', description: 'external', ...(status !== undefined ? { status: 'external' } : {}) },
+      ...(issue.state ? { rawStatus: issue.state.name, ...(status !== undefined ? { status } : {}) } : {}),
+      ...('parent' in issue ? { parentRemoteId: issue.parent?.id ?? null } : {}),
+      ...(issue.team ? { sourceScope: issue.team.id } : {}),
+    };
+  };
+  const fields = 'id identifier url title description updatedAt state { id name type } parent { id }';
+  async function states(connection) {
+    const data = await call(connection,
+      'query($id: String!) { team(id: $id) { states(first: 100) { nodes { id name type position } } } }',
+      { id: connection.teamId });
+    const nodes = data.team?.states?.nodes;
+    if (!Array.isArray(nodes)) throw new Error('Linear team states are unavailable.');
+    return [...nodes].sort((a, b) => a.position - b.position);
+  }
   return {
     assertReady(connection) { credential(connection); },
     async probe(connection) {
@@ -47,32 +63,45 @@ export function createLinearTickets({ fetcher = fetch } = {}) {
         { input: { teamId: connection.teamId, title: ticket.title, description: ticket.description } });
       const issue = data.issueCreate?.issue;
       if (!data.issueCreate?.success || !issue?.id || !issue?.identifier || !issue?.url) throw new Error('Linear did not confirm issue creation.');
-      return normalize(issue);
+      return normalize(connection, issue);
     },
     async getIssue(connection, remoteId) {
       const data = await call(connection,
-        'query($id: String!) { issue(id: $id) { id identifier url title description updatedAt team { id } } }',
+        `query($id: String!) { issue(id: $id) { ${fields} team { id } } }`,
         { id: remoteId });
-      return normalize(data.issue);
+      return normalize(connection, data.issue);
+    },
+    async listStatuses(connection) {
+      return (await states(connection)).map(({ name, type }) => ({ name, type }));
+    },
+    async setStatus(connection, remoteId, { status }) {
+      const state = (await states(connection)).find(value => value.name === status);
+      if (!state) throw Object.assign(new Error(`Linear has no "${status}" state for this team.`), { status: 422 });
+      const data = await call(connection,
+        `mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { ${fields} } } }`,
+        { id: remoteId, input: { stateId: state.id } });
+      const issue = data.issueUpdate?.issue;
+      if (!data.issueUpdate?.success || issue?.id !== remoteId || issue.state?.id !== state.id) throw new Error('Linear did not confirm the state change.');
+      return normalize(connection, issue);
     },
     async updateIssue(connection, remoteId, fields) {
       const data = await call(connection,
         'mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { id identifier url title description } } }',
         { id: remoteId, input: fields });
       if (!data.issueUpdate?.success || data.issueUpdate.issue?.id !== remoteId) throw new Error('Linear did not confirm the issue update.');
-      return normalize(data.issueUpdate.issue);
+      return normalize(connection, data.issueUpdate.issue);
     },
     async listIssues(connection, limit) {
       return (await this.listIssuesPage(connection, limit)).items;
     },
     async listIssuesPage(connection, limit, cursor) {
       const data = await call(connection,
-        'query($id: String!, $first: Int!, $after: String) { team(id: $id) { issues(first: $first, after: $after) { nodes { id identifier url title description updatedAt } pageInfo { hasNextPage endCursor } } } }',
+        `query($id: String!, $first: Int!, $after: String) { team(id: $id) { issues(first: $first, after: $after) { nodes { ${fields} } pageInfo { hasNextPage endCursor } } } }`,
         { id: connection.teamId, first: limit, after: cursor ?? null });
       if (!data.team?.issues?.nodes) throw new Error('Linear team or issues unavailable.');
       const { nodes, pageInfo } = data.team.issues;
       if (pageInfo?.hasNextPage && (!pageInfo.endCursor || !nodes.length)) throw new Error('Linear returned an invalid next page.');
-      return { items: nodes.map(normalize), nextCursor: pageInfo?.hasNextPage ? pageInfo.endCursor : undefined };
+      return { items: nodes.map(issue => normalize(connection, issue)), nextCursor: pageInfo?.hasNextPage ? pageInfo.endCursor : undefined };
     },
   };
 }

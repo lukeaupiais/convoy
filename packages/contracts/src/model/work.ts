@@ -131,6 +131,10 @@ type TicketConnectionBase = {
     reply?: boolean;
     statusWrite?: boolean;
   };
+  /** Linear: what each source status means on the board, filled by name and kind on first sync. */
+  statusMap?: Record<string, string>;
+  /** Linear: the source status a move to each board status sets. */
+  statusTargets?: Record<string, string>;
   revision: number;
 };
 export type TicketConnection = TicketConnectionBase &

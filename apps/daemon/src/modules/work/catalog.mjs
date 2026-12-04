@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createBoards } from './boards.mjs';
+import { mappedStatus, matchStatuses, projectStatuses, statusTarget } from './source-statuses.mjs';
 import { requiredText as text } from '../../shared/validation.mjs';
 export const phases = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 export function createCatalog({ state, save, execution, externalTickets, contextFiles, referencedColumn, referencedBoard, validateRuntimeSelection = () => { throw new Error('Runtime selection unavailable.'); }, replyContext = () => ({}) }) {
@@ -23,6 +24,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
   for (const value of state.ticketConnections) {
     value.enabled ??= true;
     value.capabilities ??= { import: true, create: value.provider === 'linear', update: value.provider === 'linear' };
+    if (value.provider === 'linear') value.capabilities.statusWrite = true;
   }
   for (const value of state.tickets) {
     value.origin ??= value.source === 'browser-import' ? 'browser-import' : value.source === 'session-migration' ? 'session-migration' : 'convoy';
@@ -278,9 +280,9 @@ export function createCatalog({ state, save, execution, externalTickets, context
     if (owners.length !== 1) throw new Error('Ticket status needs exactly one external owner.');
     const source = activeConnection(owners[0].connectionId);
     if (!source.capabilities?.statusWrite) throw new Error("This ticket's status is owned by the external source, which does not support status writes.");
-    const matches = Object.entries(source.manifest?.values?.status ?? {}).filter(([, value]) => value === status);
-    if (matches.length !== 1) throw new Error('Source status mapping must identify exactly one writable value.');
-    return { connectionId: source.id, status: matches[0][0] };
+    const target = statusTarget(source, status);
+    if (target === undefined) throw new Error(`${source.name} has no status matched to ${status}.`);
+    return { connectionId: source.id, status: target };
   }
   async function writeTicketStatus(t, status, command) {
     const target = statusWriteTarget(t, status);
@@ -298,7 +300,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
     if (!link || (link.fieldOwnership?.status ?? 'external') !== 'external') throw new Error('External source does not own this ticket status.');
     const rawStatus = text(c.status, 'Source status', 80);
     const remoteVersion = text(link.remoteVersion, 'Remote version', 500);
-    const expectedStatus = c.expectedStatus ?? source.manifest?.values?.status?.[rawStatus];
+    const expectedStatus = c.expectedStatus ?? mappedStatus(source, rawStatus);
     if (expectedStatus !== undefined) boards.validateTicketUpdate(t, { status: expectedStatus });
     const unresolved = state.ticketStatusChanges.find(value => value.ticketId === t.id && value.connectionId === source.id && value.id !== requestId && ['pending', 'outcome-unknown'].includes(value.state));
     if (unresolved) throw new Error('A source status change is awaiting confirmation. Refresh before changing status again.');
@@ -418,6 +420,28 @@ export function createCatalog({ state, save, execution, externalTickets, context
     await save();
     return true;
   }
+  /** Sub-issues keep their place: each linked ticket sits under the ticket linked to its remote parent. */
+  function linkSourceParents(source) {
+    const linked = new Map();
+    for (const t of state.tickets) for (const value of t.externalLinks ?? []) if (value.connectionId === source.id) linked.set(value.remoteId, { t, value });
+    for (const { t, value } of linked.values()) {
+      if (value.parentRemoteId === undefined || t.workType === 'epic') continue;
+      const parent = value.parentRemoteId === null ? null : linked.get(value.parentRemoteId)?.t;
+      if (value.parentRemoteId !== null && (!parent || parent.projectId !== t.projectId)) continue;
+      let loop = false;
+      for (let at = parent; at && !loop; at = at.parentId !== undefined ? ticket(at.parentId) : null) loop = at.id === t.id;
+      if (loop) continue;
+      if (parent) t.parentId = parent.id;
+      else if (t.parentId !== undefined && ticket(t.parentId)?.externalLinks?.some(v => v.connectionId === source.id)) delete t.parentId;
+    }
+  }
+  /** Match a source's statuses to the project's columns before importing, keeping choices already made. */
+  async function matchSourceStatuses(source, projectId) {
+    const remote = await externalTickets?.listStatuses?.(source);
+    if (!remote) return;
+    Object.assign(source, matchStatuses(remote, projectStatuses(state, projectId), source));
+    await save();
+  }
   async function importPage(c, source, remote, binding, runId, nextCursor) {
     const planned = []; let imported = 0; let updated = 0;
     for (const normalized of remote) {
@@ -425,21 +449,23 @@ export function createCatalog({ state, save, execution, externalTickets, context
       if (existing && existing.projectId !== c.projectId) throw new Error('External issue is already linked to another project.');
       if (existing && binding && existing.workType && existing.workType !== binding.workType) throw new Error('Imported ticket has a different work type.');
       const ownership = normalized.fieldOwnership ?? { title: 'external', description: 'external' };
-      const remoteLink = { ...link(source, normalized), remoteTitle: normalized.title, remoteDescription: normalized.description ?? '', ...(normalized.status !== undefined ? { remoteStatus: normalized.rawStatus ?? normalized.status, mappedStatus: normalized.status } : {}), ...(normalized.priority !== undefined ? { remotePriority: normalized.rawPriority ?? normalized.priority, mappedPriority: normalized.priority } : {}), fieldOwnership: ownership };
+      const remoteLink = { ...link(source, normalized), ...(normalized.parentRemoteId !== undefined ? { parentRemoteId: normalized.parentRemoteId } : {}), remoteTitle: normalized.title, remoteDescription: normalized.description ?? '', ...(normalized.status !== undefined ? { remoteStatus: normalized.rawStatus ?? normalized.status, mappedStatus: normalized.status } : {}), ...(normalized.priority !== undefined ? { remotePriority: normalized.rawPriority ?? normalized.priority, mappedPriority: normalized.priority } : {}), fieldOwnership: ownership };
       if (existing) {
         const previous = existing.externalLinks.find(value => value.connectionId === source.id && value.remoteId === normalized.remoteId);
-        remoteLink.fieldOwnership = previous.fieldOwnership ?? remoteLink.fieldOwnership;
+        // A source that starts owning status (Linear once its states are matched) takes over from Convoy's value.
+        const takesStatus = ownership.status === 'external' && !previous.fieldOwnership?.status && normalized.status !== undefined;
+        remoteLink.fieldOwnership = { ...(takesStatus ? { status: 'external' } : {}), ...(previous.fieldOwnership ?? ownership) };
         const titleChanged = previous.remoteTitle !== normalized.title;
         const descriptionChanged = previous.remoteDescription !== (normalized.description ?? '');
         const previousStatus = previous.mappedStatus ?? previous.remoteStatus;
         const previousPriority = previous.mappedPriority ?? previous.remotePriority;
-        const statusChanged = normalized.status !== undefined && previousStatus !== undefined && previousStatus !== normalized.status;
+        const statusChanged = normalized.status !== undefined && (takesStatus ? existing.status !== normalized.status : previousStatus !== undefined && previousStatus !== normalized.status);
         const priorityChanged = normalized.priority !== undefined && previousPriority !== undefined && previousPriority !== normalized.priority;
         const changed = titleChanged || descriptionChanged || statusChanged || priorityChanged || previous.remoteVersion !== normalized.remoteVersion;
         const ownedByExternal = field => (remoteLink.fieldOwnership[field] ?? 'external') === 'external';
         const conflict = titleChanged && ownedByExternal('title') && existing.title !== previous.remoteTitle
           || descriptionChanged && ownedByExternal('description') && existing.description !== previous.remoteDescription
-          || statusChanged && ownedByExternal('status') && previousStatus !== undefined && existing.status !== previousStatus
+          || statusChanged && !takesStatus && ownedByExternal('status') && previousStatus !== undefined && existing.status !== previousStatus
           || priorityChanged && ownedByExternal('priority') && previousPriority !== undefined && existing.priority !== previousPriority;
         const next = { ...existing, ...(binding ? { workType: binding.workType } : {}), externalLinks: existing.externalLinks.map(value => value === previous ? remoteLink : value) };
         if (changed && conflict) {
@@ -475,6 +501,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       if (change.old) Object.assign(change.old, change.next);
       else state.tickets.push(change.next);
     }
+    linkSourceParents(source);
     if (binding) {
       for (const change of planned) {
         const membership = state.ticketImportMemberships.find(value => value.bindingId === binding.id && value.ticketId === change.next.id);
@@ -667,8 +694,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
         const capabilities = { import: true, create: c.provider === 'linear', update: c.provider === 'linear',
           threadRead: Boolean(c.provider === 'custom-http' && manifest?.operations?.thread),
           reply: Boolean(c.provider === 'custom-http' && manifest?.operations?.reply) };
-        capabilities.statusWrite = Boolean(c.provider === 'custom-http' && manifest?.operations?.status);
-        const value = { id: old?.id ?? randomUUID(), organizationId: c.organizationId, provider: c.provider, name: text(c.name, 'Connection name', 100), ...providerFields, capabilities, enabled: c.enabled ?? old?.enabled ?? true, revision: (old?.revision ?? 0) + 1 };
+        capabilities.statusWrite = c.provider === 'linear' || Boolean(manifest?.operations?.status);
+        const value = { id: old?.id ?? randomUUID(), organizationId: c.organizationId, provider: c.provider, name: text(c.name, 'Connection name', 100), ...providerFields, ...(old?.statusMap ? { statusMap: old.statusMap, statusTargets: old.statusTargets } : {}), capabilities, enabled: c.enabled ?? old?.enabled ?? true, revision: (old?.revision ?? 0) + 1 };
         if (old) Object.assign(old, value); else state.ticketConnections.push(value);
         await save(); return value;
       }
@@ -855,6 +882,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
         const runId = binding.runId ?? randomUUID();
         binding.lastAttemptAt = new Date().toISOString();
         await save();
+        try { await matchSourceStatuses(source, owner.id); }
+        catch (error) { binding.lastError = error.message; await save(); throw error; }
         let imported = 0; let updated = 0; let pages = 0; let cursor = binding.cursor;
         const cursors = new Set();
         syncingBindings.add(binding.id);
@@ -963,6 +992,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (!externalTickets) throw new Error('External ticket adapter is unavailable.');
         const limit = c.limit ?? 50;
         if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Import limit must be 1–100.');
+        await matchSourceStatuses(source, owner.id);
         const remote = normalizedRemotePage(await externalTickets.listIssues(source, limit));
         return importPage(c, source, remote);
       }

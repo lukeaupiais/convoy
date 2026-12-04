@@ -12,6 +12,7 @@ export function writableTicketStatuses(
   if (owners.length !== 1) return [];
   const source = connections.find((value) => value.id === owners[0].connectionId && value.enabled);
   if (!source?.capabilities?.statusWrite) return [];
+  if (source.statusTargets) return Object.keys(source.statusTargets);
   const values = Object.values(source.manifest?.values?.status ?? {});
   return values.filter((value) => values.filter((other) => other === value).length === 1);
 }
