@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { ExplorerMenu, type ExplorerMenuItem } from './ExplorerMenu';
-import { FileTree, type TreeActions, type TreeEdit } from './FileTree';
+import { FileTree, useDropTarget, type TreeActions, type TreeEdit } from './FileTree';
 import type { IconFor } from './file-icons';
-import { folderOf, parentFolders, type FolderEntry, type TreeNode } from './file-tree';
+import { folderOf, parentFolders, within, type FolderEntry, type TreeNode } from './file-tree';
 
 /** A change the explorer asks the workspace for. */
 export type FileChange =
@@ -14,7 +14,7 @@ export type FileChange =
 
 /**
  * VS Code's explorer: the file tree with New File, New Folder, Refresh and Collapse Folders
- * in its title, a context menu on each row and names typed in place.
+ * in its title, a context menu on each row, names typed in place, and drag to move.
  */
 export function Explorer({
   tree,
@@ -110,6 +110,17 @@ export function Explorer({
     );
     if (ok) await apply({ operation: 'delete', path: node.path }, [folderOf(node.path)]);
   }
+  async function drop(from: string, folder: string) {
+    const name = from.slice(from.lastIndexOf('/') + 1);
+    if (readOnly || folderOf(from) === folder || within(folder, from)) return;
+    if (taken(folder, name)) return setError(`${folder || 'The root'} already has ${name}.`);
+    const ok = await confirmAction(`Move ${name} into ${folder || 'the root folder'}?`, {
+      confirmLabel: 'Move',
+      danger: false,
+    });
+    const to = folder ? `${folder}/${name}` : name;
+    if (ok) await apply({ operation: 'move', path: from, to }, [folderOf(from), folder]);
+  }
   function refresh() {
     for (const folder of ['', ...open].filter((f) => listings.has(f)))
       void loadFolder(folder).catch((caught) => setError(errorMessage(caught)));
@@ -140,8 +151,10 @@ export function Explorer({
     rename: (node) =>
       !readOnly && setEdit({ kind: 'rename', path: node.path, folder: node.folder }),
     remove: (node) => void remove(node),
+    drop: (from, folder) => void drop(from, folder),
     finishEdit: (name) => void finishEdit(name),
   };
+  const root = useDropTarget('', actions.drop);
 
   function menuItems(node?: TreeNode): ExplorerMenuItem[] {
     const parent = node ? (node.folder ? node.path : folderOf(node.path)) : '';
@@ -197,7 +210,8 @@ export function Explorer({
         </button>
       </div>
       <div
-        className="code-files-tree"
+        className={root.over ? 'code-files-tree is-drop' : 'code-files-tree'}
+        {...root.props}
         onContextMenu={(event: MouseEvent) => {
           if (readOnly) return;
           event.preventDefault();
