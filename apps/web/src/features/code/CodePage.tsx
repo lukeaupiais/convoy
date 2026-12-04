@@ -19,13 +19,15 @@ import { SettingsPage } from './SettingsPage';
 import { readSettings, writeSettings, type CodeSettings } from './settings';
 import { replaceAll, searchPattern, type SearchQuery } from './search';
 import { SourceControl } from './SourceControl';
+import { Outline } from './Outline';
 import { ProblemsView, problemCounts } from './ProblemsView';
+import { flatten, kindNames } from './lsp/symbols';
 import { TerminalPanel, type PanelView } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
 import { serverNames } from './lsp/languages';
 import { useLanguageServers } from './lsp/useLanguageServers';
 import { changes as parseChanges, treeLetters, type Change } from './changes';
-import { activeEditor, registerCodeCommand } from './commands';
+import { activeEditor, registerCodeCommand, setSymbolProvider } from './commands';
 import { keyLabel, registerEditorCommands } from './editor-commands';
 import {
   catalog,
@@ -374,6 +376,27 @@ export function CodePage({
   );
   const counts = problemCounts(problemFiles);
   const [panelView, setPanelView] = useState<PanelView>('terminal');
+  // Go to Symbol in Editor (⌘⇧O, or @ in Quick Open) lists the server's symbols of the open file.
+  const symbolPath = useRef<string>(undefined);
+  symbolPath.current = viewing ? undefined : tab?.path;
+  useEffect(() => {
+    setSymbolProvider(async (view) => {
+      const path = symbolPath.current;
+      if (!path) return [];
+      const { doc } = view.state;
+      return flatten(await languageServers.symbolsOf(path)).map((symbol) => ({
+        name: symbol.name,
+        kind: kindNames[symbol.kind],
+        detail: symbol.container || kindNames[symbol.kind],
+        from: Math.min(
+          doc.line(Math.min(symbol.at.line + 1, doc.lines)).from + symbol.at.character,
+          doc.length,
+        ),
+      }));
+    });
+    return () => setSymbolProvider(undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [saving, setSaving] = useState(false);
   function edit(path: string, draft: string) {
     setTabs((list) => list.map((tab) => (tab.path === path ? { ...tab, draft } : tab)));
@@ -577,6 +600,7 @@ export function CodePage({
       const key = event.key.toLowerCase();
       let opened: string | undefined;
       if (mod && key === 'p' && !event.altKey) opened = event.shiftKey ? '>' : '';
+      else if (mod && key === 'o' && event.shiftKey && !event.altKey) opened = '@';
       else if (event.key === 'F1') opened = '>';
       else if (mod && key === ',') {
         event.preventDefault();
@@ -613,6 +637,12 @@ export function CodePage({
         title: 'Go to File...',
         keys: keyLabel('Mod-p'),
         run: () => setQuick(''),
+      }),
+      registerCodeCommand({
+        id: 'workbench.gotoSymbol',
+        title: 'Go to Symbol in Editor...',
+        keys: keyLabel('Mod-Shift-o'),
+        run: () => setQuick('@'),
       }),
       registerCodeCommand({
         id: 'workbench.gotoLine',
@@ -769,6 +799,15 @@ export function CodePage({
               />
               {truncated && (
                 <p className="code-note">Large folders show their first 10,000 entries.</p>
+              )}
+              {!viewing && (
+                <Outline
+                  path={tab?.path}
+                  version={`${serverState ? serverState.status : ''}
+${tab?.draft ?? ''}`}
+                  symbolsOf={languageServers.symbolsOf}
+                  reveal={(path, symbol) => void languageServers.reveal(path, symbol.at)}
+                />
               )}
               {!viewing && (
                 <SourceControl
@@ -961,7 +1000,9 @@ export function CodePage({
                 content: (
                   <ProblemsView
                     files={problemFiles}
-                    reveal={(file, item) => void languageServers.reveal(file, item)}
+                    reveal={(file, item) =>
+                      void languageServers.reveal(file.path, item.range.start)
+                    }
                   />
                 ),
               }}
