@@ -32,6 +32,7 @@ import { command, useRuntime, type ContextRef } from '../shared/api/runtime';
 import { copyText, newId } from '../shared/lib/browser';
 import { ProjectSettings } from '../features/projects/ProjectSettings';
 import { ProjectSecrets } from '../features/projects/ProjectSecrets';
+import { ProjectWorkTypes } from '../features/projects/ProjectWorkTypes';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -487,6 +488,7 @@ function App() {
         'Project settings': 'General',
         'Project agents': 'Agents',
         'Project secrets': 'Secrets',
+        'Project work types': 'Work types',
         'Project production': 'Production',
         Agents: 'Agent profiles',
         Review: 'Review changes',
@@ -746,6 +748,17 @@ function App() {
                 state={liveRuntime}
                 onManageAgents={() => navigate('Agents')}
               />
+            </fieldset>
+          </section>
+        )}
+        {page === 'Project work types' && project && liveRuntime && (
+          <section className="runtime-page project-settings-page">
+            <fieldset
+              className="stale-settings-controls"
+              disabled={runtimeStale}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
+              <ProjectWorkTypes key={project.id} project={project} state={liveRuntime} />
             </fieldset>
           </section>
         )}

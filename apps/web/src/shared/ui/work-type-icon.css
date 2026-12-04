@@ -1,0 +1,22 @@
+.work-type-icon {
+  flex: none;
+  vertical-align: -2px;
+}
+.work-type-gold {
+  color: var(--color-accent);
+}
+.work-type-teal {
+  color: var(--color-teal);
+}
+.work-type-green {
+  color: var(--color-success);
+}
+.work-type-amber {
+  color: var(--color-warning);
+}
+.work-type-red {
+  color: var(--color-danger);
+}
+.work-type-grey {
+  color: var(--color-text-subtle);
+}
