@@ -49,3 +49,16 @@ export function staleFolder(
   }
   return undefined;
 }
+
+/** The folder a path is in, '' for the root. */
+export const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+
+/** Where a path ends up when `from` moves to `to`: itself, or under the moved folder. */
+export function movedPath(path: string, from: string, to: string) {
+  if (path === from) return to;
+  return path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
+}
+
+/** Whether `path` is `folder` or inside it. */
+export const within = (path: string, folder: string) =>
+  path === folder || path.startsWith(`${folder}/`);

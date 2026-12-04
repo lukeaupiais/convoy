@@ -228,6 +228,7 @@ export const runtimeCommandContracts = {
   readFile: session(['path'], ['worktree']),
   listWorktrees: session(),
   findFiles: session(['query']),
+  searchFiles: session(['query'], ['regex', 'caseSensitive', 'glob']),
   writeFile: session(['path', 'content', 'baseHash']),
   changeFiles: session(['operation', 'path'], ['to']),
   commitCode: session(['message']),

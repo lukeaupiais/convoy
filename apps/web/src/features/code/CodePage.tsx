@@ -9,7 +9,7 @@ import { CodeEditor } from './CodeEditor';
 import { ExtensionPage } from './ExtensionPage';
 import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
-import { FileTree } from './FileTree';
+import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
 import { QuickInput } from './QuickInput';
 import { SourceControl } from './SourceControl';
@@ -17,7 +17,7 @@ import { TerminalPanel } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
 import { serverNames } from './lsp/languages';
 import { useLanguageServers } from './lsp/useLanguageServers';
-import { changes as parseChanges, type Change } from './changes';
+import { changes as parseChanges, treeLetters, type Change } from './changes';
 import { activeEditor, registerCodeCommand } from './commands';
 import { keyLabel, registerEditorCommands } from './editor-commands';
 import {
@@ -32,7 +32,14 @@ import {
   type Installed,
 } from './extensions';
 import type { IconFor } from './file-icons';
-import { fileTree, parentFolders, staleFolder, type FolderEntry } from './file-tree';
+import {
+  fileTree,
+  movedPath,
+  parentFolders,
+  staleFolder,
+  within,
+  type FolderEntry,
+} from './file-tree';
 import type { LocalAddress } from './ports';
 import './code.css';
 
@@ -399,14 +406,39 @@ export function CodePage({
     const listed = (await readVia((at) => command('listFiles', { ...at, path: folder }))).result;
     storeListing(folder, listed);
   }
-  function toggle(path: string) {
-    setFolders((open) => {
-      const next = new Set(open);
-      if (!next.delete(path)) next.add(path);
+
+  // The explorer's new file, new folder, rename, move and delete; open tabs follow the file.
+  async function changeFiles(change: FileChange) {
+    setError('');
+    const { operation } = change;
+    if (operation === 'file')
+      await withControl((sessionId) =>
+        command('writeFile', { sessionId, path: change.path, content: '', baseHash: '' }),
+      );
+    else
+      await withControl((sessionId) => command('changeFiles', { sessionId, ...change, operation }));
+    if (change.operation === 'move') {
+      const { path: from, to } = change;
+      setTabs((list) => list.map((value) => ({ ...value, path: movedPath(value.path, from, to) })));
+      setActive((current) => current && movedPath(current, from, to));
+      setFolders((open) => new Set([...open].map((folder) => movedPath(folder, from, to))));
+      forget(from);
+    }
+    if (change.operation === 'delete') {
+      setTabs((list) => list.filter((value) => !within(value.path, change.path)));
+      setActive((current) => (current && within(current, change.path) ? undefined : current));
+      setFolders((open) => new Set([...open].filter((folder) => !within(folder, change.path))));
+      forget(change.path);
+    }
+    void refreshChanges();
+  }
+  // A moved or deleted folder's listings go; the explorer lists it again where it now is.
+  function forget(path: string) {
+    setListings((current) => {
+      const next = new Map(current);
+      for (const folder of current.keys()) if (folder && within(folder, path)) next.delete(folder);
       return next;
     });
-    if (!listingsRef.current.has(path))
-      void loadFolder(path).catch((caught) => setError(errorMessage(caught)));
   }
   // VS Code's quick input keys work anywhere in Code, even while the editor has focus.
   useEffect(() => {
@@ -475,10 +507,7 @@ export function CodePage({
   }, []);
 
   const tree = useMemo(() => fileTree(listings), [listings]);
-  const letters = useMemo(
-    () => new Map(changes.map((change) => [change.path, change.letter])),
-    [changes],
-  );
+  const letters = useMemo(() => treeLetters(changes), [changes]);
   const showInTree = (path: string, line?: number) => {
     setFolders((open) => new Set([...open, ...parentFolders(path)]));
     for (const folder of parentFolders(path))
@@ -526,20 +555,23 @@ export function CodePage({
             />
           ) : (
             <>
-              <div className="code-files">
-                <FileTree
-                  nodes={tree}
-                  open={folders}
-                  toggle={toggle}
-                  selected={active}
-                  select={showInTree}
-                  letters={letters}
-                  icons={icons}
-                />
-                {truncated && (
-                  <p className="code-note">Large folders show their first 10,000 entries.</p>
-                )}
-              </div>
+              <Explorer
+                tree={tree}
+                listings={listings}
+                open={folders}
+                setOpen={setFolders}
+                loadFolder={loadFolder}
+                active={active}
+                reveal={showInTree}
+                letters={letters}
+                icons={icons}
+                readOnly={!!viewing}
+                change={changeFiles}
+                setError={setError}
+              />
+              {truncated && (
+                <p className="code-note">Large folders show their first 10,000 entries.</p>
+              )}
               {!viewing && (
                 <SourceControl
                   changes={changes}
