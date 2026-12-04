@@ -54,13 +54,28 @@ import {
   type FolderEntry,
 } from './file-tree';
 import type { LocalAddress } from './ports';
+import { fromDisk, toDisk, type LineEnding } from './line-endings';
 import './code.css';
 
 /**
  * An open file: what was last read or saved, and the text being edited. `version` counts
  * changes made outside the editor, such as Replace All, which reopen it with the new text.
  */
-type Tab = { path: string; text: string; hash: string; draft: string; version?: number };
+type Tab = {
+  path: string;
+  text: string;
+  hash: string;
+  draft: string;
+  /** The file's own line breaks, which the editor's `\n` text gets back when saved. */
+  eol: LineEnding;
+  version?: number;
+};
+
+/** A file just read, unedited, with `\n` line breaks as the editor keeps them. */
+function tabOf(path: string, file: { text: string; hash: string }): Tab {
+  const read = fromDisk(file.text);
+  return { path, hash: file.hash, ...read, draft: read.text };
+}
 
 /** The project's repository as VS Code shows it: a file tree, editor tabs and a status bar. */
 export function CodePage({
@@ -354,9 +369,7 @@ export function CodePage({
       const file = (await readVia((at) => command('readFile', { ...at, path }))).result;
       // A jump from the language server can ask for a file twice; it opens once.
       setTabs((list) =>
-        list.some((value) => value.path === path)
-          ? list
-          : [...list, { path, ...file, draft: file.text }],
+        list.some((value) => value.path === path) ? list : [...list, tabOf(path, file)],
       );
     } catch (caught) {
       setError(errorMessage(caught));
@@ -368,10 +381,12 @@ export function CodePage({
   async function editElsewhere(path: string, change: (text: string) => string) {
     const open = tabsRef.current.find((value) => value.path === path);
     let base = open?.draft;
-    let read: { text: string; hash: string } | undefined;
+    let read: { text: string; hash: string; eol: LineEnding } | undefined;
     if (base === undefined) {
       try {
-        read = (await withControl((sessionId) => command('readFile', { sessionId, path }))).result;
+        const file = (await withControl((sessionId) => command('readFile', { sessionId, path })))
+          .result;
+        read = { hash: file.hash, ...fromDisk(file.text) };
         base = read.text;
       } catch (caught) {
         setError(errorMessage(caught));
@@ -392,7 +407,8 @@ export function CodePage({
   async function readOther(path: string) {
     if (!workspace) return undefined;
     try {
-      return (await readVia((at) => command('readFile', { ...at, path }))).result.text;
+      return fromDisk((await readVia((at) => command('readFile', { ...at, path }))).result.text)
+        .text;
     } catch {
       return undefined;
     }
@@ -446,7 +462,12 @@ export function CodePage({
     try {
       const { hash } = (
         await withControl((sessionId) =>
-          command('writeFile', { sessionId, path, content, baseHash: tab.hash }),
+          command('writeFile', {
+            sessionId,
+            path,
+            content: toDisk(content, tab.eol),
+            baseHash: tab.hash,
+          }),
         )
       ).result;
       setTabs((list) =>
@@ -527,7 +548,7 @@ export function CodePage({
         setTabs((list) =>
           list.map((value) =>
             value.path === path
-              ? { path, text: content, hash, draft: content, version: (value.version ?? 0) + 1 }
+              ? { ...tabOf(path, { text: content, hash }), version: (value.version ?? 0) + 1 }
               : value,
           ),
         );
@@ -1167,6 +1188,7 @@ ${tab?.draft ?? ''}`}
             <button title="Select Indentation" onClick={openSettings}>
               {indentation}
             </button>
+            <span title="End of Line Sequence">{tab.eol}</span>
             <span>{language}</span>
           </div>
         )}
