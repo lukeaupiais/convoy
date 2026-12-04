@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { command } from '../../../shared/api/runtime';
 import { errorMessage } from '../../../shared/lib/error';
 import { languageOf, pathOf, uriOf } from './languages';
+import { applyTextEdits, renameEverywhere } from './rename';
 import { sanitizeHTML } from './sanitize';
 import { normalizeSymbols, type CodeSymbol } from './symbols';
 import { runnerTransport } from './transport';
@@ -102,7 +103,18 @@ export function useLanguageServers({
           timeout: 10_000,
           sanitizeHTML,
           workspace: (owner) => new CodeWorkspace(owner, opened.rootUri, tabsRef.current),
-          extensions: languageServerExtensions(),
+          extensions: [
+            ...languageServerExtensions(),
+            renameEverywhere(async (uri, edits) => {
+              const path = pathOf(opened.rootUri, uri);
+              const languageId = path && languageOf(path)?.languageId;
+              if (!path || !languageId) return;
+              const text = await tabsRef.current.edit(path, (old) => applyTextEdits(old, edits));
+              const workspace = running.current.get(server)?.client.workspace;
+              if (text !== undefined)
+                (workspace as CodeWorkspace | undefined)?.setText(uri, languageId, text);
+            }),
+          ],
           // Every file's diagnostics also feed the Problems panel; squiggles still draw them.
           notificationHandlers: {
             'textDocument/publishDiagnostics': (
@@ -178,6 +190,12 @@ export function useLanguageServers({
     states,
     problems,
     reveal,
+    /** A tab closed: its server reads the file from the workspace again. */
+    closed(path: string) {
+      const language = languageOf(path);
+      const found = language && running.current.get(language.server);
+      if (found) (found.client.workspace as CodeWorkspace).forget(uriOf(found.rootUri, path));
+    },
     /** The open file's symbols from its server; empty when it has none or no server. */
     async symbolsOf(path: string): Promise<CodeSymbol[]> {
       const language = languageOf(path);

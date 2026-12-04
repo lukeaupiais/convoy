@@ -9,6 +9,8 @@ export type Tabs = {
   open: (path: string) => void;
   /** Reads a file of the workspace; undefined when it can't be read. */
   read: (path: string) => Promise<string | undefined>;
+  /** Changes a file that isn't in the editor, opening it in a tab, unsaved; gives its new text. */
+  edit: (path: string, change: (text: string) => string) => Promise<string | undefined>;
 };
 
 class OpenFile implements WorkspaceFile {
@@ -43,6 +45,9 @@ export class CodeWorkspace extends Workspace {
   ) {
     super(client);
   }
+  private find(uri: string) {
+    return this.files.find((file) => file.uri === uri);
+  }
   private nextVersion(uri: string) {
     const version = (this.versions.get(uri) ?? -1) + 1;
     this.versions.set(uri, version);
@@ -61,7 +66,8 @@ export class CodeWorkspace extends Workspace {
     return updates;
   }
   openFile(uri: string, languageId: string, view: EditorView) {
-    this.closeFile(uri);
+    // An editor reopening a tab's file sends its text afresh.
+    if (this.getFile(uri)) this.forget(uri, true);
     const file = new OpenFile(uri, languageId, this.nextVersion(uri), view.state.doc, view);
     this.files.push(file);
     this.read.delete(uri);
@@ -69,11 +75,37 @@ export class CodeWorkspace extends Workspace {
     this.waiting.get(uri)?.();
     this.waiting.delete(uri);
   }
-  closeFile(uri: string, view?: EditorView) {
-    const file = this.getFile(uri);
-    // An editor closing after another took over the file leaves that one open.
-    if (!file || (view && file.getView() !== view)) return;
-    this.files = this.files.filter((file) => file.uri !== uri);
+  /**
+   * Only one editor shows at a time, so switching tabs closes one. Its file stays open for the
+   * server with the text it had, as an open tab does in VS Code, until the tab closes.
+   */
+  closeFile(uri: string, view: EditorView) {
+    const file = this.find(uri);
+    if (!file || file.getView() !== view) return;
+    this.client.sync();
+    file.doc = view.state.doc;
+    file.view = null;
+  }
+  /** A tab's file changed without an editor, such as by a rename: the server gets its text. */
+  setText(uri: string, languageId: string, text: string) {
+    const file = this.find(uri);
+    if (file?.view) return;
+    if (file) this.forget(uri);
+    const opened = new OpenFile(
+      uri,
+      languageId,
+      this.nextVersion(uri),
+      Text.of(text.split('\n')),
+      null,
+    );
+    this.files.push(opened);
+    this.client.didOpen(opened);
+  }
+  /** The tab closed: the server goes back to the file as saved. */
+  forget(uri: string, evenWithEditor = false) {
+    const file = this.find(uri);
+    if (!file || (file.view && !evenWithEditor)) return;
+    this.files = this.files.filter((value) => value !== file);
     this.client.didClose(uri);
   }
   /** A file the editor doesn't have open is read from the workspace, as it is on disk. */
