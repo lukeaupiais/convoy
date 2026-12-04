@@ -658,7 +658,11 @@ export function createCatalog({ state, save, execution, externalTickets, context
         .map(value => ({ relation: value, ticket: state.tickets.find(ticket => ticket.id === (value.sourceTicketId === ticketId ? value.targetTicketId : value.sourceTicketId)) }))
         .filter(value => value.ticket)
         .map(value => ({ id: value.ticket.id, title: value.ticket.title, status: value.ticket.status, kind: value.relation.kind }));
-      return { thread: thread ? { syncedAt: thread.syncedAt, totalMessages: thread.messages.length,
+      // Where the ticket sits: its parent and its direct sub-tasks.
+      const current = ticket(ticketId); const brief = value => value && { id: value.id, title: value.title, status: value.status };
+      const parent = current?.parentId !== undefined ? brief(ticket(current.parentId)) ?? null : null;
+      const subTasks = state.tickets.filter(value => value.parentId === ticketId).slice(0, 50).map(brief);
+      return { parent, subTasks, thread: thread ? { syncedAt: thread.syncedAt, totalMessages: thread.messages.length,
         messages: thread.messages.slice(-20).map(value => ({ ...value, body: value.body.slice(0, 1500) })) } : null,
       relatedTickets };
     },

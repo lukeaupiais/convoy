@@ -16,7 +16,7 @@ const ticketOutput = object({
 export const builtinActivityDescriptors = [
   {
     ref: { id: 'work.create-ticket', revision: 1 },
-    inputSchema: object({ title: text(500), description: text(), status: text(120), projectId: text(128), boardId: text(128), destination: text(128), label: text(120), agent: text(120), priority: text(80), customFields: object({}, [], true), requestKey: text(100), requestId: text(100) }, ['title']),
+    inputSchema: object({ title: text(500), description: text(), status: text(120), projectId: text(128), boardId: text(128), destination: text(128), label: text(120), agent: text(120), priority: text(80), customFields: object({}, [], true), parentId: { type: 'integer', minimum: 1 }, requestKey: text(100), requestId: text(100) }, ['title']),
     outputSchema: ticketOutput,
     resources: { location: 'daemon' }, effect: 'durable-effect', approval: { required: false, policy: 'command-policy' },
     cancellation: 'reconcile-after-dispatch', confirmation: 'result', reconciliation: 'adapter',
