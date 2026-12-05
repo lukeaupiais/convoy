@@ -35,6 +35,8 @@ const toolNames: Record<string, string> = {
   browser_type: 'Type',
   browser_read: 'Look at page',
   browser_back: 'Go back',
+  create_artifact: 'Make artifact',
+  update_artifact: 'Update artifact',
   load_skill: 'Load skill',
   read_skill_resource: 'Read skill resource',
 };

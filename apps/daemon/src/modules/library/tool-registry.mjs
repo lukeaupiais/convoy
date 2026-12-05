@@ -478,8 +478,34 @@ export const webTools = [
     parameters: object({}, []),
   },
 ];
+export const artifactTools = [
+  {
+    name: 'create_artifact',
+    approval: 'none',
+    description:
+      'Make a document, web page or code file the user sees beside the chat, for something worth keeping or sharing (a plan, design note, report, diagram page, script). Not for short answers. Markdown documents can be saved to the wiki.',
+    parameters: object(
+      {
+        title: { type: 'string', minLength: 1, maxLength: 120 },
+        kind: { type: 'string', enum: ['markdown', 'html', 'code'], description: 'html: one self-contained page.' },
+        language: { type: 'string', maxLength: 30, description: 'For code, such as python.' },
+        content: { type: 'string', minLength: 1, maxLength: 60000 },
+      },
+      ['title', 'kind', 'content'],
+    ),
+  },
+  {
+    name: 'update_artifact',
+    approval: 'none',
+    description: 'Save a new version of an artifact you made in this chat, with its full new content.',
+    parameters: object(
+      { id: { type: 'string', maxLength: 40 }, content: { type: 'string', minLength: 1, maxLength: 60000 }, title: { type: 'string', minLength: 1, maxLength: 120 } },
+      ['id', 'content'],
+    ),
+  },
+];
 const ajv = new Ajv({ allErrors: true, strict: true });
-export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnessTools, ...knowledgeTools, ...webTools].map(
+export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnessTools, ...knowledgeTools, ...webTools, ...artifactTools].map(
   (tool) => {
     const group = filesystemTools.includes(tool)
       ? 'workspace'
@@ -489,7 +515,9 @@ export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnes
           ? 'knowledge'
           : webTools.includes(tool)
             ? 'web'
-            : 'harness';
+            : artifactTools.includes(tool)
+              ? 'artifact'
+              : 'harness';
     return {
       id: 'convoy.' + tool.name,
       version: 1,

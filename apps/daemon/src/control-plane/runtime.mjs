@@ -58,6 +58,7 @@ import { createTicketRun } from './ticket-run.mjs';
 import { createWorkflowEffects, migrateWorkflowEffectState } from './workflow-effects.mjs';
 import { createAgentTurns } from './agent-turns.mjs';
 import { createChatAccess } from './chat-access.mjs';
+import { createChatArtifacts } from './chat-artifacts.mjs';
 import { runtimeCommandContracts, validateRuntimeCommand } from './runtime-command-validation.mjs';
 import { createTicketRunActivity } from './ticket-run-activity.mjs';
 import { createWorkExecution } from './work-execution.mjs';
@@ -1588,6 +1589,7 @@ export async function createRuntime({
     chatAccess,
     web,
     browser,
+    artifacts: createChatArtifacts({ contextFiles, event }),
     event,
     sessionExecution,
     runnerFor,
