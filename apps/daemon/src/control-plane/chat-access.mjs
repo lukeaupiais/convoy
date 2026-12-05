@@ -6,6 +6,7 @@ import {
   accessId,
   agentAccess,
   limitFor,
+  siteAllowed,
   siteName,
   withinLimit,
 } from '../modules/execution/agent-access.mjs';
@@ -114,7 +115,7 @@ export function createChatAccess({ state, catalog, policy, agentTurns, event, sa
       return { granted: false, reason: 'The user denied this. Do not ask again without new direction.' };
     const final = site && answer.breadth === 'all' ? { ...wanted, internet: 'on' } : wanted;
     const chatSites = site && final.internet === 'sites' ? [...sites, site] : sites;
-    if (answer.decision === 'allow_once') s.accessOnce = { profile: s.executionProfile ?? null, sites };
+    if (answer.decision === 'allow_once') s.accessOnce ??= { profile: s.executionProfile ?? null, sites };
     try {
       apply(s, final, chatSites);
     } catch (error) {
@@ -137,6 +138,18 @@ export function createChatAccess({ state, catalog, policy, agentTurns, event, sa
     };
   }
 
+  /** Whether the agent may reach a site now; if not, asks you for it as `request_access` would. */
+  /** Whether the chat's Internet setting reaches a site. */
+  function reaches(s, site) {
+    const { internet } = policy.access(s);
+    return internet === 'on' || (internet === 'sites' && siteAllowed(site, policy.approvedSites(s)));
+  }
+  async function allowSite(s, call, site, reason, signal) {
+    if (reaches(s, site)) return true;
+    const answer = await request(s, { ...call, arguments: { reason, internet: 'sites', site } }, signal);
+    return answer.granted;
+  }
+
   /** After the command an "Allow once" was for, the chat goes back to its settings. */
   async function afterCommand(s) {
     if (!s.accessOnce) return;
@@ -152,5 +165,5 @@ export function createChatAccess({ state, catalog, policy, agentTurns, event, sa
     await save();
   }
 
-  return { set, request, afterCommand };
+  return { set, request, reaches, allowSite, afterCommand };
 }

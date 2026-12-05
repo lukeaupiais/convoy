@@ -28,6 +28,8 @@ const briefs: Record<string, string> = {
   move_ticket: 'Move a ticket to another column, once you approve it.',
   search_knowledge: 'Search the project’s published wiki pages.',
   read_knowledge: 'Read a published wiki page.',
+  web_search: 'Search the web for pages.',
+  read_page: 'Read a web page as text.',
   load_skill: 'Bring a selected skill’s instructions into context.',
   read_skill_resource: 'Read a reference bundled with a skill.',
 };

@@ -11,6 +11,7 @@ import { createOpenAICompatibleProvider } from '../adapters/providers/openai-com
 import { createProviderAdapterRegistry } from '../adapters/providers/registry.mjs';
 import { createWorkerDeployment } from '../adapters/runners/worker-deployment.mjs';
 import { createRunners } from '../adapters/runners/runners.mjs';
+import { createWebReader } from '../adapters/web-reader.mjs';
 import { createRuntime } from './runtime-factory.mjs';
 import { daemonPaths } from './paths.mjs';
 import { access, mkdir, open, readFile, unlink } from 'node:fs/promises';
@@ -119,6 +120,7 @@ async function main() {
     provider,
     auth,
     previews,
+    web: createWebReader(),
     runners: createRunners({ deployment: createWorkerDeployment({ directory: workerDirectory }) }),
     deployment,
     providerAdapters,

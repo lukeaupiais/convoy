@@ -28,6 +28,8 @@ const toolNames: Record<string, string> = {
   move_ticket: 'Move ticket',
   search_knowledge: 'Search wiki',
   read_knowledge: 'Read wiki page',
+  web_search: 'Search the web',
+  read_page: 'Read web page',
   load_skill: 'Load skill',
   read_skill_resource: 'Read skill resource',
 };
