@@ -53,10 +53,28 @@ export async function commitAll(git, root, message, signal) {
   return { commit: head.output.trim(), sync: await branchSync(git, root, signal) };
 }
 
-/** Pushes the branch; the first push publishes it to origin under its own name. */
-export async function pushBranch(git, root, signal) {
+/** A branch name Git and origin accept, such as a pull request's head branch. */
+export function remoteBranch(name) {
+  if (
+    typeof name !== 'string' ||
+    !/^[A-Za-z0-9._/-]{1,200}$/.test(name) ||
+    /(^[-/.])|\.\.|\/\/|\.lock$|[/.]$|@\{/.test(name)
+  )
+    throw new Error('Choose a valid branch name.');
+  return name;
+}
+
+/**
+ * Pushes the branch; the first push publishes it to origin under its own name. With `target`,
+ * pushes to that branch on origin instead, as Fix CI and merge does to a pull request's branch.
+ */
+export async function pushBranch(git, root, signal, target) {
   const sync = await branchSync(git, root, signal);
-  const args = sync.upstream ? ['push', '--porcelain'] : ['push', '--porcelain', '--set-upstream', 'origin', 'HEAD'];
+  const args = target
+    ? ['push', '--porcelain', 'origin', `HEAD:refs/heads/${target}`]
+    : sync.upstream
+      ? ['push', '--porcelain']
+      : ['push', '--porcelain', '--set-upstream', 'origin', 'HEAD'];
   const pushed = await git(root, args, signal, undefined, PUSH_TIMEOUT_MS);
   if (pushed.stopped) throw new Error('Pushing took too long and was stopped. Try again.');
   if (pushed.code !== 0) throw new Error(failure(pushed.output, 'Git couldn’t push.'));
