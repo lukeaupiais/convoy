@@ -135,11 +135,17 @@ export function buildTimeline(events: ActivityEvent[], session: Session): Timeli
 }
 export function toolLabel(t: ToolActivity) {
   const rawDetail =
-    t.args.path ?? t.args.command ?? t.args.title ?? t.args.name ?? t.args.query ?? t.args.pattern;
+    t.args.path ??
+    t.args.command ??
+    t.args.title ??
+    t.args.name ??
+    t.args.query ??
+    t.args.pattern ??
+    t.args.url;
   const detail =
     t.tool === 'apply_patch' && typeof rawDetail === 'string' && Array.isArray(t.args.edits)
       ? `${rawDetail} · ${countLabel(t.args.edits.length, 'edit')}`
-      : t.tool === 'search_files' && typeof rawDetail === 'string'
+      : ['search_files', 'web_search'].includes(t.tool) && typeof rawDetail === 'string'
         ? `“${rawDetail}”`
         : rawDetail;
   return {

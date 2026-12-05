@@ -89,6 +89,14 @@ export function siteName(value) {
 }
 
 /** The profile definition for settings that have no named profile. */
+/** Whether a host is one of the sites, where `*.example.com` covers its subdomains. */
+export function siteAllowed(host, sites) {
+  const name = String(host).toLowerCase().replace(/\.$/, '');
+  return sites.some((site) =>
+    site.startsWith('*.') ? name.endsWith(site.slice(1)) && name.length > site.length - 1 : name === site,
+  );
+}
+
 export function accessDefinition(id) {
   const { files, internet, approvals } = accessFromId(id);
   const host = files === 'computer';

@@ -1,6 +1,5 @@
-import { BlockList, isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
-import { Agent } from 'undici';
+import { pinnedDispatcher, publicAddresses } from './public-http.mjs';
 
 const selectorPattern = /^\$(?:\.[A-Za-z_][\w-]*|\[\d+\])*$/;
 const allowedPriorities = new Set(['Low', 'Medium', 'High']);
@@ -40,50 +39,16 @@ function endpointUrl(baseUrl, path, variables = {}) {
   return url;
 }
 
-const blockedIpv4Destinations = new BlockList();
-const blockedIpv6Destinations = new BlockList();
-for (const [network, prefix] of [
-  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
-  ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24],
-  ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24],
-  ['224.0.0.0', 4], ['240.0.0.0', 4],
-]) blockedIpv4Destinations.addSubnet(network, prefix, 'ipv4');
-for (const [network, prefix] of [
-  ['::', 128], ['::1', 128], ['::ffff:0:0', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48],
-  ['2001:db8::', 32], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8],
-]) blockedIpv6Destinations.addSubnet(network, prefix, 'ipv6');
-
-function addressIsPrivate(address) {
-  const family = isIP(address);
-  return family === 0 || (family === 4
-    ? blockedIpv4Destinations.check(address, 'ipv4')
-    : blockedIpv6Destinations.check(address, 'ipv6'));
-}
-
 async function assertDestination(url, resolver, allowedPrivateOrigins) {
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))
     throw new Error('Custom ticket sources require HTTPS outside loopback development.');
-  const hostname = url.hostname.replace(/^\[|\]$/g, '');
-  if (url.hostname === 'localhost' || isIP(hostname)) {
-    if ((url.hostname === 'localhost' || addressIsPrivate(hostname)) && !allowedPrivateOrigins.has(url.origin))
-      throw new Error('Custom ticket source destination is private and is not allowed by this deployment.');
-    return [];
+  try {
+    return await publicAddresses(url, resolver, allowedPrivateOrigins);
+  } catch (error) {
+    throw new Error(error.message === 'destination is private'
+      ? 'Custom ticket source destination is private and is not allowed by this deployment.'
+      : 'Custom ticket source resolved to a private or unavailable destination.');
   }
-  const addresses = await resolver(url.hostname, { all: true, verbatim: true });
-  if (!addresses.length || !allowedPrivateOrigins.has(url.origin) && addresses.some((entry) => addressIsPrivate(entry.address)))
-    throw new Error('Custom ticket source resolved to a private or unavailable destination.');
-  return addresses;
-}
-
-function pinnedDispatcher(hostname, addresses) {
-  if (!addresses.length) return undefined;
-  let next = 0;
-  return new Agent({ connect: { lookup(requested, options, callback) {
-    if (requested !== hostname) return callback(new Error('Ticket source connection changed destination hostname.'));
-    if (options?.all) return callback(null, addresses);
-    const selected = addresses[next++ % addresses.length];
-    callback(null, selected.address, selected.family);
-  } } });
 }
 
 function readSelector(input, expression) {

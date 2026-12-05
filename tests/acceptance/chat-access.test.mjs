@@ -5,8 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.mjs';
 
-const message = (content, stopReason) => ({ role: 'assistant', content, stopReason, timestamp: Date.now() });
-const call = (id, name, args) => message([{ type: 'toolCall', id, name, arguments: args }], 'toolUse');
+const message = (content, stopReason) => ({
+  role: 'assistant',
+  content,
+  stopReason,
+  timestamp: Date.now(),
+});
+const call = (id, name, args) =>
+  message([{ type: 'toolCall', id, name, arguments: args }], 'toolUse');
 const until = async (read) => {
   for (let attempt = 0; attempt < 300; attempt++) {
     const value = await read();
@@ -27,8 +33,14 @@ test('an agent asks for one site, you allow it for the chat, and its next comman
     runners: {
       execute: async (_runner, request) => {
         if (request.action === 'probe')
-          return { repository: '/fixture', tools: ['read_file', 'shell'], shell: true, sandboxNetwork: ['host', 'allowlist'] };
-        if (request.action === 'provision') return { path: `/fixture/${request.workspaceId}`, branch: request.workspaceId };
+          return {
+            repository: '/fixture',
+            tools: ['read_file', 'shell'],
+            shell: true,
+            sandboxNetwork: ['host', 'allowlist'],
+          };
+        if (request.action === 'provision')
+          return { path: `/fixture/${request.workspaceId}`, branch: request.workspaceId };
         if (request.action === 'diff') return { digest: 'same' };
         if (request.name === 'shell') shells.push(request);
         return { code: 0, output: 'installed', stopped: false };
@@ -40,7 +52,11 @@ test('an agent asks for one site, you allow it for the chat, and its next comman
         type: 'result',
         message:
           turn === 1
-            ? call('access-1', 'request_access', { reason: 'Install packages', internet: 'sites', site: 'registry.npmjs.org' })
+            ? call('access-1', 'request_access', {
+                reason: 'Install packages',
+                internet: 'sites',
+                site: 'registry.npmjs.org',
+              })
             : turn === 2
               ? call('shell-1', 'shell', { command: 'npm ci' })
               : message([{ type: 'text', text: 'done' }], 'stop'),
@@ -48,7 +64,8 @@ test('an agent asks for one site, you allow it for the chat, and its next comman
     },
   });
   t.after(() => runtime.close());
-  const command = (action, input = {}) => runtime.command({ action, client: 'chat-access-test', ...input });
+  const command = (action, input = {}) =>
+    runtime.command({ action, client: 'chat-access-test', ...input });
   const runner = await command('registerRunner', {
     name: 'Fixture',
     kind: 'local',
@@ -64,10 +81,17 @@ test('an agent asks for one site, you allow it for the chat, and its next comman
   await command('claim', { sessionId });
   await command('start', { sessionId, requestId: 'one', text: 'install and test', model: 'test' });
 
-  const request = await until(async () => (await session()).pending?.access && (await session()).pending);
+  const request = await until(
+    async () => (await session()).pending?.access && (await session()).pending,
+  );
   assert.equal(request.access.site, 'registry.npmjs.org');
   assert.deepEqual(request.access.current, { files: 'edit', internet: 'off', approvals: 'ask' });
-  await command('decide', { sessionId, approvalId: request.id, decision: 'allow_chat', breadth: 'site' });
+  await command('decide', {
+    sessionId,
+    approvalId: request.id,
+    decision: 'allow_chat',
+    breadth: 'site',
+  });
 
   const shell = await until(async () => {
     const pending = (await session()).pending;
@@ -81,10 +105,90 @@ test('an agent asks for one site, you allow it for the chat, and its next comman
     allowedDomains: ['registry.npmjs.org'],
   });
   const done = await session();
-  assert.ok(done.events.some((event) => event.type === 'access_changed' && event.site === 'registry.npmjs.org'));
+  assert.ok(
+    done.events.some(
+      (event) => event.type === 'access_changed' && event.site === 'registry.npmjs.org',
+    ),
+  );
   const project = (await runtime.snapshot()).projects.find((item) => item.id === 'agent-platform');
   assert.equal(project.executionProfile, 'ask', 'allowing for the chat leaves the project alone');
 
-  await command('setChatAccess', { sessionId, access: { files: 'edit', internet: 'off', approvals: 'auto' } });
+  await command('setChatAccess', {
+    sessionId,
+    access: { files: 'edit', internet: 'off', approvals: 'auto' },
+  });
   assert.equal((await session()).executionGrant.profileId, 'auto');
+});
+
+test('reading a page on a site the chat can’t reach asks first, then reads it', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-web-read-'));
+  const reads = [];
+  let turn = 0;
+  let result;
+  const web = {
+    async read(url, { allow }) {
+      const host = new URL(url).hostname;
+      if (!allow(host))
+        throw Object.assign(new Error(`${host} is not an approved site`), { site: host });
+      reads.push(url);
+      return { url, title: 'Install', text: 'Run npm i' };
+    },
+    async search() {
+      throw new Error('unused');
+    },
+  };
+  const runtime = await createRuntime({
+    directory,
+    web,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: { execute: async () => ({}) },
+    generate: async function* (input) {
+      turn++;
+      if (turn === 2) result = input.prompt.messages.findLast((m) => m.role === 'toolResult');
+      yield {
+        type: 'result',
+        message:
+          turn === 1
+            ? call('read-1', 'read_page', { url: 'https://docs.example.com/install' })
+            : message([{ type: 'text', text: 'done' }], 'stop'),
+      };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) =>
+    runtime.command({ action, client: 'web-read-test', ...input });
+  const { sessionId } = await command('createConversation', {
+    requestId: 'web-chat',
+    projectId: 'agent-platform',
+  });
+  const session = async () => (await runtime.snapshot(sessionId)).sessions[0];
+  await command('claim', { sessionId });
+  await command('start', {
+    sessionId,
+    requestId: 'one',
+    text: 'how do I install it?',
+    model: 'test',
+  });
+
+  const request = await until(
+    async () => (await session()).pending?.access && (await session()).pending,
+  );
+  assert.equal(request.access.site, 'docs.example.com');
+  await command('decide', {
+    sessionId,
+    approvalId: request.id,
+    decision: 'allow_once',
+    breadth: 'site',
+  });
+  await until(async () => !(await session()).control.busy);
+
+  assert.deepEqual(reads, ['https://docs.example.com/install']);
+  assert.match(JSON.stringify(result), /Run npm i/);
+  assert.match(JSON.stringify(result), /untrusted/);
+  assert.equal(
+    (await session()).approvedSites?.length ?? 0,
+    0,
+    'allowing once leaves the chat as it was',
+  );
 });

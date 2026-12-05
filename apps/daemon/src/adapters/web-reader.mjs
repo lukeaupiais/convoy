@@ -1,0 +1,207 @@
+import { lookup } from 'node:dns/promises';
+import { pinnedDispatcher, publicAddresses } from './public-http.mjs';
+
+const MAX_BYTES = 3 * 1024 * 1024;
+const MAX_REDIRECTS = 5;
+const SEARCH_URL = 'https://html.duckduckgo.com/html/';
+const HEADERS = {
+  'user-agent': 'Mozilla/5.0 (compatible; ConvoyAgent/1.0)',
+  accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5',
+};
+
+/** A site the agent may not reach under its Internet setting. */
+export class SiteNotAllowed extends Error {
+  constructor(site) {
+    super(`${site} is not an approved site for this agent.`);
+    this.site = site;
+  }
+}
+
+const entities = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  copy: '©',
+};
+const decode = (text) =>
+  text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, code) => {
+    if (code[0] !== '#') return entities[code.toLowerCase()] ?? match;
+    const value =
+      code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+    return value > 0 && value < 0x110000 ? String.fromCodePoint(value) : match;
+  });
+const strip = (html) =>
+  decode(html.replace(/<[^>]*>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Readable text from HTML: headings, paragraphs, list items and links, without scripts or styling. */
+export function pageText(html, base) {
+  const title = strip(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  const body = (html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(
+      /<(script|style|noscript|svg|template|iframe|head|nav|footer|form)\b[\s\S]*?<\/\1>/gi,
+      '',
+    )
+    .replace(
+      /<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi,
+      (_, level, text) => `\n\n${'#'.repeat(level)} ${strip(text)}\n\n`,
+    )
+    .replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, text) => {
+      const label = strip(text);
+      if (!label) return '';
+      try {
+        const url = new URL(decode(href), base);
+        return /^https?:$/.test(url.protocol) ? `[${label}](${url.href})` : label;
+      } catch {
+        return label;
+      }
+    })
+    .replace(/<li\b[^>]*>/gi, '\n- ')
+    .replace(/<(br|hr)\b[^>]*>/gi, '\n')
+    .replace(
+      /<\/?(p|div|section|article|main|header|aside|ul|ol|table|tr|blockquote|pre|dl|dt|dd|figure|figcaption)\b[^>]*>/gi,
+      '\n\n',
+    )
+    .replace(/<\/t[dh]>/gi, ' | ')
+    .replace(/<[^>]*>/g, '');
+  const text = decode(body)
+    .split('\n')
+    .map((line) => line.replace(/[ \t\f\v\r]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { title, text };
+}
+
+/** Results from DuckDuckGo's HTML page: title, url and snippet. */
+export function searchResults(html, limit) {
+  const results = [];
+  for (const block of html.split(/<div[^>]+class="[^"]*\bresult\b/).slice(1)) {
+    const link = block.match(
+      /<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/,
+    );
+    if (!link) continue;
+    let url = decode(link[1]);
+    try {
+      const wrapped = new URL(url, SEARCH_URL);
+      url = wrapped.searchParams.get('uddg') ?? wrapped.href;
+    } catch {
+      continue;
+    }
+    if (!/^https?:\/\//.test(url) || /duckduckgo\.com\/y\.js/.test(url)) continue;
+    const snippet = strip(
+      block.match(/class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(a|div|td)>/)?.[1] ?? '',
+    );
+    results.push({ title: strip(link[2]), url, snippet });
+    if (results.length >= limit) break;
+  }
+  return results;
+}
+
+/**
+ * Reads public web pages and searches the web for agents. Only public
+ * addresses are reached, each hop is checked by `allow(host)` (the agent's
+ * Internet setting), and redirects are followed by hand so none of them skip
+ * a check.
+ */
+export function createWebReader({
+  fetcher = fetch,
+  resolver = lookup,
+  dispatcherFactory = pinnedDispatcher,
+} = {}) {
+  async function get(address, allow, signal, init = {}) {
+    let url = new URL(address);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!['http:', 'https:'].includes(url.protocol))
+        throw new Error('Only http and https pages can be read.');
+      if (url.username || url.password)
+        throw new Error('Links with a user name or password can’t be read.');
+      if (!allow(url.hostname)) throw new SiteNotAllowed(url.hostname);
+      let addresses;
+      try {
+        addresses = await publicAddresses(url, resolver);
+      } catch {
+        throw new Error(`${url.hostname} is private or can’t be found.`);
+      }
+      const dispatcher = dispatcherFactory(url.hostname, addresses);
+      const response = await fetcher(url, {
+        ...init,
+        headers: { ...HEADERS, ...init.headers },
+        redirect: 'manual',
+        signal: AbortSignal.any([AbortSignal.timeout(20000), ...(signal ? [signal] : [])]),
+        ...(dispatcher ? { dispatcher } : {}),
+      });
+      const location = response.headers.get('location');
+      if (response.status >= 300 && response.status < 400 && location) {
+        await response.body?.cancel();
+        url = new URL(location, url);
+        init = { headers: init.headers };
+        continue;
+      }
+      return { url, response };
+    }
+    throw new Error('Too many redirects.');
+  }
+
+  async function body(response) {
+    const declared = Number(response.headers.get('content-length') ?? 0);
+    if (declared > MAX_BYTES) throw new Error('The page is too large to read.');
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body ?? []) {
+      size += chunk.length;
+      if (size > MAX_BYTES) throw new Error('The page is too large to read.');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
+  }
+
+  /** A page as readable text, `limit` characters from `offset`. */
+  async function read(address, { allow, offset = 0, limit = 12000, signal } = {}) {
+    const { url, response } = await get(address, allow, signal);
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`The page answered ${response.status}.`);
+    }
+    const type = (response.headers.get('content-type') ?? '').toLowerCase();
+    if (!/text\/|json|xml|javascript/.test(type) && type) {
+      await response.body?.cancel();
+      throw new Error(`This is a ${type.split(';')[0]} file, not a page that can be read as text.`);
+    }
+    const raw = await body(response);
+    const page =
+      /html|xml/.test(type) || /^\s*</.test(raw)
+        ? pageText(raw, url)
+        : { title: '', text: raw.trim() };
+    const text = page.text.slice(offset, offset + limit);
+    const next = offset + limit < page.text.length ? offset + limit : undefined;
+    return { url: url.href, title: page.title, text, ...(next ? { nextOffset: next } : {}) };
+  }
+
+  async function search(query, { allow, limit = 8, signal } = {}) {
+    const { response } = await get(SEARCH_URL, allow, signal, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ q: query }).toString(),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`Web search answered ${response.status}. Try again later.`);
+    }
+    return { query, results: searchResults(await body(response), limit) };
+  }
+
+  return { read, search, searchHost: new URL(SEARCH_URL).hostname };
+}
