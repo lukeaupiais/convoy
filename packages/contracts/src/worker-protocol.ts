@@ -35,6 +35,8 @@ export type WorkerRequest =
       repository: string;
       workspaceId: string;
       loadWorkspaceAgentsMd?: boolean;
+      /** Start from this branch on origin, such as a pull request's head branch. */
+      branch?: string;
     }
   | (WorkspaceRequest & {
       action: 'bind_execution';
@@ -54,7 +56,7 @@ export type WorkerRequest =
   | (WorkspaceRequest & ExecutionAccess & { action: 'workspace_guidance' })
   | (WorkspaceRequest & ExecutionAccess & { action: 'diff'; ignoreArtifact?: string })
   | (WorkspaceRequest & { action: 'commit'; message: string })
-  | (WorkspaceRequest & { action: 'push' })
+  | (WorkspaceRequest & { action: 'push'; branch?: string })
   | (WorkspaceRequest & {
       action: 'explorer';
       operation: 'mkdir' | 'move' | 'delete';

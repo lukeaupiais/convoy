@@ -24,7 +24,7 @@ import {
 } from 'node:fs/promises';
 import { resolve, join, relative, dirname, isAbsolute } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { branchSync, commitAll, pushBranch } from './code-git.mjs';
+import { branchSync, commitAll, pushBranch, remoteBranch } from './code-git.mjs';
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
 import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
@@ -396,7 +396,7 @@ const runnerContracts = {
   probe: { required: ['repository'], optional: ['operationId', 'accessMode'] },
   provision: {
     required: ['repository', 'workspaceId'],
-    optional: ['operationId', 'loadWorkspaceAgentsMd'],
+    optional: ['operationId', 'loadWorkspaceAgentsMd', 'branch'],
   },
   bind_execution: { required: ['workspace', 'binding'], optional: ['operationId'] },
   verification: { required: ['workspace', 'operation', 'execution'], optional: ['operationId', 'files'] },
@@ -406,7 +406,7 @@ const runnerContracts = {
   },
   diff: { required: ['workspace'], optional: ['operationId', 'ignoreArtifact', 'execution'] },
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
-  push: { required: ['workspace'], optional: ['operationId'] },
+  push: { required: ['workspace'], optional: ['operationId', 'branch'] },
   explorer: { required: ['workspace', 'operation', 'path'], optional: ['operationId', 'to'] },
   data: { required: ['workspace', 'request'], optional: ['operationId'] },
   worktree: {
@@ -1312,7 +1312,14 @@ export async function executeRunner(
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
-    const result = await git(root, ['worktree', 'add', '-b', branch, path, 'HEAD'], signal);
+    // A workspace for an existing branch, such as a pull request's, starts from its commit on origin.
+    let start = 'HEAD';
+    if (request.branch !== undefined) {
+      start = `refs/convoy/branches/${request.workspaceId}`;
+      const fetched = await personGit(root, ['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${remoteBranch(request.branch)}:${start}`], signal);
+      if (fetched.code !== 0) throw new Error(`Git couldn’t fetch ${request.branch} from origin.`);
+    }
+    const result = await git(root, ['worktree', 'add', '-b', branch, path, start], signal);
     if (result.code !== 0)
       throw new Error(
         'Worktree creation failed. Check repository HEAD and permissions. No automatic cleanup was attempted.',
@@ -1406,7 +1413,7 @@ export async function executeRunner(
     );
   }
   if (action === 'commit') return commitAll(personGit, root, request.message, signal);
-  if (action === 'push') return pushBranch(personGit, root, signal);
+  if (action === 'push') return pushBranch(personGit, root, signal, request.branch === undefined ? undefined : remoteBranch(request.branch));
   // New folder, rename, move and delete from Code's explorer, on the person's own workspace.
   if (action === 'explorer') return explorerChange(checkedPath, root, request);
   // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
