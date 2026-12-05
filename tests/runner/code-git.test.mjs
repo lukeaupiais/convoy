@@ -48,3 +48,24 @@ test('Code commits every change, publishes the branch, then pushes new commits',
   assert.equal((await executeRunner({ action: 'push', workspace: path })).sync.ahead, 0);
   assert.equal(git(origin, 'log', '-1', '--format=%s', 'convoy/code-test1234'), 'Change b');
 });
+
+test('a workspace can start from a branch on origin and push back to it', async () => {
+  const { origin, path: first } = await workspace();
+  git(first, 'checkout', '-qb', 'sam/cvy-7-fix');
+  await writeFile(join(first, 'a.txt'), 'pr\n');
+  git(first, 'commit', '-qam', 'PR work');
+  git(first, 'push', '-q', 'origin', 'sam/cvy-7-fix');
+  const repository = join(first, '..', '..');
+  await assert.rejects(
+    executeRunner({ action: 'provision', repository, workspaceId: 'task-fix-bad', branch: '-x' }),
+    /valid branch name/,
+  );
+  const { path } = await executeRunner({ action: 'provision', repository, workspaceId: 'task-fix-1234', branch: 'sam/cvy-7-fix' });
+  assert.equal(git(path, 'log', '-1', '--format=%s'), 'PR work');
+  assert.equal(git(path, 'rev-parse', '--abbrev-ref', 'HEAD'), 'convoy/task-fix-1234');
+  await writeFile(join(path, 'a.txt'), 'fixed\n');
+  await executeRunner({ action: 'commit', workspace: path, message: 'Fix the checks' });
+  await executeRunner({ action: 'push', workspace: path, branch: 'sam/cvy-7-fix' });
+  assert.equal(git(origin, 'log', '-1', '--format=%s', 'sam/cvy-7-fix'), 'Fix the checks');
+  assert.throws(() => git(origin, 'rev-parse', '--verify', '-q', 'convoy/task-fix-1234'));
+});

@@ -104,11 +104,29 @@ export function createApp({
             { error: error.message });
         }
       }
-      const contextRoute = /^\/api\/context\/(\d{1,10}|chat-[a-f0-9-]{36})\/([a-f0-9]{64})$/.exec(
+      const contextRoute = /^\/api\/context\/(\d{1,10}|chat-[a-f0-9-]{36})\/([a-f0-9]{64})(?:\/(docx|pptx|xlsx))?$/.exec(
         req.url ?? '',
       );
       if (contextRoute && req.method === 'GET') {
         try {
+          if (contextRoute[3]) {
+            // An artifact made as Markdown or CSV, downloaded as the Office file it stands for.
+            const file = await runtime.exportContext(
+              contextRoute[1],
+              contextRoute[2],
+              contextRoute[3],
+              requestIdentity.principal,
+            );
+            res.writeHead(200, {
+              'Content-Type': file.mime,
+              'Content-Length': file.bytes.length,
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+              'Content-Disposition': 'attachment',
+            });
+            res.end(file.bytes);
+            return;
+          }
           const { meta, bytes } = await runtime.readContext(
             contextRoute[1],
             contextRoute[2],

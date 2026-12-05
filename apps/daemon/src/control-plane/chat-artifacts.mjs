@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-const EXTENSIONS = { markdown: 'md', html: 'html', code: 'txt' };
+const EXTENSIONS = { markdown: 'md', html: 'html', code: 'txt', word: 'md', slides: 'md', sheet: 'csv' };
 const MAX_ARTIFACTS = 30;
 const MAX_VERSIONS = 20;
 
@@ -15,7 +15,7 @@ export function createChatArtifacts({ contextFiles, event }) {
       s,
       {
         name: `artifact-${artifact.id}-v${version}.${EXTENSIONS[artifact.kind]}`,
-        mime: artifact.kind === 'markdown' ? 'text/markdown' : 'text/plain',
+        mime: EXTENSIONS[artifact.kind] === 'md' ? 'text/markdown' : 'text/plain',
         data: Buffer.from(content, 'utf8').toString('base64'),
       },
       'artifact',

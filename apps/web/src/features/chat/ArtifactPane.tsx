@@ -1,4 +1,15 @@
-import { BookOpen, Check, Code2, Copy, Download, FileCode2, FileText, X } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  Code2,
+  Copy,
+  Download,
+  FileCode2,
+  FileText,
+  Presentation,
+  Sheet,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -9,7 +20,23 @@ import { Select } from '../../shared/ui/Select';
 import { wikiHref } from '../knowledge';
 
 export type Artifact = NonNullable<Session['artifacts']>[number];
-const KINDS = { markdown: 'Document', html: 'Page', code: 'Code' } as const;
+const KINDS = {
+  markdown: 'Document',
+  html: 'Page',
+  code: 'Code',
+  word: 'Word document',
+  slides: 'Slides',
+  sheet: 'Spreadsheet',
+} as const;
+/** Kinds the agent writes as Markdown or CSV that download as Office files. */
+const OFFICE = {
+  word: { extension: 'docx', app: 'Word' },
+  slides: { extension: 'pptx', app: 'PowerPoint' },
+  sheet: { extension: 'xlsx', app: 'Excel' },
+} as const;
+const officeOf = (kind: Artifact['kind']) =>
+  kind === 'word' || kind === 'slides' || kind === 'sheet' ? OFFICE[kind] : undefined;
+const ICONS = { slides: Presentation, sheet: Sheet, markdown: FileText, word: FileText } as const;
 
 /** The card an artifact leaves in the chat; it opens the artifact beside the chat. */
 export function ArtifactCard({
@@ -25,7 +52,7 @@ export function ArtifactCard({
   open: () => void;
   selected: boolean;
 }) {
-  const Icon = kind === 'markdown' ? FileText : FileCode2;
+  const Icon = kind in ICONS ? ICONS[kind as keyof typeof ICONS] : FileCode2;
   return (
     <button type="button" className={`artifact-card${selected ? ' selected' : ''}`} onClick={open}>
       <span className="artifact-card-icon">
@@ -41,9 +68,16 @@ export function ArtifactCard({
   );
 }
 
-const fileName = (artifact: Artifact) =>
+const fileName = (artifact: Artifact, extension?: string) =>
   `${artifact.title.replace(/[^\w.-]+/g, '-').replace(/^-|-$/g, '') || 'artifact'}.${
-    artifact.kind === 'markdown' ? 'md' : artifact.kind === 'html' ? 'html' : 'txt'
+    extension ??
+    (artifact.kind === 'markdown'
+      ? 'md'
+      : artifact.kind === 'html'
+        ? 'html'
+        : artifact.kind === 'sheet'
+          ? 'csv'
+          : 'txt')
   }`;
 
 /** An artifact beside the chat: rendered, or as source, with its versions. */
@@ -69,6 +103,7 @@ export function ArtifactPane({
   const [source, setSource] = useState(artifact.kind === 'code');
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState('');
+  const office = officeOf(artifact.kind);
   useEffect(() => {
     let live = true;
     setContent(undefined);
@@ -153,16 +188,27 @@ export function ArtifactPane({
         >
           {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
         </button>
-        <button
-          type="button"
-          className="artifact-pane-button"
-          aria-label="Download"
-          title="Download"
-          disabled={content === undefined}
-          onClick={download}
-        >
-          <Download size={15} aria-hidden="true" />
-        </button>
+        {office ? (
+          <a
+            className="artifact-pane-save"
+            href={`/api/context/${encodeURIComponent(sessionId)}/${entry.fileId}/${office.extension}`}
+            download={fileName(artifact, office.extension)}
+            title={`Download as a ${office.app} file`}
+          >
+            <Download size={15} aria-hidden="true" /> {office.app}
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="artifact-pane-button"
+            aria-label="Download"
+            title="Download"
+            disabled={content === undefined}
+            onClick={download}
+          >
+            <Download size={15} aria-hidden="true" />
+          </button>
+        )}
         {artifact.kind === 'markdown' &&
           projectId &&
           (saved ? (
