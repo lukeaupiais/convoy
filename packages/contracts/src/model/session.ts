@@ -290,6 +290,8 @@ export type Session = {
   planMode?: boolean;
   /** Your messages (by event seq) that have the workspace's files saved from just before them. */
   checkpoints?: Record<string, string>;
+  /** A suggested next message for the reply with this event seq. */
+  suggestion?: { seq: number; text: string };
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;

@@ -416,3 +416,18 @@ test('a side question is answered from the chat without joining it', async t => 
   assert.equal((await f.session()).events.length, before);
   await assert.rejects(f.chat('askAside', { question: '   ' }), /Ask a question/);
 });
+
+test('after a reply the chat suggests one next message, once per reply', async t => {
+  let asked = 0;
+  const f = await fixture(t, async input => {
+    const last = (input.prompt?.messages ?? input.messages).at(-1)?.content;
+    if (typeof last === 'string' && last.startsWith('{"title"')) { asked++; return reply('"Add tests for the parser"\nextra'); }
+    return reply('Parser written.');
+  });
+  await f.chat('sendMessage', { text: 'Write a parser', requestId: 's1', model: 'test', mode: 'queue' }); await f.done();
+  assert.deepEqual(await f.chat('suggestNext'), { suggestion: 'Add tests for the parser' });
+  assert.deepEqual(await f.chat('suggestNext'), { suggestion: 'Add tests for the parser' });
+  assert.equal(asked, 1);
+  const s = await f.session();
+  assert.equal(s.suggestion.seq, s.events.findLast(e => e.type === 'assistant').seq);
+});

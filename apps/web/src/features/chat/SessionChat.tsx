@@ -349,6 +349,18 @@ export function SessionChat({
       setSubmitting(false);
     }
   }
+  // After a reply, offer one likely next message in the empty composer; Tab takes it.
+  const suggestion =
+    !running && lastReplySeq !== undefined && session?.suggestion?.seq === lastReplySeq
+      ? session.suggestion.text
+      : '';
+  const suggested = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (running || lastReplySeq === undefined || !owned || isStale || !ready) return;
+    if (session?.suggestion?.seq === lastReplySeq || suggested.current === lastReplySeq) return;
+    suggested.current = lastReplySeq;
+    command('suggestNext', { sessionId: taskId }).catch(() => {});
+  }, [running, lastReplySeq, owned, isStale, ready, session?.suggestion?.seq, taskId]);
   /** Sends one of your messages again, as written or edited, dropping everything after it. */
   async function resend(seq: number, text: string, attachmentIds: string[]) {
     if (isStale || submitting || !ready) return;
@@ -1002,7 +1014,9 @@ export function SessionChat({
                 placeholder={
                   running
                     ? 'Add direction for the next turn…'
-                    : `Message ${agentName(state, taskId)}…`
+                    : suggestion
+                      ? `${suggestion}   Tab ↹`
+                      : `Message ${agentName(state, taskId)}…`
                 }
                 value={local.draft}
                 maxLength={12000}
@@ -1012,6 +1026,11 @@ export function SessionChat({
                 onSelect={suggest.track}
                 onKeyDown={(e) => {
                   if (suggest.keyDown(e)) return;
+                  if (e.key === 'Tab' && !e.shiftKey && suggestion && !local.draft) {
+                    e.preventDefault();
+                    setLocal((s) => ({ ...s, draft: suggestion }));
+                    return;
+                  }
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     void send();
