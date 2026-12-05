@@ -878,6 +878,14 @@ export type RuntimeCommandInputMap = {
       mode?: 'queue' | 'interrupt';
       attachmentIds?: string[];
     };
+  /** Replace one of your messages, dropping everything after it, and send it again. */
+  editMessage: SessionTarget &
+    RequestIdentity & {
+      seq: number;
+      text: string;
+      model: string;
+      attachmentIds?: string[];
+    };
   setBoardPlacement: {
     boardId: string;
     ticketId: number;

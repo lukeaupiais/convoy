@@ -3312,6 +3312,7 @@ export async function createRuntime({
       [
         'start',
         'sendMessage',
+        'editMessage',
         'resumeSession',
         'requestExecution',
         'startWorkflow',

@@ -462,6 +462,25 @@
   display: flex;
   gap: 2px;
 }
+.app .chat-workspace .message-edit {
+  display: grid;
+  gap: 8px;
+  width: min(640px, 100%);
+}
+.app .chat-workspace .message-edit textarea {
+  min-height: 72px;
+  padding: 10px 12px;
+  color: var(--chat-ink);
+  background: var(--chat-card);
+  border: 1px solid var(--chat-line-strong);
+  font: inherit;
+  resize: vertical;
+}
+.app .chat-workspace .message-edit > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .app .chat-workspace .message-action {
   min-width: 28px;
   min-height: 28px;

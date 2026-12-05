@@ -350,3 +350,20 @@ test('chats can be renamed, pinned, archived and deleted', async t => {
   assert.ok(!after.sessions.some(s => s.id === f.c.sessionId));
   await assert.rejects(async () => f.act('deleteChat', { conversationId: f.c.id }), /Not authorized/);
 });
+
+test('editing a sent message drops what came after it and sends it again', async t => {
+  const f = await fixture(t, async input => reply(`Reply to ${JSON.stringify((input.prompt?.messages ?? input.messages).filter(m => m.role === 'user').map(m => m.content))}`));
+  const send = (text, requestId) => f.chat('sendMessage', { text, requestId, model: 'test', mode: 'queue' });
+  await send('first', 'm1'); await f.done();
+  await send('second', 'm2'); await f.done();
+  const second = (await f.session()).events.find(e => e.type === 'user' && e.text === 'second');
+  await f.chat('editMessage', { seq: second.seq, text: 'second, edited', requestId: 'e1', model: 'test' });
+  await f.done();
+  const s = await f.session();
+  const said = s.events.filter(e => ['user', 'assistant'].includes(e.type)).map(e => e.text);
+  assert.deepEqual(said.filter((_, i) => i % 2 === 0), ['first', 'second, edited']);
+  assert.match(said.at(-1), /"second, edited"\]$/);
+  assert.doesNotMatch(said.at(-1), /"second"/);
+  assert.ok(!said.some(text => text === 'second'));
+  await assert.rejects(f.chat('editMessage', { seq: second.seq, text: 'again', requestId: 'e2', model: 'test' }), /no longer in this chat/);
+});

@@ -9,6 +9,8 @@ import {
   SlidersHorizontal,
   ChartNoAxesColumn,
   TicketPlus,
+  Pencil,
+  RotateCcw,
 } from 'lucide-react';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { Select } from '../../shared/ui/Select';
@@ -160,6 +162,7 @@ export function SessionChat({
     lastSaved.current = seq;
   }, [session, savedArtifact]);
   const [copiedSeq, setCopiedSeq] = useTransient<number>();
+  const [editing, setEditing] = useState<{ seq: number; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
@@ -180,8 +183,13 @@ export function SessionChat({
     !running &&
     session.events.filter((event) => event.type === 'user' || event.type === 'assistant').at(-1)
       ?.type === 'assistant';
+  const turns = session?.events.filter((e) => e.type === 'user' || e.type === 'assistant') ?? [];
+  const lastUser = [...turns].reverse().find((e) => e.type === 'user');
+  const lastReplySeq = turns.at(-1)?.type === 'assistant' ? turns.at(-1)?.seq : undefined;
   const stopping = !!session?.control?.stopping;
   const canMessage = session?.control?.canMessage ?? !workflowManaged;
+  // Like ChatGPT and Claude: change a message you sent, or ask for a new reply, while the agent is quiet.
+  const canRewrite = canMessage && !workflowManaged && !running && !stopping && !isStale;
   const stopped =
     !!session &&
     (['interrupted', 'failed', 'paused', 'awaiting_submission'].includes(session.status) ||
@@ -302,6 +310,29 @@ export function SessionChat({
       if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
       await command(action, { sessionId: taskId, ...input });
       if (action === 'resumeSession') resumeId.current = '';
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+  /** Sends one of your messages again, as written or edited, dropping everything after it. */
+  async function resend(seq: number, text: string, attachmentIds: string[]) {
+    if (isStale || submitting || !ready) return;
+    setSubmitting(true);
+    setError('');
+    follow.current = true;
+    try {
+      if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
+      await command('editMessage', {
+        sessionId: taskId,
+        seq,
+        text,
+        model,
+        attachmentIds,
+        requestId: newId(),
+      });
+      setEditing(null);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -554,11 +585,48 @@ export function SessionChat({
                   <strong>{e.type === 'user' ? 'You' : agentName(state, taskId)}</strong>
                 </div>
                 {e.type === 'assistant_interrupted' && <small>Interrupted response</small>}
-                {e.text && (e.type === 'user' ? <p>{e.text}</p> : <MessageText text={e.text} />)}
+                {editing?.seq === e.seq ? (
+                  <form
+                    className="message-edit"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (editing.text.trim())
+                        void resend(
+                          e.seq,
+                          editing.text.trim(),
+                          (e.attachments ?? []).map((f) => f.id),
+                        );
+                    }}
+                  >
+                    <textarea
+                      aria-label="Edit message"
+                      value={editing.text}
+                      autoFocus
+                      onChange={(event) => setEditing({ seq: e.seq, text: event.target.value })}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') setEditing(null);
+                        if (event.key === 'Enter' && !event.shiftKey) {
+                          event.preventDefault();
+                          event.currentTarget.form?.requestSubmit();
+                        }
+                      }}
+                    />
+                    <div>
+                      <button type="button" className="secondary" onClick={() => setEditing(null)}>
+                        Cancel
+                      </button>
+                      <button type="submit" disabled={submitting || !editing.text.trim()}>
+                        Send
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  e.text && (e.type === 'user' ? <p>{e.text}</p> : <MessageText text={e.text} />)
+                )}
                 {!!e.attachments?.length && (
                   <AttachmentList sessionId={taskId} files={e.attachments} />
                 )}
-                <div className="message-actions">
+                <div className="message-actions" hidden={editing?.seq === e.seq}>
                   <button
                     className="message-action"
                     aria-label="Copy message"
@@ -572,6 +640,32 @@ export function SessionChat({
                   >
                     {copiedSeq === e.seq ? <Check size={14} /> : <Copy size={14} />}
                   </button>
+                  {e.type === 'user' && canRewrite && editing?.seq !== e.seq && (
+                    <button
+                      className="message-action"
+                      aria-label="Edit message"
+                      title="Edit"
+                      onClick={() => setEditing({ seq: e.seq, text: e.text ?? '' })}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                  )}
+                  {e.seq === lastReplySeq && lastUser && canRewrite && (
+                    <button
+                      className="message-action"
+                      aria-label="Retry"
+                      title="Retry"
+                      onClick={() =>
+                        void resend(
+                          lastUser.seq,
+                          lastUser.text ?? '',
+                          (lastUser.attachments ?? []).map((f) => f.id),
+                        )
+                      }
+                    >
+                      <RotateCcw size={14} />
+                    </button>
+                  )}
                   {createTicket && e.text && (
                     <button
                       className="message-action"
