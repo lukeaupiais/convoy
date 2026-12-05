@@ -7,6 +7,7 @@ import { installedDeepThoughtAdapters } from './deepthought-extension.mjs';
 // This exact module runs locally or over SSH. No provider credentials are sent to runners.
 import { validateExecutionDescriptor } from './execution-descriptor.mjs';
 import { openInspectionFilter } from './inspection-filter.mjs';
+import { networkSandbox } from './network-sandbox.mjs';
 import { spawn } from 'node:child_process';
 import {
   realpath,
@@ -174,9 +175,12 @@ async function sandboxArgs(
   probeControl = false,
   workingDirectory = '',
   withSecrets = false,
+  network = null,
 ) {
+  const networked = await networkSandbox(network, command, typeof CONVOY_STANDALONE !== 'undefined' && CONVOY_STANDALONE);
   const args = [
     '--unshare-all',
+    ...networked.args,
     '--die-with-parent',
     ...(!interactive ? ['--new-session'] : []),
     '--ro-bind',
@@ -235,7 +239,7 @@ async function sandboxArgs(
   }
   if (inspect && !probeControl) args.push('--seccomp', '3');
   if (probe) args.push('--ro-bind', process.execPath, '/convoy-probe');
-  args.push('/bin/sh', '-c', command);
+  args.push(...networked.run);
   return args;
 }
 async function sandbox(
@@ -251,9 +255,10 @@ async function sandbox(
   probeControl = false,
   workingDirectory = '',
   secrets = {},
+  network = null,
 ) {
   const withSecrets = Object.keys(secrets).length > 0;
-  const args = await sandboxArgs(root, command, false, inspect, probe, probeControl, workingDirectory, withSecrets);
+  const args = await sandboxArgs(root, command, false, inspect, probe, probeControl, workingDirectory, withSecrets, network);
   const env = withSecrets ? { PATH: safeEnv.PATH, ...secrets } : safeEnv;
   const filter = inspect && !probeControl ? openInspectionFilter() : null;
   try {
@@ -323,6 +328,8 @@ async function executeCommand(
       lifetime,
       execution?.grant.profileId === 'inspect',
       false, false, workingDirectory, secrets,
+      // Read-only inspection never gets a network.
+      execution?.grant.profileId === 'inspect' ? null : execution?.grant.envelope.network,
     );
   const env = { ...trustedEnvironment(), ...secrets };
   if (supervisor)
@@ -1253,6 +1260,8 @@ export async function executeRunner(
       cli,
       terminal,
       accessMode,
+      // Contained commands can have internet, or reach only approved sites.
+      sandboxNetwork: shell ? ['host', 'allowlist'] : [],
       extensionAdapters: Object.keys(extensionAdapters).sort(),
     };
   }
