@@ -224,6 +224,7 @@ export const runtimeCommandContracts = {
   setChatConnector: session(['extensionId', 'on']),
   setChatOptions: session([], ['effort', 'plan']),
   askAside: session(['question'], ['model']),
+  suggestNext: session(),
   controlBrowser: session(['take']),
   browserInput: session(['kind'], ['x', 'y', 'text', 'key', 'dy']),
   deleteBoard: contract(['id', 'revision']),

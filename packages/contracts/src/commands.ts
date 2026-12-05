@@ -886,6 +886,8 @@ export type RuntimeCommandInputMap = {
   rewindChat: SessionTarget & { seq: number };
   /** A side question about the chat, answered without joining it. */
   askAside: SessionTarget & { question: string; model?: string };
+  /** One short next message to offer in the composer after the latest reply. */
+  suggestNext: SessionTarget;
   /** Replace one of your messages, dropping everything after it, and send it again. */
   editMessage: SessionTarget &
     RequestIdentity & {
@@ -1113,6 +1115,7 @@ type RuntimeCommandKnownResults = {
   createConversation: Conversation;
   updateChat: Conversation;
   askAside: { answer: string };
+  suggestNext: { suggestion: string | null };
   rewindChat: {
     text: string;
     attachments: import('./model/session').ContextFile[];
