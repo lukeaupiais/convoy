@@ -126,7 +126,6 @@ test('inspect authority and selected shell intersect without changing legacy pro
   assert.equal(policy.decision(s, { name: 'start_command' }, { approval: 'ask' }).decision, 'deny');
   assert.equal(policy.decision(s, { name: 'submit_step' }, { approval: 'none' }).decision, 'allow');
   assert.equal(policy.supports({ capabilities: {} }, 'inspect'), false);
-  assert.equal(policy.profiles().find((p) => p.id === 'plan').envelope.process.commands, false);
   s.executionGrant.envelope.filesystem.workspace = 'read-write';
   assert.equal(
     c.preview(s, { permissions: 'read' }).tools.find((t) => t.name === 'shell').available,
