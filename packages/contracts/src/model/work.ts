@@ -250,10 +250,27 @@ export type PullRequestLink = {
   draft: boolean;
   headSha: string;
   requestedReviewers: string[];
-  checks: { name: string; state: 'passed' | 'failed' | 'pending' | 'skipped'; url?: string }[];
+  checks: {
+    id?: number;
+    name: string;
+    state: 'passed' | 'failed' | 'pending' | 'skipped';
+    url?: string;
+  }[];
   reviews: { login: string; state: 'approved' | 'changes_requested' | 'commented'; sha: string }[];
   updatedAt: string;
   syncedAt: string;
+  /** "Fix CI and merge": an agent fixes failed checks, and Convoy merges once they all pass. */
+  autoMerge?: AutoMerge;
+};
+export type AutoMerge = {
+  status: 'watching' | 'fixing' | 'merged' | 'stopped';
+  since: string;
+  /** Each fix: the head whose checks failed, which checks, and the chat that fixed them. */
+  attempts: { sha: string; checks: string[]; sessionId: string; at: string }[];
+  /** The chat fixing the checks now. */
+  sessionId?: string;
+  /** Why Convoy stopped or is waiting, in words. */
+  message?: string;
 };
 export type ProductionErrorSettings = {
   provider: 'sentry';
