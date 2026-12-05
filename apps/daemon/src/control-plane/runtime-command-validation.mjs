@@ -355,6 +355,7 @@ export const runtimeCommandContracts = {
   revokeWorkflowWebhookBinding: contract(['id', 'revision']),
   sendMessage: session(['requestId', 'text', 'model'], ['mode', 'attachmentIds', 'mentions']),
   editMessage: session(['seq', 'requestId', 'text', 'model'], ['attachmentIds']),
+  rewindChat: session(['seq']),
   setBoardPlacement: contract(['boardId', 'ticketId', 'revision', 'placement']),
   setCapabilityProfile: session(['profile']),
   setPlacement: contract(['revision', 'placement'], ['taskId', 'projectId']),

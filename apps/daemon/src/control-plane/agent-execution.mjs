@@ -8,6 +8,22 @@ import { HELPER_REPORTS } from './chat-helpers.mjs';
 const IMAGE_SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' };
 
 /** Owns one provider turn, including context preparation and tool dispatch. */
+/**
+ * Before the agent answers a message, the runner saves the workspace's files under that
+ * message, so the chat can later be rewound there, files included. A failed save
+ * never stops the agent; that message just has no checkpoint.
+ */
+async function saveCheckpoint(s, execute) {
+  if (!s.workspace?.path || !s.runnerId || s.flow) return;
+  const seq = s.events.findLast((e) => e.type === 'user')?.seq;
+  if (seq === undefined || s.checkpoints?.[seq]) return;
+  const name = `${s.id}-${seq}`.replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 120);
+  try {
+    await execute({ action: 'checkpoint', workspace: s.workspace.path, operation: 'save', name });
+    (s.checkpoints ??= {})[seq] = name;
+  } catch {}
+}
+
 export function createAgentExecution({
   providerGateway,
   providerContext,
@@ -205,6 +221,7 @@ export function createAgentExecution({
               );
             pinInstructions(s);
           }
+          await saveCheckpoint(s, (request) => execute(runnerFor(s), request, signal));
           const guidanceText = await prepareGuidance(s, { signal });
           const restriction = executionPolicy.workflowRestriction(
             s,

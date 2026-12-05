@@ -882,6 +882,8 @@ export type RuntimeCommandInputMap = {
       /** Files, tickets and wiki pages picked with @; the model is told how to open each. */
       mentions?: ChatMention[];
     };
+  /** Put the chat and the agent's files back to just before one of your messages. */
+  rewindChat: SessionTarget & { seq: number };
   /** Replace one of your messages, dropping everything after it, and send it again. */
   editMessage: SessionTarget &
     RequestIdentity & {
@@ -1108,6 +1110,12 @@ type RuntimeCommandKnownResults = {
   createBoardFromTemplate: Board;
   createConversation: Conversation;
   updateChat: Conversation;
+  rewindChat: {
+    text: string;
+    attachments: import('./model/session').ContextFile[];
+    restored?: number;
+    removed?: number;
+  };
   deleteChat: { deleted: string };
   createWorkloadIdentity: WorkloadIdentity;
   revokeWorkloadIdentity: WorkloadIdentity;

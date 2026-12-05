@@ -367,3 +367,34 @@ test('editing a sent message drops what came after it and sends it again', async
   assert.ok(!said.some(text => text === 'second'));
   await assert.rejects(f.chat('editMessage', { seq: second.seq, text: 'again', requestId: 'e2', model: 'test' }), /no longer in this chat/);
 });
+
+test('a chat with a workspace saves a checkpoint per message and can rewind files and chat to one', async t => {
+  const f = await fixture(t);
+  const calls = [];
+  const original = f.options.runners.execute;
+  f.options.runners.execute = async (runner, c, ...rest) => {
+    if (c.action === 'checkpoint') { calls.push({ operation: c.operation, name: c.name }); return c.operation === 'save' ? { commit: 'abc' } : { restored: 1, removed: 2 }; }
+    return original(runner, c, ...rest);
+  };
+  await f.act('registerRunner', { name: 'Local repository', kind: 'local', repository: '/fixture', projectIds: ['agent-platform'] });
+  const runner = (await f.runtime.snapshot()).runners[0];
+  const c = await f.act('createConversation', { requestId: 'rewind-chat', projectId: 'agent-platform', placement: { mode: 'pinned', runnerId: runner.id } });
+  const chat = (action, data = {}) => f.act(action, { sessionId: c.sessionId, ...data });
+  const session = async () => (await f.runtime.snapshot()).sessions.find(s => s.id === c.sessionId);
+  const idle = () => until(async () => { const s = await session(); return s.workspace && !s.control.busy && s.status !== 'running' ? s : null; });
+  await chat('claim');
+  await chat('sendMessage', { text: 'Add a README', requestId: 'r1', model: 'test', mode: 'queue' }); await idle();
+  await chat('sendMessage', { text: 'Now add tests', requestId: 'r2', model: 'test', mode: 'queue' }); await idle();
+  const s = await session();
+  const second = s.events.find(e => e.type === 'user' && e.text === 'Now add tests');
+  assert.ok(s.checkpoints[second.seq]);
+  assert.equal(calls.filter(call => call.operation === 'save').length, 2);
+  const result = await chat('rewindChat', { seq: second.seq });
+  assert.deepEqual(result, { text: 'Now add tests', attachments: [], restored: 1, removed: 2 });
+  assert.deepEqual(calls.at(-1), { operation: 'restore', name: s.checkpoints[second.seq] });
+  const after = await session();
+  assert.ok(!after.events.some(e => e.text === 'Now add tests'));
+  assert.ok(after.events.some(e => e.text === 'Add a README'));
+  assert.equal(after.checkpoints[second.seq], undefined);
+  await assert.rejects(chat('rewindChat', { seq: second.seq }), /no saved copy/);
+});

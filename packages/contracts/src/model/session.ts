@@ -288,6 +288,8 @@ export type Session = {
   reasoningEffort?: 'low' | 'medium' | 'high';
   /** Plan mode: the agent researches and proposes a plan, changing nothing. */
   planMode?: boolean;
+  /** Your messages (by event seq) that have the workspace's files saved from just before them. */
+  checkpoints?: Record<string, string>;
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;

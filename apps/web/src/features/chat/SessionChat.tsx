@@ -11,6 +11,7 @@ import {
   TicketPlus,
   Pencil,
   RotateCcw,
+  Undo2,
 } from 'lucide-react';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { Select } from '../../shared/ui/Select';
@@ -36,6 +37,7 @@ import { AgentRunBar } from './AgentRunBar';
 import { agentName } from './agent-name';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
 import { sessionRunWord } from '../../shared/lib/run-state';
@@ -370,6 +372,26 @@ export function SessionChat({
       setSubmitting(false);
     }
   }
+  /** Puts the agent's files and the chat back to just before one of your messages. */
+  async function rewindTo(seq: number) {
+    if (isStale || submitting) return;
+    const confirmed = await confirmAction(
+      'Undo the agent’s file changes since this message? The chat goes back to here, and your message returns to the box below.',
+      { confirmLabel: 'Restore' },
+    );
+    if (!confirmed) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
+      const { result: restored } = await command('rewindChat', { sessionId: taskId, seq });
+      setLocal((s) => ({ ...s, draft: restored.text, attachments: restored.attachments }));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSubmitting(false);
+    }
+  }
   const shownArtifact = shown && session?.artifacts?.find((item) => item.id === shown.id);
   const shownVersion = shownArtifact && (shown?.version ?? shownArtifact.versions.length);
   /** Turns plan mode off and tells the agent to go ahead with the plan it gave. */
@@ -680,6 +702,16 @@ export function SessionChat({
                       onClick={() => setEditing({ seq: e.seq, text: e.text ?? '' })}
                     >
                       <Pencil size={14} />
+                    </button>
+                  )}
+                  {e.type === 'user' && canRewrite && session?.checkpoints?.[e.seq] && (
+                    <button
+                      className="message-action"
+                      aria-label="Restore files to before this message"
+                      title="Restore files to here"
+                      onClick={() => void rewindTo(e.seq)}
+                    >
+                      <Undo2 size={14} />
                     </button>
                   )}
                   {e.seq === lastReplySeq && lastUser && canRewrite && (

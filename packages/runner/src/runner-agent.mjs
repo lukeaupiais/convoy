@@ -28,6 +28,7 @@ import { branchSync, commitAll, pushBranch, remoteBranch } from './code-git.mjs'
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
 import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
+import { checkpoint } from './checkpoints.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
 import { languageServer } from './language-servers.mjs';
 import { explorerChange } from './code-explorer.mjs';
@@ -406,6 +407,7 @@ const runnerContracts = {
   },
   diff: { required: ['workspace'], optional: ['operationId', 'ignoreArtifact', 'execution'] },
   commit: { required: ['workspace', 'message'], optional: ['operationId'] },
+  checkpoint: { required: ['workspace', 'operation', 'name'], optional: ['operationId'] },
   push: { required: ['workspace'], optional: ['operationId', 'branch'] },
   explorer: { required: ['workspace', 'operation', 'path'], optional: ['operationId', 'to'] },
   data: { required: ['workspace', 'request'], optional: ['operationId'] },
@@ -1427,6 +1429,17 @@ export async function executeRunner(
     if (request.operation === 'read')
       return readPage(target, { path: request.path, offset: request.offset, column: request.column, limit: 2000 });
     throw new Error('Unsupported worktree operation.');
+  }
+  // Chat checkpoints: the runner saves and restores the agent's files, outside the sandbox like diff.
+  if (action === 'checkpoint') {
+    const worktree = await ownWorkTreeArgs(root);
+    const run = (args, env = {}, input) =>
+      processRun(
+        'git',
+        [...worktree, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args],
+        { cwd: root, signal, env: { ...safeEnv, ...env }, input },
+      );
+    return checkpoint(run, root, request);
   }
   if (action === 'diff') {
     const changes = await git(root, ['status', '--short', '--untracked-files=all'], signal);
