@@ -50,6 +50,7 @@ import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
+import { Dictation } from './Dictation';
 import { useComposerSuggest } from './ComposerSuggest';
 import { keptMentions } from './composer-tokens';
 import './composer-suggest.css';
@@ -1032,6 +1033,12 @@ export function SessionChat({
                     </option>
                   ))}
                 </Select>
+                <Dictation
+                  draft={local.draft}
+                  onDraft={(draft) => setLocal((s) => ({ ...s, draft }))}
+                  onError={setError}
+                  disabled={isStale || !canMessage}
+                />
                 {running && hasInput && canMessage && (
                   <button
                     type="button"
