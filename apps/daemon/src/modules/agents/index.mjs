@@ -2,7 +2,7 @@ export { createWorkspaceGuidance } from './workspace-guidance.mjs';
 export { createProjectMemory } from './project-memory.mjs';
 export { createPromptContext, instructionScopeOrder } from './prompt-context.mjs';
 
-const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'setChatConnector', 'controlBrowser', 'browserInput', 'setChatOptions'];
+const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'setChatConnector', 'controlBrowser', 'browserInput', 'setChatOptions', 'askAside'];
 const commands = ['probeModel', 'removeApprovalRule', 'addProjectMemory', 'removeProjectMemory'];
 
 export function migrateAgentState(state) {
@@ -13,7 +13,7 @@ export function migrateAgentState(state) {
 }
 
 /** Lease-authorized human responses to a model turn's approval or question. */
-export function createAgentModule({ state, changeMemory, setOptions, agentTurns, chatAccess, closeBrowser, setConnector, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
+export function createAgentModule({ state, changeMemory, setOptions, askAside, agentTurns, chatAccess, closeBrowser, setConnector, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
   migrateAgentState(state);
   return {
     id: 'agents',
@@ -36,6 +36,7 @@ export function createAgentModule({ state, changeMemory, setOptions, agentTurns,
       if (command.action === 'controlBrowser') return controlBrowser(session, command.take);
       if (command.action === 'browserInput') return browserInput(session, command);
       if (command.action === 'setChatOptions') return setOptions(session, command);
+      if (command.action === 'askAside') return askAside(session, command);
       if (command.action === 'refreshWorkspaceGuidance')
         return refreshWorkspaceGuidance(session, command, context);
       return command.action === 'decide'

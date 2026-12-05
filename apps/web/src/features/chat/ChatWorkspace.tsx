@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArchiveRestore,
   Link2,
+  MessageCircleQuestion,
   MoreHorizontal,
   Pencil,
   Pin,
@@ -22,6 +23,7 @@ import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
 import { ScheduledTaskList, ScheduledTaskView } from './ScheduledTasks';
 import { ScheduledTaskDialog } from './ScheduledTaskDialog';
+import { SideQuestion } from './SideQuestion';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
 
@@ -60,6 +62,7 @@ export function ChatWorkspace({
   const [renaming, setRenaming] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [chatError, setChatError] = useState('');
+  const [aside, setAside] = useState(false);
   const all = state.conversations ?? [];
   // A ticket's agent run has its own chat. Those live with the ticket, so Chat lists your own
   // conversations and keeps the runs one tab away.
@@ -115,6 +118,19 @@ export function ChatWorkspace({
     );
   });
   const current = selected ?? (!selectedId ? ordered.find((c) => !c.archived) : undefined);
+  // A side question belongs to the chat it was asked in.
+  useEffect(() => setAside(false), [current?.id]);
+  // Cmd/Ctrl+; opens a side question, as in Claude Code's desktop app.
+  useEffect(() => {
+    const open = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ';') {
+        e.preventDefault();
+        setAside(true);
+      }
+    };
+    window.addEventListener('keydown', open);
+    return () => window.removeEventListener('keydown', open);
+  }, []);
   async function updateChat(
     chat: Conversation,
     patch: { title?: string; pinned?: boolean; archived?: boolean },
@@ -362,6 +378,9 @@ export function ChatWorkspace({
                 >
                   <Settings size={15} aria-hidden="true" /> Settings
                 </button>
+                <button type="button" role="menuitem" onClick={() => setAside(true)}>
+                  <MessageCircleQuestion size={15} aria-hidden="true" /> Side question
+                </button>
                 <button type="button" role="menuitem" onClick={() => setRenaming(true)}>
                   <Pencil size={15} aria-hidden="true" /> Rename
                 </button>
@@ -446,6 +465,7 @@ export function ChatWorkspace({
               />
               <div className="browser-pane-slot" ref={setPaneTarget} />
             </div>
+            {aside && <SideQuestion sessionId={current.sessionId} close={() => setAside(false)} />}
             {linking && (
               <LinkTicketDialog
                 state={state}
