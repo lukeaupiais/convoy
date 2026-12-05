@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { accessDefinition, accessFromId, accessId, isAccessId } from './agent-access.mjs';
 
 const PROFILE_IDS = [
   'plan',
@@ -130,9 +131,12 @@ const commandTools = new Set(['shell', 'start_command', 'send_command_input', 's
 
 export function executionProfile(value = 'ask', inherit = false) {
   if (inherit && value === 'inherit') return value;
+  if (isAccessId(value)) return accessId(accessFromId(value));
   if (!PROFILE_IDS.includes(value)) throw new Error('Unknown execution profile.');
   return value;
 }
+
+const definitionFor = (id) => profiles[id] ?? accessDefinition(id);
 
 /**
  * Execution policy is a deep module: callers select a profile, resolve a grant,
@@ -153,8 +157,14 @@ export function createExecutionPolicy({ state, catalog }) {
     );
   }
 
+  function approvedSites(session) {
+    const ticket = catalog.ticket(session.activeTicketId ?? session.id);
+    const project = catalog.project(ticket?.projectId ?? session.projectId ?? state.projects[0].id);
+    return [...new Set([...(project.approvedSites ?? []), ...(session.approvedSites ?? [])])].sort();
+  }
+
   function resolve(session, runner) {
-    const definition = profiles[selected(session)];
+    const definition = definitionFor(selected(session));
     const grant = {
       version: 1,
       profileId: definition.id,
@@ -164,6 +174,8 @@ export function createExecutionPolicy({ state, catalog }) {
       envelope: clone(definition.envelope),
       approval: clone(definition.approval),
     };
+    if (grant.envelope.network.mode === 'allowlist')
+      grant.envelope.network.allowedDomains = approvedSites(session);
     if (definition.id === 'verify') {
       if (!session.runtimeSelection) throw new Error('Select a published verification runtime before assignment.');
       grant.runtime = clone(session.runtimeSelection);
@@ -173,8 +185,16 @@ export function createExecutionPolicy({ state, catalog }) {
   }
 
   function supports(runner, profileId) {
-    const definition = profiles[executionProfile(profileId)];
+    const definition = definitionFor(executionProfile(profileId));
     if (definition.envelope.isolation === 'none') return false;
+    const network = runner.capabilities?.enforcement?.network;
+    const mode = definition.envelope.network.mode;
+    if (
+      definition.envelope.isolation === 'workspace' && ['host', 'allowlist'].includes(mode)
+        ? !runner.capabilities?.sandboxNetwork?.includes(mode)
+        : Array.isArray(network) && !network.includes(mode)
+    )
+      return false;
     if (profileId === 'verify' && runner.capabilities?.verification !== true) return false;
     if (
       profileId === 'inspect' &&
@@ -233,8 +253,9 @@ export function createExecutionPolicy({ state, catalog }) {
             ? 'commands'
             : 'otherMutations';
     const value = toolRestriction(session, call.name) ? 'deny' : approval[category];
+    // Automatic review covers edits and commands; other changes still come to you.
     const reviewer =
-      grant.profileId === 'auto' && category === 'otherMutations' ? 'user' : approval.reviewer;
+      approval.reviewer === 'policy' && category === 'otherMutations' ? 'user' : approval.reviewer;
     return {
       decision: value,
       reviewer,
@@ -257,6 +278,8 @@ export function createExecutionPolicy({ state, catalog }) {
       return '';
     },
     profiles: () => PROFILE_IDS.map((id) => clone(profiles[id])),
+    /** The Files, Internet and Approvals settings in effect for a session. */
+    access: (session) => accessFromId(selected(session)),
     selected,
     resolve,
     supports,

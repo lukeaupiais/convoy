@@ -419,7 +419,7 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.write', command, actor);
       return;
     }
-    if (command.action === 'setPlacement' || command.action === 'setExecutionProfile') {
+    if (['setPlacement', 'setExecutionProfile', 'setAgentAccessLimit', 'addApprovedSite', 'removeApprovedSite'].includes(command.action)) {
       const id = command.taskId ? ticket(command.taskId)?.projectId : command.projectId;
       await projectId(id, 'project.manage', command, actor);
       return;

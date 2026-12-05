@@ -8,7 +8,15 @@ export type ExecutionProfileId =
   | 'dont-ask'
   | 'full-access-ask'
   | 'full-access'
-  | 'deny';
+  | 'deny'
+  /** Files, Internet and Approvals settings, such as `edit/on/auto`. */
+  | `${AgentAccess['files']}/${AgentAccess['internet']}/${AgentAccess['approvals']}`;
+/** What an agent may do, as three settings. */
+export type AgentAccess = {
+  files: 'read' | 'edit' | 'computer';
+  internet: 'off' | 'sites' | 'on';
+  approvals: 'ask' | 'auto' | 'never';
+};
 export type PolicyDecision = 'allow' | 'ask' | 'deny';
 export type ExecutionEnvelope = {
   isolation: 'workspace' | 'host' | 'none';

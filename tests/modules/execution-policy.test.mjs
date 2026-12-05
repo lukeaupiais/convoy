@@ -242,3 +242,52 @@ test('dont-ask preserves exact-rule eligibility without opening an interactive p
   assert.equal(outcome.decision, 'ask');
   assert.equal(outcome.interactive, false);
 });
+
+test('Files, Internet and Approvals settings resolve to grants, named profiles keep their IDs', async () => {
+  const { execution, project } = fixture();
+  await execution.command({ action: 'setExecutionProfile', projectId: project.id, revision: project.revision, profile: 'edit/off/ask' });
+  assert.equal(project.executionProfile, 'ask', 'settings that match a profile store its ID');
+  await execution.command({ action: 'setExecutionProfile', projectId: project.id, revision: project.revision, profile: 'edit/sites/never' });
+  assert.equal(project.executionProfile, 'edit/sites/never');
+  await execution.command({ action: 'addApprovedSite', projectId: project.id, revision: project.revision, site: 'Registry.npmjs.org' });
+  const session = { id: 'chat', projectId: project.id, approvedSites: ['pypi.org'] };
+  const grant = execution.policy.resolve(session);
+  assert.equal(grant.envelope.isolation, 'workspace');
+  assert.deepEqual(grant.envelope.network, { mode: 'allowlist', allowedDomains: ['pypi.org', 'registry.npmjs.org'] });
+  assert.equal(grant.approval.reviewer, 'none');
+  assert.equal(execution.policy.decision(session, { name: 'shell' }, { approval: 'ask' }).decision, 'allow');
+  assert.deepEqual(execution.policy.access(session), { files: 'edit', internet: 'sites', approvals: 'never' });
+  await assert.rejects(
+    execution.command({ action: 'addApprovedSite', projectId: project.id, revision: project.revision, site: 'not a site' }),
+    /Enter a site/,
+  );
+  const readOnly = execution.policy.resolve({ id: 'r', projectId: project.id, executionProfile: 'read/on/auto' });
+  assert.equal(readOnly.envelope.filesystem.workspace, 'read-only');
+  assert.equal(readOnly.envelope.process.commands, false);
+});
+
+test('a project limit caps its default and lowers a default above it', async () => {
+  const { execution, project } = fixture();
+  await execution.command({ action: 'setExecutionProfile', projectId: project.id, revision: project.revision, profile: 'edit/on/auto' });
+  await execution.command({
+    action: 'setAgentAccessLimit',
+    projectId: project.id,
+    revision: project.revision,
+    accessLimit: { files: 'edit', internet: 'sites', approvals: 'ask' },
+  });
+  assert.equal(project.executionProfile, 'edit/sites/ask');
+  await assert.rejects(
+    execution.command({ action: 'setExecutionProfile', projectId: project.id, revision: project.revision, profile: 'edit/on/ask' }),
+    /above this project’s limit/,
+  );
+});
+
+test('contained runners take internet work only when they can give it', async () => {
+  const { execution, project } = fixture();
+  const runner = await execution.command({ action: 'registerRunner', name: 'Contained', kind: 'local', repository: '/repo', projectIds: [project.id] });
+  assert.equal(execution.policy.supports(runner, 'edit/off/ask'), true);
+  assert.equal(execution.policy.supports(runner, 'edit/on/ask'), false);
+  runner.capabilities = { ...runner.capabilities, sandboxNetwork: ['host', 'allowlist'] };
+  assert.equal(execution.policy.supports(runner, 'edit/on/ask'), true);
+  assert.equal(execution.policy.supports(runner, 'computer/on/auto'), false);
+});
