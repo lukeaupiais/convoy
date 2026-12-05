@@ -2187,6 +2187,14 @@ export async function createRuntime({
     resume: resumeSession,
     launch,
     continueInput: CONTINUE_INPUT,
+    activateSkill(session, name) {
+      capabilities.pinDefault(session);
+      try {
+        capabilities.load(session, undefined, name);
+      } catch {
+        // Not one of this chat's skills, such as a path the user typed; the text goes as it is.
+      }
+    },
   });
   const conversationModule = createConversationModule({ conversations, messaging });
   workflows = createWorkflows({

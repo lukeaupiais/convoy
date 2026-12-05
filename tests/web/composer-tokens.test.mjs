@@ -10,16 +10,16 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext },
 }).outputText;
-const { mentionToken, keptMentions } = await import(
+const { mentionToken, skillToken, keptMentions } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
 test('the @word at the caret opens the mention menu', () => {
-  assert.deepEqual(mentionToken('Look at @log', 12), { start: 8, end: 12, query: 'log' });
-  assert.deepEqual(mentionToken('@', 1), { start: 0, end: 1, query: '' });
+  assert.deepEqual(mentionToken('Look at @log', 12), { start: 8, end: 12, query: 'log', trigger: '@' });
+  assert.deepEqual(mentionToken('@', 1), { start: 0, end: 1, query: '', trigger: '@' });
   assert.equal(mentionToken('mail me@example.com', 19), undefined);
   assert.equal(mentionToken('@log in', 7), undefined);
-  assert.deepEqual(mentionToken('@log in', 4), { start: 0, end: 4, query: 'log' });
+  assert.deepEqual(mentionToken('@log in', 4), { start: 0, end: 4, query: 'log', trigger: '@' });
 });
 
 test('only mentions still in the text are sent, each once', () => {
@@ -33,4 +33,11 @@ test('only mentions still in the text are sent, each once', () => {
     { kind: 'ticket', id: '41', label: 'B' },
     { kind: 'file', id: 'src/a.ts', label: 'a.ts' },
   ]);
+});
+
+test('a / at the start of the message opens the skills menu', () => {
+  assert.deepEqual(skillToken('/rel', 4), { start: 0, end: 4, query: 'rel', trigger: '/' });
+  assert.equal(skillToken('/release-notes now', 18), undefined);
+  assert.equal(skillToken('see /rel', 8), undefined);
+  assert.equal(skillToken('/etc/hosts', 10), undefined);
 });
