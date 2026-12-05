@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { officeText, officeTypes } from './office-text.mjs';
+import { officeExports } from '../office-export.mjs';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const textExtensions = new Set(
@@ -59,6 +60,16 @@ export function createContextFiles(directory) {
   return {
     metadata,
     read,
+    /** A Markdown or CSV artifact as the Word, PowerPoint or Excel file it stands for. */
+    async export(s, id, extension) {
+      const { meta, bytes } = await read(s, id);
+      const exported = Object.values(officeExports).find((item) => item.extension === extension);
+      if (!exported) throw new Error('Choose docx, pptx or xlsx.');
+      return {
+        mime: officeTypes[extension],
+        bytes: await exported.make(bytes.toString('utf8'), meta.name.replace(/\.\w+$/, '')),
+      };
+    },
     async add(s, input, source, { exactUtf8Snapshot = false, genericEvidence = false } = {}) {
       if (
         typeof input.name !== 'string' ||

@@ -3538,6 +3538,14 @@ export async function createRuntime({
       await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
       return contextFiles.read(s, id);
     },
+    /** An artifact downloaded as an Office file, with the same access as reading it. */
+    async exportContext(sessionId, id, extension, authenticatedPrincipal = localPrincipal) {
+      await identity.assertPrincipalActive(authenticatedPrincipal);
+      const s = state.sessions[taskId(sessionId)];
+      if (!s?.projectId) throw new Error('Conversation not found.');
+      await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
+      return contextFiles.export(s, id, extension);
+    },
     /** The latest screenshot of the browser a chat's agent uses. */
     async readBrowserFrame(sessionId, authenticatedPrincipal = localPrincipal) {
       await identity.assertPrincipalActive(authenticatedPrincipal);

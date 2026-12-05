@@ -483,11 +483,16 @@ export const artifactTools = [
     name: 'create_artifact',
     approval: 'none',
     description:
-      'Make a document, web page or code file the user sees beside the chat, for something worth keeping or sharing (a plan, design note, report, diagram page, script). Not for short answers. Markdown documents can be saved to the wiki.',
+      'Make a document, web page, code file, Word document, slide deck or spreadsheet the user sees beside the chat, for something worth keeping or sharing (a plan, design note, report, diagram page, script). Not for short answers. Markdown documents can be saved to the wiki. Word, slides and sheet download as .docx, .pptx and .xlsx: use them when the user asks for an Office file, a deck or a spreadsheet.',
     parameters: object(
       {
         title: { type: 'string', minLength: 1, maxLength: 120 },
-        kind: { type: 'string', enum: ['markdown', 'html', 'code'], description: 'html: one self-contained page.' },
+        kind: {
+          type: 'string',
+          enum: ['markdown', 'html', 'code', 'word', 'slides', 'sheet'],
+          description:
+            'html: one self-contained page. word: Markdown (headings, lists, tables). slides: Markdown slides separated by lines of ---, each starting with a # title, with bullets or a table; a line "Notes:" starts speaker notes. sheet: CSV with a header row; numbers stay numbers, cells starting with = are formulas; for several sheets start each with a line "# Sheet: Name".',
+        },
         language: { type: 'string', maxLength: 30, description: 'For code, such as python.' },
         content: { type: 'string', minLength: 1, maxLength: 60000 },
       },
