@@ -118,6 +118,20 @@ export type SessionEvent = {
   /** `memory_saved` / `memory_forgotten`: the project memory the agent changed. */
   memoryId?: string;
   projectId?: string;
+  /** `helper_started` / `helper_finished`: the helper's own chat session. */
+  helperSessionId?: string;
+};
+/** A helper agent a chat's agent started in the background. */
+export type ChatHelper = {
+  sessionId: string;
+  conversationId: string;
+  title: string;
+  status: 'working' | 'queued' | 'needs_you' | 'done' | 'stopped' | 'failed';
+  startedAt: string;
+  finishedAt?: string;
+  /** What it is doing now, while it works. */
+  lastTool?: string;
+  lastArgs?: string;
 };
 export type Session = {
   workingDirectory?: string;
@@ -236,6 +250,10 @@ export type Session = {
   executionProfile?: ExecutionProfileId | 'inherit';
   /** Sites this chat may reach beyond the project's approved sites. */
   approvedSites?: string[];
+  /** Set on a helper's own chat: the chat session that started it. */
+  helperOf?: string;
+  /** Helpers this chat's agent started. */
+  helpers?: ChatHelper[];
   /** The page in the browser the agent drives; `frame` counts its screenshots. */
   browser?: { url: string; title: string; frame: number; control?: 'agent' | 'you' };
   /** Documents, pages and code the agent made in this chat; each version's file is read from /api/context. */

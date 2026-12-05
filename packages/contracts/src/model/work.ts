@@ -555,6 +555,8 @@ export type Conversation = {
   linkedTicketIds: number[];
   activeTicketId?: number | null;
   updatedAt?: string;
+  /** Set on a helper's chat: the chat session that started it. */
+  helperOf?: string;
 };
 
 export type BoardColumn = {
