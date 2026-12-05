@@ -2224,18 +2224,8 @@ export async function createRuntime({
       return { conversationId: chat.id, sessionId };
     },
     summary(sessionId) {
-      const s = state.sessions[sessionId];
-      if (!s) return {};
-      return {
-        session: {
-          status: jobs.has(s.id) && s.status === 'awaiting_review' ? 'running' : s.status,
-          pending: s.pending ? {} : null,
-          pendingQuestion: s.pendingQuestion ? {} : null,
-          assignment: s.assignment ? { state: s.assignment.state } : null,
-          interruption: s.interruption ? { needsReview: s.interruption.needsReview } : null,
-        },
-        summary: (s.events.findLast((e) => e.type === 'assistant')?.text ?? '').trim().split('\n')[0].slice(0, 200),
-      };
+      const reply = state.sessions[sessionId]?.events.findLast((e) => e.type === 'assistant')?.text;
+      return reply ? { summary: reply.trim().split('\n')[0].slice(0, 200) } : {};
     },
   });
   workflows = createWorkflows({

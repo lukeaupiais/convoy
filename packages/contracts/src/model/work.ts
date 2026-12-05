@@ -575,14 +575,6 @@ export type ScheduledTaskRun = {
   conversationId?: string;
   sessionId?: string;
   error?: string;
-  /** The run's chat state, enough for its run word. */
-  session?: {
-    status: string;
-    pending: object | null;
-    pendingQuestion: object | null;
-    assignment: { state: string } | null;
-    interruption: { needsReview?: boolean } | null;
-  };
   /** First line of the agent's last reply. */
   summary?: string;
 };
