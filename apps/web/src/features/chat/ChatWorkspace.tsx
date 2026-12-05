@@ -19,6 +19,7 @@ import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { errorMessage } from '../../shared/lib/error';
 import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
+import { ScheduledTaskList, ScheduledTaskView } from './ScheduledTasks';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
 
@@ -61,13 +62,29 @@ export function ChatWorkspace({
   const isRun = (c: Conversation) => runSessions.has(c.sessionId);
   const selected = all.find((c) => c.id === selectedId);
   const selectedRun = !!selected && isRun(selected);
-  const [runsShown, setShowRuns] = useState(selectedRun);
-  // Opening a run from its ticket shows the list it belongs to.
+  // A scheduled task's chats are listed under the task, not with your own chats.
+  const selectedTaskId = selected?.scheduledTaskId;
+  const [list, setList] = useState<'chats' | 'runs' | 'scheduled'>(
+    selectedTaskId ? 'scheduled' : selectedRun ? 'runs' : 'chats',
+  );
+  const runsShown = list === 'runs';
+  const [taskId, setTaskId] = useState(selectedTaskId ?? '');
+  // Opening a run from its ticket or task shows the list it belongs to.
   useEffect(() => {
-    if (selectedRun) setShowRuns(true);
-  }, [selectedId, selectedRun]);
+    if (selectedTaskId) {
+      setList('scheduled');
+      setTaskId(selectedTaskId);
+    } else if (selectedRun) setList('runs');
+  }, [selectedId, selectedRun, selectedTaskId]);
+  const tasks = state.scheduledTasks ?? [];
+  const task = tasks.find((t) => t.id === taskId) ?? tasks[0];
+  const showTask = list === 'scheduled' && !selectedTaskId;
+  const showList = (next: typeof list) => {
+    setList(next);
+    if (selectedTaskId) select('');
+  };
   const runCount = all.filter(isRun).length;
-  const listed = all.filter((c) => isRun(c) === runsShown);
+  const listed = all.filter((c) => !c.scheduledTaskId && isRun(c) === runsShown);
   const archivedCount = listed.filter((c) => c.archived).length;
   // Archived chats stay out of the list until shown; the open one stays visible.
   const conversations = listed.filter((c) => !c.archived || showArchived || c.id === selectedId);
@@ -129,8 +146,8 @@ export function ChatWorkspace({
           <button
             type="button"
             role="tab"
-            aria-selected={!runsShown}
-            onClick={() => setShowRuns(false)}
+            aria-selected={list === 'chats'}
+            onClick={() => showList('chats')}
           >
             Chats
           </button>
@@ -139,13 +156,31 @@ export function ChatWorkspace({
               type="button"
               role="tab"
               aria-selected={runsShown}
-              onClick={() => setShowRuns(true)}
+              onClick={() => showList('runs')}
             >
               Agent runs <span>{runCount}</span>
             </button>
           )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={list === 'scheduled'}
+            onClick={() => setList('scheduled')}
+          >
+            Scheduled {tasks.length > 0 && <span>{tasks.length}</span>}
+          </button>
         </div>
-        <div className="conversation-search">
+        {list === 'scheduled' && (
+          <ScheduledTaskList
+            tasks={tasks}
+            selectedId={task?.id}
+            open={(id) => {
+              setTaskId(id);
+              if (selectedTaskId) select('');
+            }}
+          />
+        )}
+        <div className="conversation-search" hidden={list === 'scheduled'}>
           <Search size={14} />
           <input
             aria-label="Search chats"
@@ -154,7 +189,7 @@ export function ChatWorkspace({
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="conversation-items">
+        <div className="conversation-items" hidden={list === 'scheduled'}>
           {ordered
             .filter((c) => c.title.toLowerCase().includes(query.toLowerCase()))
             .map((c) => (
@@ -219,7 +254,20 @@ export function ChatWorkspace({
         </div>
       </div>
       <div className="conversation-main">
-        {!current ? (
+        {showTask ? (
+          task ? (
+            <ScheduledTaskView
+              state={state}
+              task={task}
+              openChat={select}
+              removed={() => setTaskId('')}
+            />
+          ) : (
+            <div className="chat-empty">
+              <h1>Nothing scheduled yet</h1>
+            </div>
+          )
+        ) : !current ? (
           <div className="chat-empty">
             <h1>{selectedId ? 'Opening chat…' : 'What shall we work on?'}</h1>
             {!selectedId && (
