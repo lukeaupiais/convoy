@@ -1,4 +1,4 @@
-/* The @ menu above the chat composer: files, tickets and wiki pages. */
+/* The chat composer extras: the @ and / menu above it, and dictation. */
 .chat-composer {
   position: relative;
 }
@@ -64,4 +64,27 @@
 }
 .chat-composer:has(.composer-suggest) {
   overflow: visible;
+}
+/* Dictation: the mic beside Send, and how long it has been listening. */
+.chat-composer .dictation {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.chat-composer .dictation.listening {
+  color: var(--color-danger);
+}
+.dictation-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.dictation-status i {
+  width: 8px;
+  height: 8px;
+  background: var(--color-danger);
+  border-radius: 50%;
 }
