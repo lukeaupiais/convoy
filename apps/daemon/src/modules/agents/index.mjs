@@ -1,7 +1,7 @@
 export { createWorkspaceGuidance } from './workspace-guidance.mjs';
 export { createPromptContext, instructionScopeOrder } from './prompt-context.mjs';
 
-const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess'];
+const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser'];
 const commands = ['probeModel', 'removeApprovalRule'];
 
 export function migrateAgentState(state) {
@@ -10,7 +10,7 @@ export function migrateAgentState(state) {
 }
 
 /** Lease-authorized human responses to a model turn's approval or question. */
-export function createAgentModule({ state, agentTurns, chatAccess, probeModel, refreshWorkspaceGuidance }) {
+export function createAgentModule({ state, agentTurns, chatAccess, closeBrowser, probeModel, refreshWorkspaceGuidance }) {
   migrateAgentState(state);
   return {
     id: 'agents',
@@ -26,6 +26,7 @@ export function createAgentModule({ state, agentTurns, chatAccess, probeModel, r
     },
     sessionCommand(session, command, context) {
       if (command.action === 'setChatAccess') return chatAccess.set(session, command);
+      if (command.action === 'closeBrowser') return closeBrowser(session);
       if (command.action === 'refreshWorkspaceGuidance')
         return refreshWorkspaceGuidance(session, command, context);
       return command.action === 'decide'

@@ -217,6 +217,7 @@ export const runtimeCommandContracts = {
   reconcileExternalTicketReply: contract(['requestId'], ['remoteId', 'confirmNotPosted']),
   decide: session(['approvalId'], ['allow', 'decision', 'breadth']),
   setChatAccess: session(['access']),
+  closeBrowser: session(),
   deleteBoard: contract(['id', 'revision']),
   deleteBoardTemplate: contract(['id', 'revision']),
   diff: session(),

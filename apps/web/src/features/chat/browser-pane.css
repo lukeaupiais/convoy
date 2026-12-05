@@ -1,0 +1,118 @@
+.app .chat-workspace .conversation-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.app .chat-workspace .browser-pane-slot:empty {
+  display: none;
+}
+.app .chat-workspace .browser-pane-slot {
+  display: flex;
+  flex: 1.05;
+  min-width: 0;
+  min-height: 0;
+}
+.browser-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--color-surface);
+}
+.browser-pane-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.browser-pane-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.browser-pane-address svg {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+.browser-pane-address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app .browser-pane .browser-pane-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.app .browser-pane .browser-pane-button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.browser-pane-view {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface-raised);
+}
+.browser-pane-view img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.browser-pane-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.browser-pane-status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-teal);
+}
+@media (max-width: 800px) {
+  .app .chat-workspace .conversation-body {
+    flex-direction: column;
+  }
+  .app .chat-workspace .browser-pane-slot {
+    flex: none;
+    height: 45vh;
+    order: -1;
+  }
+  .browser-pane {
+    border-bottom: 1px solid var(--line);
+    border-left: 0;
+  }
+  .app .browser-pane .browser-pane-button {
+    width: 44px;
+    min-height: 44px;
+  }
+}

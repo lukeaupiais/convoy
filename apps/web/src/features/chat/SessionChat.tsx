@@ -40,6 +40,8 @@ import { defaultModel, modelChoices } from '../../shared/lib/models';
 import { AccessChip } from './AccessChip';
 import { accessChangeText } from './AccessRequest';
 import './access-chip.css';
+import './browser-pane.css';
+import { BrowserPane } from './BrowserPane';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -110,10 +112,13 @@ export function SessionChat({
   openAgents,
   createTicket,
   headerTarget,
+  paneTarget,
   settingsRequest = 0,
 }: {
   settingsRequest?: number;
   headerTarget?: HTMLElement | null;
+  /** Where the agent's browser shows, beside the chat. */
+  paneTarget?: HTMLElement | null;
   sessionId: string;
   openTicket: (id: number) => void;
   openConversation: (id: string) => void;
@@ -320,6 +325,16 @@ export function SessionChat({
   return (
     <section className="session-chat" aria-label="Current chat">
       {headerTarget ? createPortal(headerControls, headerTarget) : headerControls}
+      {session?.browser &&
+        paneTarget &&
+        createPortal(
+          <BrowserPane
+            session={session}
+            working={running}
+            close={() => void control('closeBrowser')}
+          />,
+          paneTarget,
+        )}
       <dialog
         ref={optionsDialog}
         className="chat-options-dialog"

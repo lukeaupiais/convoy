@@ -206,6 +206,8 @@ test('the browser asks for a site like page reading, and needs Whole computer ac
       opened.push([key, url]);
       return { url, title: 'Example', text: 'Hello', elements: ['[1] link "More"'] };
     },
+    frame: () => ({ bytes: Buffer.from('jpeg'), count: opened.length }),
+    close: async () => {},
   };
   const runtime = await createRuntime({
     directory,
@@ -256,4 +258,11 @@ test('the browser asks for a site like page reading, and needs Whole computer ac
   );
   assert.match(JSON.stringify(results[0]), /Hello/);
   assert.match(JSON.stringify(results[1]), /Whole computer access/);
+  assert.deepEqual((await session()).browser, {
+    url: 'https://example.org/',
+    title: 'Example',
+    frame: 1,
+  });
+  await command('closeBrowser', { sessionId });
+  assert.equal((await session()).browser, undefined);
 });

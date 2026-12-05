@@ -1205,6 +1205,12 @@ export async function createRuntime({
     state,
     agentTurns,
     chatAccess,
+    async closeBrowser(session) {
+      await browser?.close(session.id);
+      delete session.browser;
+      session.streamVersion = (session.streamVersion ?? 0) + 1;
+      await store.save();
+    },
     async refreshWorkspaceGuidance(session, command) {
       idle(session);
       if (
@@ -3481,6 +3487,16 @@ export async function createRuntime({
       if (!s.projectId) throw new Error('Not authorized.');
       await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
       return contextFiles.read(s, id);
+    },
+    /** The latest screenshot of the browser a chat's agent uses. */
+    async readBrowserFrame(sessionId, authenticatedPrincipal = localPrincipal) {
+      await identity.assertPrincipalActive(authenticatedPrincipal);
+      const s = state.sessions[taskId(sessionId)];
+      if (!s?.projectId) throw new Error('Conversation not found.');
+      await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
+      const frame = browser?.frame(s.id);
+      if (!frame) throw new Error('The browser is closed.');
+      return frame.bytes;
     },
     async readTicketFile(ticketId, id, authenticatedPrincipal = localPrincipal) {
       await identity.assertPrincipalActive(authenticatedPrincipal);

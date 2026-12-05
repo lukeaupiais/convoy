@@ -35,6 +35,7 @@ export function ChatWorkspace({
 }) {
   const [query, setQuery] = useState('');
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
+  const [paneTarget, setPaneTarget] = useState<HTMLDivElement | null>(null);
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
   const [linking, setLinking] = useState(false);
   const all = state.conversations ?? [];
@@ -226,21 +227,25 @@ export function ChatWorkspace({
                 )}
               </Menu>
             </header>
-            <SessionChat
-              key={current.sessionId}
-              sessionId={current.sessionId}
-              headerTarget={headerTarget}
-              settingsRequest={
-                settingsRequest.sessionId === current.sessionId ? settingsRequest.sequence : 0
-              }
-              openTicket={openTicket}
-              openConversation={select}
-              openWorkflowRun={openWorkflowRun}
-              openReview={openReview}
-              openProviders={openProviders}
-              openAgents={openAgents}
-              createTicket={createTicket && ((text) => createTicket(current, text))}
-            />
+            <div className="conversation-body">
+              <SessionChat
+                key={current.sessionId}
+                sessionId={current.sessionId}
+                headerTarget={headerTarget}
+                paneTarget={paneTarget}
+                settingsRequest={
+                  settingsRequest.sessionId === current.sessionId ? settingsRequest.sequence : 0
+                }
+                openTicket={openTicket}
+                openConversation={select}
+                openWorkflowRun={openWorkflowRun}
+                openReview={openReview}
+                openProviders={openProviders}
+                openAgents={openAgents}
+                createTicket={createTicket && ((text) => createTicket(current, text))}
+              />
+              <div className="browser-pane-slot" ref={setPaneTarget} />
+            </div>
             {linking && (
               <LinkTicketDialog
                 state={state}
