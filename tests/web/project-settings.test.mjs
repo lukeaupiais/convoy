@@ -10,7 +10,7 @@ const react = import.meta.resolve('react');
 const imports = {
   '../../shared/api/runtime': stub('export const command = async () => ({ result: {} });'),
   './PlacementEditor': stub('export const PlacementEditor = () => null;'),
-  './ExecutionProfileEditor': stub('export const ExecutionProfileEditor = () => null;'),
+  './AgentAccessSettings': stub('export const AgentAccessSettings = () => null;'),
   '../../shared/ui/Select': stub(
     `import { createElement } from '${react}'; export const Select = (props) => createElement('select', props);`,
   ),

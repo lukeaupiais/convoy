@@ -27,6 +27,7 @@ import { SkillSettings } from './SkillSettings';
 import { ProfileSkillSources } from './ProfileSkillSources';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { errorMessage } from '../../shared/lib/error';
+import { accessOf, accessSettings, optionLabel } from '../../shared/lib/agent-access';
 import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { toolName } from '../../shared/lib/tool-names';
@@ -233,10 +234,10 @@ export function SessionCapabilities({
         {(() => {
           const id = s.executionGrant?.profileId ?? s.executionProfile;
           if (!id || id === 'inherit') return 'Project default';
-          return (
-            state.executionProfiles.find((profile) => profile.id === id)?.name ??
-            'Unavailable profile'
-          );
+          const access = accessOf(id);
+          return accessSettings
+            .map((setting) => optionLabel(setting.key, access[setting.key]))
+            .join(' · ');
         })()}
       </p>
       <div className="capability-list">

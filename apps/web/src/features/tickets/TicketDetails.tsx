@@ -24,7 +24,7 @@ import {
   type TicketScalar,
 } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
-import { ExecutionProfileEditor, PlacementEditor } from '../projects';
+import { PlacementEditor } from '../projects';
 import { WorkflowArtifactContent as MarkdownDocument } from '../workflows';
 import {
   WorkflowRunInteraction,
@@ -1822,8 +1822,7 @@ export function TicketDetails({
             </fieldset>
           </details>
           <details className="disclosure runtime-details">
-            <summary>What agents can do and where they run</summary>
-            <ExecutionProfileEditor state={state} target={ticket} ticket />
+            <summary>Where agents run</summary>
             <PlacementEditor state={state} target={ticket} ticket />
           </details>
         </details>
