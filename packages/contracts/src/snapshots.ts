@@ -6,7 +6,6 @@ import type {
   CapacityRequest,
   CapacityStatus,
   ChannelGrant,
-  ExecutionProfile,
   Runner,
   RunnerEnrollment,
   RunnerPool,
@@ -100,7 +99,6 @@ export type RuntimeSnapshot = {
   channelGrants?: ChannelGrant[];
   capacityRequests?: CapacityRequest[];
   capacityStatuses?: CapacityStatus[];
-  executionProfiles: ExecutionProfile[];
   runtimeDefinitions?: import('./model/execution').RuntimeDefinition[];
   boards: Board[];
   boardTemplates: BoardTemplate[];

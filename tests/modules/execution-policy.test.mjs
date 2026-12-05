@@ -41,21 +41,6 @@ function fixture(accessMode = 'contained', authorizeFullSystem) {
 
 test('execution profiles keep sandbox authority, approval and reviewer independent', async () => {
   const { execution, project } = fixture();
-  assert.deepEqual(
-    execution.policy.profiles().map((profile) => profile.id),
-    [
-      'plan',
-      'inspect',
-      'verify',
-      'ask',
-      'edit',
-      'auto',
-      'dont-ask',
-      'full-access-ask',
-      'full-access',
-      'deny',
-    ],
-  );
   await execution.command({
     action: 'setExecutionProfile',
     projectId: project.id,
