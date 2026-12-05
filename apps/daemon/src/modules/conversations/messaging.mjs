@@ -16,14 +16,16 @@ export function createConversationMessaging({
   launch,
   continueInput,
   activateSkill = () => {},
+  restoreCheckpoint,
 }) {
   /** Cut the chat back to just before one of your messages, so it can be sent again. */
   function rewind(session, seq) {
     if (jobs.has(session.id) || ['queued', 'running', 'waiting_approval', 'waiting_question'].includes(session.status))
       throw new Error('Stop the agent before editing a message.');
     if (activeFlow(session)) throw new Error('Messages in a workflow step can’t be edited.');
-    const eventIndex = session.events.findIndex((e) => e.seq === seq && e.type === 'user');
-    if (eventIndex < 0) throw new Error('That message is no longer in this chat.');
+    const userIndex = session.events.findIndex((e) => e.seq === seq && e.type === 'user');
+    if (userIndex < 0) throw new Error('That message is no longer in this chat.');
+    const requestId = session.events[userIndex].requestId;
     ensureAgentSessions(session);
     const messageIndex = session.messages.findIndex((m) => m.role === 'user' && m.seq === seq);
     if (messageIndex < 0)
@@ -31,9 +33,16 @@ export function createConversationMessaging({
     return () => {
       // In place: the agent session record holds the same array.
       session.messages.splice(messageIndex);
-      session.events.splice(eventIndex);
+      session.events.splice(userIndex);
+      // The message's earlier "queued" line goes with it; anything else before it stays.
+      if (requestId)
+        session.events = session.events.filter(
+          (e) => !(e.type === 'message_queued' && e.requestId === requestId),
+        );
       session.partial = '';
       session.interruption = null;
+      for (const key of Object.keys(session.checkpoints ?? {}))
+        if (Number(key) >= seq) delete session.checkpoints[key];
       if (['interrupted', 'failed', 'awaiting_review', 'accepted'].includes(session.status)) session.status = 'idle';
     };
   }
@@ -56,6 +65,18 @@ export function createConversationMessaging({
           throw new Error('This chat isn’t stopped.');
         await resume(session, command.acknowledge === true, command);
         return;
+      }
+      if (command.action === 'rewindChat') {
+        // Like Cursor's restore checkpoint: files and chat go back to just before that
+        // message, and its text returns to the composer.
+        const name = session.checkpoints?.[command.seq];
+        if (!name) throw new Error('There’s no saved copy of the files from before that message.');
+        const apply = rewind(session, command.seq);
+        const message = session.events.find((e) => e.seq === command.seq);
+        const result = await restoreCheckpoint(session, name);
+        apply();
+        await save();
+        return { text: message?.text ?? '', attachments: message?.attachments ?? [], ...result };
       }
       let cut = null;
       if (command.action === 'editMessage') {

@@ -2215,6 +2215,17 @@ export async function createRuntime({
         // Not one of this chat's skills, such as a path the user typed; the text goes as it is.
       }
     },
+    async restoreCheckpoint(s, name) {
+      if (!s.workspace?.path || !s.runnerId) throw new Error('This chat has no workspace to restore.');
+      if (s.assignment?.state === 'uncertain')
+        throw new Error('Confirm what happened to the last run before restoring files.');
+      return runners.execute(runnerFor(s), {
+        action: 'checkpoint',
+        workspace: s.workspace.path,
+        operation: 'restore',
+        name,
+      });
+    },
   });
   const conversationModule = createConversationModule({ conversations, messaging });
   // A scheduled task runs through the same commands as a person's chat, as the person who set it up.

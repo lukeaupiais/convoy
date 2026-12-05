@@ -6,6 +6,7 @@ const sessionCommands = [
   'rememberContext',
   'sendMessage',
   'editMessage',
+  'rewindChat',
   'discardMessage',
   'resumeSession',
 ];
@@ -32,7 +33,7 @@ export function createConversationModule({ conversations, messaging }) {
       return conversations.create(command);
     },
     sessionCommand(session, command) {
-      if (['sendMessage', 'editMessage', 'discardMessage', 'resumeSession'].includes(command.action))
+      if (['sendMessage', 'editMessage', 'rewindChat', 'discardMessage', 'resumeSession'].includes(command.action))
         return messaging.command(session, command);
       return conversations.action(session, command);
     },
