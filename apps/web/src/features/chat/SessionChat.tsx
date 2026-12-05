@@ -19,6 +19,7 @@ import {
   command,
   owns,
   useRuntime,
+  type ChatMention,
   type ContextFile,
   type RuntimeAction,
   type Session,
@@ -49,6 +50,9 @@ import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
+import { useComposerSuggest } from './ComposerSuggest';
+import { keptMentions } from './composer-tokens';
+import './composer-suggest.css';
 import { EffortPicker, PlanToggle } from './ChatOptions';
 import './chat-options.css';
 type Note = { id: string; text: string; createdAt: string };
@@ -103,13 +107,23 @@ function ChatUsage({
     </details>
   );
 }
-function load(key: string): { messages: Note[]; draft: string; attachments: ContextFile[] } {
+type Draft = {
+  messages: Note[];
+  draft: string;
+  attachments: ContextFile[];
+  mentions: (ChatMention & { text: string })[];
+};
+function load(key: string): Draft {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (value && Array.isArray(value.messages) && typeof value.draft === 'string')
-      return { ...value, attachments: Array.isArray(value.attachments) ? value.attachments : [] };
+      return {
+        ...value,
+        attachments: Array.isArray(value.attachments) ? value.attachments : [],
+        mentions: Array.isArray(value.mentions) ? value.mentions : [],
+      };
   } catch {}
-  return { messages: [], draft: '', attachments: [] };
+  return { messages: [], draft: '', attachments: [], mentions: [] };
 }
 export function SessionChat({
   sessionId: taskId,
@@ -223,6 +237,16 @@ export function SessionChat({
       input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
     }
   }, [local.draft]);
+  const suggest = useComposerSuggest({
+    input: composerInput,
+    draft: local.draft,
+    sessionId: taskId,
+    projectId: session?.projectId,
+    workspace: !!session?.workspace,
+    state,
+    onPick: (draft, mention) =>
+      setLocal((s) => ({ ...s, draft, mentions: [...s.mentions, mention] })),
+  });
   const follow = useRef(true);
   const [newActivity, setNewActivity] = useState(false);
   const visibleActive = viewSession === 'all' || viewSession === session?.currentAgentSessionId;
@@ -276,7 +300,8 @@ export function SessionChat({
     follow.current = true;
     setNewActivity(false);
     const attachmentIds = local.attachments.map((f) => f.id);
-    const fingerprint = JSON.stringify([text, model, attachmentIds]);
+    const mentions = keptMentions(text, local.mentions);
+    const fingerprint = JSON.stringify([text, model, attachmentIds, mentions]);
     if (retry.current.text !== fingerprint || retry.current.mode !== mode)
       retry.current = { text: fingerprint, mode, id: newId() };
     try {
@@ -287,11 +312,13 @@ export function SessionChat({
         text,
         mode,
         attachmentIds,
+        ...(mentions.length ? { mentions } : {}),
         requestId: retry.current.id,
       });
       setLocal((s) => ({
         ...s,
         draft: s.draft.trim() === text ? '' : s.draft,
+        mentions: s.draft.trim() === text ? [] : s.mentions,
         attachments: s.attachments.filter((f) => !attachmentIds.includes(f.id)),
       }));
       retry.current = { text: '', mode: '', id: '' };
@@ -923,6 +950,7 @@ export function SessionChat({
                 void send();
               }}
             >
+              {suggest.menu}
               <textarea
                 ref={composerInput}
                 aria-label="Message"
@@ -934,8 +962,11 @@ export function SessionChat({
                 value={local.draft}
                 maxLength={12000}
                 rows={1}
+                {...suggest.inputProps}
                 onChange={(e) => setLocal((s) => ({ ...s, draft: e.target.value }))}
+                onSelect={suggest.track}
                 onKeyDown={(e) => {
+                  if (suggest.keyDown(e)) return;
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     void send();

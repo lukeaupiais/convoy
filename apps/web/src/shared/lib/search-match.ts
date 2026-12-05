@@ -1,4 +1,4 @@
-/** Matches for the sidebar search box; wiki pages come from the daemon's search. */
+/** Title matching for search boxes: the sidebar search and @ mentions in chat. */
 
 const limit = 5;
 

@@ -48,7 +48,7 @@ import type {
   ProviderConnectionOwner,
   SecretReference,
 } from './model/providers';
-import type { ContextFile } from './model/session';
+import type { ChatMention, ContextFile } from './model/session';
 import type {
   Board,
   BoardPlacement,
@@ -877,6 +877,8 @@ export type RuntimeCommandInputMap = {
       model: string;
       mode?: 'queue' | 'interrupt';
       attachmentIds?: string[];
+      /** Files, tickets and wiki pages picked with @; the model is told how to open each. */
+      mentions?: ChatMention[];
     };
   /** Replace one of your messages, dropping everything after it, and send it again. */
   editMessage: SessionTarget &
