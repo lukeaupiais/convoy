@@ -19,6 +19,7 @@ import { toolGroupLabel, toolLabel, type ToolActivity } from './activity';
 import { ProposedChange } from '../../shared/ui/ProposedChange';
 import { readable } from '../../shared/lib/proposed-change';
 import './tool-activity.css';
+import { AccessRequest } from './AccessRequest';
 import { errorMessage } from '../../shared/lib/error';
 import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { countLabel } from '../../shared/lib/number';
@@ -163,6 +164,10 @@ function ToolCard({
         denied: 'Denied',
         stopped: 'Stopped',
       }[effectiveStatus];
+  if (pending?.access)
+    return (
+      <AccessRequest pending={{ ...pending, access: pending.access }} working={working} act={act} />
+    );
   return (
     <article className={`tool-card tool-${effectiveStatus}`}>
       <button

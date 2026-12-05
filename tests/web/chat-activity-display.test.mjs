@@ -41,8 +41,22 @@ const proposedChange = dataUrl(
     .replace(/import '\.\/proposed-change\.css';/, '')
     .replace(/from "(react\/jsx-runtime)"/g, (_, name) => `from '${import.meta.resolve(name)}'`)
     .replace(/from '(react\/jsx-runtime)'/g, (_, name) => `from '${import.meta.resolve(name)}'`)
-    .replace("from '../lib/humanize'", `from '${dataUrl(await compile('../../shared/lib/humanize.ts'))}'`)
+    .replace(
+      "from '../lib/humanize'",
+      `from '${dataUrl(await compile('../../shared/lib/humanize.ts'))}'`,
+    )
     .replace("from '../lib/proposed-change'", `from '${proposedChangeLib}'`),
+);
+const accessRequest = dataUrl(
+  (await compile('AccessRequest.tsx'))
+    .replace(
+      /from ['"](react(?:\/jsx-runtime)?|lucide-react)['"]/g,
+      (_, name) => `from '${import.meta.resolve(name)}'`,
+    )
+    .replace(
+      "from '../../shared/lib/agent-access'",
+      `from '${dataUrl(await compile('../../shared/lib/agent-access.ts'))}'`,
+    ),
 );
 const compiled = (await compile('ToolActivity.tsx'))
   .replace(/import '\.\/tool-activity\.css';/, '')
@@ -55,6 +69,7 @@ const compiled = (await compile('ToolActivity.tsx'))
     (_, name) => `from '${import.meta.resolve(name)}'`,
   )
   .replace("from './activity'", `from '${activity}'`)
+  .replace("from './AccessRequest'", `from '${accessRequest}'`)
   .replace("from '../../shared/ui/ProposedChange'", `from '${proposedChange}'`)
   .replace("from '../../shared/lib/proposed-change'", `from '${proposedChangeLib}'`)
   .replace("from '../../shared/api/runtime'", `from '${runtime}'`)

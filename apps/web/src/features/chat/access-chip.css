@@ -1,0 +1,132 @@
+/* The chat's Files, Internet and Approvals, next to the attach button. */
+.app .chat-workspace .access-chip {
+  margin-right: auto;
+}
+.app .chat-workspace .composer-popover.access-chip > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--chat-line-strong);
+  border-radius: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.app .chat-workspace .composer-popover.access-chip[open] > summary {
+  color: var(--chat-ink);
+  border-color: var(--color-teal);
+}
+.app .chat-workspace .composer-popover.access-chip > summary > span + span::before {
+  content: '·';
+  margin-right: 7px;
+  color: var(--color-text-subtle);
+}
+.app .chat-workspace .access-chip-main {
+  color: var(--chat-ink);
+}
+.app .chat-workspace .access-menu {
+  width: 230px;
+  padding: 6px 0;
+}
+.access-menu-group {
+  padding: 6px 8px;
+}
+.access-menu-group + .access-menu-group {
+  border-top: 1px solid var(--chat-line);
+}
+.access-menu-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 4px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.app .chat-workspace .access-menu button {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  place-items: center start;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  color: var(--chat-ink);
+  font-size: 13px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+.app .chat-workspace .access-menu button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+.app .chat-workspace .access-menu button[aria-checked='true'] {
+  background: var(--color-surface-selected);
+}
+.app .chat-workspace .access-menu button:disabled {
+  opacity: 0.45;
+}
+.access-menu-check {
+  display: flex;
+  color: var(--color-teal);
+}
+.access-menu-lock {
+  color: var(--color-text-subtle);
+}
+@media (max-width: 800px) {
+  .app .chat-workspace .composer-popover.access-chip > summary {
+    height: 44px;
+  }
+  .app .chat-workspace .composer-popover.access-chip > summary > span:not(.access-chip-main) {
+    display: none;
+  }
+  .app .chat-workspace .access-menu button {
+    min-height: 44px;
+  }
+}
+/* An access request offers one site or all sites before you allow it. */
+.access-request .tool-card-content p {
+  margin: 0 0 10px;
+  color: var(--color-text-muted);
+}
+.access-request-breadth {
+  display: inline-flex;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.access-request-breadth button {
+  padding: 6px 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.access-request-breadth button + button {
+  border-left: 1px solid var(--color-border-strong);
+}
+.access-request-breadth button[aria-checked='true'] {
+  color: var(--color-text);
+  background: var(--color-surface-selected);
+}
+.chat-access-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+}
+.chat-access-change svg {
+  color: var(--color-teal);
+}
+@media (max-width: 800px) {
+  .access-request-breadth button {
+    min-height: 44px;
+  }
+}

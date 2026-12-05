@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Check,
   Copy,
+  ShieldCheck,
   X,
   SlidersHorizontal,
   ChartNoAxesColumn,
@@ -36,6 +37,9 @@ import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
 import { sessionRunWord } from '../../shared/lib/run-state';
 import { defaultModel, modelChoices } from '../../shared/lib/models';
+import { AccessChip } from './AccessChip';
+import { accessChangeText } from './AccessRequest';
+import './access-chip.css';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -508,6 +512,11 @@ export function SessionChat({
                 {state?.tickets.find((t) => t.id === e.ticketId)?.title ?? e.title}
               </button>
             </div>
+          ) : e.type === 'access_changed' ? (
+            <p className="chat-access-change" role="status" key={e.seq}>
+              <ShieldCheck size={14} aria-hidden="true" />
+              {accessChangeText(e)}
+            </p>
           ) : e.type === 'delegation_result' ? (
             <div className="inline-ticket agent-update" key={e.seq}>
               <small>Agent completed delegated work</small>
@@ -744,6 +753,14 @@ export function SessionChat({
               />
               <div className="composer-bottom">
                 {toolbar}
+                {session && (
+                  <AccessChip
+                    session={session}
+                    project={state?.projects.find((value) => value.id === session.projectId)}
+                    disabled={isStale || stopping}
+                    onChange={(access) => void control('setChatAccess', { access })}
+                  />
+                )}
                 <ChatUsage
                   usage={session?.modelUsage}
                   context={
