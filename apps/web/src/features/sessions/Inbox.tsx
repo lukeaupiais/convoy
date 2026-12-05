@@ -16,6 +16,7 @@ export function useInbox(state: RuntimeState | null, failed: boolean, loadGlobal
   const global = useRuntime(undefined, 'attention', loadGlobal);
   const current = loadGlobal ? global.state : state;
   return {
+    state: current,
     items: current ? attentionItems(current) : [],
     loading: !current,
     disconnected: loadGlobal ? !!global.error : failed,

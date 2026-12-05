@@ -20,6 +20,9 @@ const imports = {
   '../../shared/ui/NumberInput': stub(
     `import { createElement } from '${react}'; export const NumberInput = ({ onChange, ...props }) => createElement('input', { ...props, readOnly: true });`,
   ),
+  '../review': stub(
+    "export const fixCiStatus = (pull) => pull.autoMerge ? { tone: 'working', title: 'Fixing CI' } : undefined;",
+  ),
   '../../shared/ui/Select': stub(
     `import { createElement } from '${react}'; export const Select = (props) => createElement('select', props);`,
   ),
@@ -139,4 +142,11 @@ test('only pull requests linked by hand can be unlinked', () => {
   assert.doesNotMatch(byId, /Unlink pull request/);
   const byHand = render({ pullRequests: [pull({ linkedBy: 'hand' })] });
   assert.match(byHand, /aria-label="Unlink pull request #42"/);
+});
+
+test('an open pull request says when Fix CI and merge is on', () => {
+  const watch = { status: 'fixing', since: '', model: 'm', attempts: [] };
+  const html = render({ githubConnections: [connection], pullRequests: [pull({ autoMerge: watch })] });
+  assert.match(html, /class="ticket-pull-fix is-working">Fixing CI</);
+  assert.doesNotMatch(render({ githubConnections: [connection], pullRequests: [pull({ state: 'merged', autoMerge: watch })] }), /ticket-pull-fix/);
 });

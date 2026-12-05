@@ -24,7 +24,13 @@ import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { ProductionPage, ProductionSettings } from '../features/production';
-import { InboxPage, useInbox } from '../features/sessions';
+import {
+  InboxPage,
+  NotificationSettings,
+  useDesktopNotifications,
+  useInbox,
+  type AttentionTarget,
+} from '../features/sessions';
 import { Wiki, newWikiPageEvent, parseWikiLocation, wikiHref } from '../features/knowledge';
 import { canLeaveAgents } from '../features/library';
 import { SettingsPage } from './SettingsPage';
@@ -466,6 +472,14 @@ function App() {
     setReviewId(id);
     navigate('Review');
   }
+  function openAttention(target: AttentionTarget) {
+    if (target.kind === 'review') openReview(target.id);
+    else if (target.kind === 'conversation') inspectConversation(target.id);
+    else if (target.kind === 'ticket') setSelected(target.id);
+    else if (target.id) openWorkflowRun(target.id);
+    else navigate('Workflows');
+  }
+  useDesktopNotifications(inbox.state, inbox.items, openAttention);
 
   /** The open ticket's address, which opens it straight away. */
   async function copyLink() {
@@ -844,18 +858,7 @@ function App() {
         {page === 'My work' && (
           <MyWorkPage state={liveRuntime} unavailable={!!runtimeError} openTicket={setSelected} />
         )}
-        {page === 'Inbox' && (
-          <InboxPage
-            inbox={inbox}
-            open={(target) => {
-              if (target.kind === 'review') openReview(target.id);
-              else if (target.kind === 'conversation') inspectConversation(target.id);
-              else if (target.kind === 'ticket') setSelected(target.id);
-              else if (target.id) openWorkflowRun(target.id);
-              else navigate('Workflows');
-            }}
-          />
-        )}
+        {page === 'Inbox' && <InboxPage inbox={inbox} open={openAttention} />}
         {page === 'Chat' && liveRuntime && (
           <ChatWorkspace
             state={liveRuntime}
@@ -886,6 +889,7 @@ function App() {
               state={liveRuntime}
               linkId={reviewId.slice('pull-'.length)}
               runtimeAvailable={!runtimeStale}
+              openChat={inspectConversation}
             />
           ) : reviewId ? (
             <ReviewPage
@@ -958,6 +962,11 @@ function App() {
             view="Integrations"
             runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
           />
+        )}
+        {page === 'Notifications' && (
+          <section className="runtime-page">
+            <NotificationSettings />
+          </section>
         )}
         {page === 'Wiki' && liveRuntime && (
           <React.Suspense fallback={<p role="status">Loading wiki…</p>}>
