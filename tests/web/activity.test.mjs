@@ -166,3 +166,21 @@ test('a pending write shows a diff against the read it is based on, in any view'
   events[2].approval.args.expectedHash = 'other';
   assert.equal(contentBefore(events, 'ap'), undefined);
 });
+
+test('a started helper is its own row, not a tool card, unless starting it failed', () => {
+  const items = buildTimeline(
+    [
+      e(1, 'tool_requested', { tool: 'start_helper', callId: 'h1', args: { title: 'Auth' } }),
+      e(2, 'tool_started', { tool: 'start_helper', callId: 'h1' }),
+      e(3, 'helper_started', { helperSessionId: 'chat-1', title: 'Auth' }),
+      e(4, 'tool_result', { tool: 'start_helper', callId: 'h1', output: { helperId: 'chat-1' } }),
+      e(5, 'tool_requested', { tool: 'start_helper', callId: 'h2', args: { title: 'More' } }),
+      e(6, 'tool_result', { tool: 'start_helper', callId: 'h2', isError: true, output: { error: 'Too many' } }),
+    ],
+    session,
+  );
+  assert.deepEqual(
+    items.map((item) => (item.kind === 'event' ? item.event.type : item.tools.map((t) => t.status).join())),
+    ['helper_started', 'failed'],
+  );
+});

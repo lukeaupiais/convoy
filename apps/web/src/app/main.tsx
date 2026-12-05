@@ -861,6 +861,7 @@ function App() {
             state={liveRuntime}
             selectedId={chatConversationId}
             select={setChatConversationId}
+            projectId={project?.id}
             create={() => void newChat()}
             openTicket={setSelected}
             openWorkflowRun={openWorkflowRun}

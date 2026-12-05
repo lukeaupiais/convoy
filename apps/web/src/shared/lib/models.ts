@@ -25,7 +25,8 @@ const onSubscription = (state: ModelState, connectionId: string) =>
 
 /**
  * Every model a chat or run can pick: the project's model routes, then the subscription's own models.
- * Routes that only reach the subscription are left out, since its models are listed directly.
+ * Routes that only reach the subscription are left out, since its models are listed directly,
+ * and so are routes for other work, such as image models that draw rather than chat.
  */
 export function modelChoices(state: ModelState): ModelChoice[] {
   return [
@@ -33,6 +34,7 @@ export function modelChoices(state: ModelState): ModelChoice[] {
       .filter(
         (route) =>
           route.state === 'active' &&
+          (!route.purposes?.length || route.purposes.includes('coding')) &&
           !route.candidates.every((candidate) => onSubscription(state, candidate.connectionId)),
       )
       .map((route) => ({ id: route.id, name: route.name, ready: routeReady(state, route.id) })),

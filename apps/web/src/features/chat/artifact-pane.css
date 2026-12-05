@@ -159,7 +159,159 @@
   border: 0;
   background: var(--color-web-page);
 }
+/* Images the agent drew: the picture in the card, and whole in the pane. */
+.app .chat-workspace .artifact-card.image {
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 300px);
+  padding: 8px;
+}
+.artifact-card.image img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+.artifact-pane-image {
+  flex: 1;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+}
+.artifact-pane-image img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.artifact-pane-image figcaption {
+  margin-top: 10px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+}
+/* Slides: white 16:9 pages, the way PowerPoint shows them. */
+.artifact-slides {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+}
+.artifact-slides figure {
+  margin: 0 0 18px;
+}
+.artifact-slide {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  padding: 5% 6%;
+  background: var(--color-web-page);
+  color: var(--color-web-page-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.artifact-slide.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.artifact-slide :is(h1, h2, h3, td, th, strong, a) {
+  color: var(--color-web-page-text);
+}
+.artifact-slide :is(h1, h2, h3) {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+.artifact-slide.cover :is(h1, h2, h3) {
+  font-size: 30px;
+}
+.artifact-slide.cover p {
+  color: var(--color-web-page-muted);
+}
+.artifact-slide table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.artifact-slide :is(td, th) {
+  padding: 5px 8px;
+  border: 1px solid var(--color-web-page-muted);
+  text-align: left;
+}
+.artifact-slide-number {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  color: var(--color-web-page-muted);
+  font-size: 11px;
+}
+.artifact-slides figcaption {
+  margin-top: 6px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+}
+/* Spreadsheets: a grid with column letters, row numbers and sheet tabs. */
+.artifact-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.artifact-sheet-grid {
+  flex: 1;
+  overflow: auto;
+}
+.artifact-sheet table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.artifact-sheet :is(td, th) {
+  min-width: 64px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.artifact-sheet th {
+  position: sticky;
+  background: var(--color-surface-raised);
+  color: var(--color-text-subtle);
+  font-weight: 400;
+}
+.artifact-sheet thead th {
+  top: 0;
+}
+.artifact-sheet tbody th {
+  left: 0;
+  min-width: 36px;
+  text-align: right;
+}
+.artifact-sheet tr.header td {
+  font-weight: 600;
+}
+.artifact-sheet td.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.artifact-sheet-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+}
+.app .artifact-sheet-tabs button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.app .artifact-sheet-tabs button[aria-selected='true'] {
+  border-top: 2px solid var(--color-accent);
+  color: var(--color-text);
+}
 @media (max-width: 800px) {
+  .app .artifact-sheet-tabs button {
+    min-height: 44px;
+  }
   .artifact-pane {
     border-bottom: 1px solid var(--line);
     border-left: 0;

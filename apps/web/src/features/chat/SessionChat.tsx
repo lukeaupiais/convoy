@@ -47,14 +47,17 @@ import { accessChangeText } from './AccessRequest';
 import './access-chip.css';
 import './browser-pane.css';
 import { BrowserPane } from './BrowserPane';
-import { ArtifactCard, ArtifactPane } from './ArtifactPane';
+import { ArtifactCard, ArtifactPane, artifactImage } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
+import { Dictation } from './Dictation';
 import { useComposerSuggest } from './ComposerSuggest';
 import { keptMentions } from './composer-tokens';
 import './composer-suggest.css';
+import { BackgroundTasks, HelperRow } from './HelperTasks';
+import './helper-tasks.css';
 import { EffortPicker, PlanToggle } from './ChatOptions';
 import './chat-options.css';
 type Note = { id: string; text: string; createdAt: string };
@@ -445,6 +448,7 @@ export function SessionChat({
           onReview={() => openReview(taskId)}
         />
       )}
+      {session?.helpers && <BackgroundTasks helpers={session.helpers} open={openConversation} />}
       {!headerTarget && (
         <button
           type="button"
@@ -752,6 +756,7 @@ export function SessionChat({
               title={e.title ?? 'Artifact'}
               kind={e.kind}
               version={e.version ?? 1}
+              image={session && artifactImage(session, e.artifactId, e.version)}
               selected={shown?.id === e.artifactId && shownVersion === e.version}
               open={() => setShown({ id: e.artifactId!, version: e.version })}
             />
@@ -763,6 +768,13 @@ export function SessionChat({
               projectId={e.projectId}
               memoryId={e.memoryId}
             />
+          ) : e.type === 'helper_started' ? (
+            (() => {
+              const helper = session?.helpers?.find((h) => h.sessionId === e.helperSessionId);
+              return helper ? (
+                <HelperRow key={e.seq} helper={helper} open={openConversation} />
+              ) : null;
+            })()
           ) : e.type === 'access_changed' ? (
             <p className="chat-access-change" role="status" key={e.seq}>
               <ShieldCheck size={14} aria-hidden="true" />
@@ -1064,6 +1076,12 @@ export function SessionChat({
                     </option>
                   ))}
                 </Select>
+                <Dictation
+                  draft={local.draft}
+                  onDraft={(draft) => setLocal((s) => ({ ...s, draft }))}
+                  onError={setError}
+                  disabled={isStale || !canMessage}
+                />
                 {running && hasInput && canMessage && (
                   <button
                     type="button"

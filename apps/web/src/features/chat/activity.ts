@@ -58,6 +58,8 @@ export function buildTimeline(events: ActivityEvent[], session: Session): Timeli
     return legacy;
   }
   for (const e of events) {
+    // A started helper shows as its own row; only a failed start shows as a tool.
+    if (e.tool === 'start_helper' && !(e.type === 'tool_result' && e.isError)) continue;
     if (e.type === 'tool_requested') {
       const t = add(e, e.tool ?? 'tool', e.callId, e.args);
       const read = reads.get(`${e.agentSessionId}:${t.args.path}`);
@@ -98,6 +100,7 @@ export function buildTimeline(events: ActivityEvent[], session: Session): Timeli
         'artifact_saved',
         'memory_saved',
         'memory_forgotten',
+        'helper_started',
         'failed',
         'interrupted',
         'placement_error',
