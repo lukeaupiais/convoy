@@ -303,6 +303,10 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       )
         reason = 'Disabled by workspace policy';
       else if (t.name === 'request_access' && !s.workspace) reason = 'No workspace assigned';
+      else if (['start_helper', 'wait_for_helpers'].includes(t.name) && workflow)
+        reason = 'Only available in a chat';
+      else if (['start_helper', 'wait_for_helpers'].includes(t.name) && s.helperOf)
+        reason = 'Helpers can’t start helpers';
       else if (['submit_step', 'finish_incomplete'].includes(t.name) && !workflow)
         reason = 'Only available in an agent workflow step';
       else if (

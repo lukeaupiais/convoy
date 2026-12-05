@@ -559,6 +559,8 @@ export type Conversation = {
   pinned?: boolean;
   /** Archived chats are hidden from the list until shown. */
   archived?: boolean;
+  /** Set on a helper's chat: the chat session that started it. */
+  helperOf?: string;
 };
 
 export type BoardColumn = {

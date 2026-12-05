@@ -37,6 +37,8 @@ const toolNames: Record<string, string> = {
   browser_back: 'Go back',
   create_artifact: 'Make artifact',
   remember: 'Remember',
+  start_helper: 'Start helper',
+  wait_for_helpers: 'Wait for helpers',
   forget: 'Forget',
   update_artifact: 'Update artifact',
   load_skill: 'Load skill',

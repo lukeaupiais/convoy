@@ -60,6 +60,7 @@ import { createWorkflowEffects, migrateWorkflowEffectState } from './workflow-ef
 import { createAgentTurns } from './agent-turns.mjs';
 import { createChatAccess } from './chat-access.mjs';
 import { createChatArtifacts } from './chat-artifacts.mjs';
+import { createChatHelpers } from './chat-helpers.mjs';
 import { runtimeCommandContracts, validateRuntimeCommand } from './runtime-command-validation.mjs';
 import { createTicketRunActivity } from './ticket-run-activity.mjs';
 import { createWorkExecution } from './work-execution.mjs';
@@ -1592,6 +1593,18 @@ export async function createRuntime({
         instance,
       ),
   });
+  const helpers = createChatHelpers({
+    state,
+    conversations,
+    startAssigned,
+    busy: (s) => jobs.has(s.id),
+    launch: (s, input) => launch(s, input),
+    canMessage,
+    steering,
+    event,
+    save: () => store.save(),
+    now,
+  });
   const agentExecution = createAgentExecution({
     knowledge,
     authorizeKnowledge: s => requireProjectPermission(s.projectId, 'project.read', s.executionPrincipal ?? localPrincipal),
@@ -1619,6 +1632,7 @@ export async function createRuntime({
     browser,
     artifacts: createChatArtifacts({ contextFiles, event }),
     projectMemory,
+    helpers,
     // Subscription models take an effort, and so do routes whose every model says it does (Claude).
     offersEffort: (id) => {
       if (models.some((m) => m.id === id)) return true;
@@ -1842,6 +1856,7 @@ export async function createRuntime({
       delete s.pendingTurnInput;
       await store.save();
       await conversations.notify(s);
+      await helpers.settled(s);
       if (!closing && !blocked) await dispatch();
     });
     trackWork(job.promise);
@@ -2286,6 +2301,7 @@ export async function createRuntime({
   }
   snapshot = createSnapshotQuery({
     guidanceView: workspaceGuidance.view,
+    helperView: helpers.view,
     state,
     workflowEffectSummaries: projectIds => workflows?.effectSummaries(projectIds) ?? [],
     getSession: get,
