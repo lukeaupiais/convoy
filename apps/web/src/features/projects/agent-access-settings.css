@@ -1,0 +1,81 @@
+/* Default and limit for each setting side by side, then the approved sites. */
+.agent-access {
+  max-width: 560px;
+}
+.agent-access-grid {
+  display: grid;
+  grid-template-columns: 110px 1fr 1fr;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+}
+.agent-access-row {
+  display: contents;
+}
+.agent-access-row > span {
+  color: var(--color-text-muted);
+}
+.agent-access-heading {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.agent-access h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.agent-access-sites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+}
+.agent-access-sites li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+}
+.agent-access-sites li + li {
+  border-top: 1px solid var(--color-border);
+}
+.agent-access-sites .icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+}
+.agent-access-sites .icon-button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+.agent-access-add {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.agent-access-add input {
+  flex: 1;
+  max-width: 320px;
+}
+@media (max-width: 800px) {
+  .agent-access-grid {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--space-3);
+  }
+  .agent-access-grid > span:first-child {
+    display: none;
+  }
+  .agent-access-row > span {
+    grid-column: 1 / -1;
+  }
+  .agent-access-sites .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}

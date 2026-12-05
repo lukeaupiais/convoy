@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import type { Project, RuntimeState, RuntimeDefinitionInput } from '../../shared/api/runtime';
 import { PlacementEditor } from './PlacementEditor';
-import { ExecutionProfileEditor } from './ExecutionProfileEditor';
+import { AgentAccessSettings } from './AgentAccessSettings';
 import './ticket-fields.css';
 import './project-settings.css';
 import { Select } from '../../shared/ui/Select';
@@ -42,7 +42,7 @@ export function ProjectSettings({
           projectId={project.id}
         />
         <h2>What agents can do</h2>
-        <ExecutionProfileEditor key={`${project.id}-profile`} state={state} target={project} />
+        <AgentAccessSettings key={project.id} project={project} />
         <h2>Where agents run</h2>
         <PlacementEditor key={project.id} state={state} target={project} />
       </div>
