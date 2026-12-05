@@ -215,7 +215,8 @@ export const runtimeCommandContracts = {
     ['evidenceReplyRequestId'],
   ),
   reconcileExternalTicketReply: contract(['requestId'], ['remoteId', 'confirmNotPosted']),
-  decide: session(['approvalId'], ['allow', 'decision']),
+  decide: session(['approvalId'], ['allow', 'decision', 'breadth']),
+  setChatAccess: session(['access']),
   deleteBoard: contract(['id', 'revision']),
   deleteBoardTemplate: contract(['id', 'revision']),
   diff: session(),
@@ -553,6 +554,7 @@ const primitiveShapes = {
   selections: 'array',
   skillSelections: 'array',
   accessLimit: 'object',
+  breadth: 'string',
   site: 'string',
 };
 
@@ -638,7 +640,7 @@ export function validateRuntimeCommand(input) {
   if (
     input.action === 'decide' &&
     input.allow === undefined &&
-    !['allow_once', 'allow_always', 'deny'].includes(input.decision)
+    !['allow_once', 'allow_chat', 'allow_always', 'deny'].includes(input.decision)
   )
     throw new Error('Choose an approval decision.');
   return input;

@@ -57,6 +57,7 @@ import { migrateControlPlaneState } from './state-schema.mjs';
 import { createTicketRun } from './ticket-run.mjs';
 import { createWorkflowEffects, migrateWorkflowEffectState } from './workflow-effects.mjs';
 import { createAgentTurns } from './agent-turns.mjs';
+import { createChatAccess } from './chat-access.mjs';
 import { runtimeCommandContracts, validateRuntimeCommand } from './runtime-command-validation.mjs';
 import { createTicketRunActivity } from './ticket-run-activity.mjs';
 import { createWorkExecution } from './work-execution.mjs';
@@ -1190,9 +1191,18 @@ export async function createRuntime({
     policyDecision: execution.policy.decision,
     audit: securityAudit.record,
   });
+  const chatAccess = createChatAccess({
+    state,
+    catalog,
+    policy: execution.policy,
+    agentTurns,
+    event,
+    save: () => store.save(),
+  });
   const agentModule = createAgentModule({
     state,
     agentTurns,
+    chatAccess,
     async refreshWorkspaceGuidance(session, command) {
       idle(session);
       if (
@@ -1556,6 +1566,7 @@ export async function createRuntime({
     catalog,
     conversations,
     agentTurns,
+    chatAccess,
     event,
     sessionExecution,
     runnerFor,

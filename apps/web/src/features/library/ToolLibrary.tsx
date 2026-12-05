@@ -22,6 +22,7 @@ const briefs: Record<string, string> = {
   remember_context: 'Keep important decisions and next steps.',
   release_assignment: 'Free the agent from its current assignment.',
   ask_user: 'Ask you for missing information.',
+  request_access: 'Ask you for more access, such as internet for one site.',
   submit_step: 'Report a step’s result for validation.',
   finish_incomplete: 'End a step early and record what’s still left to do.',
   move_ticket: 'Move a ticket to another column, once you approve it.',

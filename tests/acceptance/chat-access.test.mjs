@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.mjs';
+
+const message = (content, stopReason) => ({ role: 'assistant', content, stopReason, timestamp: Date.now() });
+const call = (id, name, args) => message([{ type: 'toolCall', id, name, arguments: args }], 'toolUse');
+const until = async (read) => {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const value = await read();
+    if (value) return value;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('Timed out');
+};
+
+test('an agent asks for one site, you allow it for the chat, and its next command can reach it', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-chat-access-'));
+  const shells = [];
+  let turn = 0;
+  const runtime = await createRuntime({
+    directory,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: {
+      execute: async (_runner, request) => {
+        if (request.action === 'probe')
+          return { repository: '/fixture', tools: ['read_file', 'shell'], shell: true, sandboxNetwork: ['host', 'allowlist'] };
+        if (request.action === 'provision') return { path: `/fixture/${request.workspaceId}`, branch: request.workspaceId };
+        if (request.action === 'diff') return { digest: 'same' };
+        if (request.name === 'shell') shells.push(request);
+        return { code: 0, output: 'installed', stopped: false };
+      },
+    },
+    generate: async function* () {
+      turn++;
+      yield {
+        type: 'result',
+        message:
+          turn === 1
+            ? call('access-1', 'request_access', { reason: 'Install packages', internet: 'sites', site: 'registry.npmjs.org' })
+            : turn === 2
+              ? call('shell-1', 'shell', { command: 'npm ci' })
+              : message([{ type: 'text', text: 'done' }], 'stop'),
+      };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) => runtime.command({ action, client: 'chat-access-test', ...input });
+  const runner = await command('registerRunner', {
+    name: 'Fixture',
+    kind: 'local',
+    repository: '/fixture',
+    projectIds: ['agent-platform'],
+  });
+  const { sessionId } = await command('createConversation', {
+    requestId: 'access-chat',
+    projectId: 'agent-platform',
+    placement: { mode: 'pinned', runnerId: runner.id },
+  });
+  const session = async () => (await runtime.snapshot(sessionId)).sessions[0];
+  await command('claim', { sessionId });
+  await command('start', { sessionId, requestId: 'one', text: 'install and test', model: 'test' });
+
+  const request = await until(async () => (await session()).pending?.access && (await session()).pending);
+  assert.equal(request.access.site, 'registry.npmjs.org');
+  assert.deepEqual(request.access.current, { files: 'edit', internet: 'off', approvals: 'ask' });
+  await command('decide', { sessionId, approvalId: request.id, decision: 'allow_chat', breadth: 'site' });
+
+  const shell = await until(async () => {
+    const pending = (await session()).pending;
+    return pending?.tool === 'shell' && pending;
+  });
+  await command('decide', { sessionId, approvalId: shell.id, decision: 'allow_once' });
+  await until(async () => !(await session()).control.busy);
+
+  assert.deepEqual(shells[0].execution.grant.envelope.network, {
+    mode: 'allowlist',
+    allowedDomains: ['registry.npmjs.org'],
+  });
+  const done = await session();
+  assert.ok(done.events.some((event) => event.type === 'access_changed' && event.site === 'registry.npmjs.org'));
+  const project = (await runtime.snapshot()).projects.find((item) => item.id === 'agent-platform');
+  assert.equal(project.executionProfile, 'ask', 'allowing for the chat leaves the project alone');
+
+  await command('setChatAccess', { sessionId, access: { files: 'edit', internet: 'off', approvals: 'auto' } });
+  assert.equal((await session()).executionGrant.profileId, 'auto');
+});
