@@ -3,7 +3,7 @@ import { BookOpen, MessageSquare, Search, SquareMinus } from 'lucide-react';
 import type { RuntimeState } from '../shared/api/runtime';
 import { command } from '../shared/api/runtime';
 import { wikiHref } from '../features/knowledge';
-import { highlight, matchTickets, matchTitles } from './search-match';
+import { highlight, matchTickets, matchTitles } from '../shared/lib/search-match';
 import './sidebar-search.css';
 
 type Result = {

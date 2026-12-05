@@ -5,6 +5,15 @@ import type { ExecutionProfileId, ResolvedExecutionGrant } from './execution';
 import type { WorkflowDefinition } from './workflows';
 
 export type { ContextFile } from './files';
+/** A file, ticket or wiki page picked with @ in the chat composer. */
+export type ChatMention = {
+  kind: 'file' | 'ticket' | 'wiki';
+  /** A workspace path, a ticket number, or a wiki page id. */
+  id: string;
+  label: string;
+  /** The wiki page's published version. */
+  version?: number;
+};
 export type WorkflowSubmissionArtifact = Pick<
   ContextFile,
   'id' | 'name' | 'mime' | 'size' | 'hash' | 'at'
