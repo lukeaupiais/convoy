@@ -243,6 +243,8 @@ export type Session = {
     language?: string;
     versions: Array<{ version: number; fileId: string; size: number; at: string }>;
   }>;
+  /** Plugins and MCP servers turned on in this chat, pinned to a revision. */
+  connectors?: Array<{ id: string; revision: string; hash: string }>;
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;

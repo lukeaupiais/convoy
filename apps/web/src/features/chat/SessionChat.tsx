@@ -44,6 +44,8 @@ import './browser-pane.css';
 import { BrowserPane } from './BrowserPane';
 import { ArtifactCard, ArtifactPane } from './ArtifactPane';
 import './artifact-pane.css';
+import { ConnectorsMenu } from './ConnectorsMenu';
+import './connectors-menu.css';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -809,6 +811,16 @@ export function SessionChat({
               />
               <div className="composer-bottom">
                 {toolbar}
+                {session && (
+                  <ConnectorsMenu
+                    session={session}
+                    extensions={state?.capabilities?.extensions ?? []}
+                    disabled={isStale || stopping}
+                    onChange={(extensionId, on) =>
+                      void control('setChatConnector', { extensionId, on })
+                    }
+                  />
+                )}
                 {session && (
                   <AccessChip
                     session={session}
