@@ -8,6 +8,7 @@ export { TerminalSupervisor } from './terminal-supervisor.mjs';
 export { createRpc } from './worker-rpc.mjs';
 
 export { runInspectionProbe } from './inspection-probe.mjs';
+export { runNetworkBridge } from './network-sandbox.mjs';
 export { probeVerificationRuntime, prepareVerificationRuntime, runtimeCommand, runtimeTool, runtimeLifecycle } from './verification-runtime.mjs';
 
 export { skillFiles, skillPackageDigest, watchSkillRoots } from './skill-files.mjs';

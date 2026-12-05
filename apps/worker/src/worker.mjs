@@ -4,6 +4,7 @@ import { mkdir, open } from 'node:fs/promises';
 import {
   CommandSupervisor,
   runInspectionProbe,
+  runNetworkBridge,
   TerminalSupervisor,
   createRpc,
   executeRunner,
@@ -19,6 +20,13 @@ if (process.argv.includes('--inspection-probe')) {
     console.error(JSON.stringify({ message: error.message, code: error.code, errno: error.errno }));
     process.exit(1);
   }
+}
+
+const bridge = process.argv.indexOf('--network-bridge');
+if (bridge >= 0) {
+  await runNetworkBridge(process.argv[bridge + 1], process.argv[bridge + 2]);
+  // The bridge exits with its command.
+  await new Promise(() => {});
 }
 
 const controller = new AbortController();

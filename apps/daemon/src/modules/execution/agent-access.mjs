@@ -62,6 +62,8 @@ export function accessFromId(id) {
 /** The profile ID stored for these settings. */
 export function accessId(value) {
   const access = agentAccess(value);
+  // Work on the whole computer runs outside the sandbox, so it always has internet.
+  if (access.files === 'computer') access.internet = 'on';
   const text = keys.map((key) => access[key]).join('/');
   return named[text] ?? text;
 }
