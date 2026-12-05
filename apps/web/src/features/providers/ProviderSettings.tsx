@@ -6,6 +6,7 @@ import {
   type RuntimeState,
 } from '../../shared/api/runtime';
 import { AuthControls } from './AuthControls';
+import { providerForEndpoint } from './connect-endpoint';
 import {
   modelRouteCandidateOptions,
   parseProviderOwner,
@@ -210,7 +211,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
       'createProviderConnection',
       {
         organizationId: administration.organizationId,
-        providerId: 'openai-compatible',
+        providerId: providerForEndpoint(String(data.get('endpoint') ?? '').trim()),
         displayName: String(data.get('displayName') ?? '').trim(),
         owner: parseProviderOwner(String(data.get('owner') ?? '')),
         endpoint: { origin: String(data.get('endpoint') ?? '').trim() },
@@ -344,7 +345,7 @@ export function ProviderSettings({ state }: { state: RuntimeState }) {
               </Select>
             </label>
             <label className="wide">
-              OpenAI-compatible endpoint
+              Endpoint (OpenAI-compatible, or https://api.anthropic.com for Claude)
               <input name="endpoint" type="url" required placeholder="https://api.openai.com/v1" />
             </label>
             <label>

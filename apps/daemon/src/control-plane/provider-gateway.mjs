@@ -131,6 +131,7 @@ export function createProviderGateway({
         for await (const item of adapter.generate({
           ...providerInput,
           model: plan.offering.upstreamModelId,
+          capabilities: plan.offering.verifiedCapabilities,
           token: credential.value,
           providerGrant: publicGrant(grant),
           sessionId,

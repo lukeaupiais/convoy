@@ -96,7 +96,11 @@ export function encodeMessages(messages) {
     let textIndex = 0;
     for (const block of message.content ?? []) {
       if (block.type === 'thinking' && block.thinkingSignature) {
-        try { input.push(JSON.parse(block.thinkingSignature)); } catch {}
+        try {
+          const item = JSON.parse(block.thinkingSignature);
+          // Reasoning from another provider (a Claude model earlier in the chat) can't be replayed here.
+          if (item?.type === 'reasoning') input.push(item);
+        } catch {}
       } else if (block.type === 'text') {
         const signature = textSignature(block.textSignature);
         input.push({

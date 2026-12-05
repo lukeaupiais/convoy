@@ -10,7 +10,7 @@ const source = await readFile(
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext },
 }).outputText;
-const { modelChoices, modelReady, defaultModel } = await import(
+const { modelChoices, modelReady, defaultModel, offersEffort } = await import(
   'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
 );
 
@@ -87,4 +87,20 @@ test('the chosen model is kept; otherwise the first that can run is picked', () 
   assert.equal(defaultModel(state, 'down'), 'down');
   assert.equal(defaultModel(state, 'gone'), 'gpt-5.6-sol');
   assert.equal(defaultModel(runtime()), 'gpt-5.6-sol');
+});
+
+test('effort is offered for subscription models and routes whose models all take it', () => {
+  const offering = (id, reasoning) => ({ id, verifiedCapabilities: { reasoning } });
+  const state = {
+    models: [{ id: 'gpt-5.6-sol' }],
+    modelRoutes: [
+      { id: 'claude', candidates: [{ offeringId: 'opus' }] },
+      { id: 'mixed', candidates: [{ offeringId: 'opus' }, { offeringId: 'local' }] },
+    ],
+    modelOfferings: [offering('opus', true), offering('local', false)],
+  };
+  assert.equal(offersEffort(state, 'gpt-5.6-sol'), true);
+  assert.equal(offersEffort(state, 'claude'), true);
+  assert.equal(offersEffort(state, 'mixed'), false);
+  assert.equal(offersEffort(state, 'unknown'), false);
 });

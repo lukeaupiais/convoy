@@ -33,6 +33,7 @@
     "package:desktop": "npm run build && npm run build:worker && npm run build:worker -- bun-linux-arm64 && npm run desktop:install && electron-builder --publish never"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",

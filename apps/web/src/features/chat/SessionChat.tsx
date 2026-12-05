@@ -36,7 +36,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { useTransient } from '../../shared/ui/useTransient';
 import { countLabel } from '../../shared/lib/number';
 import { sessionRunWord } from '../../shared/lib/run-state';
-import { defaultModel, modelChoices } from '../../shared/lib/models';
+import { defaultModel, modelChoices, offersEffort } from '../../shared/lib/models';
 import { AccessChip } from './AccessChip';
 import { accessChangeText } from './AccessRequest';
 import './access-chip.css';
@@ -886,7 +886,7 @@ export function SessionChat({
                       : undefined
                   }
                 />
-                {session && state?.models.some((value) => value.id === model) && (
+                {session && state && offersEffort(state, model) && (
                   <EffortPicker
                     session={session}
                     disabled={isStale || stopping}
