@@ -123,6 +123,9 @@ function tools(input = []) {
   }));
 }
 
+/** Image models in OpenAI's catalog, which draw rather than chat. */
+const IMAGE_MODEL = /^(gpt-image|chatgpt-image|dall-e)/;
+
 export function createOpenAICompatibleProvider({ id, name, endpoint, fetch: request = globalThis.fetch }) {
   if (!id || !name || !endpoint) throw new Error('Provider id, name and endpoint are required.');
   const origin = trimOrigin(endpoint);
@@ -152,7 +155,32 @@ export function createOpenAICompatibleProvider({ id, name, endpoint, fetch: requ
       if (!Array.isArray(value?.data)) throw publicFailure('Provider model catalog is invalid.', 0, true);
       return value.data
         .filter((model) => typeof model?.id === 'string' && model.id)
-        .map((model) => ({ id: model.id, name: model.name ?? model.id, input: ['text'] }));
+        .map((model) =>
+          IMAGE_MODEL.test(model.id)
+            ? { id: model.id, name: model.name ?? model.id, input: ['text'], output: ['image'] }
+            : { id: model.id, name: model.name ?? model.id, input: ['text'] },
+        );
+    },
+    /** One image from the OpenAI Images API, as base64 PNG. */
+    async generateImage({ model, prompt, size, token, signal }) {
+      let response;
+      try {
+        response = await request(`${origin}/images/generations`, {
+          method: 'POST',
+          headers: headers(token),
+          // DALL·E answers with a URL unless asked for base64; GPT Image always sends base64.
+          body: JSON.stringify({ model, prompt, size: /^dall-e-3/.test(model) ? size.replace('1536', '1792') : size, n: 1, ...(/^dall-e/.test(model) ? { response_format: 'b64_json' } : {}) }),
+          signal,
+        });
+      } catch (caught) {
+        if (signal?.aborted) throw new Error('Request was aborted.');
+        throw publicFailure(caught instanceof Error ? caught.message : String(caught), 0, false);
+      }
+      if (!response.ok) throw publicFailure(await responseDetail(response), response.status, true);
+      const value = await response.json();
+      const data = value?.data?.[0]?.b64_json;
+      if (typeof data !== 'string' || !data) throw publicFailure('Provider returned no image.', 0, true);
+      return { data, revisedPrompt: value.data[0].revised_prompt, usage: value.usage };
     },
     async *generate({ model, prompt, messages: input, systemPrompt, tools: declared, token, signal, modelSettings }) {
       if (modelSettings?.reasoningEffort) throw Object.assign(new Error("This provider adapter does not advertise configurable reasoning effort."), { providerOutcome: 'not-sent', retryable: false });

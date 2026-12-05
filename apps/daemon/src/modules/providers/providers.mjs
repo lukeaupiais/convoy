@@ -476,10 +476,16 @@ export function createProviders({
         offerings.every((offering) =>
           offering.verifiedCapabilities?.inputModalities?.includes('image'),
         );
+      const drawsImages =
+        offerings.length > 0 &&
+        offerings.every((offering) =>
+          offering.verifiedCapabilities?.outputModalities?.includes('image'),
+        );
       return {
         id: route.id,
         name: route.name,
         input: supportsImages ? ['text', 'image'] : ['text'],
+        ...(drawsImages ? { output: ['image'] } : {}),
       };
     },
     async listEligibleRoutes(context, purpose) {

@@ -312,3 +312,69 @@ test('subscription, direct, gateway, and local providers traverse the same grant
     ]);
   }
 });
+
+test('an image route draws through the OpenAI Images API with its own grant, and chat routes are not image routes', async () => {
+  const calls = [];
+  const routes = { chat: { input: ['text'] }, draw: { input: ['text'], output: ['image'] } };
+  const routing = {
+    async listEligibleRoutes(_context, purpose) {
+      calls.push(['list', purpose]);
+      return Object.keys(routes).map((id) => ({ id }));
+    },
+    async describeRoute(_context, routeId) {
+      return { id: routeId, name: routeId, ...routes[routeId] };
+    },
+    async resolveGrant(request) {
+      calls.push(['resolve', request.routeId, request.purpose, request.turnId]);
+      return { id: 'grant_image', digest: 'sha256:grant', ...request };
+    },
+    async prepareDispatch(grantId) {
+      return {
+        grant: { id: grantId, organizationId: 'org_1', providerConnectionId: 'connection_1', purpose: 'image' },
+        connection: {
+          id: 'connection_1',
+          providerId: 'openai-compatible',
+          endpoint: { origin: 'https://models.example/v1' },
+          credentialRef: { kind: 'external', reference: 'vault://models/key' },
+        },
+        offering: { id: 'offering_image', upstreamModelId: 'gpt-image-1', displayName: 'GPT Image 1' },
+      };
+    },
+    async recordOutcome(grantId, outcome) {
+      calls.push(['outcome', grantId, outcome.classification]);
+    },
+  };
+  const requests = [];
+  const { createOpenAICompatibleProvider } = await import('../../apps/daemon/src/adapters/providers/openai-compatible.mjs');
+  const gateway = createProviderGateway({
+    routing,
+    credentialBroker: { resolve: async () => ({ value: 'secret' }) },
+    adapters: createProviderAdapterRegistry({
+      'openai-compatible': ({ connection }) =>
+        createOpenAICompatibleProvider({
+          id: 'openai-compatible',
+          name: connection.id,
+          endpoint: connection.endpoint.origin,
+          fetch: async (url, init) => {
+            requests.push([url, JSON.parse(init.body), init.headers.authorization ?? init.headers.Authorization]);
+            return new Response(JSON.stringify({ data: [{ b64_json: 'iVBORw0K' }] }), { status: 200 });
+          },
+        }),
+    }),
+    legacyGenerate: async function* () {},
+  });
+  const context = { organizationId: 'org_1', projectId: 'project_1', userId: 'user_1', policyRevision: 'p1' };
+  const route = await gateway.imageRoute(context);
+  assert.equal(route.id, 'draw');
+  const image = await gateway.generateImage({ context, routeId: route.id, sessionId: 's1', turnId: 't1:image:c1', prompt: 'A truck', size: '1024x1024' });
+  assert.deepEqual(image, { data: 'iVBORw0K', revisedPrompt: undefined, usage: undefined, model: 'GPT Image 1' });
+  assert.deepEqual(requests, [
+    ['https://models.example/v1/images/generations', { model: 'gpt-image-1', prompt: 'A truck', size: '1024x1024', n: 1 }, 'Bearer secret'],
+  ]);
+  assert.deepEqual(calls, [
+    ['list', 'image'],
+    ['resolve', 'draw', 'image', 't1:image:c1'],
+    ['outcome', 'grant_image', 'completed'],
+  ]);
+  assert.equal(await gateway.imageRoute(undefined), undefined);
+});

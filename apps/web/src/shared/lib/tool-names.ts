@@ -41,6 +41,7 @@ const toolNames: Record<string, string> = {
   wait_for_helpers: 'Wait for helpers',
   forget: 'Forget',
   update_artifact: 'Update artifact',
+  generate_image: 'Draw image',
   load_skill: 'Load skill',
   read_skill_resource: 'Read skill resource',
 };

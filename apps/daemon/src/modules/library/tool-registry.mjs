@@ -518,6 +518,20 @@ export const artifactTools = [
     ),
   },
   {
+    name: 'generate_image',
+    approval: 'none',
+    description:
+      'Draw an image from a description, such as an illustration, icon, cover or mockup, shown to the user beside the chat. Describe subject, style and composition. Not for charts or diagrams: make those as an html artifact.',
+    parameters: object(
+      {
+        prompt: { type: 'string', minLength: 1, maxLength: 4000 },
+        title: { type: 'string', minLength: 1, maxLength: 120 },
+        shape: { type: 'string', enum: ['square', 'wide', 'tall'] },
+      },
+      ['prompt', 'title'],
+    ),
+  },
+  {
     name: 'update_artifact',
     approval: 'none',
     description: 'Save a new version of an artifact you made in this chat, with its full new content.',

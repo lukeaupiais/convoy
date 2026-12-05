@@ -10,7 +10,7 @@ test('OpenAI-compatible adapter discovers models and normalizes a streamed tool 
   const fetch = async (url, init = {}) => {
     requests.push({ url, init });
     if (url.endsWith('/models'))
-      return new Response(JSON.stringify({ data: [{ id: 'local-coder' }] }), {
+      return new Response(JSON.stringify({ data: [{ id: 'local-coder' }, { id: 'gpt-image-1' }] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -47,6 +47,7 @@ test('OpenAI-compatible adapter discovers models and normalizes a streamed tool 
 
   assert.deepEqual(await adapter.discoverModels({ token: 'secret' }), [
     { id: 'local-coder', name: 'local-coder', input: ['text'] },
+    { id: 'gpt-image-1', name: 'gpt-image-1', input: ['text'], output: ['image'] },
   ]);
   const events = [];
   for await (const event of adapter.generate({

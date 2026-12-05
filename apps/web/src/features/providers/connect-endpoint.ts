@@ -12,7 +12,8 @@ export const providerForEndpoint = (origin: string) =>
 
 /**
  * Connect an OpenAI-compatible or Anthropic endpoint in one go: add the connection, test it to list its models,
- * and route coding work to its first model, so an agent can use it straight away.
+ * and route coding work to its first chat model, so an agent can use it straight away. An image
+ * model, such as gpt-image-1, gets an image route too, so agents can draw.
  */
 export async function connectEndpoint(state: RuntimeState, origin: string, key: string) {
   const administration = providerAdministrationModel(state);
@@ -37,13 +38,20 @@ export async function connectEndpoint(state: RuntimeState, origin: string, key: 
       expectedRevision: created.revision,
     })
   ).result as unknown as { offerings?: ModelOffering[] };
-  const offering = probed.offerings?.[0];
-  if (!offering) throw new Error('Connected, but the endpoint lists no models.');
-  await command('createModelRoute', {
-    organizationId,
-    name: offering.displayName ?? offering.upstreamModelId,
-    purposes: ['coding'],
-    candidates: [{ connectionId: created.id, offeringId: offering.id }],
-    policy: { fallback: 'never' },
-  });
+  const draws = (item: ModelOffering) =>
+    item.verifiedCapabilities?.outputModalities?.includes('image') ?? false;
+  const offering = probed.offerings?.find((item) => !draws(item));
+  if (!offering) throw new Error('Connected, but the endpoint lists no chat models.');
+  const image = probed.offerings?.find(draws);
+  for (const [item, purpose] of [
+    [offering, 'coding'],
+    ...(image ? [[image, 'image'] as const] : []),
+  ] as const)
+    await command('createModelRoute', {
+      organizationId,
+      name: item.displayName ?? item.upstreamModelId,
+      purposes: [purpose],
+      candidates: [{ connectionId: created.id, offeringId: item.id }],
+      policy: { fallback: 'never' },
+    });
 }

@@ -204,5 +204,62 @@ export function createProviderGateway({
       }
     }
   }
-  return Object.freeze({ describeModel, isLegacyModel, generate });
+  /** The first route the context may use that draws images, if any. */
+  async function imageRoute(context) {
+    if (!context) return undefined;
+    for (const route of await routing.listEligibleRoutes(context, 'image')) {
+      const described = await routing.describeRoute(context, route.id);
+      if (described?.output?.includes('image')) return described;
+    }
+    return undefined;
+  }
+  /** One image from an image route, with the same grant, credential and audit trail as chat. */
+  async function generateImage(input) {
+    const { context, sessionId, turnId, signal } = input;
+    if (!(await authorizeContext(context, 'image')))
+      throw new Error('Provider dispatch is no longer authorized.');
+    const grant = await routing.resolveGrant({ context, routeId: input.routeId, purpose: 'image', sessionId, turnId });
+    const plan = await routing.prepareDispatch(grant.id, { policyRevision: context.policyRevision });
+    await audit(auditEntry({ input, context, grant, plan, outcome: 'resolved' }));
+    if (!(await authorizeContext(context, 'image', plan)))
+      throw new Error('Provider dispatch is no longer authorized.');
+    const adapter = adapters.adapterFor(plan.connection);
+    if (typeof adapter.generateImage !== 'function')
+      throw new Error(`Provider adapter ${plan.connection.providerId} cannot make images.`);
+    const credential = await credentialBroker.resolve({
+      organizationId: plan.grant.organizationId,
+      providerConnectionId: plan.connection.id,
+      credentialRef: plan.connection.credentialRef,
+      purpose: 'generate',
+      actor: actor(context),
+      sessionId,
+      turnId,
+      grantId: grant.id,
+      policyRevision: context.policyRevision,
+      signal,
+    });
+    await audit(auditEntry({ input, context, grant, plan, outcome: 'started' }));
+    let image;
+    try {
+      image = await adapter.generateImage({
+        model: plan.offering.upstreamModelId,
+        prompt: input.prompt,
+        size: input.size,
+        token: credential.value,
+        signal,
+      });
+    } catch (error) {
+      const classification = error.providerOutcome ?? 'uncertain';
+      await routing.recordOutcome(grant.id, {
+        classification,
+        evidence: { message: error.publicMessage ?? 'Provider dispatch failed.' },
+      });
+      await audit(auditEntry({ input, context, grant, plan, outcome: classification === 'uncertain' ? 'uncertain' : 'failed', classification }));
+      throw error;
+    }
+    await routing.recordOutcome(grant.id, { classification: 'completed', usage: image.usage });
+    await audit(auditEntry({ input, context, grant, plan, outcome: 'completed', classification: 'completed', usage: image.usage }));
+    return { ...image, model: plan.offering.displayName ?? plan.offering.upstreamModelId };
+  }
+  return Object.freeze({ describeModel, isLegacyModel, generate, imageRoute, generateImage });
 }
