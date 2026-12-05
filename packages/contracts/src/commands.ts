@@ -884,6 +884,8 @@ export type RuntimeCommandInputMap = {
     };
   /** Put the chat and the agent's files back to just before one of your messages. */
   rewindChat: SessionTarget & { seq: number };
+  /** A side question about the chat, answered without joining it. */
+  askAside: SessionTarget & { question: string; model?: string };
   /** Replace one of your messages, dropping everything after it, and send it again. */
   editMessage: SessionTarget &
     RequestIdentity & {
@@ -1110,6 +1112,7 @@ type RuntimeCommandKnownResults = {
   createBoardFromTemplate: Board;
   createConversation: Conversation;
   updateChat: Conversation;
+  askAside: { answer: string };
   rewindChat: {
     text: string;
     attachments: import('./model/session').ContextFile[];

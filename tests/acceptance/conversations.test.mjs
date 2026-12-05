@@ -398,3 +398,21 @@ test('a chat with a workspace saves a checkpoint per message and can rewind file
   assert.equal(after.checkpoints[second.seq], undefined);
   await assert.rejects(chat('rewindChat', { seq: second.seq }), /no saved copy/);
 });
+
+test('a side question is answered from the chat without joining it', async t => {
+  let seen;
+  const f = await fixture(t, async input => {
+    const messages = input.prompt?.messages ?? input.messages;
+    const last = messages.at(-1)?.content;
+    if (typeof last === 'string' && last.includes('"question"')) { seen = JSON.parse(last); return reply('Postgres, decided earlier.'); }
+    return reply('Noted: we use Postgres.');
+  });
+  await f.chat('sendMessage', { text: 'We will use Postgres', requestId: 'p1', model: 'test', mode: 'queue' }); await f.done();
+  const before = (await f.session()).events.length;
+  const { answer } = await f.chat('askAside', { question: 'Which database did we pick?' });
+  assert.equal(answer, 'Postgres, decided earlier.');
+  assert.equal(seen.question, 'Which database did we pick?');
+  assert.ok(seen.conversation.some(m => m.from === 'person' && m.text === 'We will use Postgres'));
+  assert.equal((await f.session()).events.length, before);
+  await assert.rejects(f.chat('askAside', { question: '   ' }), /Ask a question/);
+});

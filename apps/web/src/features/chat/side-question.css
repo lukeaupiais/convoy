@@ -1,0 +1,58 @@
+.side-question {
+  position: absolute;
+  right: 18px;
+  bottom: 150px;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: min(420px, calc(100% - 36px));
+  max-height: 60%;
+  padding: 12px 14px;
+  overflow: auto;
+  color: var(--chat-ink);
+  background: var(--chat-card);
+  border: 1px solid var(--chat-line-strong);
+}
+.side-question header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.side-question header strong {
+  font-size: 13px;
+}
+.side-question header small {
+  flex: 1;
+  color: var(--chat-muted);
+  font-size: var(--text-xs);
+}
+.side-question header button {
+  padding: 4px;
+  color: var(--chat-muted);
+  background: none;
+  border: 0;
+}
+.side-question-asked {
+  margin: 0 0 6px;
+  color: var(--chat-muted);
+  font-size: 12px;
+}
+.side-question-answer {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.side-question-thinking {
+  margin: 0;
+  color: var(--chat-muted);
+}
+.side-question [role='alert'] {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
+.side-question input {
+  width: 100%;
+}
+.app .chat-workspace .conversation-main {
+  position: relative;
+}
