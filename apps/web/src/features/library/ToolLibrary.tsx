@@ -30,6 +30,11 @@ const briefs: Record<string, string> = {
   read_knowledge: 'Read a published wiki page.',
   web_search: 'Search the web for pages.',
   read_page: 'Read a web page as text.',
+  browser_open: 'Open a page in a browser you can watch.',
+  browser_click: 'Click something on the browser page.',
+  browser_type: 'Type into a field on the browser page.',
+  browser_read: 'Look at the browser page again.',
+  browser_back: 'Go back a page in the browser.',
   load_skill: 'Bring a selected skill’s instructions into context.',
   read_skill_resource: 'Read a reference bundled with a skill.',
 };

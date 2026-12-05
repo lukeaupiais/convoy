@@ -12,6 +12,7 @@ import { createProviderAdapterRegistry } from '../adapters/providers/registry.mj
 import { createWorkerDeployment } from '../adapters/runners/worker-deployment.mjs';
 import { createRunners } from '../adapters/runners/runners.mjs';
 import { createWebReader } from '../adapters/web-reader.mjs';
+import { createAgentBrowser } from '../adapters/agent-browser.mjs';
 import { createRuntime } from './runtime-factory.mjs';
 import { daemonPaths } from './paths.mjs';
 import { access, mkdir, open, readFile, unlink } from 'node:fs/promises';
@@ -21,6 +22,7 @@ let server;
 let auth;
 let runtime;
 let previews;
+const browser = createAgentBrowser();
 let lockPath;
 let stopping = false;
 
@@ -38,6 +40,7 @@ async function shutdown(code = 0) {
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
     previews?.closeAll();
+    await browser.closeAll();
     auth?.close();
     await runtime?.close();
     if (lockPath) await unlink(lockPath);
@@ -121,6 +124,7 @@ async function main() {
     auth,
     previews,
     web: createWebReader(),
+    browser,
     runners: createRunners({ deployment: createWorkerDeployment({ directory: workerDirectory }) }),
     deployment,
     providerAdapters,

@@ -1,0 +1,265 @@
+import { existsSync } from 'node:fs';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+import { addressIsPrivate } from './public-http.mjs';
+import { pageText, SiteNotAllowed } from './web-reader.mjs';
+
+const VIEWPORT = { width: 1280, height: 800 };
+const IDLE_MS = 15 * 60_000;
+const MAX_TEXT = 12000;
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0']);
+const KNOWN_PATHS = [
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/google-chrome',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+];
+
+/** Chrome or Chromium on this computer: CONVOY_BROWSER_PATH, Playwright's own, or a usual place. */
+async function findBrowser(chromium) {
+  if (process.env.CONVOY_BROWSER_PATH) return process.env.CONVOY_BROWSER_PATH;
+  const bundled = chromium.executablePath();
+  return [bundled, ...KNOWN_PATHS].find((path) => path && existsSync(path));
+}
+
+/**
+ * Marks the page's interactive elements with numbers the agent can click or
+ * type into, and lists them. Runs in the page.
+ */
+function markElements() {
+  const selector =
+    'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=tab],[role=menuitem],[contenteditable=""],[contenteditable=true]';
+  const lines = [];
+  let ref = 0;
+  for (const element of document.querySelectorAll('[data-convoy-ref]'))
+    element.removeAttribute('data-convoy-ref');
+  for (const element of document.querySelectorAll(selector)) {
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    if (!box.width || !box.height || style.visibility === 'hidden' || style.display === 'none')
+      continue;
+    if (element.type === 'hidden' || element.disabled) continue;
+    element.setAttribute('data-convoy-ref', String(++ref));
+    const tag = element.tagName.toLowerCase();
+    const kind =
+      element.getAttribute('role') ??
+      (tag === 'a'
+        ? 'link'
+        : tag === 'input'
+          ? `${element.type || 'text'} field`
+          : tag === 'select'
+            ? 'select'
+            : tag === 'textarea'
+              ? 'text field'
+              : 'button');
+    const label = (
+      element.getAttribute('aria-label') ??
+      element.labels?.[0]?.innerText ??
+      element.innerText ??
+      element.getAttribute('placeholder') ??
+      element.getAttribute('title') ??
+      element.value ??
+      ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+    const value =
+      ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
+        ? ` = "${String(element.value).slice(0, 60)}"`
+        : '';
+    lines.push(`[${ref}] ${kind} "${label}"${value}`);
+    if (ref >= 150) break;
+  }
+  return lines;
+}
+
+/**
+ * A headless Chromium the agent drives, one page per chat. Every request is
+ * checked: `allow(host)` (the chat's Internet setting) for the web, never a
+ * private address, and the agent's own app on localhost only through `local`,
+ * which reaches the runner. The page's latest screenshot is kept for the chat.
+ */
+export function createAgentBrowser({
+  load = () => import('playwright-core'),
+  resolver = lookup,
+} = {}) {
+  let launching;
+  const pages = new Map();
+
+  async function browser() {
+    launching ??= (async () => {
+      const { chromium } = await load();
+      const executablePath = await findBrowser(chromium);
+      if (!executablePath)
+        throw new Error(
+          'No browser on the Convoy server. Install Chromium or Chrome there, or set CONVOY_BROWSER_PATH.',
+        );
+      const launched = await chromium.launch({
+        executablePath,
+        headless: true,
+        args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
+      });
+      launched.on('disconnected', () => {
+        launching = undefined;
+        pages.clear();
+      });
+      return launched;
+    })().catch((error) => {
+      launching = undefined;
+      throw error;
+    });
+    return launching;
+  }
+
+  async function route(entry, route) {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (['data:', 'blob:', 'about:'].includes(url.protocol)) return route.continue();
+    const main = request.isNavigationRequest() && request.frame() === entry.page.mainFrame();
+    const refuse = (site) => {
+      if (main) entry.blocked = site;
+      return route.abort('blockedbyclient');
+    };
+    if (!['http:', 'https:'].includes(url.protocol)) return refuse(url.hostname);
+    if (LOCAL_HOSTS.has(url.hostname)) {
+      if (!entry.local) return refuse(url.hostname);
+      try {
+        const answer = await entry.local({
+          port: Number(url.port || (url.protocol === 'https:' ? 443 : 80)),
+          method: request.method(),
+          path: url.pathname + url.search,
+          headers: await request.allHeaders(),
+          body: request.postDataBuffer()?.toString('base64'),
+        });
+        return route.fulfill({
+          status: answer.status,
+          headers: Object.fromEntries(
+            answer.headers.filter(
+              ([name]) => !/^(content-encoding|transfer-encoding|content-length)$/i.test(name),
+            ),
+          ),
+          body: Buffer.from(answer.body, 'base64'),
+        });
+      } catch (error) {
+        entry.localError = error.message;
+        return route.abort('connectionrefused');
+      }
+    }
+    if (!entry.allow(url.hostname)) return refuse(url.hostname);
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    try {
+      const addresses = isIP(host) ? [{ address: host }] : await resolver(host, { all: true });
+      if (!addresses.length || addresses.some((entry) => addressIsPrivate(entry.address)))
+        return refuse(url.hostname);
+    } catch {
+      return route.abort('namenotresolved');
+    }
+    return route.continue();
+  }
+
+  async function pageFor(key, { allow, local }) {
+    let entry = pages.get(key);
+    if (!entry) {
+      const context = await (
+        await browser()
+      ).newContext({ viewport: VIEWPORT, serviceWorkers: 'block', acceptDownloads: false });
+      entry = { key, context, page: await context.newPage(), frame: undefined, frames: 0 };
+      entry.page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+      await context.route('**/*', (handled) => route(entry, handled));
+      // WebSockets skip request routing, so none are opened.
+      await context.routeWebSocket(/.*/, (socket) => socket.close());
+      pages.set(key, entry);
+    }
+    entry.allow = allow;
+    entry.local = local;
+    clearTimeout(entry.idle);
+    entry.idle = setTimeout(() => void close(key), IDLE_MS);
+    entry.idle.unref?.();
+    return entry;
+  }
+
+  /** What the agent sees after each step: title, address, text and numbered elements. */
+  async function look(entry) {
+    await entry.page.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
+    entry.frame = await entry.page
+      .screenshot({ type: 'jpeg', quality: 70 })
+      .catch(() => entry.frame);
+    entry.frames++;
+    const elements = await entry.page.evaluate(markElements).catch(() => []);
+    const html = await entry.page.content().catch(() => '');
+    const { title, text } = pageText(html, entry.page.url());
+    return {
+      url: entry.page.url(),
+      title,
+      text: text.slice(0, MAX_TEXT),
+      ...(text.length > MAX_TEXT ? { truncated: true } : {}),
+      elements,
+    };
+  }
+
+  async function act(key, gates, step) {
+    const entry = await pageFor(key, gates);
+    entry.blocked = undefined;
+    entry.localError = undefined;
+    try {
+      await step(entry.page);
+    } catch (error) {
+      if (error instanceof SiteNotAllowed) throw error;
+      if (entry.blocked) throw new SiteNotAllowed(entry.blocked);
+      if (entry.localError) throw new Error(entry.localError);
+      throw new Error(String(error.message ?? error).split('\n')[0]);
+    }
+    if (entry.blocked) throw new SiteNotAllowed(entry.blocked);
+    return look(entry);
+  }
+
+  const element = (page, ref) => page.locator(`[data-convoy-ref="${Number(ref)}"]`);
+
+  async function close(key) {
+    const entry = pages.get(key);
+    if (!entry) return;
+    pages.delete(key);
+    clearTimeout(entry.idle);
+    await entry.context.close().catch(() => {});
+    if (!pages.size && launching) {
+      const launched = await launching.catch(() => undefined);
+      launching = undefined;
+      await launched?.close().catch(() => {});
+    }
+  }
+
+  return {
+    open: (key, url, gates) =>
+      act(key, gates, async (page) => {
+        const target = new URL(url);
+        if (!LOCAL_HOSTS.has(target.hostname) && !gates.allow(target.hostname))
+          throw new SiteNotAllowed(target.hostname);
+        await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      }),
+    read: (key, gates) => act(key, gates, async () => {}),
+    click: (key, ref, gates) =>
+      act(key, gates, async (page) => {
+        await element(page, ref).click({ timeout: 10000 });
+        await page.waitForTimeout(400);
+      }),
+    type: (key, ref, text, submit, gates) =>
+      act(key, gates, async (page) => {
+        await element(page, ref).fill(text, { timeout: 10000 });
+        if (submit) await element(page, ref).press('Enter');
+        await page.waitForTimeout(submit ? 600 : 100);
+      }),
+    back: (key, gates) => act(key, gates, (page) => page.goBack({ timeout: 15000 })),
+    /** The latest screenshot of a chat's page, and how many there have been. */
+    frame: (key) => {
+      const entry = pages.get(key);
+      return entry?.frame ? { bytes: entry.frame, count: entry.frames } : undefined;
+    },
+    close,
+    async closeAll() {
+      await Promise.all([...pages.keys()].map(close));
+    },
+  };
+}
