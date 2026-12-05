@@ -73,6 +73,7 @@ test('interrupted mutation requires review before resuming and cannot bypass thr
     if(c.action==='probe')return {repository:'/fixture',tools:['write_file'],shell:false};
     if(c.action==='provision')return {path:'/fixture/work',branch:'test'};
     if(c.action==='diff')return {digest:'unchanged'};
+    if(c.action==='checkpoint')return {commit:'checkpoint'};
     executing=true;await gate(signal).promise;
   }};
   const f=await fixture(t,async function*(){yield ++turn===1?result([{type:'toolCall',id:'write',name:'write_file',arguments:{path:'a.md',content:'changed',expectedHash:''}}]):reply('Inspected and continued');},runners);

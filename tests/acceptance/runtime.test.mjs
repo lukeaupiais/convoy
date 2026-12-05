@@ -635,6 +635,8 @@ test('stopping at an approval never executes the pending tool', async () => {
       if (request.action === 'probe')
         return { repository: '/fixture', tools: ['write_file'], shell: false };
       if (request.action === 'provision') return { path: '/fixture/task', branch: 'test' };
+      // The chat saves a checkpoint of the files before the agent answers; that isn't the tool.
+      if (request.action === 'checkpoint') return { commit: 'checkpoint' };
       executed = true;
     },
   };
