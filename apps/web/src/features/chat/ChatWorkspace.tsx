@@ -21,6 +21,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
 import { ScheduledTaskList, ScheduledTaskView } from './ScheduledTasks';
+import { ScheduledTaskDialog } from './ScheduledTaskDialog';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
 
@@ -35,8 +36,11 @@ export function ChatWorkspace({
   openProviders,
   openAgents,
   createTicket,
+  projectId,
 }: {
   state: RuntimeState;
+  /** The project a new scheduled task goes in. */
+  projectId?: string;
   selectedId: string;
   select: (id: string) => void;
   create: () => void;
@@ -70,6 +74,7 @@ export function ChatWorkspace({
   );
   const runsShown = list === 'runs';
   const [taskId, setTaskId] = useState(selectedTaskId ?? '');
+  const [editing, setEditing] = useState<'new' | string | null>(null);
   // Opening a run from its ticket or task shows the list it belongs to.
   useEffect(() => {
     if (selectedTaskId) {
@@ -184,6 +189,7 @@ export function ChatWorkspace({
               setTaskId(id);
               if (selectedTaskId) select('');
             }}
+            create={projectId ? () => setEditing('new') : undefined}
           />
         )}
         <div className="conversation-search" hidden={list === 'scheduled'}>
@@ -265,12 +271,18 @@ export function ChatWorkspace({
             <ScheduledTaskView
               state={state}
               task={task}
+              edit={() => setEditing(task.id)}
               openChat={select}
               removed={() => setTaskId('')}
             />
           ) : (
             <div className="chat-empty">
               <h1>Nothing scheduled yet</h1>
+              {projectId && (
+                <button className="secondary" onClick={() => setEditing('new')}>
+                  New scheduled task
+                </button>
+              )}
             </div>
           )
         ) : !current ? (
@@ -444,6 +456,17 @@ export function ChatWorkspace({
           </>
         )}
       </div>
+      {editing && projectId && (
+        <ScheduledTaskDialog
+          state={state}
+          projectId={projectId}
+          task={editing === 'new' ? undefined : tasks.find((t) => t.id === editing)}
+          close={(saved) => {
+            setEditing(null);
+            if (saved) setTaskId(saved.id);
+          }}
+        />
+      )}
     </section>
   );
 }
