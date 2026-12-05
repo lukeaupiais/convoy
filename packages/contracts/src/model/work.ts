@@ -21,6 +21,10 @@ export type Project = {
   revision: number;
   placement: Placement;
   executionProfile: ExecutionProfileId;
+  /** The most an agent in this project can get. Absent means the default limit. */
+  agentAccessLimit?: import('./execution').AgentAccess;
+  /** Sites agents can reach when Internet is set to approved sites. */
+  approvedSites?: string[];
   /** The database the Data view opens. */
   database?: import('./data').ProjectDatabase;
   /** Queries saved in the Data view, shared with the project. */

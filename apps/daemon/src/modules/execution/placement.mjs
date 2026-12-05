@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { requiredText as text } from '../../shared/validation.mjs';
 import { executionProfile } from './policy.mjs';
+import { accessFromId, accessId, agentAccess, limitFor, siteName, withinLimit } from './agent-access.mjs';
 import { staticCapacityProvider } from './capacity.mjs';
 const integer = (v, label, max = 32) => {
   if (!Number.isInteger(v) || v < 1 || v > max) throw new Error(`${label} must be 1–${max}.`);
@@ -324,6 +325,8 @@ export function createPlacement({
         return setup(`${step} needs Docker on ${name}. It runs checks in a throwaway container, and Docker isn't set up there.`);
       if (profile === 'inspect')
         return setup(`${step} needs ${name} to support read-only inspection. Update the runner, then try again.`);
+      if (accessFromId(profile).internet !== 'off' && accessFromId(profile).files !== 'computer')
+        return setup(`${step} needs internet, and ${name} can't give contained work internet. Update the runner, or turn Internet off.`);
       return setup(`${step} needs a runner that can keep it contained, and ${name} can't. Use a contained runner or mark ${name} as trusted.`);
     }
     const missing = required.filter((t) => !r.capabilities?.tools?.includes(t));
@@ -722,10 +725,42 @@ export function createPlacement({
               'Existing or uncertain work has a pinned execution grant. Start or delegate new work instead.',
             );
         }
-        target.executionProfile = executionProfile(c.profile, !!c.taskId);
+        const profile = executionProfile(c.profile, !!c.taskId);
+        if (profile !== 'inherit' && !withinLimit(accessFromId(profile), limitFor(c.taskId ? catalog.project(target.projectId) : target)))
+          throw new Error('That is above this project’s limit. Raise the limit first.');
+        target.executionProfile = profile;
         target.revision++;
         await save();
         return target;
+      }
+      if (c.action === 'setAgentAccessLimit') {
+        const project = catalog.project(c.projectId);
+        if (project.revision !== c.revision) throw new Error('Permissions changed somewhere else. Reload first.');
+        const limit = agentAccess(c.accessLimit);
+        project.agentAccessLimit = limit;
+        // A lower limit also lowers a default that would now be above it.
+        const current = accessFromId(project.executionProfile ?? 'ask');
+        if (!withinLimit(current, limit)) {
+          const lowered = {};
+          for (const [key, order] of Object.entries({ files: ['read', 'edit', 'computer'], internet: ['off', 'sites', 'on'], approvals: ['ask', 'auto', 'never'] }))
+            lowered[key] = order[Math.min(order.indexOf(current[key]), order.indexOf(limit[key]))];
+          project.executionProfile = accessId(lowered);
+        }
+        project.revision++;
+        await save();
+        return project;
+      }
+      if (c.action === 'addApprovedSite' || c.action === 'removeApprovedSite') {
+        const project = catalog.project(c.projectId);
+        if (project.revision !== c.revision) throw new Error('Approved sites changed somewhere else. Reload first.');
+        const site = siteName(c.site);
+        const sites = new Set(project.approvedSites ?? []);
+        if (c.action === 'addApprovedSite') sites.add(site);
+        else sites.delete(site);
+        project.approvedSites = [...sites].sort();
+        project.revision++;
+        await save();
+        return project;
       }
       if (c.action === 'setScheduler') {
         const organizationId = c.organizationId ?? 'personal';
@@ -740,7 +775,7 @@ export function createPlacement({
     },
     async prepare(s, requiredTools = [], signal) {
       const selectedProfile = executionPolicy.selected(s);
-      if (selectedProfile === 'full-access' || selectedProfile === 'full-access-ask') {
+      if (accessFromId(selectedProfile).files === 'computer') {
         const policyDecision = await authorizeFullSystem(s, selectedProfile);
         if (policyDecision.effect !== 'allow') {
           await auditDispatch(s, {

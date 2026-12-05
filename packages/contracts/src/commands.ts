@@ -867,6 +867,12 @@ export type RuntimeCommandInputMap = {
     Revision & {
       profile: ExecutionProfileId | 'inherit';
     };
+  setAgentAccessLimit: Revision & {
+    projectId: string;
+    accessLimit: import('./model/execution').AgentAccess;
+  };
+  addApprovedSite: Revision & { projectId: string; site: string };
+  removeApprovedSite: Revision & { projectId: string; site: string };
   setProjectProfile: {
     projectId: string;
     profile: ProfileReference | null;
@@ -1224,6 +1230,9 @@ type RuntimeCommandKnownResults = {
   saveAutomation: AutomationRule;
   setPlacement: Project | Ticket;
   setExecutionProfile: Project | Ticket;
+  setAgentAccessLimit: Project;
+  addApprovedSite: Project;
+  removeApprovedSite: Project;
   updateRunner: Runner;
   updateTicket: Ticket;
   validateSkill: SkillRevision;

@@ -349,6 +349,9 @@ export const runtimeCommandContracts = {
   setCapabilityProfile: session(['profile']),
   setPlacement: contract(['revision', 'placement'], ['taskId', 'projectId']),
   setExecutionProfile: contract(['revision', 'profile'], ['taskId', 'projectId']),
+  setAgentAccessLimit: contract(['projectId', 'revision', 'accessLimit']),
+  addApprovedSite: contract(['projectId', 'revision', 'site']),
+  removeApprovedSite: contract(['projectId', 'revision', 'site']),
   setProjectProfile: contract(['projectId', 'profile'], ['expected']),
   setScheduler: contract(['maxConcurrent'], ['organizationId']),
   setWorkflowCompositionPolicy: contract(['organizationId', 'baseRevision', 'limits'], ['projectId']),
@@ -549,6 +552,8 @@ const primitiveShapes = {
   allowSymlinks: 'boolean',
   selections: 'array',
   skillSelections: 'array',
+  accessLimit: 'object',
+  site: 'string',
 };
 
 function matches(value, expected) {
