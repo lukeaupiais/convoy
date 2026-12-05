@@ -78,6 +78,7 @@ import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
 import { stepMessage } from './step-message.mjs';
 import { createPresence } from './presence.mjs';
+import { createFixCi } from './fix-ci.mjs';
 
 const text = (value, max = 12000) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
@@ -1936,6 +1937,44 @@ export async function createRuntime({
       await engine.pump();
     }
   }
+  const fixCi = createFixCi({
+    state,
+    pullRequests: work.pullRequests,
+    catalog,
+    conversations,
+    placement,
+    runners,
+    busy: (s) => jobs.has(s.id) || Boolean(s.queuedInput),
+    async start(s, model, input) {
+      if (!(await resolveSessionModel(s, model))) throw new Error('The model chosen to fix checks is gone.');
+      await authorizeSessionModel(s, model);
+      s.model = model;
+      s.status = 'running';
+      s.partial = '';
+      await store.save();
+      if (!launch(s, input)) {
+        s.queuedInput = input;
+        s.status = 'queued';
+        s.queueReason = 'Global concurrency limit reached.';
+        delete s.queueSetup;
+        await store.save();
+      }
+    },
+    save: () => store.save(),
+  });
+  /** Turns Fix CI and merge on with a model the person may use, or off, stopping a fix under way. */
+  async function setAutoMerge(command, actor) {
+    const pull = state.pullRequests.find((value) => value.id === command.id);
+    if (command.on === true) {
+      const projectId = catalog.ticket(pull?.ticketId)?.projectId;
+      if (!(await resolveProjectModel(command.model, projectId, actor))) throw new Error('Unknown provider model.');
+      await authorizeProjectModel(command.model, projectId, actor);
+    }
+    const result = await moduleCommands.execute(command, { validateClient: clientId, principal: actor });
+    const fixing = result.stoppedSessionId && state.sessions[result.stoppedSessionId];
+    if (fixing && jobs.has(fixing.id)) await requestStop(fixing);
+    return result;
+  }
   async function requestStop(s, interrupt = false, { awaitWork = true } = {}) {
     const token = { at: now(), mode: interrupt ? 'interrupt' : 'stop' };
     const job = jobs.get(s.id);
@@ -2036,6 +2075,7 @@ export async function createRuntime({
           if (closing) return;
           await pollTicketImports();
           await work.pullRequests.poll();
+          await fixCi.tick();
           await workflows.processDue(eventNow(), { limit: 100 });
           await processWorkflowEventDecisions();
           await dispatch();
@@ -3256,6 +3296,7 @@ export async function createRuntime({
     if (action === 'publishProfile' && command.skillSelections)
       command = { ...command, skillScope:await authorizeSkillCommand({ ...command, action:'captureSkillSelections' }, actor) };
     if (action === 'saveWorkflow') command = await skillSources.pinWorkflow(command, actor);
+    if (action === 'setAutoMerge') return setAutoMerge(command, actor);
     if (moduleCommands.handles(action))
       return moduleCommands.execute(command, { validateClient: clientId, principal: actor });
     if (action === 'runTicket') return runTicket(command, actor);
