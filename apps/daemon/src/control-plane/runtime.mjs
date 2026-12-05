@@ -1047,6 +1047,7 @@ export async function createRuntime({
     event,
     makeSession,
     busy: (s) => jobs.has(s.id),
+    dropCheckpoints,
     start: startAssigned,
     pinInstructions,
     authorizeStart: (session) => authorizeSessionModel(session, session.model),
@@ -1135,6 +1136,17 @@ export async function createRuntime({
   }
   function idle(s) {
     if (jobs.has(s.id)) throw new Error('Stop or finish the current run first.');
+  }
+  /** Forget a chat's saved file snapshots. Best effort: a runner that is away keeps them. */
+  function dropCheckpoints(s, names) {
+    if (!names.length || !s.workspace?.path || !s.runnerId) return;
+    const runner = state.runners.find((r) => r.id === s.runnerId);
+    if (!runner) return;
+    const workspace = s.workspace.path;
+    (async () => {
+      for (const name of names)
+        await runners.execute(runner, { action: 'checkpoint', workspace, operation: 'drop', name });
+    })().catch(() => {});
   }
   function runnerFor(s) {
     const runner = state.runners.find((r) => r.id === s.runnerId);
@@ -2327,6 +2339,7 @@ export async function createRuntime({
         // Not one of this chat's skills, such as a path the user typed; the text goes as it is.
       }
     },
+    dropCheckpoints,
     async restoreCheckpoint(s, name) {
       if (!s.workspace?.path || !s.runnerId) throw new Error('This chat has no workspace to restore.');
       if (s.assignment?.state === 'uncertain')

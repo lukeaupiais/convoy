@@ -391,12 +391,18 @@ test('a chat with a workspace saves a checkpoint per message and can rewind file
   assert.equal(calls.filter(call => call.operation === 'save').length, 2);
   const result = await chat('rewindChat', { seq: second.seq });
   assert.deepEqual(result, { text: 'Now add tests', attachments: [], restored: 1, removed: 2 });
-  assert.deepEqual(calls.at(-1), { operation: 'restore', name: s.checkpoints[second.seq] });
+  assert.deepEqual(calls.find(call => call.operation === 'restore'), { operation: 'restore', name: s.checkpoints[second.seq] });
   const after = await session();
   assert.ok(!after.events.some(e => e.text === 'Now add tests'));
   assert.ok(after.events.some(e => e.text === 'Add a README'));
   assert.equal(after.checkpoints[second.seq], undefined);
   await assert.rejects(chat('rewindChat', { seq: second.seq }), /no saved copy/);
+  // Snapshots the chat no longer reaches are dropped from the workspace.
+  await until(() => calls.some(call => call.operation === 'drop' && call.name === s.checkpoints[second.seq]));
+  const first = after.events.find(e => e.type === 'user' && e.text === 'Add a README');
+  await chat('release');
+  await f.act('deleteChat', { conversationId: c.id });
+  await until(() => calls.some(call => call.operation === 'drop' && call.name === s.checkpoints[first.seq]));
 });
 
 test('a side question is answered from the chat without joining it', async t => {

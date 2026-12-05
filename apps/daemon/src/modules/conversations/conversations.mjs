@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { requiredText as text } from '../../shared/validation.mjs';
 
-export function createConversations({ state, catalog, save, event, makeSession, busy, start, pinInstructions, validateBinding, authorizeStart, initializeWorkspace = () => {}, ticketCommand = command => catalog.command(command), archiveWorkflowRun = () => {} }) {
+export function createConversations({ state, catalog, save, event, makeSession, busy, start, pinInstructions, validateBinding, authorizeStart, initializeWorkspace = () => {}, ticketCommand = command => catalog.command(command), archiveWorkflowRun = () => {}, dropCheckpoints = () => {} }) {
   state.conversations ??= [];
   state.conversationRequests ??= {};
   for (const s of Object.values(state.sessions)) {
@@ -69,6 +69,7 @@ export function createConversations({ state, catalog, save, event, makeSession, 
       for (const other of Object.values(state.sessions)) if (other.parentSessionId === s.id) delete other.parentSessionId;
       // A ticket this chat once worked on no longer points at its history.
       for (const t of state.tickets) if (t.executionSessionId === s.id) delete t.executionSessionId;
+      dropCheckpoints(s, Object.values(s.checkpoints ?? {}));
       delete state.sessions[s.id];
     }
     state.conversations.splice(state.conversations.indexOf(value), 1);
