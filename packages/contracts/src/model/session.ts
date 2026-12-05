@@ -107,6 +107,10 @@ export type SessionEvent = {
   policyDigest?: string;
   category?: string;
   reason?: string;
+  /** `access_changed`: the chat's settings after the change, the site allowed and for how long. */
+  access?: import('./execution').AgentAccess;
+  site?: string;
+  scope?: 'once' | 'chat' | 'project' | 'restored';
 };
 export type Session = {
   workingDirectory?: string;
