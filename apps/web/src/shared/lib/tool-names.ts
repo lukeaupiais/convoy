@@ -30,6 +30,11 @@ const toolNames: Record<string, string> = {
   read_knowledge: 'Read wiki page',
   web_search: 'Search the web',
   read_page: 'Read web page',
+  browser_open: 'Open page',
+  browser_click: 'Click',
+  browser_type: 'Type',
+  browser_read: 'Look at page',
+  browser_back: 'Go back',
   load_skill: 'Load skill',
   read_skill_resource: 'Read skill resource',
 };

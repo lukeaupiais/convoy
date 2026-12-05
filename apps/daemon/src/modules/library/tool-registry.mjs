@@ -444,6 +444,39 @@ export const webTools = [
       ['url'],
     ),
   },
+  {
+    name: 'browser_open',
+    approval: 'none',
+    description: 'Open a page in your browser, which the user watches beside the chat. Use it for pages that need clicking or typing, such as the app you are building on localhost (needs Whole computer access). Returns the page text and numbered elements.',
+    parameters: object({ url: { type: 'string', minLength: 1, maxLength: 2000 } }, ['url']),
+  },
+  {
+    name: 'browser_click',
+    approval: 'none',
+    description: 'Click a numbered element from the last browser result.',
+    parameters: object({ ref: { type: 'integer', minimum: 1, maximum: 1000 } }, ['ref']),
+  },
+  {
+    name: 'browser_type',
+    approval: 'none',
+    description: 'Replace the text in a numbered field from the last browser result, optionally pressing Enter.',
+    parameters: object(
+      { ref: { type: 'integer', minimum: 1, maximum: 1000 }, text: { type: 'string', maxLength: 4000 }, submit: { type: 'boolean' } },
+      ['ref', 'text'],
+    ),
+  },
+  {
+    name: 'browser_read',
+    approval: 'none',
+    description: 'Look at the browser page again, after it has changed on its own.',
+    parameters: object({}, []),
+  },
+  {
+    name: 'browser_back',
+    approval: 'none',
+    description: 'Go back to the previous browser page.',
+    parameters: object({}, []),
+  },
 ];
 const ajv = new Ajv({ allErrors: true, strict: true });
 export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnessTools, ...knowledgeTools, ...webTools].map(

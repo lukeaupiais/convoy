@@ -192,3 +192,68 @@ test('reading a page on a site the chat can’t reach asks first, then reads it'
     'allowing once leaves the chat as it was',
   );
 });
+
+test('the browser asks for a site like page reading, and needs Whole computer access for localhost', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-browser-'));
+  const opened = [];
+  const results = [];
+  let turn = 0;
+  const browser = {
+    async open(key, url, { allow, local }) {
+      const host = new URL(url).hostname;
+      if (host === 'localhost' ? !local : !allow(host))
+        throw Object.assign(new Error(`${host} is not an approved site`), { site: host });
+      opened.push([key, url]);
+      return { url, title: 'Example', text: 'Hello', elements: ['[1] link "More"'] };
+    },
+  };
+  const runtime = await createRuntime({
+    directory,
+    browser,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: { execute: async () => ({}) },
+    generate: async function* (input) {
+      turn++;
+      if (turn > 1) results.push(input.prompt.messages.findLast((m) => m.role === 'toolResult'));
+      yield {
+        type: 'result',
+        message:
+          turn === 1
+            ? call('open-1', 'browser_open', { url: 'https://example.org/' })
+            : turn === 2
+              ? call('open-2', 'browser_open', { url: 'http://localhost:3000/' })
+              : message([{ type: 'text', text: 'done' }], 'stop'),
+      };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) =>
+    runtime.command({ action, client: 'browser-test', ...input });
+  const { sessionId } = await command('createConversation', {
+    requestId: 'browser-chat',
+    projectId: 'agent-platform',
+  });
+  const session = async () => (await runtime.snapshot(sessionId)).sessions[0];
+  await command('claim', { sessionId });
+  await command('start', { sessionId, requestId: 'one', text: 'look at it', model: 'test' });
+
+  const request = await until(
+    async () => (await session()).pending?.access && (await session()).pending,
+  );
+  assert.equal(request.access.site, 'example.org');
+  await command('decide', {
+    sessionId,
+    approvalId: request.id,
+    decision: 'allow_chat',
+    breadth: 'site',
+  });
+  await until(async () => !(await session()).control.busy);
+
+  assert.deepEqual(
+    opened.map(([, url]) => url),
+    ['https://example.org/'],
+  );
+  assert.match(JSON.stringify(results[0]), /Hello/);
+  assert.match(JSON.stringify(results[1]), /Whole computer access/);
+});
