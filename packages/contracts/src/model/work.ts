@@ -265,6 +265,8 @@ export type PullRequestLink = {
 export type AutoMerge = {
   status: 'watching' | 'fixing' | 'merged' | 'stopped';
   since: string;
+  /** The model that fixes failed checks. */
+  model: string;
   /** Each fix: the head whose checks failed, which checks, and the chat that fixed them. */
   attempts: { sha: string; checks: string[]; sessionId: string; at: string }[];
   /** The chat fixing the checks now. */

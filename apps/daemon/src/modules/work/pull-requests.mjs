@@ -243,10 +243,12 @@ export function createPullRequests({ state, save, github, now = () => new Date()
       }
       if (value.state !== 'open') throw new Error('Only an open pull request can be merged.');
       if (!context.principal) throw new Error('Sign in to fix CI and merge.');
+      if (typeof c.model !== 'string' || !c.model.trim()) throw new Error('Choose the model that fixes failed checks.');
       value.autoMerge = {
         status: 'watching',
         since: now().toISOString(),
         principal: structuredClone(context.principal),
+        model: c.model.trim(),
         attempts: [],
       };
       await save();

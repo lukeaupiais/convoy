@@ -132,8 +132,9 @@ test('Fix CI and merge is turned on by a person, survives syncs and merges at th
   const [value] = state.pullRequests;
   await assert.rejects(pulls.command({ action: 'setAutoMerge', id: value.id, on: true }), /Sign in/);
   const principal = { kind: 'user', userId: 'luke' };
-  await pulls.command({ action: 'setAutoMerge', id: value.id, on: true }, { principal });
-  assert.deepEqual(value.autoMerge, { status: 'watching', since: '2026-12-01T12:00:00.000Z', principal, attempts: [] });
+  await assert.rejects(pulls.command({ action: 'setAutoMerge', id: value.id, on: true }, { principal }), /Choose the model/);
+  await pulls.command({ action: 'setAutoMerge', id: value.id, on: true, model: 'm1' }, { principal });
+  assert.deepEqual(value.autoMerge, { status: 'watching', since: '2026-12-01T12:00:00.000Z', principal, model: 'm1', attempts: [] });
   assert.deepEqual(pulls.watched(), [value]);
   await pulls.command({ action: 'syncGithubConnection', id: saved.id });
   assert.equal(value.autoMerge.status, 'watching');
@@ -149,7 +150,7 @@ test('Fix CI and merge is turned on by a person, survives syncs and merges at th
   const off = await pulls.command({ action: 'setAutoMerge', id: value.id, on: false });
   assert.equal(off.stoppedSessionId, 's1');
   assert.equal(value.autoMerge, undefined);
-  await assert.rejects(pulls.command({ action: 'setAutoMerge', id: value.id, on: true }, { principal }), /Only an open/);
+  await assert.rejects(pulls.command({ action: 'setAutoMerge', id: value.id, on: true, model: 'm1' }, { principal }), /Only an open/);
 });
 
 test('the next step merges, fixes a new head, waits, or stops', () => {

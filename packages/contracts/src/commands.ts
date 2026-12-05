@@ -491,7 +491,8 @@ export type RuntimeCommandInputMap = {
     headSha: string;
     body?: string;
   };
-  setAutoMerge: { id: string; on: boolean };
+  /** `model` is the model that fixes failed checks; needed to turn it on. */
+  setAutoMerge: { id: string; on: boolean; model?: string };
   saveProductionSource: {
     projectId: string;
     revision?: number;

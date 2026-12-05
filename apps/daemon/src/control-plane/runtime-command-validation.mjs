@@ -189,7 +189,7 @@ export const runtimeCommandContracts = {
   unlinkPullRequest: contract(['id']),
   pullRequestDiff: contract(['id']),
   reviewPullRequest: contract(['id', 'decision', 'headSha'], ['body']),
-  setAutoMerge: contract(['id', 'on']),
+  setAutoMerge: contract(['id', 'on'], ['model']),
   saveProductionSource: contract(['projectId'], ['revision', 'errors', 'alerts', 'deploys']),
   deleteProductionSource: contract(['projectId', 'revision']),
   probeProductionSource: contract(['projectId']),
