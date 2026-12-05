@@ -47,6 +47,7 @@ import { createProviders } from '../modules/providers/index.mjs';
 import { createSecurityAudit } from '../modules/audit/index.mjs';
 import {
   createAgentModule,
+  createProjectMemory,
   createPromptContext,
   createWorkspaceGuidance,
   instructionScopeOrder,
@@ -838,6 +839,7 @@ export async function createRuntime({
   const placement = execution.placement;
   const workspaceGuidance = createWorkspaceGuidance({ now });
   const promptContext = createPromptContext({ digest, now, workspaceGuidance });
+  const projectMemory = createProjectMemory({ now });
   const knowledge = createKnowledge({ state, save: () => store.save(), now });
   const library = createLibrary({
     validateKnowledge: knowledge.validateSelection,
@@ -1204,6 +1206,13 @@ export async function createRuntime({
   });
   const agentModule = createAgentModule({
     state,
+    async changeMemory(command) {
+      const project = catalog.project(command.projectId);
+      if (command.action === 'addProjectMemory') projectMemory.add(project, command.text);
+      else projectMemory.remove(project, command.id);
+      await store.save();
+      return project;
+    },
     agentTurns,
     chatAccess,
     async closeBrowser(session) {
@@ -1596,6 +1605,7 @@ export async function createRuntime({
     web,
     browser,
     artifacts: createChatArtifacts({ contextFiles, event }),
+    projectMemory,
     event,
     sessionExecution,
     runnerFor,

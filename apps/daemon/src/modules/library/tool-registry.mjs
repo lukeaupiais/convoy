@@ -504,8 +504,23 @@ export const artifactTools = [
     ),
   },
 ];
+export const memoryTools = [
+  {
+    name: 'remember',
+    approval: 'none',
+    description:
+      'Save one short lasting fact about this project that later chats should know, such as a convention, a decision or how the user wants things done. The user sees it and can undo it. Never save secrets, one-off task details or anything the repository already records.',
+    parameters: object({ text: { type: 'string', minLength: 1, maxLength: 500 } }, ['text']),
+  },
+  {
+    name: 'forget',
+    approval: 'none',
+    description: 'Remove a project memory that is wrong or out of date, by its id.',
+    parameters: object({ id: { type: 'string', maxLength: 40 } }, ['id']),
+  },
+];
 const ajv = new Ajv({ allErrors: true, strict: true });
-export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnessTools, ...knowledgeTools, ...webTools, ...artifactTools].map(
+export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnessTools, ...knowledgeTools, ...webTools, ...artifactTools, ...memoryTools].map(
   (tool) => {
     const group = filesystemTools.includes(tool)
       ? 'workspace'
@@ -517,7 +532,9 @@ export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnes
             ? 'web'
             : artifactTools.includes(tool)
               ? 'artifact'
-              : 'harness';
+              : memoryTools.includes(tool)
+                ? 'memory'
+                : 'harness';
     return {
       id: 'convoy.' + tool.name,
       version: 1,

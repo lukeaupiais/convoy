@@ -46,6 +46,7 @@ import { ArtifactCard, ArtifactPane } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
 import './connectors-menu.css';
+import { MemoryLine } from './MemoryLine';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -569,6 +570,14 @@ export function SessionChat({
               version={e.version ?? 1}
               selected={shown?.id === e.artifactId && shownVersion === e.version}
               open={() => setShown({ id: e.artifactId!, version: e.version })}
+            />
+          ) : e.type === 'memory_saved' || e.type === 'memory_forgotten' ? (
+            <MemoryLine
+              key={e.seq}
+              text={e.text}
+              forgotten={e.type === 'memory_forgotten'}
+              projectId={e.projectId}
+              memoryId={e.memoryId}
             />
           ) : e.type === 'access_changed' ? (
             <p className="chat-access-change" role="status" key={e.seq}>

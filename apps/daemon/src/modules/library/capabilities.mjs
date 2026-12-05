@@ -316,7 +316,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         !state.runners.find((r) => r.id === s.runnerId)?.capabilities?.tools?.includes(t.name)
       )
         reason = 'Runner does not support this tool';
-      else if (workflow && ['project', 'web', 'artifact'].includes(t.group) && !pinned) reason = 'Legacy workflow profile';
+      else if (workflow && ['project', 'web', 'artifact', 'memory'].includes(t.group) && !pinned) reason = 'Legacy workflow profile';
       else if (workflow && ['request_execution', 'release_assignment'].includes(t.name))
         reason = 'Cannot change assignment inside an active workflow';
       else if (

@@ -115,6 +115,9 @@ export type SessionEvent = {
   artifactId?: string;
   version?: number;
   kind?: 'markdown' | 'html' | 'code';
+  /** `memory_saved` / `memory_forgotten`: the project memory the agent changed. */
+  memoryId?: string;
+  projectId?: string;
 };
 export type Session = {
   workingDirectory?: string;

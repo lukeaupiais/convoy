@@ -165,5 +165,5 @@ export function createChatAccess({ state, catalog, policy, agentTurns, event, sa
     await save();
   }
 
-  return { set, request, reaches, allowSite, afterCommand };
+  return { set, request, reaches, allowSite, afterCommand, projectFor };
 }

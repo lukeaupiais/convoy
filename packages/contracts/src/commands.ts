@@ -891,6 +891,8 @@ export type RuntimeCommandInputMap = {
   };
   addApprovedSite: Revision & { projectId: string; site: string };
   removeApprovedSite: Revision & { projectId: string; site: string };
+  addProjectMemory: { projectId: string; text: string };
+  removeProjectMemory: { projectId: string; id: string };
   setProjectProfile: {
     projectId: string;
     profile: ProfileReference | null;
@@ -1256,6 +1258,8 @@ type RuntimeCommandKnownResults = {
   browserInput: undefined;
   addApprovedSite: Project;
   removeApprovedSite: Project;
+  addProjectMemory: Project;
+  removeProjectMemory: Project;
   updateRunner: Runner;
   updateTicket: Ticket;
   validateSkill: SkillRevision;

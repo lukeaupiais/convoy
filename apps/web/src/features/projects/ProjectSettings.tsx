@@ -3,6 +3,7 @@ import { command } from '../../shared/api/runtime';
 import type { Project, RuntimeState, RuntimeDefinitionInput } from '../../shared/api/runtime';
 import { PlacementEditor } from './PlacementEditor';
 import { AgentAccessSettings } from './AgentAccessSettings';
+import { ProjectMemorySettings } from './ProjectMemorySettings';
 import './ticket-fields.css';
 import './project-settings.css';
 import { Select } from '../../shared/ui/Select';
@@ -43,6 +44,8 @@ export function ProjectSettings({
         />
         <h2>What agents can do</h2>
         <AgentAccessSettings key={project.id} project={project} />
+        <h2>What agents remember</h2>
+        <ProjectMemorySettings key={`${project.id}-memory`} project={project} />
         <h2>Where agents run</h2>
         <PlacementEditor key={project.id} state={state} target={project} />
       </div>
