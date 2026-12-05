@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Archive,
+  ArrowLeft,
   ArchiveRestore,
   Link2,
   MoreHorizontal,
@@ -20,6 +21,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
 import { ScheduledTaskList, ScheduledTaskView } from './ScheduledTasks';
+import { ScheduledTaskDialog } from './ScheduledTaskDialog';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
 
@@ -34,8 +36,11 @@ export function ChatWorkspace({
   openProviders,
   openAgents,
   createTicket,
+  projectId,
 }: {
   state: RuntimeState;
+  /** The project a new scheduled task goes in. */
+  projectId?: string;
   selectedId: string;
   select: (id: string) => void;
   create: () => void;
@@ -69,6 +74,7 @@ export function ChatWorkspace({
   );
   const runsShown = list === 'runs';
   const [taskId, setTaskId] = useState(selectedTaskId ?? '');
+  const [editing, setEditing] = useState<'new' | string | null>(null);
   // Opening a run from its ticket or task shows the list it belongs to.
   useEffect(() => {
     if (selectedTaskId) {
@@ -83,8 +89,10 @@ export function ChatWorkspace({
     setList(next);
     if (selectedTaskId) select('');
   };
-  const runCount = all.filter(isRun).length;
-  const listed = all.filter((c) => !c.scheduledTaskId && isRun(c) === runsShown);
+  // Helper agents open from their chat's background tasks, not from the list.
+  const own = all.filter((c) => !c.helperOf);
+  const runCount = own.filter(isRun).length;
+  const listed = own.filter((c) => !c.scheduledTaskId && isRun(c) === runsShown);
   const archivedCount = listed.filter((c) => c.archived).length;
   // Archived chats stay out of the list until shown; the open one stays visible.
   const conversations = listed.filter((c) => !c.archived || showArchived || c.id === selectedId);
@@ -139,6 +147,9 @@ export function ChatWorkspace({
     if (title && title !== chat.title) void updateChat(chat, { title });
   }
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
+  const helperParent = current?.helperOf
+    ? all.find((c) => c.sessionId === current.helperOf)
+    : undefined;
   return (
     <section className="chat-workspace" aria-label="Chat">
       <div className="conversation-list">
@@ -178,6 +189,7 @@ export function ChatWorkspace({
               setTaskId(id);
               if (selectedTaskId) select('');
             }}
+            create={projectId ? () => setEditing('new') : undefined}
           />
         )}
         <div className="conversation-search" hidden={list === 'scheduled'}>
@@ -259,12 +271,18 @@ export function ChatWorkspace({
             <ScheduledTaskView
               state={state}
               task={task}
+              edit={() => setEditing(task.id)}
               openChat={select}
               removed={() => setTaskId('')}
             />
           ) : (
             <div className="chat-empty">
               <h1>Nothing scheduled yet</h1>
+              {projectId && (
+                <button className="secondary" onClick={() => setEditing('new')}>
+                  New scheduled task
+                </button>
+              )}
             </div>
           )
         ) : !current ? (
@@ -282,6 +300,17 @@ export function ChatWorkspace({
           <>
             <header className="conversation-header">
               <div className="conversation-title">
+                {helperParent && (
+                  <button
+                    type="button"
+                    className="helper-parent"
+                    title={`Back to ${helperParent.title}`}
+                    onClick={() => select(helperParent.id)}
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    {helperParent.title}
+                  </button>
+                )}
                 {renaming ? (
                   <input
                     aria-label="Chat name"
@@ -427,6 +456,17 @@ export function ChatWorkspace({
           </>
         )}
       </div>
+      {editing && projectId && (
+        <ScheduledTaskDialog
+          state={state}
+          projectId={projectId}
+          task={editing === 'new' ? undefined : tasks.find((t) => t.id === editing)}
+          close={(saved) => {
+            setEditing(null);
+            if (saved) setTaskId(saved.id);
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -4,8 +4,11 @@ import type { Placement } from './work';
 import type { ExecutionProfileId, ResolvedExecutionGrant } from './execution';
 import type { WorkflowDefinition } from './workflows';
 
-/** Word, slides and sheet are kept as Markdown or CSV and download as .docx, .pptx and .xlsx. */
-export type ArtifactKind = 'markdown' | 'html' | 'code' | 'word' | 'slides' | 'sheet';
+/**
+ * Word, slides and sheet are kept as Markdown or CSV and download as .docx, .pptx and .xlsx.
+ * Images are PNGs the agent drew with an image model.
+ */
+export type ArtifactKind = 'markdown' | 'html' | 'code' | 'word' | 'slides' | 'sheet' | 'image';
 export type { ContextFile } from './files';
 /** A file, ticket or wiki page picked with @ in the chat composer. */
 export type ChatMention = {
@@ -273,6 +276,10 @@ export type Session = {
     title: string;
     kind: ArtifactKind;
     language?: string;
+    /** Images: what the agent asked for, the model that drew it and its size, such as 1024x1024. */
+    prompt?: string;
+    model?: string;
+    size?: string;
     versions: Array<{ version: number; fileId: string; size: number; at: string }>;
   }>;
   /** Plugins and MCP servers turned on in this chat, pinned to a revision. */

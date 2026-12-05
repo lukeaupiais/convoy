@@ -41,6 +41,7 @@ const briefs: Record<string, string> = {
   wait_for_helpers: 'Wait for helper agents and get their reports.',
   forget: 'Remove a project memory that is wrong.',
   update_artifact: 'Save a new version of an artifact.',
+  generate_image: 'Draw an image with a connected image model.',
   load_skill: 'Bring a selected skill’s instructions into context.',
   read_skill_resource: 'Read a reference bundled with a skill.',
 };

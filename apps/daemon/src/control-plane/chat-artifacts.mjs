@@ -49,7 +49,20 @@ export function createChatArtifacts({ contextFiles, event }) {
     return store(s, artifact, args.content);
   }
 
+  /** An image the agent drew: stored as a PNG version of an image artifact. */
+  async function image(s, { title, prompt, model, size }, data) {
+    s.artifacts ??= [];
+    if (s.artifacts.length >= MAX_ARTIFACTS) throw new Error(`A chat holds up to ${MAX_ARTIFACTS} artifacts.`);
+    const artifact = { id: randomUUID().slice(0, 8), title: title.trim(), kind: 'image', prompt, model, size, versions: [] };
+    const file = await contextFiles.add(s, { name: `artifact-${artifact.id}-v1.png`, mime: 'image/png', data }, 'artifact');
+    artifact.versions.push({ version: 1, fileId: file.id, size: file.size, at: file.at });
+    s.artifacts.push(artifact);
+    event(s, 'artifact_saved', { artifactId: artifact.id, version: 1, title: artifact.title, kind: 'image' });
+    return { id: artifact.id, note: 'Shown to the user in the chat and beside it.' };
+  }
+
   return {
+    image,
     tool: (s, call) => (call.name === 'create_artifact' ? create(s, call.arguments) : update(s, call.arguments)),
   };
 }

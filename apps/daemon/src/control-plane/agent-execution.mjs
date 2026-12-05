@@ -4,6 +4,9 @@ import { CONTINUE_INPUT, recordModelUsage } from '../modules/conversations/index
 import { conversationTools } from '../modules/library/index.mjs';
 import { HELPER_REPORTS } from './chat-helpers.mjs';
 
+/** GPT Image sizes; the adapter maps them for DALL·E. */
+const IMAGE_SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' };
+
 /** Owns one provider turn, including context preparation and tool dispatch. */
 /**
  * Before the agent answers a message, the runner saves the workspace's files under that
@@ -285,6 +288,9 @@ export function createAgentExecution({
             : await providerContext(s);
           partial(s, '');
           availableTools = capabilities.modelTools(s, step);
+          // Only offer drawing when a connected model can draw.
+          if (!(await providerGateway.imageRoute(routeContext)))
+            availableTools = availableTools.filter((t) => t.name !== 'generate_image');
           if (budget?.finalizing)
             availableTools = availableTools.filter((t) => ['submit_step', 'finish_incomplete'].includes(t.name));
           declaredTools = availableTools;
@@ -451,6 +457,25 @@ export function createAgentExecution({
                 call.name === 'start_helper'
                   ? await helpers.start(s, call.arguments, call.id)
                   : await helpers.wait(s, call.arguments, signal);
+            } else if (call.name === 'generate_image') {
+              event(s, 'tool_started', { tool: call.name, callId: call.id });
+              const route = await providerGateway.imageRoute(routeContext);
+              if (!route) throw new Error('No image model is connected. Connect one, such as OpenAI gpt-image-1, in Settings > Providers.');
+              const size = IMAGE_SIZES[call.arguments.shape ?? 'square'];
+              const drawn = await providerGateway.generateImage({
+                context: routeContext,
+                routeId: route.id,
+                sessionId: s.currentAgentSessionId ?? s.id,
+                turnId: `${providerTurnKey}:image:${call.id}`,
+                prompt: call.arguments.prompt,
+                size,
+                signal,
+              });
+              output = await artifacts.image(
+                s,
+                { title: call.arguments.title, prompt: call.arguments.prompt, model: drawn.model, size },
+                drawn.data,
+              );
             } else if (call.name === 'remember' || call.name === 'forget') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await rememberTool(s, call);
