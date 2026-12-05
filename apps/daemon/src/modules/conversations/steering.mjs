@@ -55,7 +55,7 @@ export function createSteering(event) {
     deliver(s){
       const messages=(s.pendingMessages??[]).filter(m=>!m.held&&m.binding===messageBinding(s));
       s.pendingMessages=(s.pendingMessages??[]).filter(m=>!messages.includes(m));
-      for(const m of messages){s.messages.push({role:'user',content:m.text+mentionNote(m.mentions),attachments:m.attachments??[],timestamp:Date.now()});event(s,'user',{text:m.text,attachments:m.attachments??[],requestId:m.id,queued:true});}
+      for(const m of messages){event(s,'user',{text:m.text,attachments:m.attachments??[],requestId:m.id,queued:true});s.messages.push({role:'user',content:m.text+mentionNote(m.mentions),attachments:m.attachments??[],timestamp:Date.now(),seq:s.sequence});}
       return messages.length;
     },
     hold(s,reason){for(const m of s.pendingMessages??[]){m.held=true;m.reason=reason;}},

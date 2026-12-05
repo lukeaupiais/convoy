@@ -882,6 +882,14 @@ export type RuntimeCommandInputMap = {
       /** Files, tickets and wiki pages picked with @; the model is told how to open each. */
       mentions?: ChatMention[];
     };
+  /** Replace one of your messages, dropping everything after it, and send it again. */
+  editMessage: SessionTarget &
+    RequestIdentity & {
+      seq: number;
+      text: string;
+      model: string;
+      attachmentIds?: string[];
+    };
   setBoardPlacement: {
     boardId: string;
     ticketId: number;

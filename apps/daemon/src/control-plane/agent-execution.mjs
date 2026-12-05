@@ -150,8 +150,9 @@ export function createAgentExecution({
       if (input === HELPER_REPORTS) {
         /* delivered by prepare */
       } else if (input !== CONTINUE_INPUT || !(s.pendingMessages ?? []).length) {
-        s.messages.push({ role: 'user', content: input, timestamp: Date.now() });
         event(s, 'user', { text: input });
+        // The message carries its chat event's seq, so editing that message can cut history there.
+        s.messages.push({ role: 'user', content: input, timestamp: Date.now(), seq: s.sequence });
       }
       delete s.pendingTurnInput;
       await store.save();

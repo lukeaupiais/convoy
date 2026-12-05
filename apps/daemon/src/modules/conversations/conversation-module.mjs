@@ -5,6 +5,7 @@ const sessionCommands = [
   'releaseTicket',
   'rememberContext',
   'sendMessage',
+  'editMessage',
   'discardMessage',
   'resumeSession',
 ];
@@ -31,7 +32,7 @@ export function createConversationModule({ conversations, messaging }) {
       return conversations.create(command);
     },
     sessionCommand(session, command) {
-      if (['sendMessage', 'discardMessage', 'resumeSession'].includes(command.action))
+      if (['sendMessage', 'editMessage', 'discardMessage', 'resumeSession'].includes(command.action))
         return messaging.command(session, command);
       return conversations.action(session, command);
     },

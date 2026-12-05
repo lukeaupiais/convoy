@@ -17,6 +17,26 @@ export function createConversationMessaging({
   continueInput,
   activateSkill = () => {},
 }) {
+  /** Cut the chat back to just before one of your messages, so it can be sent again. */
+  function rewind(session, seq) {
+    if (jobs.has(session.id) || ['queued', 'running', 'waiting_approval', 'waiting_question'].includes(session.status))
+      throw new Error('Stop the agent before editing a message.');
+    if (activeFlow(session)) throw new Error('Messages in a workflow step can’t be edited.');
+    const eventIndex = session.events.findIndex((e) => e.seq === seq && e.type === 'user');
+    if (eventIndex < 0) throw new Error('That message is no longer in this chat.');
+    ensureAgentSessions(session);
+    const messageIndex = session.messages.findIndex((m) => m.role === 'user' && m.seq === seq);
+    if (messageIndex < 0)
+      throw new Error('That message was summarized to save space, so it can’t be edited. Send a new message instead.');
+    return () => {
+      // In place: the agent session record holds the same array.
+      session.messages.splice(messageIndex);
+      session.events.splice(eventIndex);
+      session.partial = '';
+      session.interruption = null;
+      if (['interrupted', 'failed', 'awaiting_review', 'accepted'].includes(session.status)) session.status = 'idle';
+    };
+  }
   return {
     async command(session, command) {
       if (command.action === 'discardMessage') {
@@ -36,6 +56,12 @@ export function createConversationMessaging({
           throw new Error('This chat isn’t stopped.');
         await resume(session, command.acknowledge === true, command);
         return;
+      }
+      let cut = null;
+      if (command.action === 'editMessage') {
+        if (Object.hasOwn(session.steeringRequests ?? {}, command.requestId)) return { existing: true };
+        cut = rewind(session, command.seq);
+        command = { ...command, mode: 'queue' };
       }
       ensureAgentSessions(session);
       const selectedModel = await resolveModel(session, command.model);
@@ -66,6 +92,7 @@ export function createConversationMessaging({
       if (running && withAttachments.model !== session.model)
         throw new Error('Keep the current model while the agent is working.');
       if (!running) await authorizeModel(session, command.model);
+      cut?.();
       const held =
         withAttachments.mode === 'interrupt' ||
         Boolean(session.stopRequested) ||
