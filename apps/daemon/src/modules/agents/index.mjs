@@ -1,16 +1,18 @@
 export { createWorkspaceGuidance } from './workspace-guidance.mjs';
 export { createPromptContext, instructionScopeOrder } from './prompt-context.mjs';
 
-const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser'];
+const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'controlBrowser', 'browserInput'];
 const commands = ['probeModel', 'removeApprovalRule'];
 
 export function migrateAgentState(state) {
   state.modelChecks ??= {};
   state.approvalRules ??= [];
+  // A chat's browser doesn't outlive the daemon.
+  for (const session of Object.values(state.sessions ?? {})) delete session.browser;
 }
 
 /** Lease-authorized human responses to a model turn's approval or question. */
-export function createAgentModule({ state, agentTurns, chatAccess, closeBrowser, probeModel, refreshWorkspaceGuidance }) {
+export function createAgentModule({ state, agentTurns, chatAccess, closeBrowser, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
   migrateAgentState(state);
   return {
     id: 'agents',
@@ -27,6 +29,8 @@ export function createAgentModule({ state, agentTurns, chatAccess, closeBrowser,
     sessionCommand(session, command, context) {
       if (command.action === 'setChatAccess') return chatAccess.set(session, command);
       if (command.action === 'closeBrowser') return closeBrowser(session);
+      if (command.action === 'controlBrowser') return controlBrowser(session, command.take);
+      if (command.action === 'browserInput') return browserInput(session, command);
       if (command.action === 'refreshWorkspaceGuidance')
         return refreshWorkspaceGuidance(session, command, context);
       return command.action === 'decide'

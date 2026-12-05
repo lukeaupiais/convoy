@@ -559,6 +559,17 @@ export type RuntimeCommandInputMap = {
   };
   setChatAccess: SessionTarget & { access: import('./model/execution').AgentAccess };
   closeBrowser: SessionTarget;
+  /** You take the browser from the agent, or give it back. */
+  controlBrowser: SessionTarget & { take: boolean };
+  /** Your click, typing, key, scroll or navigation in the browser; x and y are 0 to 1 across the page. */
+  browserInput: SessionTarget & {
+    kind: 'click' | 'type' | 'key' | 'scroll' | 'back' | 'forward' | 'reload';
+    x?: number;
+    y?: number;
+    text?: string;
+    key?: string;
+    dy?: number;
+  };
   deleteBoard: { id: string; revision: number };
   deleteBoardTemplate: { id: string; revision: number };
   diff: SessionTarget;
@@ -1238,6 +1249,8 @@ type RuntimeCommandKnownResults = {
   setAgentAccessLimit: Project;
   setChatAccess: { access: import('./model/execution').AgentAccess };
   closeBrowser: undefined;
+  controlBrowser: undefined;
+  browserInput: undefined;
   addApprovedSite: Project;
   removeApprovedSite: Project;
   updateRunner: Runner;

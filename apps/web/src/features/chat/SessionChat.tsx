@@ -282,6 +282,10 @@ export function SessionChat({
       setSubmitting(false);
     }
   }
+  async function sendBrowser(action: RuntimeAction, input: object = {}) {
+    if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
+    return command(action, { sessionId: taskId, ...input });
+  }
   const headerControls = (
     <div className="chat-header-controls">
       {session && state && (
@@ -328,11 +332,7 @@ export function SessionChat({
       {session?.browser &&
         paneTarget &&
         createPortal(
-          <BrowserPane
-            session={session}
-            working={running}
-            close={() => void control('closeBrowser')}
-          />,
+          <BrowserPane session={session} working={running} send={sendBrowser} />,
           paneTarget,
         )}
       <dialog

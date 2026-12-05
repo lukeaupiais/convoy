@@ -62,6 +62,19 @@ export function createAgentExecution({
       : call.arguments.url
         ? `Open ${String(call.arguments.url).slice(0, 200)}`
         : 'Keep using the browser';
+  function showBrowser(s, result) {
+    s.browser = { ...s.browser, url: result.url, title: result.title, frame: browser.frame(s.id)?.count ?? 0 };
+  }
+  /** Your own click, typing or navigation in the agent's browser, within the chat's Internet setting. */
+  async function browserInput(s, input) {
+    if (!browser || !s.browser) throw new Error('The browser is closed.');
+    try {
+      showBrowser(s, await browser.input(s.id, input, { allow: (host) => chatAccess.reaches(s, host), local: localApp(s) }));
+    } catch (error) {
+      if (error.site) throw new Error(`${error.site} isn’t an approved site for this chat.`);
+      throw error;
+    }
+  }
   /**
    * Web search, page reading and the browser. Each site is checked against the
    * chat's Internet setting; one it doesn't cover is asked for in the chat, once.
@@ -75,9 +88,10 @@ export function createAgentExecution({
     try {
       for (;;) {
         try {
+          if (call.name.startsWith('browser_') && s.browser?.control === 'you')
+            throw new Error('The person is using the browser. Wait until they give it back, then use browser_read.');
           const result = await webCalls[call.name](s, call.arguments, allow, signal);
-          if (call.name.startsWith('browser_'))
-            s.browser = { url: result.url, title: result.title, frame: browser.frame(s.id)?.count ?? 0 };
+          if (call.name.startsWith('browser_')) showBrowser(s, result);
           return { ...result, note: UNTRUSTED };
         } catch (error) {
           if (error.site && LOCAL.has(error.site))
@@ -620,5 +634,5 @@ export function createAgentExecution({
       await store.save();
     }
   }
-  return { run };
+  return { run, browserInput };
 }

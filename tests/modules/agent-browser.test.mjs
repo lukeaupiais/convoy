@@ -44,6 +44,20 @@ test(
     assert.deepEqual(asked, ['GET 3000/login', 'POST 3000/done']);
     assert.ok(browser.frame('chat-1').bytes.length > 1000, 'a screenshot is kept for the chat');
 
+    await browser.back('chat-1', gates);
+    await browser.input('chat-1', { kind: 'key', key: 'Tab' }, gates);
+    const typed = await browser.input('chat-1', { kind: 'type', text: 'you@example.com' }, gates);
+    assert.equal(
+      typed.elements[0],
+      '[1] text field "Email" = "you@example.com"',
+      'a person can type into the page',
+    );
+    await assert.rejects(
+      browser.input('chat-1', { kind: 'key', key: 'Meta' }, gates),
+      /isn’t supported/,
+    );
+    await browser.open('chat-1', 'http://localhost:3000/done', gates);
+
     await assert.rejects(
       browser.click('chat-1', 1, gates),
       (error) => error.site === 'elsewhere.example',
