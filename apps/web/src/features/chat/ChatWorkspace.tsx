@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Archive,
+  ArrowLeft,
   ArchiveRestore,
   Link2,
   MoreHorizontal,
@@ -66,8 +67,10 @@ export function ChatWorkspace({
   useEffect(() => {
     if (selectedRun) setShowRuns(true);
   }, [selectedId, selectedRun]);
-  const runCount = all.filter(isRun).length;
-  const listed = all.filter((c) => isRun(c) === runsShown);
+  // Helper agents open from their chat's background tasks, not from the list.
+  const own = all.filter((c) => !c.helperOf);
+  const runCount = own.filter(isRun).length;
+  const listed = own.filter((c) => isRun(c) === runsShown);
   const archivedCount = listed.filter((c) => c.archived).length;
   // Archived chats stay out of the list until shown; the open one stays visible.
   const conversations = listed.filter((c) => !c.archived || showArchived || c.id === selectedId);
@@ -122,6 +125,9 @@ export function ChatWorkspace({
     if (title && title !== chat.title) void updateChat(chat, { title });
   }
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
+  const helperParent = current?.helperOf
+    ? all.find((c) => c.sessionId === current.helperOf)
+    : undefined;
   return (
     <section className="chat-workspace" aria-label="Chat">
       <div className="conversation-list">
@@ -234,6 +240,17 @@ export function ChatWorkspace({
           <>
             <header className="conversation-header">
               <div className="conversation-title">
+                {helperParent && (
+                  <button
+                    type="button"
+                    className="helper-parent"
+                    title={`Back to ${helperParent.title}`}
+                    onClick={() => select(helperParent.id)}
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    {helperParent.title}
+                  </button>
+                )}
                 {renaming ? (
                   <input
                     aria-label="Chat name"
