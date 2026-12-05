@@ -555,12 +555,48 @@ export type Conversation = {
   linkedTicketIds: number[];
   activeTicketId?: number | null;
   updatedAt?: string;
+  /** Set on a chat a scheduled task started; those chats are listed under their task. */
+  scheduledTaskId?: string;
   /** Pinned chats sit at the top of the list. */
   pinned?: boolean;
   /** Archived chats are hidden from the list until shown. */
   archived?: boolean;
   /** Set on a helper's chat: the chat session that started it. */
   helperOf?: string;
+};
+
+export type ScheduleRepeat = 'hourly' | 'daily' | 'weekdays' | 'weekly';
+export type TaskSchedule = {
+  repeat: ScheduleRepeat;
+  /** Wall-clock HH:MM in timeZone; hourly uses only the minutes. */
+  time: string;
+  timeZone: string;
+  /** Weekly only: 0 is Sunday. */
+  day?: number;
+};
+export type ScheduledTaskRun = {
+  id: string;
+  at: string;
+  trigger: 'schedule' | 'manual';
+  conversationId?: string;
+  sessionId?: string;
+  error?: string;
+  /** First line of the agent's last reply. */
+  summary?: string;
+};
+export type ScheduledTask = {
+  id: string;
+  projectId: string;
+  name: string;
+  prompt: string;
+  model: string;
+  schedule: TaskSchedule;
+  enabled: boolean;
+  nextRunAt: string | null;
+  createdAt: string;
+  revision: number;
+  /** Newest first. */
+  runs: ScheduledTaskRun[];
 };
 
 export type BoardColumn = {
