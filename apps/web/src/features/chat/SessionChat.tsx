@@ -42,6 +42,8 @@ import { accessChangeText } from './AccessRequest';
 import './access-chip.css';
 import './browser-pane.css';
 import { BrowserPane } from './BrowserPane';
+import { ArtifactCard, ArtifactPane } from './ArtifactPane';
+import './artifact-pane.css';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -138,6 +140,20 @@ export function SessionChat({
   );
   const [model, setModel] = useState('');
   const [error, setError] = useState('');
+  // The artifact open beside the chat; a newly saved one opens on its own.
+  const [shown, setShown] = useState<{ id: string; version?: number }>();
+  const lastSaved = useRef<number | undefined>(undefined);
+  const savedArtifact = session?.events
+    .slice()
+    .reverse()
+    .find((event) => event.type === 'artifact_saved');
+  useEffect(() => {
+    if (!session) return;
+    const seq = savedArtifact?.seq ?? 0;
+    if (lastSaved.current !== undefined && seq > lastSaved.current && savedArtifact?.artifactId)
+      setShown({ id: savedArtifact.artifactId });
+    lastSaved.current = seq;
+  }, [session, savedArtifact]);
   const [copiedSeq, setCopiedSeq] = useTransient<number>();
   const [submitting, setSubmitting] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -282,6 +298,8 @@ export function SessionChat({
       setSubmitting(false);
     }
   }
+  const shownArtifact = shown && session?.artifacts?.find((item) => item.id === shown.id);
+  const shownVersion = shownArtifact && (shown?.version ?? shownArtifact.versions.length);
   async function sendBrowser(action: RuntimeAction, input: object = {}) {
     if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
     return command(action, { sessionId: taskId, ...input });
@@ -329,12 +347,26 @@ export function SessionChat({
   return (
     <section className="session-chat" aria-label="Current chat">
       {headerTarget ? createPortal(headerControls, headerTarget) : headerControls}
-      {session?.browser &&
-        paneTarget &&
-        createPortal(
-          <BrowserPane session={session} working={running} send={sendBrowser} />,
-          paneTarget,
-        )}
+      {paneTarget &&
+        session &&
+        (shownArtifact
+          ? createPortal(
+              <ArtifactPane
+                key={shownArtifact.id}
+                sessionId={session.id}
+                projectId={session.projectId}
+                artifact={shownArtifact}
+                version={shownVersion ?? shownArtifact.versions.length}
+                pick={(version) => setShown({ id: shownArtifact.id, version })}
+                close={() => setShown(undefined)}
+              />,
+              paneTarget,
+            )
+          : session.browser &&
+            createPortal(
+              <BrowserPane session={session} working={running} send={sendBrowser} />,
+              paneTarget,
+            ))}
       <dialog
         ref={optionsDialog}
         className="chat-options-dialog"
@@ -527,6 +559,15 @@ export function SessionChat({
                 {state?.tickets.find((t) => t.id === e.ticketId)?.title ?? e.title}
               </button>
             </div>
+          ) : e.type === 'artifact_saved' && e.artifactId && e.kind ? (
+            <ArtifactCard
+              key={e.seq}
+              title={e.title ?? 'Artifact'}
+              kind={e.kind}
+              version={e.version ?? 1}
+              selected={shown?.id === e.artifactId && shownVersion === e.version}
+              open={() => setShown({ id: e.artifactId!, version: e.version })}
+            />
           ) : e.type === 'access_changed' ? (
             <p className="chat-access-change" role="status" key={e.seq}>
               <ShieldCheck size={14} aria-hidden="true" />
