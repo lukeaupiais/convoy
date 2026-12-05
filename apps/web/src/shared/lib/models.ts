@@ -55,3 +55,20 @@ export function defaultModel(state: ModelState, current?: string) {
   if (current && choices.some((choice) => choice.id === current)) return current;
   return (choices.find((choice) => choice.ready) ?? choices[0])?.id ?? '';
 }
+
+/** Whether the chat's model takes an effort: subscription models, and routes whose every model says so. */
+export function offersEffort(
+  state: Pick<RuntimeState, 'models' | 'modelRoutes' | 'modelOfferings'>,
+  model: string,
+) {
+  if (state.models.some((value) => value.id === model)) return true;
+  const route = state.modelRoutes?.find((value) => value.id === model);
+  return (
+    !!route?.candidates.length &&
+    route.candidates.every(
+      (candidate) =>
+        state.modelOfferings?.find((offering) => offering.id === candidate.offeringId)
+          ?.verifiedCapabilities.reasoning === true,
+    )
+  );
+}

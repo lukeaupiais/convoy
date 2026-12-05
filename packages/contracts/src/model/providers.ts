@@ -57,6 +57,8 @@ export type ModelCapabilities = {
   toolCalls: 'none' | 'single' | 'parallel';
   structuredOutput: boolean;
   reasoning: boolean;
+  /** Claude models that think adaptively, so the adapter turns thinking on. */
+  adaptiveThinking?: boolean;
   contextWindow?: number;
   maximumOutputTokens?: number;
   streaming: boolean;

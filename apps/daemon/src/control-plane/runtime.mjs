@@ -1619,8 +1619,14 @@ export async function createRuntime({
     browser,
     artifacts: createChatArtifacts({ contextFiles, event }),
     projectMemory,
-    // Subscription models take an effort; other providers don't advertise one.
-    offersEffort: (id) => models.some((m) => m.id === id),
+    // Subscription models take an effort, and so do routes whose every model says it does (Claude).
+    offersEffort: (id) => {
+      if (models.some((m) => m.id === id)) return true;
+      const route = state.modelRoutes.find((candidate) => candidate.id === id);
+      return !!route?.candidates.length && route.candidates.every((candidate) =>
+        state.modelOfferings.find((offering) => offering.id === candidate.offeringId)
+          ?.verifiedCapabilities?.reasoning === true);
+    },
     event,
     sessionExecution,
     runnerFor,

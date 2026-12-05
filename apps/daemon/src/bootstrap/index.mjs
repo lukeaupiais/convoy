@@ -1,6 +1,7 @@
 import { createApp } from '../http/app.mjs';
 import { createPreviews } from '../http/preview-server.mjs';
 import { models, generate, provider } from '../adapters/providers/provider.mjs';
+import { createAnthropicProvider } from '../adapters/providers/anthropic-messages.mjs';
 import { createCodexSubscriptionProvider } from '../adapters/providers/codex-subscription.mjs';
 import { createAuth } from '../adapters/auth/auth.mjs';
 import { createCredentialBroker } from '../adapters/auth/credential-broker.mjs';
@@ -97,6 +98,12 @@ async function main() {
       : ['local-bootstrap'],
   });
   const providerAdapters = createProviderAdapterRegistry({
+    anthropic: ({ connection }) =>
+      createAnthropicProvider({
+        id: connection.providerId,
+        name: connection.id,
+        endpoint: connection.endpoint?.origin ?? connection.endpoint,
+      }),
     'openai-codex-subscription': () => createCodexSubscriptionProvider(),
     'openai-compatible': ({ connection }) =>
       createOpenAICompatibleProvider({

@@ -6,8 +6,12 @@ import {
 } from '../../shared/api/runtime';
 import { providerAdministrationModel } from './provider-admin';
 
+/** Anthropic's own API speaks Messages, not the OpenAI format, so it gets its own adapter (with effort). */
+export const providerForEndpoint = (origin: string) =>
+  /(^|\.)anthropic\.com$/.test(new URL(origin).hostname) ? 'anthropic' : 'openai-compatible';
+
 /**
- * Connect an OpenAI-compatible endpoint in one go: add the connection, test it to list its models,
+ * Connect an OpenAI-compatible or Anthropic endpoint in one go: add the connection, test it to list its models,
  * and route coding work to its first model, so an agent can use it straight away.
  */
 export async function connectEndpoint(state: RuntimeState, origin: string, key: string) {
@@ -18,7 +22,7 @@ export async function connectEndpoint(state: RuntimeState, origin: string, key: 
   const created = (
     await command('createProviderConnection', {
       organizationId,
-      providerId: 'openai-compatible',
+      providerId: providerForEndpoint(origin),
       displayName: new URL(origin).host,
       owner: { kind: 'organization', organizationId },
       endpoint: { origin },
