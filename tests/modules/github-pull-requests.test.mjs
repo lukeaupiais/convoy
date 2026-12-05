@@ -105,3 +105,24 @@ test('a missing credential is reported before any request', async () => {
   const github = createGithubPullRequests({ fetcher: async () => assert.fail('no request expected') });
   assert.throws(() => github.assertReady({ credentialEnv: 'CONVOY_GITHUB_TOKEN_MISSING', repositories: [] }), /unavailable/);
 });
+
+test('a failed Actions check gives the end of its job log; other apps give their summary', withToken(async () => {
+  const { calls, fetcher } = fake({
+    'GET /repos/acme/app/check-runs/11': { app: { slug: 'github-actions' }, output: { title: 'Failed' } },
+    'GET /repos/acme/app/actions/jobs/11/logs': `start\n${'x'.repeat(13_000)}\nError: expected 2, got 3\n`,
+    'GET /repos/acme/app/check-runs/12': { app: { slug: 'circleci' }, output: { title: 'Lint', summary: '2 problems' } },
+  });
+  const github = createGithubPullRequests({ fetcher });
+  const log = await github.checkLog(connection, 'acme/app', 11);
+  assert.equal(log.length, 12_000);
+  assert.match(log, /expected 2, got 3\n$/);
+  assert.equal(calls[1].init.headers.Authorization, 'Bearer fixture-secret');
+  assert.equal(await github.checkLog(connection, 'acme/app', 12), 'Lint\n\n2 problems');
+}));
+
+test('merging squashes at the head whose checks passed', withToken(async () => {
+  const { calls, fetcher } = fake({ 'PUT /repos/acme/app/pulls/42/merge': { sha: 'merged1', merged: true } });
+  const merged = await createGithubPullRequests({ fetcher }).mergePullRequest(connection, 'acme/app', 42, 'abc123');
+  assert.deepEqual(merged, { sha: 'merged1' });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { sha: 'abc123', merge_method: 'squash' });
+}));

@@ -163,7 +163,7 @@ export function createCommandAuthorization({
       if (!connection || project(value.projectId)?.organizationId !== connection.organizationId) denied();
       return;
     }
-    if (['unlinkPullRequest', 'pullRequestDiff', 'reviewPullRequest'].includes(command.action)) {
+    if (['unlinkPullRequest', 'pullRequestDiff', 'reviewPullRequest', 'setAutoMerge'].includes(command.action)) {
       const link = state.pullRequests?.find((value) => value.id === command.id);
       if (!link) denied();
       await ticketId(link.ticketId, 'project.write', command, actor);

@@ -9,8 +9,39 @@ const commands = [
   'unlinkPullRequest',
   'pullRequestDiff',
   'reviewPullRequest',
+  'setAutoMerge',
 ];
 const pollMinutes = 5;
+/** How many times an agent may try to fix a pull request's checks before Convoy stops and asks you. */
+export const MAX_FIX_ATTEMPTS = 3;
+
+/**
+ * What "Fix CI and merge" does next for a watched pull request, from its last synced state:
+ * merge once every check passed, fix the failed checks of a new head, or wait.
+ */
+export function autoMergeStep(pull) {
+  const watch = pull.autoMerge;
+  if (!watch || ['merged', 'stopped'].includes(watch.status)) return { kind: 'none' };
+  if (pull.state === 'merged') return { kind: 'merged' };
+  if (pull.state === 'closed') return { kind: 'stop', message: 'The pull request was closed.' };
+  if (watch.status === 'fixing') return { kind: 'wait' };
+  const latest = new Map();
+  for (const review of pull.reviews ?? []) if (review.state !== 'commented') latest.set(review.login, review.state);
+  if ([...latest.values()].includes('changes_requested'))
+    return { kind: 'stop', message: 'Someone requested changes. Look at their review first.' };
+  const failed = pull.checks.filter((check) => check.state === 'failed');
+  if (failed.length) {
+    if (watch.attempts.some((attempt) => attempt.sha === pull.headSha) || watch.attempts.length >= MAX_FIX_ATTEMPTS)
+      return {
+        kind: 'stop',
+        message: `Checks still fail after ${watch.attempts.length} ${watch.attempts.length === 1 ? 'fix' : 'fixes'}.`,
+      };
+    return { kind: 'fix', checks: failed };
+  }
+  if (!pull.checks.length || pull.checks.some((check) => check.state === 'pending')) return { kind: 'wait' };
+  if (pull.draft) return { kind: 'wait', message: 'It’s a draft. Mark it ready for review on GitHub to merge.' };
+  return { kind: 'merge' };
+}
 
 /** Finds the ticket a pull request belongs to from a `CVY-16` style ID in its branch or title. */
 export function linkedTicketId(pull) {
@@ -65,6 +96,7 @@ export function createPullRequests({ state, save, github, now = () => new Date()
       ...pull,
       checks: pull.checks ?? existing?.checks ?? [],
       reviews: pull.reviews ?? existing?.reviews ?? [],
+      ...(existing?.autoMerge ? { autoMerge: existing.autoMerge } : {}),
       syncedAt: now().toISOString(),
     };
     if (existing) Object.assign(existing, value);
@@ -113,7 +145,15 @@ export function createPullRequests({ state, save, github, now = () => new Date()
     }
   }
 
-  async function command(c) {
+  /** Reads one linked pull request from GitHub again. */
+  async function refresh(value) {
+    const source = connection(value.connectionId);
+    store(source, await ready().getPullRequest(source, value.repository, value.number), value.ticketId, value.linkedBy);
+    await save();
+    return value;
+  }
+
+  async function command(c, context = {}) {
     if (c.action === 'saveGithubConnection') {
       const old = c.id ? connection(c.id) : null;
       if (old && c.revision !== old.revision) throw new Error('GitHub connection changed somewhere else.');
@@ -192,12 +232,52 @@ export function createPullRequests({ state, save, github, now = () => new Date()
       await save();
       return value;
     }
+    if (c.action === 'setAutoMerge') {
+      const value = link(c.id);
+      if (typeof c.on !== 'boolean') throw new Error('Say whether to fix CI and merge.');
+      if (!c.on) {
+        const sessionId = value.autoMerge?.status === 'fixing' ? value.autoMerge.sessionId : undefined;
+        delete value.autoMerge;
+        await save();
+        return { ...value, ...(sessionId ? { stoppedSessionId: sessionId } : {}) };
+      }
+      if (value.state !== 'open') throw new Error('Only an open pull request can be merged.');
+      if (!context.principal) throw new Error('Sign in to fix CI and merge.');
+      if (typeof c.model !== 'string' || !c.model.trim()) throw new Error('Choose the model that fixes failed checks.');
+      value.autoMerge = {
+        status: 'watching',
+        since: now().toISOString(),
+        principal: structuredClone(context.principal),
+        model: c.model.trim(),
+        attempts: [],
+      };
+      await save();
+      return value;
+    }
     throw new Error('Unknown pull request command.');
   }
 
   return {
     commands,
     command,
+    refresh,
+    /** Open pull requests someone asked Convoy to fix and merge. */
+    watched: () => state.pullRequests.filter((value) => value.autoMerge && ['watching', 'fixing'].includes(value.autoMerge.status)),
+    /** What each failed check printed. */
+    async checkLogs(value, checks) {
+      const source = connection(value.connectionId);
+      return Promise.all(
+        checks.map(async (check) => ({
+          name: check.name,
+          log: check.id === undefined ? 'GitHub gave no log for this check.' : await ready().checkLog(source, value.repository, check.id).catch((error) => error.message),
+        })),
+      );
+    },
+    /** Squash-merges the pull request at the head whose checks passed, then reads it again. */
+    async merge(value) {
+      await ready().mergePullRequest(connection(value.connectionId), value.repository, value.number, value.headSha);
+      return refresh(value);
+    },
     /** Syncs each enabled connection whose last attempt is older than the poll interval. */
     async poll() {
       const current = now().getTime();

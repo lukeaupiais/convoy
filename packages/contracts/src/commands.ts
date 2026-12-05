@@ -495,6 +495,8 @@ export type RuntimeCommandInputMap = {
     headSha: string;
     body?: string;
   };
+  /** `model` is the model that fixes failed checks; needed to turn it on. */
+  setAutoMerge: { id: string; on: boolean; model?: string };
   saveProductionSource: {
     projectId: string;
     revision?: number;
@@ -1136,6 +1138,7 @@ type RuntimeCommandKnownResults = {
   unlinkPullRequest: { id: string; deleted: true };
   pullRequestDiff: { id: string; headSha: string; diff: string };
   reviewPullRequest: PullRequestLink;
+  setAutoMerge: PullRequestLink & { stoppedSessionId?: string };
   saveProductionSource: ProductionSource;
   deleteProductionSource: { projectId: string; deleted: true };
   probeProductionSource: {
