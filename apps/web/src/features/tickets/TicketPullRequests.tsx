@@ -11,6 +11,7 @@ import { countLabel } from '../../shared/lib/number';
 import { formatDateTime } from '../../shared/lib/time';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { Select } from '../../shared/ui/Select';
+import { fixCiStatus } from '../review';
 import './ticket-pull-requests.css';
 
 /** "2 checks passed", "1 check failed" or "1 check running", whichever matters most. */
@@ -36,6 +37,7 @@ function PullRequestRow({
 }) {
   const [error, setError] = useState('');
   const checks = checksSummary(pull);
+  const fixCi = pull.state === 'open' ? fixCiStatus(pull) : undefined;
   const approvals = [
     ...new Set(
       pull.reviews.filter((review) => review.state === 'approved').map((review) => review.login),
@@ -56,6 +58,7 @@ function PullRequestRow({
           </code>
           {checks && <span className={`ticket-pull-${checks.tone}`}>{checks.text}</span>}
           {approvals.length > 0 && <span>approved by {approvals.join(', ')}</span>}
+          {fixCi && <span className={`ticket-pull-fix is-${fixCi.tone}`}>{fixCi.title}</span>}
           <span>
             {when} {formatDateTime(pull.updatedAt)}
           </span>
