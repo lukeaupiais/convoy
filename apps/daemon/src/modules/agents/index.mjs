@@ -1,8 +1,9 @@
 export { createWorkspaceGuidance } from './workspace-guidance.mjs';
+export { createProjectMemory } from './project-memory.mjs';
 export { createPromptContext, instructionScopeOrder } from './prompt-context.mjs';
 
 const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'setChatConnector', 'controlBrowser', 'browserInput'];
-const commands = ['probeModel', 'removeApprovalRule'];
+const commands = ['probeModel', 'removeApprovalRule', 'addProjectMemory', 'removeProjectMemory'];
 
 export function migrateAgentState(state) {
   state.modelChecks ??= {};
@@ -12,7 +13,7 @@ export function migrateAgentState(state) {
 }
 
 /** Lease-authorized human responses to a model turn's approval or question. */
-export function createAgentModule({ state, agentTurns, chatAccess, closeBrowser, setConnector, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
+export function createAgentModule({ state, changeMemory, agentTurns, chatAccess, closeBrowser, setConnector, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
   migrateAgentState(state);
   return {
     id: 'agents',
@@ -21,6 +22,8 @@ export function createAgentModule({ state, agentTurns, chatAccess, closeBrowser,
     async command(command, { validateClient }) {
       validateClient(command.client);
       if (command.action === 'probeModel') return probeModel(command.model);
+      if (command.action === 'addProjectMemory' || command.action === 'removeProjectMemory')
+        return changeMemory(command);
       const before = state.approvalRules.length;
       state.approvalRules = state.approvalRules.filter((rule) => rule.id !== command.ruleId);
       if (state.approvalRules.length === before) throw new Error('Approval rule not found.');

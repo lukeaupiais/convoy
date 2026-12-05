@@ -11,6 +11,7 @@ const imports = {
   '../../shared/api/runtime': stub('export const command = async () => ({ result: {} });'),
   './PlacementEditor': stub('export const PlacementEditor = () => null;'),
   './AgentAccessSettings': stub('export const AgentAccessSettings = () => null;'),
+  './ProjectMemorySettings': stub('export const ProjectMemorySettings = () => null;'),
   '../../shared/ui/Select': stub(
     `import { createElement } from '${react}'; export const Select = (props) => createElement('select', props);`,
   ),

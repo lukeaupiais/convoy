@@ -322,3 +322,62 @@ test('the agent makes an artifact and saves a second version of it', async (t) =
     [1, 2],
   );
 });
+
+test('the agent remembers a project fact, later chats see it, and a person can forget it', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-memory-'));
+  let turn = 0;
+  const prompts = [];
+  const runtime = await createRuntime({
+    directory,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: { execute: async () => ({}) },
+    generate: async function* (input) {
+      turn++;
+      prompts.push(JSON.stringify(input.prompt));
+      yield {
+        type: 'result',
+        message:
+          turn === 1
+            ? call('m-1', 'remember', { text: 'Deploys go through the release branch' })
+            : message([{ type: 'text', text: 'ok' }], 'stop'),
+      };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) =>
+    runtime.command({ action, client: 'memory-test', ...input });
+  const project = async () =>
+    (await runtime.snapshot()).projects.find((p) => p.id === 'agent-platform');
+  const chat = async (requestId) => {
+    const { sessionId } = await command('createConversation', {
+      requestId,
+      projectId: 'agent-platform',
+    });
+    await command('claim', { sessionId });
+    const before = turn;
+    await command('start', { sessionId, requestId: `${requestId}-1`, text: 'hi', model: 'test' });
+    await until(
+      async () => turn > before && !(await runtime.snapshot(sessionId)).sessions[0].control.busy,
+    );
+    return sessionId;
+  };
+
+  const first = await chat('memory-one');
+  const [item] = (await project()).memory;
+  assert.equal(item.text, 'Deploys go through the release branch');
+  const saved = (await runtime.snapshot(first)).sessions[0].events.find((e) => e.type === 'memory_saved');
+  assert.equal(saved.memoryId, item.id);
+  assert.equal(saved.projectId, 'agent-platform');
+
+  await chat('memory-two');
+  assert.match(prompts.at(-1), /Deploys go through the release branch/);
+
+  await command('removeProjectMemory', { projectId: 'agent-platform', id: item.id });
+  assert.deepEqual((await project()).memory, []);
+  await command('addProjectMemory', { projectId: 'agent-platform', text: 'Use pnpm' });
+  assert.deepEqual(
+    (await project()).memory.map((m) => m.text),
+    ['Use pnpm'],
+  );
+});

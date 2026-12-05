@@ -130,3 +130,14 @@
     min-height: 44px;
   }
 }
+.chat-memory-line button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--color-teal);
+  font: inherit;
+  cursor: pointer;
+}
+.chat-memory-line button:hover {
+  text-decoration: underline;
+}

@@ -36,6 +36,8 @@ const briefs: Record<string, string> = {
   browser_read: 'Look at the browser page again.',
   browser_back: 'Go back a page in the browser.',
   create_artifact: 'Make a document, page or code file shown beside the chat.',
+  remember: 'Save a lasting fact about the project for later chats.',
+  forget: 'Remove a project memory that is wrong.',
   update_artifact: 'Save a new version of an artifact.',
   load_skill: 'Bring a selected skill’s instructions into context.',
   read_skill_resource: 'Read a reference bundled with a skill.',

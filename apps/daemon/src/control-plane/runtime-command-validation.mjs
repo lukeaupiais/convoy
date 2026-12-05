@@ -357,6 +357,8 @@ export const runtimeCommandContracts = {
   setAgentAccessLimit: contract(['projectId', 'revision', 'accessLimit']),
   addApprovedSite: contract(['projectId', 'revision', 'site']),
   removeApprovedSite: contract(['projectId', 'revision', 'site']),
+  addProjectMemory: contract(['projectId', 'text']),
+  removeProjectMemory: contract(['projectId', 'id']),
   setProjectProfile: contract(['projectId', 'profile'], ['expected']),
   setScheduler: contract(['maxConcurrent'], ['organizationId']),
   setWorkflowCompositionPolicy: contract(['organizationId', 'baseRevision', 'limits'], ['projectId']),
