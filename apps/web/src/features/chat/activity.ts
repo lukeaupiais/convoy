@@ -95,6 +95,7 @@ export function buildTimeline(events: ActivityEvent[], session: Session): Timeli
         'ticket_linked',
         'delegation_result',
         'access_changed',
+        'artifact_saved',
         'failed',
         'interrupted',
         'placement_error',
