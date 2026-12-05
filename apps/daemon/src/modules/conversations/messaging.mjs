@@ -17,6 +17,7 @@ export function createConversationMessaging({
   continueInput,
   activateSkill = () => {},
   restoreCheckpoint,
+  dropCheckpoints = () => {},
 }) {
   /** Cut the chat back to just before one of your messages, so it can be sent again. */
   function rewind(session, seq) {
@@ -41,8 +42,13 @@ export function createConversationMessaging({
         );
       session.partial = '';
       session.interruption = null;
-      for (const key of Object.keys(session.checkpoints ?? {}))
-        if (Number(key) >= seq) delete session.checkpoints[key];
+      const dropped = [];
+      for (const [key, name] of Object.entries(session.checkpoints ?? {}))
+        if (Number(key) >= seq) {
+          dropped.push(name);
+          delete session.checkpoints[key];
+        }
+      dropCheckpoints(session, dropped);
       if (['interrupted', 'failed', 'awaiting_review', 'accepted'].includes(session.status)) session.status = 'idle';
     };
   }
