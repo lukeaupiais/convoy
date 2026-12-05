@@ -266,3 +266,59 @@ test('the browser asks for a site like page reading, and needs Whole computer ac
   await command('closeBrowser', { sessionId });
   assert.equal((await session()).browser, undefined);
 });
+
+test('the agent makes an artifact and saves a second version of it', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-artifact-'));
+  let turn = 0;
+  let id;
+  const runtime = await createRuntime({
+    directory,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: { execute: async () => ({}) },
+    generate: async function* (input) {
+      turn++;
+      if (turn === 2)
+        id = JSON.parse(
+          input.prompt.messages.findLast((m) => m.role === 'toolResult').content[0].text,
+        ).id;
+      yield {
+        type: 'result',
+        message:
+          turn === 1
+            ? call('a-1', 'create_artifact', {
+                title: 'Plan',
+                kind: 'markdown',
+                content: '# Plan\n\nOne',
+              })
+            : turn === 2
+              ? call('a-2', 'update_artifact', { id, content: '# Plan\n\nTwo' })
+              : message([{ type: 'text', text: 'done' }], 'stop'),
+      };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) =>
+    runtime.command({ action, client: 'artifact-test', ...input });
+  const { sessionId } = await command('createConversation', {
+    requestId: 'artifact-chat',
+    projectId: 'agent-platform',
+  });
+  const session = async () => (await runtime.snapshot(sessionId)).sessions[0];
+  await command('claim', { sessionId });
+  await command('start', { sessionId, requestId: 'one', text: 'write a plan', model: 'test' });
+  await until(async () => turn >= 3 && !(await session()).control.busy);
+
+  const [artifact] = (await session()).artifacts;
+  assert.equal(artifact.title, 'Plan');
+  assert.deepEqual(
+    artifact.versions.map((v) => v.version),
+    [1, 2],
+  );
+  const latest = await runtime.readContext(sessionId, artifact.versions[1].fileId);
+  assert.equal(latest.bytes.toString(), '# Plan\n\nTwo');
+  assert.deepEqual(
+    (await session()).events.filter((e) => e.type === 'artifact_saved').map((e) => e.version),
+    [1, 2],
+  );
+});

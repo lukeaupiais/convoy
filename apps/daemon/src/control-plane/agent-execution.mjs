@@ -29,6 +29,7 @@ export function createAgentExecution({
   chatAccess,
   web,
   browser,
+  artifacts,
   event,
   sessionExecution,
   runnerFor,
@@ -395,6 +396,9 @@ export function createAgentExecution({
             } else if (call.name === 'request_access') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await chatAccess.request(s, call, signal);
+            } else if (call.name === 'create_artifact' || call.name === 'update_artifact') {
+              event(s, 'tool_started', { tool: call.name, callId: call.id });
+              output = await artifacts.tool(s, call);
             } else if (Object.hasOwn(webCalls, call.name)) {
               output = await webTool(s, call, signal);
             } else if (call.name === 'ask_user') {

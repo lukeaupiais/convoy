@@ -111,6 +111,10 @@ export type SessionEvent = {
   access?: import('./execution').AgentAccess;
   site?: string;
   scope?: 'once' | 'chat' | 'project' | 'restored';
+  /** `artifact_saved`: which artifact and version the agent saved. */
+  artifactId?: string;
+  version?: number;
+  kind?: 'markdown' | 'html' | 'code';
 };
 export type Session = {
   workingDirectory?: string;
@@ -231,6 +235,14 @@ export type Session = {
   approvedSites?: string[];
   /** The page in the browser the agent drives; `frame` counts its screenshots. */
   browser?: { url: string; title: string; frame: number; control?: 'agent' | 'you' };
+  /** Documents, pages and code the agent made in this chat; each version's file is read from /api/context. */
+  artifacts?: Array<{
+    id: string;
+    title: string;
+    kind: 'markdown' | 'html' | 'code';
+    language?: string;
+    versions: Array<{ version: number; fileId: string; size: number; at: string }>;
+  }>;
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;
