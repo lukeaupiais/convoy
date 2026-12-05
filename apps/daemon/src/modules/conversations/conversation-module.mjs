@@ -1,4 +1,4 @@
-const commands = ['createConversation'];
+const commands = ['createConversation', 'updateChat', 'deleteChat'];
 const sessionCommands = [
   'linkTicket',
   'requestExecution',
@@ -26,6 +26,8 @@ export function createConversationModule({ conversations, messaging }) {
       };
     },
     command(command) {
+      if (command.action === 'updateChat') return conversations.update(command);
+      if (command.action === 'deleteChat') return conversations.remove(command);
       return conversations.create(command);
     },
     sessionCommand(session, command) {

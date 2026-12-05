@@ -92,3 +92,6 @@
     min-height: 44px;
   }
 }
+.ui-menu-list button.danger {
+  color: var(--color-danger);
+}

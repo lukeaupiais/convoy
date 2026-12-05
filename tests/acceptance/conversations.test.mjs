@@ -326,3 +326,27 @@ test('the same person can take over a chat from another tab or device', async t 
   await phone('release');
   await f.chat('claim', { label: 'Web' });
 });
+
+test('chats can be renamed, pinned, archived and deleted', async t => {
+  const f = await fixture(t);
+  const renamed = await f.act('updateChat', { conversationId: f.c.id, title: '  Release notes  ' });
+  assert.equal(renamed.title, 'Release notes');
+  assert.equal((await f.session()).title, 'Release notes');
+  await f.act('updateChat', { conversationId: f.c.id, pinned: true, archived: true });
+  let listed = (await f.runtime.snapshot()).conversations.find(c => c.id === f.c.id);
+  assert.equal(listed.pinned, true); assert.equal(listed.archived, true);
+  await f.act('updateChat', { conversationId: f.c.id, pinned: false, archived: false });
+  listed = (await f.runtime.snapshot()).conversations.find(c => c.id === f.c.id);
+  assert.equal(listed.pinned, undefined); assert.equal(listed.archived, undefined);
+  await assert.rejects(async () => f.act('updateChat', { conversationId: f.c.id, pinned: 'yes' }), /Invalid field/);
+  const ticket = await f.ticket('Held-ticket');
+  await f.chat('requestExecution', { ticketId: ticket.id, mode: 'continue', brief: 'Look', requestId: 'hold' });
+  await f.done();
+  await assert.rejects(f.act('deleteChat', { conversationId: f.c.id }), /Release it/);
+  await f.chat('releaseTicket');
+  await f.act('deleteChat', { conversationId: f.c.id });
+  const after = await f.runtime.snapshot();
+  assert.ok(!after.conversations.some(c => c.id === f.c.id));
+  assert.ok(!after.sessions.some(s => s.id === f.c.sessionId));
+  await assert.rejects(async () => f.act('deleteChat', { conversationId: f.c.id }), /Not authorized/);
+});
