@@ -49,8 +49,34 @@ export function createConversations({ state, catalog, save, event, makeSession, 
     value.creationFingerprint = fingerprint;
     state.sessions[id] = s; state.conversations.push(value); state.conversationRequests[requestId] = id; pinInstructions(s); await save(); return value;
   }
+  /** Rename, pin or archive a chat. Only the fields given change. */
+  async function update(c) {
+    const value = conversation(c.conversationId);
+    if (c.title !== undefined) { value.title = text(c.title, 'Chat title', 200); const s = state.sessions[value.sessionId]; if (s) s.title = value.title; }
+    if (c.pinned !== undefined) { if (c.pinned) value.pinned = true; else delete value.pinned; }
+    if (c.archived !== undefined) { if (c.archived) value.archived = true; else delete value.archived; }
+    await save(); return value;
+  }
+  /** Delete a quiet chat and its history. A chat doing or holding work must finish or release it first. */
+  async function remove(c) {
+    const value = conversation(c.conversationId);
+    const s = state.sessions[value.sessionId];
+    if (s) {
+      idle(s);
+      if (['running', 'queued', 'waiting_approval', 'waiting_question'].includes(s.status)) throw new Error('Stop this chat before deleting it.');
+      if (s.activeTicketId || s.workflowRunId) throw new Error('This chat is working on a ticket. Release it before deleting the chat.');
+      if (Object.values(state.sessions).some(other => other.parentSessionId === s.id && ['running', 'queued', 'waiting_approval', 'waiting_question'].includes(other.status))) throw new Error('A chat this one handed work to is still running.');
+      for (const other of Object.values(state.sessions)) if (other.parentSessionId === s.id) delete other.parentSessionId;
+      // A ticket this chat once worked on no longer points at its history.
+      for (const t of state.tickets) if (t.executionSessionId === s.id) delete t.executionSessionId;
+      delete state.sessions[s.id];
+    }
+    state.conversations.splice(state.conversations.indexOf(value), 1);
+    for (const [request, id] of Object.entries(state.conversationRequests)) if (id === value.id) delete state.conversationRequests[request];
+    await save(); return { deleted: value.id };
+  }
   return {
-    conversation, current, create, sessionFor,
+    conversation, current, create, sessionFor, update, remove,
     bindForWorkflow(s, id) { return bind(s, ticket(id)); },
     adopt(s) {
       if (s.conversationId) return current(s);

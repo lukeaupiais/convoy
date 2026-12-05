@@ -557,6 +557,10 @@ export type Conversation = {
   updatedAt?: string;
   /** Set on a chat a scheduled task started; those chats are listed under their task. */
   scheduledTaskId?: string;
+  /** Pinned chats sit at the top of the list. */
+  pinned?: boolean;
+  /** Archived chats are hidden from the list until shown. */
+  archived?: boolean;
 };
 
 export type ScheduleRepeat = 'hourly' | 'daily' | 'weekdays' | 'weekly';

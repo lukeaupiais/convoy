@@ -374,6 +374,10 @@ export type RuntimeCommandInputMap = {
     projectId?: string;
     placement?: Placement;
   };
+  /** Rename, pin or archive a chat; only the fields given change. */
+  updateChat: { conversationId: string; title?: string; pinned?: boolean; archived?: boolean };
+  /** Delete a quiet chat and its history. */
+  deleteChat: { conversationId: string };
   createTicket: RequestIdentity & {
     projectId: string;
     title: string;
@@ -1091,6 +1095,8 @@ type RuntimeCommandKnownResults = {
   createTeam: Team;
   createBoardFromTemplate: Board;
   createConversation: Conversation;
+  updateChat: Conversation;
+  deleteChat: { deleted: string };
   createWorkloadIdentity: WorkloadIdentity;
   revokeWorkloadIdentity: WorkloadIdentity;
   createServicePrincipal: { servicePrincipal: ServicePrincipal; credential: string };

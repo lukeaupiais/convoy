@@ -510,6 +510,13 @@ export function createCommandAuthorization({
       return;
     }
 
+    if (command.action === 'updateChat' || command.action === 'deleteChat') {
+      const chat = state.conversations?.find((value) => value.id === command.conversationId);
+      if (!chat) denied();
+      if (!chat.projectId && isBootstrapPrincipal(actor)) return;
+      await projectId(chat.projectId, 'project.write', command, actor);
+      return;
+    }
     if (command.action === 'createConversation') {
       if (!command.projectId && isBootstrapPrincipal(actor)) return;
       await projectId(command.projectId, 'project.write', command, actor);
