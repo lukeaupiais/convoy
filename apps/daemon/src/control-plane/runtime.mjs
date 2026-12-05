@@ -1212,6 +1212,12 @@ export async function createRuntime({
       session.streamVersion = (session.streamVersion ?? 0) + 1;
       await store.save();
     },
+    async setConnector(session, extensionId, on) {
+      const result = capabilities.setConnector(session, extensionId, on);
+      session.streamVersion = (session.streamVersion ?? 0) + 1;
+      await store.save();
+      return result;
+    },
     async controlBrowser(session, take) {
       if (!session.browser) throw new Error('The browser is closed.');
       session.browser.control = take ? 'you' : 'agent';

@@ -168,6 +168,24 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
     if (!s || (ref.hash && s.hash !== ref.hash)) throw new Error('Skill revision not found.');
     return s;
   }
+  /**
+   * Turns a connector (an added plugin or MCP server) on or off for one chat.
+   * On pins its latest published revision, so a later one needs turning on again.
+   */
+  function setConnector(session, extensionId, on) {
+    const organizationId = organizationForSession(session);
+    const others = (session.connectors ?? []).filter((ref) => ref.id !== extensionId);
+    if (!on) {
+      session.connectors = others;
+      return { connectors: session.connectors };
+    }
+    const latest = state.extensions
+      .filter((value) => value.id === extensionId && (value.organizationId ?? 'personal') === organizationId)
+      .at(-1);
+    if (!latest) throw new Error('That connector isn’t added in this workspace.');
+    session.connectors = [...others, { id: latest.id, revision: latest.revision, hash: latest.hash }];
+    return { connectors: session.connectors };
+  }
   function extension(ref, organizationId = 'personal') {
     const value = state.extensions.find(
       (candidate) =>
@@ -179,9 +197,15 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       throw new Error('Extension revision not found.');
     return value;
   }
+  /** Extensions from the chat's profile, then the connectors turned on in the chat. */
   function extensionTools(session) {
     const organizationId = organizationForSession(session);
-    return (selection(session)?.extensions ?? []).flatMap((ref) => {
+    const fromProfile = selection(session)?.extensions ?? [];
+    const refs = [
+      ...fromProfile,
+      ...(session.connectors ?? []).filter((ref) => !fromProfile.some((other) => other.id === ref.id)),
+    ];
+    return refs.flatMap((ref) => {
       const value = extension(ref, organizationId);
       return value.tools.map((tool) => ({
         ...tool,
@@ -240,7 +264,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       const selected =
         pinned?.tools.find((r) => r.id === t.id) ??
         (t.executor === 'extension' &&
-        pinned?.extensions?.some(
+        [...(pinned?.extensions ?? []), ...(s.connectors ?? [])].some(
           (ref) =>
             ref.id === t.extension.id &&
             ref.revision === t.extension.revision &&
@@ -330,6 +354,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
     return selected;
   }
   return {
+    setConnector,
     snapshot(scope) {
       const organizationId = scope?.organizationId;
       const organizationVisible = value => scope === undefined || (!!organizationId && (value.organizationId ?? 'personal') === organizationId);
