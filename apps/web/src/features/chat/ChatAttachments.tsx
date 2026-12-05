@@ -15,6 +15,18 @@ const previewKind = (file: ContextFile) => {
   if (mime === 'application/json' || mime.endsWith('+json')) return 'json';
   return undefined;
 };
+const OFFICE = [
+  ['wordprocessingml', 'Word', ''],
+  ['spreadsheetml', 'Excel', 'sheet'],
+  ['presentationml', 'PowerPoint', 'slide'],
+] as const;
+/** What the agent reads from a PDF or Office file, such as "Excel · 2 sheets · ". */
+const fileKind = (file: ContextFile) => {
+  if (file.pages) return `PDF · ${countLabel(file.pages, 'page')} · `;
+  const office = OFFICE.find(([mime]) => file.mime.includes(mime));
+  if (!office) return '';
+  return `${office[1]} · ${office[2] && file.parts ? `${countLabel(file.parts, office[2])} · ` : ''}`;
+};
 export function AttachmentList({
   sessionId,
   files,
@@ -78,7 +90,7 @@ export function AttachmentList({
                 <strong>{f.source ? `@${f.source.path}` : f.name}</strong>
                 <small>
                   {f.source ? 'Copy of workspace file · ' : ''}
-                  {f.pages ? `PDF · ${countLabel(f.pages, 'page')} · ` : ''}
+                  {fileKind(f)}
                   {fileSize(f.size)}
                 </small>
               </span>
@@ -141,12 +153,13 @@ export function AttachmentList({
           ) : (
             <div>
               <p>
-                {preview.pages
-                  ? 'The agent reads this PDF’s text. Download it to see the pages.'
+                {fileKind(preview)
+                  ? 'The agent reads this file’s text. Download it to see it as made.'
                   : 'This file type can’t be previewed.'}
               </p>
               <p>
-                {preview.mime || 'Unknown file type'} · {fileSize(preview.size)}
+                {fileKind(preview) || `${preview.mime || 'Unknown file type'} · `}
+                {fileSize(preview.size)}
               </p>
             </div>
           )}
@@ -302,7 +315,7 @@ export function AttachmentComposer({
             type="file"
             multiple
             hidden
-            accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.go,.rs,.java,.c,.cpp,.h,.sh,.sql,.log,.diff,.patch"
+            accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.go,.rs,.java,.c,.cpp,.h,.sh,.sql,.log,.diff,.patch"
             onChange={(e) => {
               void attach(Array.from(e.target.files ?? []));
               e.target.value = '';
