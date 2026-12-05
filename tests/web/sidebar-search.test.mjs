@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 const source = await readFile(
-  new URL('../../apps/web/src/app/search-match.ts', import.meta.url),
+  new URL('../../apps/web/src/shared/lib/search-match.ts', import.meta.url),
   'utf8',
 );
 const js = ts.transpileModule(source, {

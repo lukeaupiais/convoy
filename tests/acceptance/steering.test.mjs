@@ -138,3 +138,18 @@ test('stopping during provisioning retains the original input for explicit resum
   await f.chat('requestExecution',{ticketId:ticket.id,mode:'continue',brief:'Preserve this original request',requestId:'execute'});
   await until(()=>provisioning);await f.chat('stop');assert.match((await f.session()).queuedInput,/Preserve this original request/);assert.equal(prompts.length,0);
 });
+
+test('mentions picked with @ reach the model after the text, not the chat transcript',async t=>{
+  const prompts=[];
+  const f=await fixture(t,async function*(input){prompts.push(structuredClone(input.prompt?.messages ?? input.messages));yield reply('Done');});
+  const mentions=[{kind:'file',id:'src/login.ts',label:'login.ts'},{kind:'ticket',id:'41',label:'Login expires'},{kind:'wiki',id:'page-1',label:'Sessions',version:3}];
+  await f.chat('sendMessage',{text:'Why? @src/login.ts @CVY-41',mode:'queue',model:'test',requestId:'m1',mentions});
+  await f.done();
+  const sent=userDirections(prompts[0]).at(-1);
+  assert.match(sent,/^Why\? @src\/login\.ts @CVY-41\n\nThe user mentioned:/);
+  assert.match(sent,/file src\/login\.ts \(read_file\)/);
+  assert.match(sent,/ticket CVY-41 "Login expires"/);
+  assert.match(sent,/read_knowledge pageId page-1, version 3/);
+  assert.equal((await f.session()).events.find(e=>e.type==='user').text,'Why? @src/login.ts @CVY-41');
+  await assert.rejects(f.chat('sendMessage',{text:'x',mode:'queue',model:'test',requestId:'m2',mentions:[{kind:'chat',id:'1',label:'x'}]}),/kind/);
+});
