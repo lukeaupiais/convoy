@@ -153,3 +153,18 @@ test('mentions picked with @ reach the model after the text, not the chat transc
   assert.equal((await f.session()).events.find(e=>e.type==='user').text,'Why? @src/login.ts @CVY-41');
   await assert.rejects(f.chat('sendMessage',{text:'x',mode:'queue',model:'test',requestId:'m2',mentions:[{kind:'chat',id:'1',label:'x'}]}),/kind/);
 });
+
+test('a message starting with /skill-name loads that skill for the chat',async t=>{
+  const prompts=[];
+  const f=await fixture(t,async function*(input){prompts.push(JSON.stringify(input));yield reply('Done');});
+  await f.act('publishSkill',{trusted:true,files:{'SKILL.md':'---\nname: release-notes\ndescription: Write release notes.\n---\nList merged PRs by area.'}});
+  const profile=await f.act('publishProfile',{id:'writer',name:'Writer',tools:[],skills:[{name:'release-notes',version:1}]});
+  await f.act('setProjectProfile',{projectId:'agent-platform',profile:{id:profile.id,version:profile.version}});
+  const c=await f.act('createConversation',{requestId:'chat2',projectId:'agent-platform'});
+  await f.act('claim',{sessionId:c.sessionId});
+  await f.act('sendMessage',{sessionId:c.sessionId,text:'/release-notes for this week',mode:'queue',model:'test',requestId:'s1'});
+  await until(async()=>prompts.length);
+  assert.match(prompts[0],/Activated skill release-notes@1/);
+  assert.match(prompts[0],/List merged PRs by area/);
+  await f.act('sendMessage',{sessionId:c.sessionId,text:'/etc/hosts is wrong',mode:'queue',model:'test',requestId:'s2'});
+});

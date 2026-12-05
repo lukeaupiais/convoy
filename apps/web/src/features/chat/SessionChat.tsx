@@ -237,8 +237,9 @@ export function SessionChat({
     projectId: session?.projectId,
     workspace: !!session?.workspace,
     state,
+    skills: session?.effectiveCapabilities?.skills ?? [],
     onPick: (draft, mention) =>
-      setLocal((s) => ({ ...s, draft, mentions: [...s.mentions, mention] })),
+      setLocal((s) => ({ ...s, draft, mentions: mention ? [...s.mentions, mention] : s.mentions })),
   });
   const follow = useRef(true);
   const [newActivity, setNewActivity] = useState(false);

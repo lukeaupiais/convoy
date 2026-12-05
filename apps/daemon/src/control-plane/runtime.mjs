@@ -32,6 +32,7 @@ import {
   createConversations,
   createConversationModule,
   createConversationMessaging,
+  createScheduledTasks,
   createSteering,
   recoverSessions,
   CONTINUE_INPUT,
@@ -60,6 +61,7 @@ import { createWorkflowEffects, migrateWorkflowEffectState } from './workflow-ef
 import { createAgentTurns } from './agent-turns.mjs';
 import { createChatAccess } from './chat-access.mjs';
 import { createChatArtifacts } from './chat-artifacts.mjs';
+import { createChatHelpers } from './chat-helpers.mjs';
 import { runtimeCommandContracts, validateRuntimeCommand } from './runtime-command-validation.mjs';
 import { createTicketRunActivity } from './ticket-run-activity.mjs';
 import { createWorkExecution } from './work-execution.mjs';
@@ -1592,6 +1594,18 @@ export async function createRuntime({
         instance,
       ),
   });
+  const helpers = createChatHelpers({
+    state,
+    conversations,
+    startAssigned,
+    busy: (s) => jobs.has(s.id),
+    launch: (s, input) => launch(s, input),
+    canMessage,
+    steering,
+    event,
+    save: () => store.save(),
+    now,
+  });
   const agentExecution = createAgentExecution({
     knowledge,
     authorizeKnowledge: s => requireProjectPermission(s.projectId, 'project.read', s.executionPrincipal ?? localPrincipal),
@@ -1619,6 +1633,7 @@ export async function createRuntime({
     browser,
     artifacts: createChatArtifacts({ contextFiles, event }),
     projectMemory,
+    helpers,
     // Subscription models take an effort, and so do routes whose every model says it does (Claude).
     offersEffort: (id) => {
       if (models.some((m) => m.id === id)) return true;
@@ -1842,6 +1857,7 @@ export async function createRuntime({
       delete s.pendingTurnInput;
       await store.save();
       await conversations.notify(s);
+      await helpers.settled(s);
       if (!closing && !blocked) await dispatch();
     });
     trackWork(job.promise);
@@ -2027,6 +2043,10 @@ export async function createRuntime({
         .catch(() => {});
   }, 3000);
   dispatchTimer.unref();
+  const scheduleTimer = setInterval(() => {
+    if (!closing) void scheduledTasks.tick().catch(() => {});
+  }, 20000);
+  scheduleTimer.unref();
   async function automated(s, step, instance, controller) {
     try {
       if (step.kind === 'check') {
@@ -2187,8 +2207,50 @@ export async function createRuntime({
     resume: resumeSession,
     launch,
     continueInput: CONTINUE_INPUT,
+    activateSkill(session, name) {
+      capabilities.pinDefault(session);
+      try {
+        capabilities.load(session, undefined, name);
+      } catch {
+        // Not one of this chat's skills, such as a path the user typed; the text goes as it is.
+      }
+    },
   });
   const conversationModule = createConversationModule({ conversations, messaging });
+  // A scheduled task runs through the same commands as a person's chat, as the person who set it up.
+  const schedulerClient = 'scheduled-tasks';
+  const runAs = (input, actor) => {
+    const command = validateRuntimeCommand({ client: schedulerClient, ...input });
+    const result = queue.catch(() => {}).then(async () => {
+      const value = await executeAudited(command, actor);
+      await dispatch();
+      return value;
+    });
+    queue = result;
+    return result;
+  };
+  const scheduledTasks = createScheduledTasks({
+    state,
+    now: () => clock(),
+    save: () => store.save(),
+    async start(task, runId) {
+      const chat = await runAs({ action: 'createConversation', projectId: task.projectId, title: task.name,
+        placement: { mode: 'inherit' }, requestId: `scheduled-${runId}` }, task.principal);
+      state.conversations.find((c) => c.id === chat.id).scheduledTaskId = task.id;
+      const sessionId = chat.sessionId;
+      await runAs({ action: 'claim', sessionId, label: 'Scheduled task' }, task.principal);
+      try {
+        await runAs({ action: 'sendMessage', sessionId, model: task.model, text: task.prompt, mode: 'queue', attachmentIds: [], requestId: runId }, task.principal);
+      } finally {
+        await runAs({ action: 'release', sessionId }, task.principal).catch(() => {});
+      }
+      return { conversationId: chat.id, sessionId };
+    },
+    summary(sessionId) {
+      const reply = state.sessions[sessionId]?.events.findLast((e) => e.type === 'assistant')?.text;
+      return reply ? { summary: reply.trim().split('\n')[0].slice(0, 200) } : {};
+    },
+  });
   workflows = createWorkflows({
     state,
     save: () => store.save(),
@@ -2244,7 +2306,7 @@ export async function createRuntime({
     library,
   ]);
   const moduleCommands = createModuleCommandRegistry(
-    [library, knowledge, work, execution, workflows, conversationModule, agentModule],
+    [library, knowledge, work, execution, workflows, conversationModule, agentModule, scheduledTasks],
     {
       expectedActions: Object.keys(runtimeCommandContracts),
       orchestrationActions: orchestrationCommands,
@@ -2286,6 +2348,7 @@ export async function createRuntime({
   }
   snapshot = createSnapshotQuery({
     guidanceView: workspaceGuidance.view,
+    helperView: helpers.view,
     state,
     workflowEffectSummaries: projectIds => workflows?.effectSummaries(projectIds) ?? [],
     getSession: get,
@@ -2356,6 +2419,7 @@ export async function createRuntime({
       work,
       execution,
       conversationModule,
+      scheduledTasks,
       workflows,
     ],
     canMessage,
@@ -3525,6 +3589,7 @@ export async function createRuntime({
   }
   return {
     tickWorkflowEvents,
+    tickScheduledTasks: () => scheduledTasks.tick(),
     receiveWorkflowWebhook,
     subscribe(listener) {
       listeners.add(listener);
@@ -3537,6 +3602,14 @@ export async function createRuntime({
       if (!s.projectId) throw new Error('Not authorized.');
       await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
       return contextFiles.read(s, id);
+    },
+    /** An artifact downloaded as an Office file, with the same access as reading it. */
+    async exportContext(sessionId, id, extension, authenticatedPrincipal = localPrincipal) {
+      await identity.assertPrincipalActive(authenticatedPrincipal);
+      const s = state.sessions[taskId(sessionId)];
+      if (!s?.projectId) throw new Error('Conversation not found.');
+      await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
+      return contextFiles.export(s, id, extension);
     },
     /** The latest screenshot of the browser a chat's agent uses. */
     async readBrowserFrame(sessionId, authenticatedPrincipal = localPrincipal) {
@@ -3668,6 +3741,7 @@ export async function createRuntime({
       return (closePromise ??= (async () => {
         closing = true;
         clearInterval(dispatchTimer);
+        clearInterval(scheduleTimer);
         presence.close();
         skillSources.close();
         for (const job of jobs.values()) job.controller.abort();

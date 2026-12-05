@@ -1,12 +1,18 @@
 /** Plain text helpers for the chat composer's @ menu; no imports, so tests load them directly. */
 
-export type Token = { start: number; end: number; query: string };
+export type Token = { start: number; end: number; query: string; trigger: '@' | '/' };
 
 /** The @word the caret is in, if any: @ at the start or after a space, then no spaces. */
 export function mentionToken(text: string, caret: number): Token | undefined {
   const match = /(^|\s)@([^\s@]*)$/.exec(text.slice(0, caret));
   if (!match) return undefined;
-  return { start: caret - match[2].length - 1, end: caret, query: match[2] };
+  return { start: caret - match[2].length - 1, end: caret, query: match[2], trigger: '@' };
+}
+
+/** A /skill-name typed at the very start of the message, with the caret still in it. */
+export function skillToken(text: string, caret: number): Token | undefined {
+  const match = /^\/([^\s/]*)$/.exec(text.slice(0, caret));
+  return match ? { start: 0, end: caret, query: match[1], trigger: '/' } : undefined;
 }
 
 /** The mentions whose @text is still in the message, each once. */

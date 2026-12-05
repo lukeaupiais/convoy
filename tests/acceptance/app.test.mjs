@@ -21,6 +21,10 @@ test('HTTP is a guarded transport over durable runtime and auth ports', async (t
       id === 'a'.repeat(64)
         ? { meta: { mime: 'text/plain', name: 'proof.txt' }, bytes: Buffer.from('proof') }
         : Promise.reject(new Error('Missing')),
+    exportContext: async (_sessionId, id, extension) =>
+      id === 'a'.repeat(64)
+        ? { mime: `office/${extension}`, bytes: Buffer.from('zip') }
+        : Promise.reject(new Error('Missing')),
     readTicketFile: async (_ticketId, id) =>
       id === 'a'.repeat(64)
         ? { meta: { mime: 'text/plain', name: 'scope.md' }, bytes: Buffer.from('scope') }
@@ -98,6 +102,11 @@ test('HTTP is a guarded transport over durable runtime and auth ports', async (t
   assert.equal(context.text(), 'proof');
   assert.equal(context.headers['x-content-type-options'], 'nosniff');
   assert.equal((await call(`/api/context/7/${'b'.repeat(64)}`)).status, 404);
+  const word = await call(`/api/context/7/${'a'.repeat(64)}/docx`);
+  assert.equal(word.status, 200);
+  assert.equal(word.headers['content-type'], 'office/docx');
+  assert.equal(word.headers['content-disposition'], 'attachment');
+  assert.equal((await call(`/api/context/7/${'a'.repeat(64)}/odt`)).status, 404);
   const ticketFile = await call(`/api/tickets/7/attachments/${'a'.repeat(64)}`);
   assert.equal(ticketFile.status, 200);
   assert.equal(ticketFile.text(), 'scope');

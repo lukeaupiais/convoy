@@ -36,7 +36,7 @@ const reviewState = (state) => ({ APPROVED: 'approved', CHANGES_REQUESTED: 'chan
 export function createGithubPullRequests({ fetcher = fetch } = {}) {
   // Commit messages never change, so each is fetched once.
   const commitMessages = new Map();
-  async function request(connection, path, { method = 'GET', body, accept = 'application/vnd.github+json' } = {}) {
+  async function request(connection, path, { method = 'GET', body, accept = 'application/vnd.github+json', text = false } = {}) {
     const response = await fetcher(`${api}${path}`, {
       method,
       headers: {
@@ -50,9 +50,10 @@ export function createGithubPullRequests({ fetcher = fetch } = {}) {
     });
     if (response.status === 401) throw new Error('GitHub rejected the credential.');
     if (response.status === 404) throw new Error('GitHub could not find that repository or pull request, or the credential cannot see it.');
-    if (response.status === 422) throw new Error(`GitHub refused the request: ${(await response.json().catch(() => ({}))).message ?? 'unprocessable'}.`);
+    if ([405, 409, 422].includes(response.status))
+      throw new Error(`GitHub refused the request: ${(await response.json().catch(() => ({}))).message ?? 'unprocessable'}.`);
     if (!response.ok) throw new Error(`GitHub request failed (${response.status}).`);
-    return accept.endsWith('.diff') ? response.text() : response.json();
+    return text || accept.endsWith('.diff') ? response.text() : response.json();
   }
 
   const normalize = (repository, pull) => ({
@@ -105,7 +106,7 @@ export function createGithubPullRequests({ fetcher = fetch } = {}) {
           state: reviewState(review.state),
           sha: review.commit_id,
         })),
-        checks: (checks.check_runs ?? []).map((run) => ({ name: run.name, state: checkState(run), url: run.html_url })),
+        checks: (checks.check_runs ?? []).map((run) => ({ id: run.id, name: run.name, state: checkState(run), url: run.html_url })),
       };
     },
     /**
@@ -151,6 +152,28 @@ export function createGithubPullRequests({ fetcher = fetch } = {}) {
     /** The unified diff for the pull request's current head. */
     async pullRequestDiff(connection, repository, number) {
       return request(connection, `${repositoryPath(repository)}/pulls/${Number(number)}`, { accept: 'application/vnd.github.diff' });
+    },
+    /**
+     * What a failed check printed, for an agent to fix it: the end of a GitHub Actions job's
+     * log, or the summary another app reported. Each log is cut to its last 12,000 characters.
+     */
+    async checkLog(connection, repository, checkId) {
+      const path = repositoryPath(repository);
+      const run = await request(connection, `${path}/check-runs/${Number(checkId)}`);
+      const summary = [run.output?.title, run.output?.summary, run.output?.text].filter(Boolean).join('\n\n');
+      let log = '';
+      if (run.app?.slug === 'github-actions')
+        log = await request(connection, `${path}/actions/jobs/${Number(checkId)}/logs`, { text: true }).catch(() => '');
+      const output = String(log || summary || 'GitHub kept no log for this check.');
+      return output.length > 12_000 ? output.slice(-12_000) : output;
+    },
+    /** Squash-merges the pull request, only if its head is still the commit whose checks passed. */
+    async mergePullRequest(connection, repository, number, headSha) {
+      const result = await request(connection, `${repositoryPath(repository)}/pulls/${Number(number)}/merge`, {
+        method: 'PUT',
+        body: { sha: headSha, merge_method: 'squash' },
+      });
+      return { sha: result.sha };
     },
     /** Posts an approval or a change request against the head the reviewer saw. */
     async reviewPullRequest(connection, repository, number, { decision, body, headSha }) {

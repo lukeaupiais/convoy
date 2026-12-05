@@ -39,6 +39,7 @@ export function createSnapshotQuery({
   jobs,
   capabilities,
   guidanceView = (session) => session.workspaceGuidance,
+  helperView = () => [],
   moduleSnapshots,
   canMessage,
   auth,
@@ -129,6 +130,7 @@ export function createSnapshotQuery({
           pastRunsTruncated: runHistory.length > 50,
           flow: publicFlow,
           workspaceGuidance: guidanceView(session),
+          ...(session.helpers ? { helpers: helperView(session) } : {}),
           ...(jobs.has(session.id) && session.status === 'awaiting_review'
             ? { status: 'running' }
             : {}),
