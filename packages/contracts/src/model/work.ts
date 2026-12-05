@@ -555,6 +555,10 @@ export type Conversation = {
   linkedTicketIds: number[];
   activeTicketId?: number | null;
   updatedAt?: string;
+  /** Pinned chats sit at the top of the list. */
+  pinned?: boolean;
+  /** Archived chats are hidden from the list until shown. */
+  archived?: boolean;
 };
 
 export type BoardColumn = {

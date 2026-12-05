@@ -164,6 +164,39 @@
   color: var(--chat-muted);
   font-size: 11px;
 }
+.conversation-pin {
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--chat-muted);
+}
+.app .chat-workspace .conversation-items > button.is-archived strong {
+  color: var(--chat-muted);
+}
+.app .chat-workspace .conversation-items > .conversation-archived-toggle {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--chat-muted);
+  font-size: var(--text-xs);
+}
+.app .chat-workspace .conversation-items > .conversation-archived-toggle:hover {
+  color: var(--chat-ink);
+  background: none;
+}
+.app .chat-workspace .conversation-title input {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.conversation-error {
+  margin: 0;
+  padding: 6px 18px;
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
 
 /* Conversation shell */
 .app .chat-workspace .conversation-main {
