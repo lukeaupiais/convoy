@@ -18,6 +18,7 @@ import { copyText } from '../../shared/lib/browser';
 import { errorMessage } from '../../shared/lib/error';
 import { Select } from '../../shared/ui/Select';
 import { wikiHref } from '../knowledge';
+import { SheetPreview, SlidesPreview } from './OfficePreview';
 
 export type Artifact = NonNullable<Session['artifacts']>[number];
 const KINDS = {
@@ -253,6 +254,10 @@ export function ArtifactPane({
             sandbox="allow-scripts"
             srcDoc={content}
           />
+        ) : artifact.kind === 'slides' ? (
+          <SlidesPreview content={content} />
+        ) : artifact.kind === 'sheet' ? (
+          <SheetPreview content={content} />
         ) : (
           <div className="artifact-pane-document">
             <Markdown remarkPlugins={[remarkGfm]}>{content}</Markdown>

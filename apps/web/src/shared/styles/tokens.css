@@ -25,6 +25,8 @@
   --color-danger: #e07a6a;
   /* Behind web pages the agent makes, which expect a white page. */
   --color-web-page: #ffffff;
+  --color-web-page-text: #1d2a33;
+  --color-web-page-muted: #5b6b73;
   --color-info-bg: #1c3a3a;
   --color-success-bg: #1d3a2c;
   --color-warning-bg: #3a3120;
