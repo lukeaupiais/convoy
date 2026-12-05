@@ -495,6 +495,8 @@ export type RuntimeCommandInputMap = {
     headSha: string;
     body?: string;
   };
+  /** `model` is the model that fixes failed checks; needed to turn it on. */
+  setAutoMerge: { id: string; on: boolean; model?: string };
   saveProductionSource: {
     projectId: string;
     revision?: number;
@@ -908,6 +910,16 @@ export type RuntimeCommandInputMap = {
   removeApprovedSite: Revision & { projectId: string; site: string };
   addProjectMemory: { projectId: string; text: string };
   removeProjectMemory: { projectId: string; id: string };
+  saveScheduledTask: {
+    projectId: string;
+    revision?: number;
+    task: Pick<
+      import('./model/work').ScheduledTask,
+      'name' | 'prompt' | 'model' | 'schedule' | 'enabled'
+    > & { id?: string };
+  };
+  deleteScheduledTask: { projectId: string; id: string };
+  runScheduledTask: { projectId: string; id: string };
   setProjectProfile: {
     projectId: string;
     profile: ProfileReference | null;
@@ -1134,6 +1146,7 @@ type RuntimeCommandKnownResults = {
   unlinkPullRequest: { id: string; deleted: true };
   pullRequestDiff: { id: string; headSha: string; diff: string };
   reviewPullRequest: PullRequestLink;
+  setAutoMerge: PullRequestLink & { stoppedSessionId?: string };
   saveProductionSource: ProductionSource;
   deleteProductionSource: { projectId: string; deleted: true };
   probeProductionSource: {
@@ -1278,6 +1291,9 @@ type RuntimeCommandKnownResults = {
   removeApprovedSite: Project;
   addProjectMemory: Project;
   removeProjectMemory: Project;
+  saveScheduledTask: import('./model/work').ScheduledTask;
+  deleteScheduledTask: { id: string };
+  runScheduledTask: import('./model/work').ScheduledTaskRun;
   updateRunner: Runner;
   updateTicket: Ticket;
   validateSkill: SkillRevision;

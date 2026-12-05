@@ -250,10 +250,29 @@ export type PullRequestLink = {
   draft: boolean;
   headSha: string;
   requestedReviewers: string[];
-  checks: { name: string; state: 'passed' | 'failed' | 'pending' | 'skipped'; url?: string }[];
+  checks: {
+    id?: number;
+    name: string;
+    state: 'passed' | 'failed' | 'pending' | 'skipped';
+    url?: string;
+  }[];
   reviews: { login: string; state: 'approved' | 'changes_requested' | 'commented'; sha: string }[];
   updatedAt: string;
   syncedAt: string;
+  /** "Fix CI and merge": an agent fixes failed checks, and Convoy merges once they all pass. */
+  autoMerge?: AutoMerge;
+};
+export type AutoMerge = {
+  status: 'watching' | 'fixing' | 'merged' | 'stopped';
+  since: string;
+  /** The model that fixes failed checks. */
+  model: string;
+  /** Each fix: the head whose checks failed, which checks, and the chat that fixed them. */
+  attempts: { sha: string; checks: string[]; sessionId: string; at: string }[];
+  /** The chat fixing the checks now. */
+  sessionId?: string;
+  /** Why Convoy stopped or is waiting, in words. */
+  message?: string;
 };
 export type ProductionErrorSettings = {
   provider: 'sentry';
@@ -555,10 +574,48 @@ export type Conversation = {
   linkedTicketIds: number[];
   activeTicketId?: number | null;
   updatedAt?: string;
+  /** Set on a chat a scheduled task started; those chats are listed under their task. */
+  scheduledTaskId?: string;
   /** Pinned chats sit at the top of the list. */
   pinned?: boolean;
   /** Archived chats are hidden from the list until shown. */
   archived?: boolean;
+  /** Set on a helper's chat: the chat session that started it. */
+  helperOf?: string;
+};
+
+export type ScheduleRepeat = 'hourly' | 'daily' | 'weekdays' | 'weekly';
+export type TaskSchedule = {
+  repeat: ScheduleRepeat;
+  /** Wall-clock HH:MM in timeZone; hourly uses only the minutes. */
+  time: string;
+  timeZone: string;
+  /** Weekly only: 0 is Sunday. */
+  day?: number;
+};
+export type ScheduledTaskRun = {
+  id: string;
+  at: string;
+  trigger: 'schedule' | 'manual';
+  conversationId?: string;
+  sessionId?: string;
+  error?: string;
+  /** First line of the agent's last reply. */
+  summary?: string;
+};
+export type ScheduledTask = {
+  id: string;
+  projectId: string;
+  name: string;
+  prompt: string;
+  model: string;
+  schedule: TaskSchedule;
+  enabled: boolean;
+  nextRunAt: string | null;
+  createdAt: string;
+  revision: number;
+  /** Newest first. */
+  runs: ScheduledTaskRun[];
 };
 
 export type BoardColumn = {

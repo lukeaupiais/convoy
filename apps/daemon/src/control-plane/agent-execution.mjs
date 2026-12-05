@@ -2,6 +2,7 @@ import { runAgentLoop } from '../../../../packages/runner/src/index.mjs';
 import { ensureAgentSessions } from '../modules/workflows/index.mjs';
 import { CONTINUE_INPUT, recordModelUsage } from '../modules/conversations/index.mjs';
 import { conversationTools } from '../modules/library/index.mjs';
+import { HELPER_REPORTS } from './chat-helpers.mjs';
 
 /** Owns one provider turn, including context preparation and tool dispatch. */
 export function createAgentExecution({
@@ -31,6 +32,7 @@ export function createAgentExecution({
   browser,
   artifacts,
   projectMemory,
+  helpers,
   offersEffort = () => false,
   event,
   sessionExecution,
@@ -144,7 +146,10 @@ export function createAgentExecution({
       capabilities.pinDefault(s);
       ensureAgentSessions(s);
       s.messages = s.agentSessions[s.currentAgentSessionId].messages;
-      if (input !== CONTINUE_INPUT || !(s.pendingMessages ?? []).length) {
+      // Helper reports reach the model at its next step, without a message of yours.
+      if (input === HELPER_REPORTS) {
+        /* delivered by prepare */
+      } else if (input !== CONTINUE_INPUT || !(s.pendingMessages ?? []).length) {
         event(s, 'user', { text: input });
         // The message carries its chat event's seq, so editing that message can cut history there.
         s.messages.push({ role: 'user', content: input, timestamp: Date.now(), seq: s.sequence });
@@ -186,6 +191,7 @@ export function createAgentExecution({
         prepare: async (budget) => {
           if (signal.aborted) throw new Error('Stopped');
           if (steering.deliver(s)) await store.save();
+          if (helpers?.deliver(s)) await store.save();
           if (!s.workspace && s.activeTicketId && placement.effective(s).mode !== 'none') {
             const placed = await placement.prepare(s, [], signal);
             if (placed.reason)
@@ -422,6 +428,12 @@ export function createAgentExecution({
             } else if (call.name === 'create_artifact' || call.name === 'update_artifact') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await artifacts.tool(s, call);
+            } else if (call.name === 'start_helper' || call.name === 'wait_for_helpers') {
+              event(s, 'tool_started', { tool: call.name, callId: call.id });
+              output =
+                call.name === 'start_helper'
+                  ? await helpers.start(s, call.arguments, call.id)
+                  : await helpers.wait(s, call.arguments, signal);
             } else if (call.name === 'remember' || call.name === 'forget') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await rememberTool(s, call);

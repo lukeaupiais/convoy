@@ -139,7 +139,9 @@ export function createWork({
         githubConnections: structuredClone(state.githubConnections),
         // Each person sees only the mentions waiting on them.
         mentions: principal?.kind === 'user' ? structuredClone(mentions.open(principal.userId)) : [],
-        pullRequests: structuredClone(state.pullRequests),
+        // Who turned on Fix CI and merge stays on the daemon.
+        pullRequests: state.pullRequests.map(({ autoMerge, ...pull }) =>
+          structuredClone(autoMerge ? { ...pull, autoMerge: { ...autoMerge, principal: undefined } } : pull)),
         projectSecrets: secrets.list(),
         sprints: structuredClone(state.sprints),
         productionSources: structuredClone(state.productionSources),
@@ -208,7 +210,7 @@ export function createWork({
     },
     async command(command, context) {
       if (activity.commands.includes(command.action)) return activity.command(command, context);
-      if (pullRequests.commands.includes(command.action)) return pullRequests.command(command);
+      if (pullRequests.commands.includes(command.action)) return pullRequests.command(command, context);
       if (command.action === 'createTicketFromError' || command.action === 'createTicketFromAlert') {
         const plan = await production.ticketFromSignal(command);
         if (plan.ticketId !== undefined) return state.tickets.find((ticket) => ticket.id === plan.ticketId);

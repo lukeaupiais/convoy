@@ -37,6 +37,8 @@ const briefs: Record<string, string> = {
   browser_back: 'Go back a page in the browser.',
   create_artifact: 'Make a document, page or code file shown beside the chat.',
   remember: 'Save a lasting fact about the project for later chats.',
+  start_helper: 'Start a helper agent that works in the background.',
+  wait_for_helpers: 'Wait for helper agents and get their reports.',
   forget: 'Remove a project memory that is wrong.',
   update_artifact: 'Save a new version of an artifact.',
   load_skill: 'Bring a selected skill’s instructions into context.',
