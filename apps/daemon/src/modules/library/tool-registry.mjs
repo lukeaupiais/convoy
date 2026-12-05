@@ -376,6 +376,21 @@ export const harnessTools = [
     parameters: object({ question: strValue }),
   },
   {
+    name: 'request_access',
+    description:
+      'Ask the user for more access when your permissions block necessary work, such as internet to install packages. Ask for the least you need, a single site where you can, and say why. The user may allow or deny it.',
+    parameters: object(
+      {
+        reason: { type: 'string', minLength: 1, maxLength: 500, description: 'What you need it for, in one sentence.' },
+        internet: { type: 'string', enum: ['sites', 'on'], description: 'sites: one site (give site); on: any site.' },
+        site: { type: 'string', maxLength: 253, description: 'Host name, such as registry.npmjs.org.' },
+        files: { type: 'string', enum: ['edit', 'computer'] },
+        approvals: { type: 'string', enum: ['auto', 'never'] },
+      },
+      ['reason'],
+    ),
+  },
+  {
     name: 'finish_incomplete',
     description: 'End this execution with unfinished work, without submitting a business outcome or advancing the workflow. Use when the investigation allowance is ending or an observed blocker prevents further progress. Record findings and the next internal action. This does not schedule a continuation.',
     parameters: object({

@@ -208,12 +208,23 @@ export type Session = {
     tool: string;
     args: unknown;
     rule?: ApprovalRule;
+    /** Present when the agent asks for more access. */
+    access?: {
+      reason: string;
+      current: import('./execution').AgentAccess;
+      wanted: import('./execution').AgentAccess;
+      site?: string;
+      /** Whether the project's limit lets you allow all sites instead. */
+      allSites: boolean;
+    };
   };
   pendingQuestion?: { id: string; question: string } | null;
   workspace: null | { path: string; branch: string };
   runnerId?: string;
   placement?: Placement;
   executionProfile?: ExecutionProfileId | 'inherit';
+  /** Sites this chat may reach beyond the project's approved sites. */
+  approvedSites?: string[];
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;

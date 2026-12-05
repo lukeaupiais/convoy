@@ -261,6 +261,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         )
       )
         reason = 'Disabled by workspace policy';
+      else if (t.name === 'request_access' && !s.workspace) reason = 'No workspace assigned';
       else if (['submit_step', 'finish_incomplete'].includes(t.name) && !workflow)
         reason = 'Only available in an agent workflow step';
       else if (

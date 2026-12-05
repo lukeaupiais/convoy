@@ -22,6 +22,7 @@ const toolNames: Record<string, string> = {
   remember_context: 'Remember context',
   release_assignment: 'Release ticket',
   ask_user: 'Ask a question',
+  request_access: 'Ask for access',
   submit_step: 'Submit workflow step',
   finish_incomplete: 'Stop with work left',
   move_ticket: 'Move ticket',

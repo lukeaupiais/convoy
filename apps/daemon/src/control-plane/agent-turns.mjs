@@ -147,6 +147,24 @@ export function createAgentTurns({
     }
   }
 
+  /** Asks you for more access; resolves with your decision and, for a site, how wide. */
+  async function requestAccess(session, call, access, signal) {
+    const id = randomUUID();
+    const waiting = waitForInput(approvals, id, signal);
+    try {
+      session.pending = { id, callId: call.id, tool: call.name, args: call.arguments, access, createdAt: now() };
+      session.status = 'waiting_approval';
+      event(session, 'approval_requested', { approval: session.pending });
+      await save();
+      return await waiting.promise;
+    } finally {
+      waiting.dispose();
+      session.pending = null;
+      if (session.status === 'waiting_approval') session.status = 'running';
+      await save();
+    }
+  }
+
   async function authorize(session, call, toolDefinition, signal) {
     const outcome = policyDecision(session, call, toolDefinition);
     if (outcome.decision === 'deny') {
@@ -262,14 +280,18 @@ export function createAgentTurns({
     const decision =
       command.decision ??
       (command.allow === true ? 'allow_once' : command.allow === false ? 'deny' : undefined);
+    const access = session.pending?.access;
     if (
       !session.pending ||
       session.pending.id !== command.approvalId ||
-      !['allow_once', 'allow_always', 'deny'].includes(decision) ||
+      !['allow_once', 'allow_always', 'deny', ...(access ? ['allow_chat'] : [])].includes(decision) ||
       !approvals.has(session.pending.id)
     )
       throw new Error('Approval is no longer pending.');
-    if (decision === 'allow_always') {
+    const breadth = command.breadth ?? 'site';
+    if (access && (!['site', 'all'].includes(breadth) || (breadth === 'all' && !access.allSites)))
+      throw new Error('Choose the site or all sites.');
+    if (decision === 'allow_always' && !access) {
       const rule =
         session.pending.rule ??
         approvalRule(session, { name: session.pending.tool, arguments: session.pending.args });
@@ -286,6 +308,7 @@ export function createAgentTurns({
       approvalId: session.pending.id,
       allow: decision !== 'deny',
       decision,
+      ...(access ? { breadth } : {}),
       client: session.lease.label,
     });
     await save();
@@ -298,7 +321,7 @@ export function createAgentTurns({
       profileId: session.executionGrant?.profileId,
       approval: { approvalId: session.pending.id, decision },
     });
-    approvals.get(session.pending.id)(decision !== 'deny');
+    approvals.get(session.pending.id)(access ? { decision, breadth } : decision !== 'deny');
   }
 
   async function answer(session, command) {
@@ -399,5 +422,5 @@ export function createAgentTurns({
     ];
   }
 
-  return { approval, authorize, ask, decide, answer, compactContext };
+  return { approval, authorize, requestAccess, ask, decide, answer, compactContext };
 }

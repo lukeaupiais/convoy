@@ -551,9 +551,13 @@ export type RuntimeCommandInputMap = {
   syncTicketImportBinding: { id: string; limit?: number };
   decide: SessionTarget & {
     approvalId: string;
-    decision?: 'allow_once' | 'allow_always' | 'deny';
+    /** `allow_chat` answers an access request only. */
+    decision?: 'allow_once' | 'allow_chat' | 'allow_always' | 'deny';
     allow?: boolean;
+    /** For a site request: just that site, or all sites. */
+    breadth?: 'site' | 'all';
   };
+  setChatAccess: SessionTarget & { access: import('./model/execution').AgentAccess };
   deleteBoard: { id: string; revision: number };
   deleteBoardTemplate: { id: string; revision: number };
   diff: SessionTarget;
@@ -1231,6 +1235,7 @@ type RuntimeCommandKnownResults = {
   setPlacement: Project | Ticket;
   setExecutionProfile: Project | Ticket;
   setAgentAccessLimit: Project;
+  setChatAccess: { access: import('./model/execution').AgentAccess };
   addApprovedSite: Project;
   removeApprovedSite: Project;
   updateRunner: Runner;

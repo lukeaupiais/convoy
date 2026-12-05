@@ -26,6 +26,7 @@ export function createAgentExecution({
   catalog,
   conversations,
   agentTurns,
+  chatAccess,
   event,
   sessionExecution,
   runnerFor,
@@ -319,6 +320,9 @@ export function createAgentExecution({
               event(s, 'tool_started', {tool: call.name, callId: call.id});
               output = await getEngine().finishIncomplete(s, instance, call.arguments, s.investigationBudget);
               incomplete = true;
+            } else if (call.name === 'request_access') {
+              event(s, 'tool_started', { tool: call.name, callId: call.id });
+              output = await chatAccess.request(s, call, signal);
             } else if (call.name === 'ask_user') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await agentTurns.ask(s, call.arguments, signal);
@@ -399,7 +403,11 @@ export function createAgentExecution({
               };
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               await store.save();
-              output = await tool(s, call.name, call.arguments, signal, execute);
+              try {
+                output = await tool(s, call.name, call.arguments, signal, execute);
+              } finally {
+                if (['shell', 'start_command'].includes(call.name)) await chatAccess.afterCommand(s);
+              }
               if (signal.aborted && call.name !== 'start_command')
                 throw new Error('Stopped. Tool outcome may be partial; inspect the workspace.');
               if (call.name === 'shell') {
