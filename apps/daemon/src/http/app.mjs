@@ -128,6 +128,24 @@ export function createApp({
         }
         return;
       }
+      const browserRoute = /^\/api\/sessions\/(\d{1,10}|chat-[a-f0-9-]{36})\/browser\.jpg(?:\?n=\d{1,10})?$/.exec(
+        req.url ?? '',
+      );
+      if (browserRoute && req.method === 'GET') {
+        try {
+          const bytes = await runtime.readBrowserFrame(browserRoute[1], requestIdentity.principal);
+          res.writeHead(200, {
+            'Content-Type': 'image/jpeg',
+            'Content-Length': bytes.length,
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          });
+          res.end(bytes);
+        } catch (error) {
+          json(404, { error: error.message });
+        }
+        return;
+      }
       const ticketFileRoute = /^\/api\/tickets\/(\d{1,10})\/attachments\/([a-f0-9]{64})$/.exec(
         req.url ?? '',
       );

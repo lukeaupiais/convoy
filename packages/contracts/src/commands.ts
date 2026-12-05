@@ -558,6 +558,7 @@ export type RuntimeCommandInputMap = {
     breadth?: 'site' | 'all';
   };
   setChatAccess: SessionTarget & { access: import('./model/execution').AgentAccess };
+  closeBrowser: SessionTarget;
   deleteBoard: { id: string; revision: number };
   deleteBoardTemplate: { id: string; revision: number };
   diff: SessionTarget;
@@ -1236,6 +1237,7 @@ type RuntimeCommandKnownResults = {
   setExecutionProfile: Project | Ticket;
   setAgentAccessLimit: Project;
   setChatAccess: { access: import('./model/execution').AgentAccess };
+  closeBrowser: undefined;
   addApprovedSite: Project;
   removeApprovedSite: Project;
   updateRunner: Runner;

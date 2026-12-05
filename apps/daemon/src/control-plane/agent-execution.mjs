@@ -75,7 +75,10 @@ export function createAgentExecution({
     try {
       for (;;) {
         try {
-          return { ...(await webCalls[call.name](s, call.arguments, allow, signal)), note: UNTRUSTED };
+          const result = await webCalls[call.name](s, call.arguments, allow, signal);
+          if (call.name.startsWith('browser_'))
+            s.browser = { url: result.url, title: result.title, frame: browser.frame(s.id)?.count ?? 0 };
+          return { ...result, note: UNTRUSTED };
         } catch (error) {
           if (error.site && LOCAL.has(error.site))
             throw new Error('Opening localhost needs Whole computer access. Ask with request_access (files: computer).');
