@@ -248,6 +248,10 @@ export type Session = {
   }>;
   /** Plugins and MCP servers turned on in this chat, pinned to a revision. */
   connectors?: Array<{ id: string; revision: string; hash: string }>;
+  /** Effort the chat asks of models that offer it. */
+  reasoningEffort?: 'low' | 'medium' | 'high';
+  /** Plan mode: the agent researches and proposes a plan, changing nothing. */
+  planMode?: boolean;
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;

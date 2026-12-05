@@ -37,7 +37,12 @@ test('immutable attachment storage validates formats, ownership, limits, integri
   assert.equal((await stat(join(directory,'context-files',meta.id))).mode&0o777,0o600);
   await assert.rejects(files.read({id:'other'},meta.id),/not found/);
   await assert.rejects(files.add(s,file('../scope.md','bad')),/filename/);
-  await assert.rejects(files.add(s,file('document.pdf','%PDF')),/not supported/);
+  await assert.rejects(files.add(s,file('document.pdf','%PDF')),/PDF/);
+  await assert.rejects(files.add(s,file('slides.pptx','x')),/not supported/);
+  const pdf=await files.add(s,{name:'plan.pdf',mime:'application/pdf',data:(await readFile(new URL('./fixtures/plan.pdf',import.meta.url))).toString('base64')});
+  assert.equal(pdf.mime,'application/pdf');assert.equal(pdf.pages,1);
+  const read=await files.hydrate(s,[{role:'user',content:[],attachments:[pdf]}]);
+  assert.ok(read[0].content.some(item=>item.type==='text'&&item.text.includes('Quarterly plan')));
   await assert.rejects(files.add(s,file('binary.txt','\0bad')),/Binary/);
   await assert.rejects(files.add(s,file('large.txt','x'.repeat(64001))),/64 KB/);
   const bigMarkdown=await files.add(s,file('big.md','m'.repeat(45000)));

@@ -4,7 +4,7 @@ import { command, type ContextFile } from '../../shared/api/runtime';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { WorkflowArtifactContent } from '../workflows';
 import { errorMessage } from '../../shared/lib/error';
-import { fileSize } from '../../shared/lib/number';
+import { countLabel, fileSize } from '../../shared/lib/number';
 
 const url = (sessionId: string, file: ContextFile) =>
   `/api/context/${encodeURIComponent(sessionId)}/${file.id}`;
@@ -78,6 +78,7 @@ export function AttachmentList({
                 <strong>{f.source ? `@${f.source.path}` : f.name}</strong>
                 <small>
                   {f.source ? 'Copy of workspace file · ' : ''}
+                  {f.pages ? `PDF · ${countLabel(f.pages, 'page')} · ` : ''}
                   {fileSize(f.size)}
                 </small>
               </span>
@@ -139,7 +140,11 @@ export function AttachmentList({
             )
           ) : (
             <div>
-              <p>This file type can’t be previewed.</p>
+              <p>
+                {preview.pages
+                  ? 'The agent reads this PDF’s text. Download it to see the pages.'
+                  : 'This file type can’t be previewed.'}
+              </p>
               <p>
                 {preview.mime || 'Unknown file type'} · {fileSize(preview.size)}
               </p>
@@ -297,7 +302,7 @@ export function AttachmentComposer({
             type="file"
             multiple
             hidden
-            accept="image/png,image/jpeg,image/webp,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.go,.rs,.java,.c,.cpp,.h,.sh,.sql,.log,.diff,.patch"
+            accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.go,.rs,.java,.c,.cpp,.h,.sh,.sql,.log,.diff,.patch"
             onChange={(e) => {
               void attach(Array.from(e.target.files ?? []));
               e.target.value = '';

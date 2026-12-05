@@ -1221,6 +1221,19 @@ export async function createRuntime({
       session.streamVersion = (session.streamVersion ?? 0) + 1;
       await store.save();
     },
+    /** The chat's effort and plan mode, from the composer; both apply from the next step. */
+    async setOptions(session, { effort, plan }) {
+      if (effort !== undefined) {
+        if (effort === null) delete session.reasoningEffort;
+        else if (['low', 'medium', 'high'].includes(effort)) session.reasoningEffort = effort;
+        else throw new Error('Choose low, medium or high effort.');
+      }
+      if (plan === true) session.planMode = true;
+      else if (plan === false) delete session.planMode;
+      session.streamVersion = (session.streamVersion ?? 0) + 1;
+      await store.save();
+      return { effort: session.reasoningEffort ?? null, plan: !!session.planMode };
+    },
     async setConnector(session, extensionId, on) {
       const result = capabilities.setConnector(session, extensionId, on);
       session.streamVersion = (session.streamVersion ?? 0) + 1;
@@ -1606,6 +1619,8 @@ export async function createRuntime({
     browser,
     artifacts: createChatArtifacts({ contextFiles, event }),
     projectMemory,
+    // Subscription models take an effort; other providers don't advertise one.
+    offersEffort: (id) => models.some((m) => m.id === id),
     event,
     sessionExecution,
     runnerFor,

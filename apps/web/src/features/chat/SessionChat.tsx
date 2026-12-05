@@ -47,6 +47,8 @@ import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
+import { EffortPicker, PlanToggle } from './ChatOptions';
+import './chat-options.css';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
   if (value === undefined) return '—';
@@ -173,6 +175,11 @@ export function SessionChat({
   const workflowManaged =
     !!session?.workflow && !['completed', 'cancelled'].includes(session.flow?.status ?? '');
   const running = !!session?.control?.busy || !!busy;
+  const planReady =
+    !!session?.planMode &&
+    !running &&
+    session.events.filter((event) => event.type === 'user' || event.type === 'assistant').at(-1)
+      ?.type === 'assistant';
   const stopping = !!session?.control?.stopping;
   const canMessage = session?.control?.canMessage ?? !workflowManaged;
   const stopped =
@@ -303,6 +310,29 @@ export function SessionChat({
   }
   const shownArtifact = shown && session?.artifacts?.find((item) => item.id === shown.id);
   const shownVersion = shownArtifact && (shown?.version ?? shownArtifact.versions.length);
+  /** Turns plan mode off and tells the agent to go ahead with the plan it gave. */
+  async function buildPlan() {
+    if (isStale || submitting || !ready) return;
+    setSubmitting(true);
+    setError('');
+    follow.current = true;
+    try {
+      if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
+      await command('setChatOptions', { sessionId: taskId, plan: false });
+      await command('sendMessage', {
+        sessionId: taskId,
+        model,
+        text: 'Go ahead with the plan.',
+        mode: 'queue',
+        attachmentIds: [],
+        requestId: newId(),
+      });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSubmitting(false);
+    }
+  }
   async function sendBrowser(action: RuntimeAction, input: object = {}) {
     if (!owned) await command('claim', { sessionId: taskId, label: 'Web chat' });
     return command(action, { sessionId: taskId, ...input });
@@ -838,6 +868,15 @@ export function SessionChat({
                     onChange={(access) => void control('setChatAccess', { access })}
                   />
                 )}
+                {session && (
+                  <PlanToggle
+                    session={session}
+                    planReady={planReady}
+                    disabled={isStale || stopping || submitting}
+                    onChange={(plan) => void control('setChatOptions', { plan })}
+                    onBuild={() => void buildPlan()}
+                  />
+                )}
                 <ChatUsage
                   usage={session?.modelUsage}
                   context={
@@ -847,6 +886,13 @@ export function SessionChat({
                       : undefined
                   }
                 />
+                {session && state?.models.some((value) => value.id === model) && (
+                  <EffortPicker
+                    session={session}
+                    disabled={isStale || stopping}
+                    onChange={(effort) => void control('setChatOptions', { effort })}
+                  />
+                )}
                 <Select
                   className="chat-model-picker"
                   aria-label="Chat model"

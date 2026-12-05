@@ -381,3 +381,40 @@ test('the agent remembers a project fact, later chats see it, and a person can f
     ['Use pnpm'],
   );
 });
+
+test('plan mode holds back changes and effort reaches the model', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-plan-'));
+  const inputs = [];
+  const runtime = await createRuntime({
+    directory,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: { execute: async () => ({}) },
+    generate: async function* (input) {
+      inputs.push(input);
+      yield { type: 'result', message: message([{ type: 'text', text: '1. Do it' }], 'stop') };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) =>
+    runtime.command({ action, client: 'plan-test', ...input });
+  const { sessionId } = await command('createConversation', {
+    requestId: 'plan-chat',
+    projectId: 'agent-platform',
+  });
+  await command('claim', { sessionId });
+  assert.deepEqual(await command('setChatOptions', { sessionId, plan: true, effort: 'high' }), {
+    effort: 'high',
+    plan: true,
+  });
+  await assert.rejects(command('setChatOptions', { sessionId, effort: 'max' }), /low, medium or high/);
+  await command('start', { sessionId, requestId: 'p1', text: 'plan it', model: 'test' });
+  await until(async () => inputs.length && !(await runtime.snapshot(sessionId)).sessions[0].control.busy);
+  const [first] = inputs;
+  assert.equal(first.modelSettings?.reasoningEffort, 'high');
+  assert.match(JSON.stringify(first.prompt), /Plan mode is on/);
+  assert.ok(!(first.tools ?? first.prompt?.tools ?? []).some((tool) => tool.name === 'write_file'));
+  const session = (await runtime.snapshot(sessionId)).sessions[0];
+  assert.equal(session.planMode, true);
+  assert.equal(session.reasoningEffort, 'high');
+});
