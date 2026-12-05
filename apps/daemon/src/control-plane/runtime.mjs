@@ -2207,6 +2207,14 @@ export async function createRuntime({
     resume: resumeSession,
     launch,
     continueInput: CONTINUE_INPUT,
+    activateSkill(session, name) {
+      capabilities.pinDefault(session);
+      try {
+        capabilities.load(session, undefined, name);
+      } catch {
+        // Not one of this chat's skills, such as a path the user typed; the text goes as it is.
+      }
+    },
   });
   const conversationModule = createConversationModule({ conversations, messaging });
   // A scheduled task runs through the same commands as a person's chat, as the person who set it up.
@@ -3595,6 +3603,14 @@ export async function createRuntime({
       if (!s.projectId) throw new Error('Not authorized.');
       await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
       return contextFiles.read(s, id);
+    },
+    /** An artifact downloaded as an Office file, with the same access as reading it. */
+    async exportContext(sessionId, id, extension, authenticatedPrincipal = localPrincipal) {
+      await identity.assertPrincipalActive(authenticatedPrincipal);
+      const s = state.sessions[taskId(sessionId)];
+      if (!s?.projectId) throw new Error('Conversation not found.');
+      await requireProjectPermission(s.projectId, 'project.read', authenticatedPrincipal);
+      return contextFiles.export(s, id, extension);
     },
     /** The latest screenshot of the browser a chat's agent uses. */
     async readBrowserFrame(sessionId, authenticatedPrincipal = localPrincipal) {

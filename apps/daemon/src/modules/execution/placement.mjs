@@ -910,6 +910,8 @@ export function createPlacement({
               action: 'provision',
               repository: r.repository,
               workspaceId: s.workspaceRequest,
+              // Fix CI and merge works on the pull request's own branch.
+              ...(s.workspaceBranch ? { branch: s.workspaceBranch } : {}),
               ...(s.capabilityProfile?.loadWorkspaceAgentsMd === true
                 ? { loadWorkspaceAgentsMd: true }
                 : {}),

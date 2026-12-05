@@ -4,6 +4,8 @@ import type { Placement } from './work';
 import type { ExecutionProfileId, ResolvedExecutionGrant } from './execution';
 import type { WorkflowDefinition } from './workflows';
 
+/** Word, slides and sheet are kept as Markdown or CSV and download as .docx, .pptx and .xlsx. */
+export type ArtifactKind = 'markdown' | 'html' | 'code' | 'word' | 'slides' | 'sheet';
 export type { ContextFile } from './files';
 /** A file, ticket or wiki page picked with @ in the chat composer. */
 export type ChatMention = {
@@ -123,7 +125,7 @@ export type SessionEvent = {
   /** `artifact_saved`: which artifact and version the agent saved. */
   artifactId?: string;
   version?: number;
-  kind?: 'markdown' | 'html' | 'code';
+  kind?: ArtifactKind;
   /** `memory_saved` / `memory_forgotten`: the project memory the agent changed. */
   memoryId?: string;
   projectId?: string;
@@ -265,11 +267,11 @@ export type Session = {
   helpers?: ChatHelper[];
   /** The page in the browser the agent drives; `frame` counts its screenshots. */
   browser?: { url: string; title: string; frame: number; control?: 'agent' | 'you' };
-  /** Documents, pages and code the agent made in this chat; each version's file is read from /api/context. */
+  /** Documents, pages, code and Office files the agent made in this chat; each version's file is read from /api/context. */
   artifacts?: Array<{
     id: string;
     title: string;
-    kind: 'markdown' | 'html' | 'code';
+    kind: ArtifactKind;
     language?: string;
     versions: Array<{ version: number; fileId: string; size: number; at: string }>;
   }>;
