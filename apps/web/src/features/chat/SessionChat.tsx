@@ -54,6 +54,8 @@ import { Dictation } from './Dictation';
 import { useComposerSuggest } from './ComposerSuggest';
 import { keptMentions } from './composer-tokens';
 import './composer-suggest.css';
+import { BackgroundTasks, HelperRow } from './HelperTasks';
+import './helper-tasks.css';
 import { EffortPicker, PlanToggle } from './ChatOptions';
 import './chat-options.css';
 type Note = { id: string; text: string; createdAt: string };
@@ -424,6 +426,7 @@ export function SessionChat({
           onReview={() => openReview(taskId)}
         />
       )}
+      {session?.helpers && <BackgroundTasks helpers={session.helpers} open={openConversation} />}
       {!headerTarget && (
         <button
           type="button"
@@ -732,6 +735,13 @@ export function SessionChat({
               projectId={e.projectId}
               memoryId={e.memoryId}
             />
+          ) : e.type === 'helper_started' ? (
+            (() => {
+              const helper = session?.helpers?.find((h) => h.sessionId === e.helperSessionId);
+              return helper ? (
+                <HelperRow key={e.seq} helper={helper} open={openConversation} />
+              ) : null;
+            })()
           ) : e.type === 'access_changed' ? (
             <p className="chat-access-change" role="status" key={e.seq}>
               <ShieldCheck size={14} aria-hidden="true" />
