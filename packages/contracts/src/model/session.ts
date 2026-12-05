@@ -230,7 +230,7 @@ export type Session = {
   /** Sites this chat may reach beyond the project's approved sites. */
   approvedSites?: string[];
   /** The page in the browser the agent drives; `frame` counts its screenshots. */
-  browser?: { url: string; title: string; frame: number };
+  browser?: { url: string; title: string; frame: number; control?: 'agent' | 'you' };
   executionGrant?: ResolvedExecutionGrant;
   workspaceRequest?: string;
   workflow: WorkflowDefinition | null;

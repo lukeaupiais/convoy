@@ -7,6 +7,7 @@ import { pageText, SiteNotAllowed } from './web-reader.mjs';
 const VIEWPORT = { width: 1280, height: 800 };
 const IDLE_MS = 15 * 60_000;
 const MAX_TEXT = 12000;
+const KEYS = new Set(['Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0']);
 const KNOWN_PATHS = [
   '/usr/bin/chromium',
@@ -252,6 +253,22 @@ export function createAgentBrowser({
         await page.waitForTimeout(submit ? 600 : 100);
       }),
     back: (key, gates) => act(key, gates, (page) => page.goBack({ timeout: 15000 })),
+    /** A person's own input: x and y run 0 to 1 across the page. */
+    input: (key, input, gates) =>
+      act(key, gates, async (page) => {
+        const at = (value, size) => Math.round(Math.min(Math.max(Number(value) || 0, 0), 1) * size);
+        if (input.kind === 'click') await page.mouse.click(at(input.x, VIEWPORT.width), at(input.y, VIEWPORT.height));
+        else if (input.kind === 'type') await page.keyboard.type(String(input.text ?? '').slice(0, 2000));
+        else if (input.kind === 'key') {
+          if (!KEYS.has(input.key)) throw new Error('That key isn’t supported.');
+          await page.keyboard.press(input.key);
+        } else if (input.kind === 'scroll') await page.mouse.wheel(0, Math.max(-5000, Math.min(5000, Number(input.dy) || 0)));
+        else if (input.kind === 'back') await page.goBack({ timeout: 15000 });
+        else if (input.kind === 'forward') await page.goForward({ timeout: 15000 });
+        else if (input.kind === 'reload') await page.reload({ timeout: 30000 });
+        else throw new Error('Unknown browser input.');
+        await page.waitForTimeout(300);
+      }),
     /** The latest screenshot of a chat's page, and how many there have been. */
     frame: (key) => {
       const entry = pages.get(key);

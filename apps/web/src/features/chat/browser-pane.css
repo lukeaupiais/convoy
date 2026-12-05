@@ -92,7 +92,7 @@
   color: var(--color-text-muted);
   font-size: 12px;
 }
-.browser-pane-status span {
+.browser-pane-pulse {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -115,4 +115,44 @@
     width: 44px;
     min-height: 44px;
   }
+}
+.app .browser-pane .browser-pane-button:disabled {
+  opacity: 0.45;
+}
+.app .browser-pane .browser-pane-take {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.browser-pane-view.yours {
+  outline: 2px solid var(--color-warning);
+  outline-offset: -2px;
+  cursor: pointer;
+}
+.browser-pane-status.yours {
+  background: var(--color-surface-selected);
+  color: var(--color-text);
+}
+.app .browser-pane .browser-pane-status.yours button {
+  min-height: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+}
+.browser-pane-status.error {
+  color: var(--color-danger);
 }

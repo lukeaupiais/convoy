@@ -218,6 +218,8 @@ export const runtimeCommandContracts = {
   decide: session(['approvalId'], ['allow', 'decision', 'breadth']),
   setChatAccess: session(['access']),
   closeBrowser: session(),
+  controlBrowser: session(['take']),
+  browserInput: session(['kind'], ['x', 'y', 'text', 'key', 'dy']),
   deleteBoard: contract(['id', 'revision']),
   deleteBoardTemplate: contract(['id', 'revision']),
   diff: session(),
@@ -556,6 +558,11 @@ const primitiveShapes = {
   skillSelections: 'array',
   accessLimit: 'object',
   breadth: 'string',
+  take: 'boolean',
+  x: 'number',
+  y: 'number',
+  dy: 'number',
+  key: 'string',
   site: 'string',
 };
 
