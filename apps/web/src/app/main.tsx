@@ -886,6 +886,7 @@ function App() {
               state={liveRuntime}
               linkId={reviewId.slice('pull-'.length)}
               runtimeAvailable={!runtimeStale}
+              openChat={inspectConversation}
             />
           ) : reviewId ? (
             <ReviewPage

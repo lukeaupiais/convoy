@@ -168,3 +168,9 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
+.ticket-pull-fix {
+  color: var(--color-accent);
+}
+.ticket-pull-fix.is-stopped {
+  color: var(--color-danger);
+}

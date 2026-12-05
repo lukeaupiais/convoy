@@ -273,3 +273,35 @@
 a.review-check-row:hover code {
   text-decoration: underline;
 }
+/* Fix CI and merge: what the agent and Convoy are doing with the pull request. */
+.fix-ci {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+}
+.fix-ci > svg {
+  flex: none;
+  color: var(--color-accent);
+}
+.fix-ci p {
+  flex: 1;
+  margin: 0;
+}
+.fix-ci p span {
+  color: var(--color-text-muted);
+}
+.fix-ci.is-done {
+  border-color: var(--color-success);
+}
+.fix-ci.is-done > svg {
+  color: var(--color-success);
+}
+.fix-ci.is-stopped {
+  border-color: var(--color-danger);
+}
+.fix-ci.is-stopped > svg {
+  color: var(--color-danger);
+}
