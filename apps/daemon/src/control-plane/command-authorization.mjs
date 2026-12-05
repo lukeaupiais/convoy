@@ -415,7 +415,7 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.manage', command, actor);
       return;
     }
-    if (['saveDataQuery', 'deleteDataQuery', 'addProjectMemory', 'removeProjectMemory'].includes(command.action)) {
+    if (['saveDataQuery', 'deleteDataQuery', 'addProjectMemory', 'removeProjectMemory', 'saveScheduledTask', 'deleteScheduledTask', 'runScheduledTask'].includes(command.action)) {
       await projectId(command.projectId, 'project.write', command, actor);
       return;
     }

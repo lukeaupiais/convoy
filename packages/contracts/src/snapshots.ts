@@ -32,6 +32,7 @@ import type {
   BoardTemplate,
   Conversation,
   Project,
+  ScheduledTask,
   Ticket,
   TicketConnection,
   TicketRelation,
@@ -69,6 +70,7 @@ export type RuntimeSnapshot = {
   capabilities?: CapabilityState;
   instructionOwners?: { organizationId: string; userId: string };
   conversations: Conversation[];
+  scheduledTasks?: ScheduledTask[];
   projects: Project[];
   tickets: Ticket[];
   ticketRelations?: TicketRelation[];
