@@ -15,6 +15,7 @@ export function createConversationMessaging({
   resume,
   launch,
   continueInput,
+  activateSkill = () => {},
 }) {
   return {
     async command(session, command) {
@@ -72,6 +73,9 @@ export function createConversationMessaging({
         session.interruption?.needsReview === true ||
         session.assignment?.state === 'uncertain';
       if (!steering.enqueue(session, withAttachments, held)) return { existing: true };
+      // "/name …" picked from the composer's skill menu loads that skill for this chat.
+      const skill = /^\/([\w.:@-]+)(?:\s|$)/.exec(withAttachments.text.trim())?.[1];
+      if (skill && !activeFlow(session)) activateSkill(session, skill);
       const conversation = conversations.current(session);
       if (conversation.title === 'New chat') {
         conversation.title = (
