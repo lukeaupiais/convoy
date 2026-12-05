@@ -1,9 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Search, Link2, MoreHorizontal, Settings } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  Link2,
+  MoreHorizontal,
+  Pencil,
+  Pin,
+  PinOff,
+  Search,
+  Settings,
+  Trash2,
+} from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { Menu } from '../../shared/ui/Menu';
 import { formatDateTime } from '../../shared/lib/time';
-import type { Conversation, RuntimeState } from '../../shared/api/runtime';
+import { command, type Conversation, type RuntimeState } from '../../shared/api/runtime';
+import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { errorMessage } from '../../shared/lib/error';
 import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
 import './chat-experience.css';
@@ -38,6 +51,9 @@ export function ChatWorkspace({
   const [paneTarget, setPaneTarget] = useState<HTMLDivElement | null>(null);
   const [settingsRequest, setSettingsRequest] = useState({ sessionId: '', sequence: 0 });
   const [linking, setLinking] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [chatError, setChatError] = useState('');
   const all = state.conversations ?? [];
   // A ticket's agent run has its own chat. Those live with the ticket, so Chat lists your own
   // conversations and keeps the runs one tab away.
@@ -51,8 +67,12 @@ export function ChatWorkspace({
     if (selectedRun) setShowRuns(true);
   }, [selectedId, selectedRun]);
   const runCount = all.filter(isRun).length;
-  const conversations = all.filter((c) => isRun(c) === runsShown);
-  // Chats that need you come first, then the most recent; with none chosen, the top one opens.
+  const listed = all.filter((c) => isRun(c) === runsShown);
+  const archivedCount = listed.filter((c) => c.archived).length;
+  // Archived chats stay out of the list until shown; the open one stays visible.
+  const conversations = listed.filter((c) => !c.archived || showArchived || c.id === selectedId);
+  // Pinned chats come first, then chats that need you, then the most recent; with none
+  // chosen, the top one opens.
   const ordered = [...conversations].sort((a, b) => {
     const attention = (id: string) => {
       const status = state.sessions.find((session) => session.id === id)?.status;
@@ -63,11 +83,44 @@ export function ChatWorkspace({
           : 2;
     };
     return (
+      Number(!!a.archived) - Number(!!b.archived) ||
+      Number(!!b.pinned) - Number(!!a.pinned) ||
       attention(a.sessionId) - attention(b.sessionId) ||
       (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
     );
   });
-  const current = selected ?? (!selectedId ? ordered[0] : undefined);
+  const current = selected ?? (!selectedId ? ordered.find((c) => !c.archived) : undefined);
+  async function updateChat(
+    chat: Conversation,
+    patch: { title?: string; pinned?: boolean; archived?: boolean },
+  ) {
+    setChatError('');
+    try {
+      await command('updateChat', { conversationId: chat.id, ...patch });
+    } catch (caught) {
+      setChatError(errorMessage(caught));
+    }
+  }
+  async function deleteChat(chat: Conversation) {
+    if (
+      !(await confirmAction(`Delete “${chat.title}”? Its messages can’t be recovered.`, {
+        confirmLabel: 'Delete',
+      }))
+    )
+      return;
+    setChatError('');
+    try {
+      await command('deleteChat', { conversationId: chat.id });
+      select('');
+    } catch (caught) {
+      setChatError(errorMessage(caught));
+    }
+  }
+  function rename(chat: Conversation, value: string) {
+    setRenaming(false);
+    const title = value.trim();
+    if (title && title !== chat.title) void updateChat(chat, { title });
+  }
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
   return (
     <section className="chat-workspace" aria-label="Chat">
@@ -107,7 +160,7 @@ export function ChatWorkspace({
             .map((c) => (
               <button
                 key={c.id}
-                className={c.id === current?.id ? 'selected' : ''}
+                className={`${c.id === current?.id ? 'selected' : ''}${c.archived ? ' is-archived' : ''}`}
                 aria-pressed={c.id === current?.id}
                 onClick={() => select(c.id)}
               >
@@ -125,7 +178,10 @@ export function ChatWorkspace({
                     />
                   );
                 })()}
-                <strong>{c.title}</strong>
+                <strong>
+                  {c.pinned && <Pin size={11} aria-label="Pinned" className="conversation-pin" />}
+                  {c.title}
+                </strong>
                 <small>
                   {(() => {
                     const conversationSession = state.sessions.find(
@@ -150,6 +206,16 @@ export function ChatWorkspace({
             !conversations.some((c) => c.title.toLowerCase().includes(query.toLowerCase())) && (
               <p className="conversation-no-results">No chats found.</p>
             )}
+          {archivedCount > 0 && (
+            <button
+              type="button"
+              className="conversation-archived-toggle"
+              aria-expanded={showArchived}
+              onClick={() => setShowArchived((shown) => !shown)}
+            >
+              {showArchived ? 'Hide archived' : `Archived (${archivedCount})`}
+            </button>
+          )}
         </div>
       </div>
       <div className="conversation-main">
@@ -168,7 +234,24 @@ export function ChatWorkspace({
           <>
             <header className="conversation-header">
               <div className="conversation-title">
-                <h1 title={current.title}>{current.title}</h1>
+                {renaming ? (
+                  <input
+                    aria-label="Chat name"
+                    defaultValue={current.title}
+                    maxLength={200}
+                    autoFocus
+                    onFocus={(e) => e.currentTarget.select()}
+                    onBlur={(e) => rename(current, e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                      if (e.key === 'Escape') setRenaming(false);
+                    }}
+                  />
+                ) : (
+                  <h1 title={current.title} onDoubleClick={() => setRenaming(true)}>
+                    {current.title}
+                  </h1>
+                )}
               </div>
               <div className="mobile-conversation-select">
                 <Select
@@ -202,6 +285,33 @@ export function ChatWorkspace({
                 >
                   <Settings size={15} aria-hidden="true" /> Settings
                 </button>
+                <button type="button" role="menuitem" onClick={() => setRenaming(true)}>
+                  <Pencil size={15} aria-hidden="true" /> Rename
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void updateChat(current, { pinned: !current.pinned })}
+                >
+                  {current.pinned ? (
+                    <PinOff size={15} aria-hidden="true" />
+                  ) : (
+                    <Pin size={15} aria-hidden="true" />
+                  )}{' '}
+                  {current.pinned ? 'Unpin' : 'Pin'}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void updateChat(current, { archived: !current.archived })}
+                >
+                  {current.archived ? (
+                    <ArchiveRestore size={15} aria-hidden="true" />
+                  ) : (
+                    <Archive size={15} aria-hidden="true" />
+                  )}{' '}
+                  {current.archived ? 'Unarchive' : 'Archive'}
+                </button>
                 {current.projectId && (
                   <button type="button" role="menuitem" onClick={() => setLinking(true)}>
                     <Link2 size={15} aria-hidden="true" /> Link a ticket…
@@ -225,8 +335,21 @@ export function ChatWorkspace({
                     ))}
                   </div>
                 )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="danger"
+                  onClick={() => void deleteChat(current)}
+                >
+                  <Trash2 size={15} aria-hidden="true" /> Delete
+                </button>
               </Menu>
             </header>
+            {chatError && (
+              <p className="conversation-error" role="alert">
+                {chatError}
+              </p>
+            )}
             <div className="conversation-body">
               <SessionChat
                 key={current.sessionId}

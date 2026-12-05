@@ -133,6 +133,8 @@ export const runtimeCommandContracts = {
   continueWorkflow: session(['instance']),
   createBoardFromTemplate: contract(['templateId', 'name', 'projectIds']),
   createConversation: contract(['requestId'], ['title', 'projectId', 'placement']),
+  updateChat: contract(['conversationId'], ['title', 'pinned', 'archived']),
+  deleteChat: contract(['conversationId']),
   createTicket: contract(
     ['requestId', 'projectId', 'title'],
     [
@@ -416,6 +418,9 @@ const primitiveShapes = {
   collectionId: 'string', pageId: 'string', draft: 'boolean', body: 'string', aliases: 'array', language: 'string', applicability: 'string', knowledge: 'object', anchor: 'string',
   action: 'string',
   client: 'string',
+  pinned: 'boolean',
+  conversationId: 'string',
+  archived: 'boolean',
   sessionId: 'string',
   taskId: ['string', 'number'],
   requestId: 'string',
