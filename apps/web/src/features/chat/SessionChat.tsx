@@ -45,7 +45,7 @@ import { accessChangeText } from './AccessRequest';
 import './access-chip.css';
 import './browser-pane.css';
 import { BrowserPane } from './BrowserPane';
-import { ArtifactCard, ArtifactPane } from './ArtifactPane';
+import { ArtifactCard, ArtifactPane, artifactImage } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
 import './connectors-menu.css';
@@ -721,6 +721,7 @@ export function SessionChat({
               title={e.title ?? 'Artifact'}
               kind={e.kind}
               version={e.version ?? 1}
+              image={session && artifactImage(session, e.artifactId, e.version)}
               selected={shown?.id === e.artifactId && shownVersion === e.version}
               open={() => setShown({ id: e.artifactId!, version: e.version })}
             />

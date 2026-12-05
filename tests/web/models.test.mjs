@@ -104,3 +104,14 @@ test('effort is offered for subscription models and routes whose models all take
   assert.equal(offersEffort(state, 'mixed'), false);
   assert.equal(offersEffort(state, 'unknown'), false);
 });
+
+test('image routes are not offered as chat models', () => {
+  const state = runtime({
+    routes: [route('chat', 'openai'), { ...route('draw', 'openai'), purposes: ['image'] }],
+    connections: [connection('openai', 'encrypted')],
+  });
+  assert.deepEqual(
+    modelChoices(state).map((choice) => choice.id),
+    ['chat', 'gpt-5.6-sol'],
+  );
+});

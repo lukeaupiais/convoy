@@ -159,6 +159,34 @@
   border: 0;
   background: var(--color-web-page);
 }
+/* Images the agent drew: the picture in the card, and whole in the pane. */
+.app .chat-workspace .artifact-card.image {
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 300px);
+  padding: 8px;
+}
+.artifact-card.image img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+.artifact-pane-image {
+  flex: 1;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+}
+.artifact-pane-image img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.artifact-pane-image figcaption {
+  margin-top: 10px;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+}
 /* Slides: white 16:9 pages, the way PowerPoint shows them. */
 .artifact-slides {
   flex: 1;
