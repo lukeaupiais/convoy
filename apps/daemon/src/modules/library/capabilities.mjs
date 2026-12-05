@@ -44,6 +44,23 @@ const refKey = (r) => r.snapshotId ?? `${r.name}@${r.version}`;
 const toolHash = (t) => digest(JSON.stringify(t));
 
 // Pure, bounded parser. Importing a skill never evaluates scripts or resolves links.
+/** Tools that change something, held back while a chat is in plan mode. */
+const PLAN_BLOCKED = new Set([
+  'write_file',
+  'apply_patch',
+  'shell',
+  'start_command',
+  'send_command_input',
+  'create_ticket',
+  'update_ticket',
+  'move_ticket',
+  'link_ticket',
+  'request_execution',
+  'release_assignment',
+  'browser_click',
+  'browser_type',
+]);
+
 export function parseSkill(files) {
   if (
     !files ||
@@ -326,6 +343,8 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         ['none', 'read'].includes(step.permissions)
       )
         reason = 'Blocked by workflow permissions';
+      if (!reason && !workflow && s.planMode && (t.executor === 'extension' || PLAN_BLOCKED.has(t.name)))
+        reason = 'Plan mode: plan first, change nothing';
       if (!reason && t.group === 'workspace')
         reason = executionPolicy?.toolRestriction(s, t.name) ?? '';
       return { ...t, available: !reason, reason };
@@ -506,7 +525,11 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       const blocked = effective
         .filter((tool) => !tool.available)
         .map((tool) => ({ name: tool.name, reason: tool.reason }));
-      const policy = `Tool policy for this turn. Call only available tools; declared but blocked tools will be rejected.\n${JSON.stringify({ available, blocked })}`;
+      const policy =
+        `Tool policy for this turn. Call only available tools; declared but blocked tools will be rejected.\n${JSON.stringify({ available, blocked })}` +
+        (s.planMode && !step
+          ? '\n\nPlan mode is on. Read and research, then reply with a short numbered plan and any questions. Change nothing. The user builds the plan by turning plan mode off.'
+          : '');
       const list = selectedSkills(s, step);
       if (!list.length) return policy;
       return (

@@ -31,6 +31,7 @@ export function createAgentExecution({
   browser,
   artifacts,
   projectMemory,
+  offersEffort = () => false,
   event,
   sessionExecution,
   runnerFor,
@@ -205,7 +206,11 @@ export function createAgentExecution({
             throw new Error(restriction);
           }
           s.modelRunSettings = {
-            ...(step?.reasoningEffort ? { reasoningEffort: step.reasoningEffort } : {}),
+            ...(step?.reasoningEffort
+              ? { reasoningEffort: step.reasoningEffort }
+              : !step && s.reasoningEffort && offersEffort(s.model)
+                ? { reasoningEffort: s.reasoningEffort }
+                : {}),
           };
           s.investigationBudget = {
             ...budget,
