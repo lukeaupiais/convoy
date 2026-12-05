@@ -277,7 +277,6 @@ export function createExecutionPolicy({ state, catalog }) {
         return 'Required workflow check has no permitted shell under this profile.';
       return '';
     },
-    profiles: () => PROFILE_IDS.map((id) => clone(profiles[id])),
     /** The Files, Internet and Approvals settings in effect for a session. */
     access: (session) => accessFromId(selected(session)),
     approvedSites,

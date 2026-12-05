@@ -71,7 +71,6 @@ export function createExecution(dependencies) {
               }
             : {}),
         })),
-        executionProfiles: policy.profiles(),
         runtimeDefinitions: verification.snapshot(),
         runnerEnrollments: (dependencies.state.runnerEnrollments ?? []).map(
           ({ tokenDigest: _secret, ...value }) => structuredClone(value),
