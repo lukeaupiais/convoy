@@ -28,7 +28,7 @@ const rects = (pixels: Pixel[]) =>
     <rect key={i} x={x} y={y} width={w} height={h} fill={fill} />
   ));
 
-/** A small pixel harbour for the current project: ships are tickets, rough water is failing work, the lit beacon is something waiting on you. */
+/** A small pixel harbour for the current project: ships are tickets, rough water is failing work, the lit beacon is something waiting on you, and a ship leaving port is work that just shipped. */
 export function Harbour({ projectName, summary, openInbox, openBoard }: Props) {
   const rough = summary.failing.length > 0;
   const beacon = summary.needsYou.length > 0;
@@ -44,6 +44,16 @@ export function Harbour({ projectName, summary, openInbox, openBoard }: Props) {
     { key: 'needs', label: 'Needs you', count: summary.needsYou.length, open: openInbox },
     { key: 'underway', label: 'Underway', count: summary.underway.length, open: openBoard },
     { key: 'port', label: 'In port', count: summary.inPort.length, open: openBoard },
+    ...(summary.shipped.length
+      ? [
+          {
+            key: 'shipped',
+            label: 'Shipped lately',
+            count: summary.shipped.length,
+            open: openBoard,
+          },
+        ]
+      : []),
   ];
   return (
     <section className="harbour" aria-label={`${projectName} harbour`}>
@@ -70,6 +80,12 @@ export function Harbour({ projectName, summary, openInbox, openBoard }: Props) {
             {rects(shipPixels({ ...BERTHS.sailing[i], kind: 'sailing' }))}
           </g>
         ))}
+        {summary.shipped.length > 0 && (
+          <g>
+            <title>{`Shipped\n${ticketList(summary.shipped)}`}</title>
+            {rects(shipPixels({ ...BERTHS.leaving[0], kind: 'leaving' }))}
+          </g>
+        )}
       </svg>
       <ul className="harbour-legend">
         {rows.map((row) => (

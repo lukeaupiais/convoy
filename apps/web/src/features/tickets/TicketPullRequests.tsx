@@ -1,4 +1,4 @@
-import { ArrowUpRight, GitPullRequest, Plus, X } from 'lucide-react';
+import { ArrowUpRight, Check, GitPullRequest, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   command,
@@ -8,6 +8,7 @@ import {
 } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { countLabel } from '../../shared/lib/number';
+import { shippedPull } from '../../shared/lib/shipped';
 import { formatDateTime } from '../../shared/lib/time';
 import { NumberInput } from '../../shared/ui/NumberInput';
 import { Select } from '../../shared/ui/Select';
@@ -135,6 +136,7 @@ export function TicketPullRequests({
         Number(b.state === 'open') - Number(a.state === 'open') ||
         b.updatedAt.localeCompare(a.updatedAt),
     );
+  const shipped = shippedPull(pulls, ticket.id);
   const [linking, setLinking] = useState(false);
   const [connectionId, setConnectionId] = useState('');
   const [repository, setRepository] = useState('');
@@ -230,6 +232,15 @@ export function TicketPullRequests({
         </form>
       )}
       {error && <p role="alert">{error}</p>}
+      {shipped && (
+        <p className="ticket-shipped" role="status">
+          <Check size={15} aria-hidden="true" />
+          <strong>Shipped</strong>
+          <span>
+            #{shipped.number} merged into {shipped.base} {formatDateTime(shipped.updatedAt)}
+          </span>
+        </p>
+      )}
       {pulls.length ? (
         <ul>
           {pulls.map((pull) => (

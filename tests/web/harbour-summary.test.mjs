@@ -9,6 +9,8 @@ const compile = async (path) =>
   }).outputText;
 const url = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
 const runState = url(await compile('../../apps/web/src/shared/lib/run-state.ts'));
+const shipped = url(await compile('../../apps/web/src/shared/lib/shipped.ts'));
+const { shippedPull, recentlyShipped } = await import(shipped);
 const cardSignal = url(
   (await compile('../../apps/web/src/features/board/card-signal.ts')).replace(
     "'../../shared/lib/run-state'",
@@ -23,11 +25,18 @@ const { harbourSummary } = await import(
   url(
     (await compile('../../apps/web/src/features/harbour/harbour-summary.ts'))
       .replace("'../../shared/lib/run-state'", `'${runState}'`)
-      .replace("'../board'", `'${board}'`),
+      .replace("'../board'", `'${board}'`)
+      .replace("'../../shared/lib/shipped'", `'${shipped}'`),
   )
 );
 
-const ticket = (id, extra = {}) => ({ id, title: `T${id}`, projectId: 'p', status: 'Backlog', ...extra });
+const ticket = (id, extra = {}) => ({
+  id,
+  title: `T${id}`,
+  projectId: 'p',
+  status: 'Backlog',
+  ...extra,
+});
 
 test('the harbour sorts open tickets into underway, in port, needs you and failing', () => {
   const sessions = [
@@ -56,7 +65,11 @@ test('the harbour sorts open tickets into underway, in port, needs you and faili
 });
 
 test('an open pull request with a failed check makes its ticket failing', () => {
-  const pr = (ticketId, state, checkState) => ({ ticketId, state, checks: [{ name: 'ci', state: checkState }] });
+  const pr = (ticketId, state, checkState) => ({
+    ticketId,
+    state,
+    checks: [{ name: 'ci', state: checkState }],
+  });
   const summary = harbourSummary([ticket(1), ticket(2), ticket(3)], [], 'p', [
     pr(1, 'open', 'failed'),
     pr(2, 'merged', 'failed'),
@@ -64,6 +77,54 @@ test('an open pull request with a failed check makes its ticket failing', () => 
   ]);
   assert.deepEqual(
     summary.failing.map((t) => t.id),
+    [1],
+  );
+});
+
+const merged = (id, ticketId, updatedAt, state = 'merged') => ({
+  id,
+  ticketId,
+  state,
+  updatedAt,
+  checks: [],
+});
+
+test('a ticket is shipped once its newest pull request merged and none is open', () => {
+  assert.equal(shippedPull([merged('a', 1, '2026-12-01T00:00:00Z')], 1).id, 'a');
+  assert.equal(
+    shippedPull(
+      [merged('a', 1, '2026-12-01T00:00:00Z'), merged('b', 1, '2026-12-02T00:00:00Z', 'open')],
+      1,
+    ),
+    undefined,
+  );
+  assert.equal(
+    shippedPull([merged('a', 1, '2026-12-01T00:00:00Z'), merged('b', 1, '2026-12-02T00:00:00Z')], 1)
+      .id,
+    'b',
+  );
+});
+
+test('ships leave port for two hours after their pull request merged', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const pulls = [
+    merged('a', 1, '2026-12-06T11:30:00Z'),
+    merged('b', 2, '2026-12-06T09:00:00Z'),
+    merged('c', 3, '2026-12-06T11:50:00Z', 'open'),
+  ];
+  assert.deepEqual(
+    recentlyShipped(pulls, now).map((p) => p.id),
+    ['a'],
+  );
+  const summary = harbourSummary(
+    [ticket(1, { status: 'Done' }), ticket(2, { status: 'Done' })],
+    [],
+    'p',
+    pulls,
+    now,
+  );
+  assert.deepEqual(
+    summary.shipped.map((t) => t.id),
     [1],
   );
 });
