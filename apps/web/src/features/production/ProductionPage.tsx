@@ -1,14 +1,15 @@
 import type { RuntimeState } from '../../shared/api/runtime';
 import { AlertsList } from './AlertsList';
-import { DeploysList } from './DeploysList';
 import { ErrorDetail } from './ErrorDetail';
 import { ErrorsList } from './ErrorsList';
 import { productionTabs, productionView } from './production';
+import { Releases } from './Releases';
 import './production.css';
 
 /**
  * A project's production feedback: errors, alerts and deploys read from the tools
- * the project already uses. Convoy only observes; each tab shows when its source exists.
+ * the project already uses, with deploys read as releases. Convoy only observes; each tab shows
+ * when its source exists.
  */
 export function ProductionPage({
   state,
@@ -27,7 +28,7 @@ export function ProductionPage({
 }) {
   const source = state.productionSources?.find((value) => value.projectId === projectId);
   const tabs = productionTabs(source);
-  const { tab, errorId } = productionView(view, tabs);
+  const { tab, errorId, releaseSha } = productionView(view, tabs);
   if (!tab)
     return (
       <section className="production" aria-label="Production">
@@ -39,7 +40,7 @@ export function ProductionPage({
     );
   return (
     <section className="production" aria-label="Production">
-      {!errorId && (
+      {!errorId && !releaseSha && (
         <nav className="production-tabs" aria-label="Production views">
           {tabs.map((value) => (
             <button
@@ -73,7 +74,16 @@ export function ProductionPage({
           runtimeAvailable={runtimeAvailable}
         />
       )}
-      {tab === 'deploys' && <DeploysList projectId={projectId} openTicket={openTicket} />}
+      {tab === 'deploys' && (
+        <Releases
+          projectId={projectId}
+          sha={releaseSha}
+          open={(sha) => setView(sha ? `deploys/${sha}` : 'deploys')}
+          openTicket={openTicket}
+          pullRequests={state.pullRequests}
+          tickets={state.tickets}
+        />
+      )}
     </section>
   );
 }

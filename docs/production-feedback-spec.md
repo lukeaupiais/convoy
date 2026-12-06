@@ -112,13 +112,18 @@ service), and when they started. Silenced and inhibited alerts are hidden. An
 alert opens its summary, description and labels, with **Create ticket** and
 **Open in the provider**.
 
-## Deploys
+## Releases
 
-The list matches Vercel's Deployments list: environment, status (Ready,
-Building, Failed, Inactive), commit message, short revision and author, branch,
-and time. The newest successful deploy to each environment is marked
-**Current**. A ticket key in a commit message or branch links to the ticket. A
-row opens the deploy on its source.
+Deploys are read as releases: one row per commit, named by its version tag when
+the deploy ref is one, otherwise its short revision. A row shows the
+environments the commit reached with each deploy's status (Ready, Building,
+Failed, Inactive), the newest successful deploy of each environment marked
+**current**, how many tickets it carried, and when it first left.
+
+A row opens the release's **manifest**: its route through the environments in
+order, the tickets aboard (pull requests merged since the release before it,
+and any ticket a deploy's commit message or branch names), each with its pull
+requests, the crew (the pull requests' authors), and **Copy as changelog**.
 
 ## Commands
 
