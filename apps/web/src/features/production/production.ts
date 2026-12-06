@@ -5,7 +5,7 @@ export type ProductionTab = 'errors' | 'alerts' | 'deploys';
 const tabNames: Record<ProductionTab, string> = {
   errors: 'Errors',
   alerts: 'Alerts',
-  deploys: 'Deploys',
+  deploys: 'Releases',
 };
 
 /** The tabs a project shows: only the kinds of signal it has a source for, in a fixed order. */
@@ -15,12 +15,17 @@ export function productionTabs(source?: ProductionSource) {
     .map((tab) => ({ tab, name: tabNames[tab] }));
 }
 
-/** Reads the route's view (`alerts`, `deploys`, `errors/<id>`, or empty) into a tab and an open error. */
+/** Reads the route's view (`alerts`, `deploys`, `deploys/<sha>`, `errors/<id>`, or empty) into a tab and what it has open. */
 export function productionView(view: string, tabs: { tab: ProductionTab }[]) {
-  const errorId = view.startsWith('errors/') ? view.slice('errors/'.length) : '';
-  const asked = errorId ? 'errors' : (view as ProductionTab);
+  const [head, ...rest] = view.split('/');
+  const opened = rest.join('/');
+  const asked = head as ProductionTab;
   const tab = tabs.some((value) => value.tab === asked) ? asked : tabs[0]?.tab;
-  return { tab, errorId: tab === 'errors' ? errorId : '' };
+  return {
+    tab,
+    errorId: tab === 'errors' && head === 'errors' ? opened : '',
+    releaseSha: tab === 'deploys' && head === 'deploys' ? opened : '',
+  };
 }
 
 /** A compact age, such as "4m ago", for last seen and started times. */

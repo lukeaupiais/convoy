@@ -103,8 +103,12 @@ export function parseAppRoute(hash: string): AppRoute | null {
     segments.length === 2
   )
     route = { page: 'Production', productionView: segments[1] };
-  else if (segments[0] === 'production' && segments[1] === 'errors' && segments.length === 3)
-    route = { page: 'Production', productionView: `errors/${segments[2]}` };
+  else if (
+    segments[0] === 'production' &&
+    ['errors', 'deploys'].includes(segments[1]) &&
+    segments.length === 3
+  )
+    route = { page: 'Production', productionView: `${segments[1]}/${segments[2]}` };
   else {
     const match = pagePaths.find(([, p]) => p === segments.join('/'));
     if (match) route = { page: match[0] };

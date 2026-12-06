@@ -42,6 +42,7 @@ test('board and workflows live under their project', () => {
     { page: 'Production', projectId: 'agent-platform', productionView: 'alerts' },
     { page: 'Production', projectId: 'agent-platform', productionView: 'deploys' },
     { page: 'Production', projectId: 'agent-platform', productionView: 'errors/4501' },
+    { page: 'Production', projectId: 'agent-platform', productionView: 'deploys/abc1234' },
   ])
     assert.deepEqual(parseAppRoute(appRouteHash(route)), route);
   assert.equal(
