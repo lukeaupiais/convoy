@@ -46,6 +46,7 @@ import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
 import '../shared/styles/navigation.css';
 import { BoardStudio } from '../features/board/BoardStudio';
+import { Harbour, harbourSummary } from '../features/harbour';
 import '../shared/styles/readability.css';
 import '../shared/styles/identity.css';
 import './connection.css';
@@ -601,6 +602,22 @@ function App() {
         openProject={(id, next) => void openProject(id, next)}
         newProject={liveRuntime && !runtimeStale ? () => setCreatingProject(true) : undefined}
         inboxCount={inbox.items.length}
+        harbour={
+          liveRuntime &&
+          project && (
+            <Harbour
+              projectName={project.name}
+              summary={harbourSummary(
+                liveRuntime.tickets,
+                liveRuntime.sessions,
+                project.id,
+                liveRuntime.pullRequests,
+              )}
+              openInbox={() => navigate('Inbox')}
+              openBoard={() => void openProject(project.id, 'Project board')}
+            />
+          )
+        }
         search={
           <SidebarSearch
             state={liveRuntime}
