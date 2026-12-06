@@ -152,9 +152,11 @@ export function createExecutionPolicy({ state, catalog }) {
     const ticket = catalog.ticket(session.activeTicketId ?? session.id);
     const project = catalog.project(ticket?.projectId ?? session.projectId ?? state.projects[0].id);
     const requested = session.executionProfile ?? ticket?.executionProfile ?? 'inherit';
-    return executionProfile(
-      requested === 'inherit' ? (project.executionProfile ?? 'ask') : requested,
-    );
+    if (requested !== 'inherit') return executionProfile(requested);
+    const inherited = project.executionProfile ?? 'ask';
+    // Verify needs a runtime pinned by a workflow; a plain chat has none, so it reads instead.
+    if (inherited === 'verify' && !session.workflow && !session.runtimeSelection) return 'inspect';
+    return executionProfile(inherited);
   }
 
   function approvedSites(session) {

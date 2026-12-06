@@ -276,3 +276,17 @@ test('contained runners take internet work only when they can give it', async ()
   assert.equal(execution.policy.supports(runner, 'edit/on/ask'), true);
   assert.equal(execution.policy.supports(runner, 'computer/on/auto'), false);
 });
+
+test('a chat in a verify project inspects instead of needing a verification runtime', async () => {
+  const { execution, project } = fixture();
+  project.executionProfile = 'verify';
+  const chat = { id: 'chat', projectId: project.id };
+  assert.equal(execution.policy.resolve(chat).profileId, 'inspect');
+  assert.throws(
+    () => execution.policy.resolve({ id: 'run', projectId: project.id, workflow: { nodes: [] } }),
+    /published verification runtime/,
+  );
+  const pinned = { id: 'pinned', projectId: project.id, workflow: { nodes: [] }, runtimeSelection: { id: 'rt' } };
+  assert.equal(execution.policy.resolve(pinned).profileId, 'verify');
+  assert.equal(execution.policy.resolve({ ...chat, executionProfile: 'ask' }).profileId, 'ask');
+});
