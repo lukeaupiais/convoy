@@ -122,11 +122,9 @@
   margin-bottom: 16px;
 }
 .app .brand-copy strong {
-  color: var(--color-accent-hover);
-  font:
-    400 16px/1.3 'Silkscreen',
-    monospace;
-  letter-spacing: 0;
+  color: var(--color-text);
+  font: 600 16px/1.3 var(--font-display);
+  letter-spacing: 0.16em;
 }
 .app .brand-mark {
   color: var(--color-teal);
