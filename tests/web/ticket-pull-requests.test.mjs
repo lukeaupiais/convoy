@@ -9,12 +9,18 @@ const stub = (code) => `data:text/javascript;base64,${Buffer.from(code).toString
 const react = import.meta.resolve('react');
 const imports = {
   'lucide-react': stub(
-    `import { createElement } from '${react}'; const icon = () => createElement('svg'); export const ArrowUpRight = icon, GitPullRequest = icon, Plus = icon, X = icon;`,
+    `import { createElement } from '${react}'; const icon = () => createElement('svg'); export const ArrowUpRight = icon, Check = icon, GitPullRequest = icon, Plus = icon, X = icon;`,
   ),
   '../../shared/api/runtime': stub('export const command = async () => ({});'),
   '../../shared/lib/error': stub('export const errorMessage = (error) => error.message;'),
   '../../shared/lib/number': stub(
     'export const countLabel = (n, noun, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;',
+  ),
+  '../../shared/lib/shipped': stub(
+    ts.transpileModule(
+      await readFile(new URL('../../apps/web/src/shared/lib/shipped.ts', import.meta.url), 'utf8'),
+      { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+    ).outputText,
   ),
   '../../shared/lib/time': stub('export const formatDateTime = () => "Dec 2, 10:00";'),
   '../../shared/ui/NumberInput': stub(
@@ -146,7 +152,26 @@ test('only pull requests linked by hand can be unlinked', () => {
 
 test('an open pull request says when Fix CI and merge is on', () => {
   const watch = { status: 'fixing', since: '', model: 'm', attempts: [] };
-  const html = render({ githubConnections: [connection], pullRequests: [pull({ autoMerge: watch })] });
+  const html = render({
+    githubConnections: [connection],
+    pullRequests: [pull({ autoMerge: watch })],
+  });
   assert.match(html, /class="ticket-pull-fix is-working">Fixing CI</);
-  assert.doesNotMatch(render({ githubConnections: [connection], pullRequests: [pull({ state: 'merged', autoMerge: watch })] }), /ticket-pull-fix/);
+  assert.doesNotMatch(
+    render({
+      githubConnections: [connection],
+      pullRequests: [pull({ state: 'merged', autoMerge: watch })],
+    }),
+    /ticket-pull-fix/,
+  );
+});
+
+test('a ticket whose pull request merged, with none still open, shows as shipped', () => {
+  const html = render({ pullRequests: [pull({ state: 'merged' })] });
+  assert.match(html, /Shipped/);
+  assert.match(html, /#42 merged into main/);
+  assert.doesNotMatch(
+    render({ pullRequests: [pull({ state: 'merged' }), pull({ id: 'l2', number: 43 })] }),
+    /Shipped/,
+  );
 });

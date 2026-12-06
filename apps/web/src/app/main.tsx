@@ -46,7 +46,7 @@ import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
 import '../shared/styles/navigation.css';
 import { BoardStudio } from '../features/board/BoardStudio';
-import { Harbour, harbourSummary } from '../features/harbour';
+import { Harbour, harbourSummary, ShippedNotice, useShippedNotice } from '../features/harbour';
 import '../shared/styles/readability.css';
 import '../shared/styles/identity.css';
 import './connection.css';
@@ -132,6 +132,7 @@ function App() {
     agent: t.agent,
     remote: liveRuntime?.runners.find((r) => r.id === t.runnerId)?.kind === 'ssh',
   }));
+  const [shipped, dismissShipped] = useShippedNotice(liveRuntime?.pullRequests, tasks);
   const [collapsed, setCollapsed] = useState(() => read('convoy.sidebar.collapsed', false));
   const [pins, setPins] = useState<number[]>(() => {
     const value = read<unknown>('convoy.pins.v1', []);
@@ -1409,6 +1410,9 @@ function App() {
             </form>
           </section>
         </div>
+      )}
+      {shipped && !toast && (
+        <ShippedNotice notice={shipped} open={setSelected} dismiss={dismissShipped} />
       )}
       {toast && (
         <div role={toast.error ? 'alert' : 'status'} className="toast">
