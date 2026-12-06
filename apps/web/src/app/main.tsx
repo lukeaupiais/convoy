@@ -607,7 +607,12 @@ function App() {
           project && (
             <Harbour
               projectName={project.name}
-              summary={harbourSummary(liveRuntime.tickets, liveRuntime.sessions, project.id)}
+              summary={harbourSummary(
+                liveRuntime.tickets,
+                liveRuntime.sessions,
+                project.id,
+                liveRuntime.pullRequests,
+              )}
               openInbox={() => navigate('Inbox')}
               openBoard={() => void openProject(project.id, 'Project board')}
             />

@@ -54,3 +54,16 @@ test('the harbour sorts open tickets into underway, in port, needs you and faili
   assert.deepEqual(ids(summary.failing), [3]);
   assert.deepEqual(ids(summary.needsYou), [4]);
 });
+
+test('an open pull request with a failed check makes its ticket failing', () => {
+  const pr = (ticketId, state, checkState) => ({ ticketId, state, checks: [{ name: 'ci', state: checkState }] });
+  const summary = harbourSummary([ticket(1), ticket(2), ticket(3)], [], 'p', [
+    pr(1, 'open', 'failed'),
+    pr(2, 'merged', 'failed'),
+    pr(3, 'open', 'passed'),
+  ]);
+  assert.deepEqual(
+    summary.failing.map((t) => t.id),
+    [1],
+  );
+});
