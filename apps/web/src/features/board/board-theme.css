@@ -179,8 +179,8 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
 }
 .board-studio .custom-board .custom-column > header h2 {
   color: var(--color-text);
-  font: 600 11px/1.5 var(--font-sans);
-  letter-spacing: 0.08em;
+  font: 500 14px/1.5 var(--font-display);
+  letter-spacing: 0.02em;
 }
 .board-studio .custom-board .custom-column > header > span:not(.column-swatch) {
   color: var(--color-text-muted);
@@ -213,17 +213,16 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
   align-items: stretch;
   gap: 0;
   background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-top: 2px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-strong);
   border-radius: 0;
   margin-bottom: 12px;
   overflow: hidden;
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
 }
 .board-studio .custom-board .custom-card:hover {
   transform: none;
   border-color: var(--card-accent);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
 }
 .board-studio .custom-board .custom-card:focus-within {
   outline: 1px solid var(--card-accent);
