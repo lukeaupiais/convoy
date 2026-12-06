@@ -1689,6 +1689,7 @@ export async function createRuntime({
     steering,
     event,
     save: () => store.save(),
+    placementOf: (s) => placement.effective(s),
     now,
   });
   const agentExecution = createAgentExecution({

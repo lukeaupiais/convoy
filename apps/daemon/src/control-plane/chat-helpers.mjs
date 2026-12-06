@@ -13,7 +13,7 @@ const MAX_HELPERS = 20;
 const WAIT_LIMIT_MS = 20 * 60 * 1000;
 const QUEUED_GRACE_MS = 5000;
 
-export function createChatHelpers({ state, conversations, startAssigned, busy, launch, canMessage, steering, event, save, now = () => new Date().toISOString(), pollMs = 300 }) {
+export function createChatHelpers({ state, conversations, startAssigned, busy, launch, canMessage, steering, event, save, placementOf, now = () => new Date().toISOString(), pollMs = 300 }) {
   const child = (entry) => state.sessions[entry.sessionId];
   const live = (entry) => {
     const s = child(entry);
@@ -25,6 +25,19 @@ export function createChatHelpers({ state, conversations, startAssigned, busy, l
     const text = s?.events.findLast((e) => e.type === 'assistant')?.text ?? '';
     return { helperId: entry.sessionId, title: entry.title, status: word(s), report: text.slice(0, 12000) || '(No reply.)' };
   };
+  /**
+   * Where a helper works: on the parent's repository whenever the parent has
+   * one, whether the user picked it or the chat got it from its project.
+   * A helper bound to the parent's runner gets its own worktree there.
+   */
+  function workspaceFor(parent) {
+    if (parent.workspace || parent.workspaceRequest) {
+      if (!parent.runnerId) throw new Error('A helper can’t get this chat’s repository right now, so it couldn’t read any files. Do the work yourself.');
+      return { mode: 'pinned', runnerId: parent.runnerId };
+    }
+    const p = placementOf(parent);
+    return p.mode === 'none' ? undefined : structuredClone(p);
+  }
   /** Finished helpers whose report the parent agent hasn't had yet. */
   const unreported = (parent) => (parent.helpers ?? []).filter((h) => !h.reported && !live(h));
   function take(parent, entries) {
@@ -40,11 +53,12 @@ export function createChatHelpers({ state, conversations, startAssigned, busy, l
     if (helpers.filter(live).length >= MAX_RUNNING)
       throw new Error(`${MAX_RUNNING} helpers are already working. Wait for one to finish with wait_for_helpers.`);
     if (helpers.length >= MAX_HELPERS) throw new Error('This chat has started as many helpers as it can.');
+    const placement = workspaceFor(parent);
     const created = await conversations.create({
       requestId: `helper-${parent.id}-${callId}`.slice(0, 100),
       title: args.title,
       projectId: parent.projectId ?? null,
-      ...(parent.chatWorkspaceSelected && parent.placement ? { placement: parent.placement } : {}),
+      ...(placement ? { placement } : {}),
     });
     created.helperOf = parent.id;
     const s = state.sessions[created.sessionId];

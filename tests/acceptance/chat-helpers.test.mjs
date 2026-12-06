@@ -84,3 +84,57 @@ test('an idle chat gets its helpers’ reports when they finish, without a messa
   assert.ok(s.events.some((e) => e.type === 'helper_finished' && e.title === 'Docs' && e.status === 'done'));
   assert.match(prompts.at(-1), /Background helper reports/);
 });
+
+test('helpers of a chat that works in its project’s repository read the same repository, and leave tickets alone', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-helpers-repo-'));
+  const helperPrompts = [];
+  let round = 0;
+  const runtime = await createRuntime({
+    directory,
+    models: [{ id: 'test' }],
+    auth: { token: async () => 'fake', status: async () => ({ connected: true }) },
+    runners: {
+      execute: async (_runner, request) => {
+        if (request.action === 'probe') return { repository: '/fixture', tools: ['read_file', 'list_files', 'search_files'] };
+        if (request.action === 'provision') return { path: `/fixture/${request.workspaceId}`, branch: request.workspaceId };
+        if (request.action === 'diff') return { digest: 'same' };
+        return { content: 'export const ok = true;\n' };
+      },
+    },
+    generate: async function* (input) {
+      const prompt = JSON.stringify(input.prompt);
+      if (prompt.includes('You are a helper')) {
+        helperPrompts.push(input.prompt);
+        yield { type: 'result', message: text('auth is fine') };
+        return;
+      }
+      round++;
+      yield {
+        type: 'result',
+        message:
+          round === 1
+            ? calls(['h-1', 'start_helper', { title: 'Auth', task: 'Look at auth' }])
+            : round === 2
+              ? calls(['w-1', 'wait_for_helpers', {}])
+              : text('Done'),
+      };
+    },
+  });
+  t.after(() => runtime.close());
+  const command = (action, input = {}) => runtime.command({ action, client: 'helpers-test', ...input });
+  const runner = await command('registerRunner', { name: 'Fixture', kind: 'local', repository: '/fixture', projectIds: ['agent-platform'] });
+  const project = (await runtime.snapshot()).projects.find((p) => p.id === 'agent-platform');
+  await command('setPlacement', { projectId: project.id, revision: project.revision, placement: { mode: 'pinned', runnerId: runner.id } });
+  const { sessionId } = await command('createConversation', { requestId: 'helpers-repo', projectId: 'agent-platform', placement: { mode: 'inherit' } });
+  await command('claim', { sessionId });
+  await command('start', { sessionId, requestId: 'go', text: 'Check the app', model: 'test' });
+  const session = async () => (await runtime.snapshot(sessionId)).sessions[0];
+  await until(async () => (await session()).events.some((e) => e.type === 'assistant' && e.text === 'Done'));
+  assert.equal(helperPrompts.length, 1);
+  const texts = [];
+  JSON.stringify(helperPrompts[0], (_key, value) => (typeof value === 'string' && texts.push(value), value));
+  const policy = JSON.parse(texts.join('\n').match(/Tool policy for this turn[^\n]*\n(\{[^\n]*\})/)[1]);
+  assert.ok(policy.available.includes('read_file'), 'the helper can read the repository');
+  for (const name of ['create_ticket', 'update_ticket', 'move_ticket', 'request_execution'])
+    assert.ok(policy.blocked.some((b) => b.name === name), `${name} is blocked for helpers`);
+});

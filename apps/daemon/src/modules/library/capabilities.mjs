@@ -42,6 +42,8 @@ const safePath = (path) =>
   !/[\x00-\x1f]/.test(path);
 const refKey = (r) => r.snapshotId ?? `${r.name}@${r.version}`;
 const toolHash = (t) => digest(JSON.stringify(t));
+/** Helpers investigate and report back; tickets are the parent chat's to change. */
+const HELPER_BLOCKED = ['create_ticket', 'link_ticket', 'update_ticket', 'move_ticket', 'request_execution', 'release_assignment'];
 
 // Pure, bounded parser. Importing a skill never evaluates scripts or resolves links.
 /** Tools that change something, held back while a chat is in plan mode. */
@@ -307,6 +309,8 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         reason = 'Only available in a chat';
       else if (['start_helper', 'wait_for_helpers'].includes(t.name) && s.helperOf)
         reason = 'Helpers can’t start helpers';
+      else if (HELPER_BLOCKED.includes(t.name) && s.helperOf)
+        reason = 'Helpers read and report; the chat that started them changes tickets';
       else if (['submit_step', 'finish_incomplete'].includes(t.name) && !workflow)
         reason = 'Only available in an agent workflow step';
       else if (
