@@ -41,6 +41,8 @@ type Props = {
   ) => void;
   inboxCount: number;
   search: ReactNode;
+  /** The current project's harbour picture, shown above Settings while the sidebar is open. */
+  harbour?: ReactNode;
   /** Opens the New project dialog; left out while Convoy can't take changes. */
   newProject?: () => void;
 };
@@ -59,6 +61,7 @@ export function Sidebar({
   openProject,
   inboxCount,
   search,
+  harbour,
   newProject,
 }: Props) {
   // Projects the person opened or closed by hand; the others follow the current project.
@@ -257,6 +260,7 @@ export function Sidebar({
           )}
         </>
       )}
+      {!collapsed && !isSettingsPage(page) && harbour}
       <div className="navigation-bottom">
         {!isSettingsPage(page) && (
           <nav aria-label="Configuration">

@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+const compile = async (path) =>
+  ts.transpileModule(await readFile(new URL(path, import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+const url = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+const runState = url(await compile('../../apps/web/src/shared/lib/run-state.ts'));
+const cardSignal = url(
+  (await compile('../../apps/web/src/features/board/card-signal.ts')).replace(
+    "'../../shared/lib/run-state'",
+    `'${runState}'`,
+  ),
+);
+const sprints = url(
+  "export const isDoneStatus = (s) => /^(done|complete|completed|closed|shipped)$/i.test(s.trim());\nexport const isEpic = (t) => t.workType === 'epic';",
+);
+const board = url(`export { cardSignal } from '${cardSignal}';\nexport * from '${sprints}';`);
+const { harbourSummary } = await import(
+  url(
+    (await compile('../../apps/web/src/features/harbour/harbour-summary.ts'))
+      .replace("'../../shared/lib/run-state'", `'${runState}'`)
+      .replace("'../board'", `'${board}'`),
+  )
+);
+
+const ticket = (id, extra = {}) => ({ id, title: `T${id}`, projectId: 'p', status: 'Backlog', ...extra });
+
+test('the harbour sorts open tickets into underway, in port, needs you and failing', () => {
+  const sessions = [
+    { id: 's1', status: 'running', activeTicketId: 2 },
+    { id: 's2', status: 'failed', activeTicketId: 3 },
+    { id: 's3', status: 'running', activeTicketId: 4, pending: { id: 'x' } },
+  ];
+  const summary = harbourSummary(
+    [
+      ticket(1),
+      ticket(2, { executionSessionId: 's1' }),
+      ticket(3, { executionSessionId: 's2' }),
+      ticket(4, { executionSessionId: 's3' }),
+      ticket(5, { status: 'Done' }),
+      ticket(6, { projectId: 'other' }),
+      ticket(7, { workType: 'epic' }),
+    ],
+    sessions,
+    'p',
+  );
+  const ids = (list) => list.map((t) => t.id);
+  assert.deepEqual(ids(summary.underway), [2]);
+  assert.deepEqual(ids(summary.inPort), [1, 3, 4]);
+  assert.deepEqual(ids(summary.failing), [3]);
+  assert.deepEqual(ids(summary.needsYou), [4]);
+});
