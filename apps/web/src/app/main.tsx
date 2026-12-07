@@ -13,7 +13,16 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfirmHost } from '../shared/ui/ConfirmDialog';
-import { ArrowLeft, Check, CircleAlert, Copy, Menu as MenuIcon, Plus, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  CircleAlert,
+  Copy,
+  Link2,
+  Menu as MenuIcon,
+  Plus,
+  X,
+} from 'lucide-react';
 import '../shared/styles/tokens.css';
 import '../shared/styles/styles.css';
 import '../shared/styles/minimal.css';
@@ -1035,6 +1044,14 @@ function App() {
                     session={currentExecution}
                   />
                 )}
+                <button
+                  type="button"
+                  aria-label="Copy link"
+                  title="Copy link"
+                  onClick={() => void copyLink()}
+                >
+                  <Link2 size={15} aria-hidden="true" />
+                </button>
                 <Menu
                   label="Ticket options"
                   open={ticketMenuOpen}
@@ -1042,14 +1059,6 @@ function App() {
                   closeOnSelect={false}
                   locked={ticketMenuCommandActive}
                 >
-                  <button
-                    onClick={() => {
-                      void copyLink();
-                      setTicketMenuOpen(false);
-                    }}
-                  >
-                    Copy link
-                  </button>
                   <button
                     disabled={ticketMenuCommandActive}
                     onClick={() => {

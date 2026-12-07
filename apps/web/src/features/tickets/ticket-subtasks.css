@@ -79,17 +79,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The sub-task's status as a small label tinted with its board column's colour. */
 .ticket-subtask-status {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--color-text-muted);
+  justify-self: end;
+  max-width: 100%;
+  padding: 1px 8px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--status-color) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--status-color) 14%, var(--color-surface));
+  color: color-mix(in srgb, var(--status-color) 55%, var(--color-text));
   font-size: var(--text-xs);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ticket-subtask-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.ticket-subtask.done .ticket-subtask-title {
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
 }
 .ticket-subtask-assignee:not(:empty) {
   display: inline-flex;
