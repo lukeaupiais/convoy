@@ -38,14 +38,14 @@ delete leaves a tombstone ("Comment deleted"), so the sequence never has gaps.
 
 ## Entry kinds
 
-| Kind | Written by | Data |
-| --- | --- | --- |
-| `created` | Work | origin |
-| `comment` | Work, from `addTicketComment` | body, editedAt?, deleted? |
-| `fieldChanged` | Work | field, from, to (title and description record only that they changed) |
-| `moved` | Work, from `setBoardPlacement` | board, from column, to column |
-| `relationChanged` | Work | related ticket, kind, linked or unlinked |
-| `run` | control plane, through a Work command | workflow name, state (started, waiting for review, finished, failed, cancelled), run ID |
+| Kind              | Written by                            | Data                                                                                    |
+| ----------------- | ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `created`         | Work                                  | origin                                                                                  |
+| `comment`         | Work, from `addTicketComment`         | body, editedAt?, deleted?                                                               |
+| `fieldChanged`    | Work                                  | field, from, to (title and description record only that they changed)                   |
+| `moved`           | Work, from `setBoardPlacement`        | board, from column, to column                                                           |
+| `relationChanged` | Work                                  | related ticket, kind, linked or unlinked                                                |
+| `run`             | control plane, through a Work command | workflow name, state (started, waiting for review, finished, failed, cancelled), run ID |
 
 `run` entries follow the plain-language states of the ticket view's run row.
 Work stays unaware of workflows: the control plane hands it the run facts
@@ -82,8 +82,9 @@ first entry after the upgrade is whatever happens next.
 
 ## Interface
 
-- The ticket view's main column shows the description, then the timeline, then
-  a comment box ("Leave a comment…", Ctrl or ⌘+Enter to send).
+- The ticket view's main column shows the description, then the timeline
+  (Comments by default; All and History beside it), with a comment box ("Add a
+  comment…", Ctrl or ⌘+Enter to send) kept at its foot.
 - Each entry is one line with the actor, a plain sentence and a relative time,
   such as "Luke moved this from Ready to In progress · 2h". Comments render
   their Markdown body.

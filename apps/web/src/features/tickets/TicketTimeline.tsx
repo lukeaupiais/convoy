@@ -19,7 +19,38 @@ import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { MentionTextarea } from './MentionTextarea';
 import { editableComment, mentionCandidates, storedComment, type Mentioned } from './mentions';
 
-/** The ticket's activity, oldest first, ending in a comment box. */
+type ActivityFilter = 'all' | 'comments' | 'history';
+const activityFilters: [ActivityFilter, string][] = [
+  ['all', 'All'],
+  ['comments', 'Comments'],
+  ['history', 'History'],
+];
+
+/** A person's initials for their avatar: "Maya Kerr" is MK. */
+export const nameInitials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+/** The people a comment on this ticket can mention, best matches first. */
+function commentCandidates(state: RuntimeState, ticket: Ticket) {
+  return (query: string) =>
+    mentionCandidates(
+      (state.projectMembers ?? []).filter((member) => member.projectId === ticket.projectId),
+      {
+        assigneeId: ticket.assignee?.kind === 'user' ? ticket.assignee.id : undefined,
+        reviewerId: ticket.reviewerId,
+        currentUserId: state.currentUser?.id,
+      },
+      query,
+    );
+}
+
+/** The ticket's activity, oldest first, like Jira's: All, Comments or History. */
 export function TicketTimeline({
   state,
   ticket,
@@ -31,17 +62,14 @@ export function TicketTimeline({
   runtimeAvailable: boolean;
   onError: (message: string) => void;
 }) {
-  const [draft, setDraft] = useState('');
-  // The people picked from the suggestions, so their `@Name` is stored as a mention.
-  const [picked, setPicked] = useState<Mentioned[]>([]);
-  const [requestId, setRequestId] = useState(newId);
+  const [filter, setFilter] = useState<ActivityFilter>('comments');
   const [editing, setEditing] = useState<{
     id: string;
     body: string;
     picked: Mentioned[];
   } | null>(null);
   // Which action is running, so its button can say so.
-  const [pending, setPending] = useState<'' | 'post' | 'save' | 'other'>('');
+  const [pending, setPending] = useState<'' | 'save' | 'other'>('');
   const busy = pending !== '';
   const [older, setOlder] = useState<TicketActivityEntry[]>([]);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -69,17 +97,8 @@ export function TicketTimeline({
       (id === state.currentUser?.id ? state.currentUser.displayName : undefined),
   };
   const now = Date.now();
-  const candidates = (query: string) =>
-    mentionCandidates(
-      (state.projectMembers ?? []).filter((member) => member.projectId === ticket.projectId),
-      {
-        assigneeId: ticket.assignee?.kind === 'user' ? ticket.assignee.id : undefined,
-        reviewerId: ticket.reviewerId,
-        currentUserId: state.currentUser?.id,
-      },
-      query,
-    );
-  async function run(action: () => Promise<unknown>, kind: 'post' | 'save' | 'other' = 'other') {
+  const candidates = commentCandidates(state, ticket);
+  async function run(action: () => Promise<unknown>, kind: 'save' | 'other' = 'other') {
     setPending(kind);
     try {
       await action();
@@ -89,23 +108,6 @@ export function TicketTimeline({
       return false;
     } finally {
       setPending('');
-    }
-  }
-  async function send() {
-    if (!draft.trim()) return;
-    const sent = await run(
-      () =>
-        command('addTicketComment', {
-          ticketId: ticket.id,
-          body: storedComment(draft, picked),
-          requestId,
-        }),
-      'post',
-    );
-    if (sent) {
-      setDraft('');
-      setPicked([]);
-      setRequestId(newId());
     }
   }
   async function saveEdit() {
@@ -120,11 +122,30 @@ export function TicketTimeline({
     );
     if (saved) setEditing(null);
   }
+  const shown = entries
+    .filter(shownInTimeline)
+    .filter((entry) =>
+      filter === 'all' ? true : (entry.kind === 'comment') === (filter === 'comments'),
+    );
   const mine = (entry: TicketActivityEntry) =>
     entry.actor.kind === 'user' && entry.actor.id === state.currentUser?.id;
   return (
     <section ref={timeline} className="ticket-timeline" aria-label="Activity">
-      <h2 className="sr-only">Activity</h2>
+      <header className="ticket-timeline-heading">
+        <h2>Activity</h2>
+        <div className="ticket-timeline-filter" role="group" aria-label="Show">
+          {activityFilters.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </header>
       {firstSequence > 1 && (
         <button
           type="button"
@@ -144,10 +165,22 @@ export function TicketTimeline({
           {loadingOlder ? 'Loading older activity…' : 'Show older activity'}
         </button>
       )}
+      {!shown.length && (
+        <p className="ticket-empty">
+          {filter === 'comments' ? 'No comments yet.' : 'Nothing has happened yet.'}
+        </p>
+      )}
       <ol>
-        {entries.filter(shownInTimeline).map((entry) =>
+        {shown.map((entry) =>
           entry.kind === 'comment' ? (
             <li key={entry.id} className="ticket-timeline-comment">
+              <span className="ticket-avatar" aria-hidden="true">
+                {nameInitials(
+                  mine(entry)
+                    ? (state.currentUser?.displayName ?? 'You')
+                    : activityActorName(entry.actor, names),
+                )}
+              </span>
               <header>
                 <strong>{activityActorName(entry.actor, names)}</strong>
                 <time dateTime={entry.at} title={formatDateTime(entry.at)}>
@@ -240,35 +273,77 @@ export function TicketTimeline({
           ),
         )}
       </ol>
-      <div className="ticket-comment-box">
-        <MentionTextarea
-          aria-label="Leave a comment"
-          placeholder="Leave a comment… Type @ to mention someone."
-          value={draft}
-          disabled={!runtimeAvailable}
-          candidates={candidates}
-          onChange={setDraft}
-          onPick={(person) => setPicked((current) => [...current, person])}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-        />
-        {draft.trim() && (
-          <div>
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || !runtimeAvailable}
-              onClick={() => void send()}
-            >
-              {pending === 'post' ? 'Posting…' : 'Comment'}
-            </button>
-          </div>
-        )}
-      </div>
     </section>
+  );
+}
+
+/** The comment box, kept at the foot of the ticket like Jira's. */
+export function TicketCommentBox({
+  state,
+  ticket,
+  runtimeAvailable,
+  onError,
+}: {
+  state: RuntimeState;
+  ticket: Ticket;
+  runtimeAvailable: boolean;
+  onError: (message: string) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  // The people picked from the suggestions, so their `@Name` is stored as a mention.
+  const [picked, setPicked] = useState<Mentioned[]>([]);
+  const [requestId, setRequestId] = useState(newId);
+  const [posting, setPosting] = useState(false);
+  async function send() {
+    if (!draft.trim() || posting) return;
+    setPosting(true);
+    try {
+      await command('addTicketComment', {
+        ticketId: ticket.id,
+        body: storedComment(draft, picked),
+        requestId,
+      });
+      setDraft('');
+      setPicked([]);
+      setRequestId(newId());
+    } catch (reason) {
+      onError(errorMessage(reason));
+    } finally {
+      setPosting(false);
+    }
+  }
+  return (
+    <div className="ticket-comment-box ticket-comment-dock">
+      <span className="ticket-avatar" aria-hidden="true">
+        {nameInitials(state.currentUser?.displayName ?? 'You')}
+      </span>
+      <MentionTextarea
+        aria-label="Add a comment"
+        placeholder="Add a comment… Type @ to mention someone."
+        value={draft}
+        disabled={!runtimeAvailable}
+        candidates={commentCandidates(state, ticket)}
+        onChange={setDraft}
+        onPick={(person) => setPicked((current) => [...current, person])}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            void send();
+          }
+        }}
+      />
+      {draft.trim() && (
+        <div>
+          <button
+            type="button"
+            className="primary"
+            disabled={posting || !runtimeAvailable}
+            onClick={() => void send()}
+          >
+            {posting ? 'Posting…' : 'Comment'}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

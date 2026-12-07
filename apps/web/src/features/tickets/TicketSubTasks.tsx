@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { command, type RuntimeState, type Ticket } from '../../shared/api/runtime';
 import { newId } from '../../shared/lib/browser';
 import { errorMessage } from '../../shared/lib/error';
@@ -23,14 +23,18 @@ export function TicketSubTasks({
   ticket,
   runtimeAvailable,
   onSelectTicket,
+  adding,
+  onAddingChange: setAdding,
 }: {
   state: RuntimeState;
   ticket: Ticket;
   runtimeAvailable: boolean;
   onSelectTicket: (id: number) => void;
+  /** Whether the new sub-task form is open; the ticket's Sub-task button opens it. */
+  adding: boolean;
+  onAddingChange: (adding: boolean) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
-  const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -105,12 +109,7 @@ export function TicketSubTasks({
       ];
     });
   const list = rows(ticket.id, 0);
-  if (!list.length && !adding)
-    return runtimeAvailable ? (
-      <button type="button" className="ticket-subtask-add" onClick={() => setAdding(true)}>
-        <Plus size={14} aria-hidden="true" /> Add sub-task
-      </button>
-    ) : null;
+  if (!list.length && !adding) return null;
   return (
     <section className="ticket-subtasks" aria-label="Sub-tasks">
       <h3>
@@ -128,7 +127,7 @@ export function TicketSubTasks({
         )}
       </h3>
       <ul>{list}</ul>
-      {adding ? (
+      {adding && (
         <form
           className="ticket-subtask-form"
           onSubmit={(event) => {
@@ -140,26 +139,27 @@ export function TicketSubTasks({
             aria-label="Sub-task title"
             placeholder="What needs doing?"
             value={title}
-            disabled={busy}
+            disabled={busy || !runtimeAvailable}
             autoFocus
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') setAdding(false);
+              if (event.key !== 'Escape') return;
+              // Escape closes the form instead of the whole ticket.
+              event.stopPropagation();
+              setAdding(false);
             }}
           />
-          <button type="submit" className="primary" disabled={busy || !title.trim()}>
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || !runtimeAvailable || !title.trim()}
+          >
             Add
           </button>
           <button type="button" onClick={() => setAdding(false)}>
             Cancel
           </button>
         </form>
-      ) : (
-        runtimeAvailable && (
-          <button type="button" className="ticket-subtask-add" onClick={() => setAdding(true)}>
-            <Plus size={14} aria-hidden="true" /> Add sub-task
-          </button>
-        )
       )}
       {message && <p role="alert">{message}</p>}
     </section>
