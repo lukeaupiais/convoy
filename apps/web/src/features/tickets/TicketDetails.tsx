@@ -1,6 +1,6 @@
 import { reviewReached } from '../../shared/lib/review-reached';
 import { writableTicketStatuses } from '../integrations';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   ArrowLeft,
   FileText,
@@ -10,6 +10,7 @@ import {
   ExternalLink,
   ChevronDown,
   RefreshCw,
+  Link2,
   Workflow,
   X,
 } from 'lucide-react';
@@ -59,13 +60,12 @@ import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
 import { sourceOwnsBoardField } from '../board';
-import { Menu } from '../../shared/ui/Menu';
 import { PresenceNote } from '../../shared/ui/PresenceStack';
 import { TicketProductionLinks } from './TicketProductionLinks';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketChats } from './TicketChats';
 import { TicketSubTasks } from './TicketSubTasks';
-import { TicketTimeline } from './TicketTimeline';
+import { TicketCommentBox, TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { assigneeName } from './ticket-assignee';
 import { ticketStatusPlacement } from './ticket-status';
@@ -91,13 +91,17 @@ function TicketFiles({
   editing,
   runtimeAvailable,
   revisionChanged,
+  attachInput,
 }: {
   ticket: Ticket;
   editing: boolean;
   runtimeAvailable: boolean;
   revisionChanged: (revision: number) => void;
+  /** The file picker that the ticket's Attach button opens. */
+  attachInput?: RefObject<HTMLInputElement | null>;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  const ownInput = useRef<HTMLInputElement>(null);
+  const input = attachInput ?? ownInput;
   const [preview, setPreview] = useState<ContextFile | null>(null);
   const previewOpener = useRef<HTMLElement | null>(null);
   function openPreview(file: ContextFile) {
@@ -164,9 +168,19 @@ function TicketFiles({
       setBusy(false);
     }
   }
-  if (!editing && !files.length) return null;
+  const picker = (
+    <input
+      ref={input}
+      hidden
+      type="file"
+      multiple
+      onChange={(event) => void upload(event.target.files)}
+    />
+  );
+  if (!editing && !files.length) return attachInput ? picker : null;
   return (
     <section className="ticket-files" aria-label="Attachments">
+      {picker}
       <h3>Attachments</h3>
       <div className="ticket-file-list">
         {files.map((file) => (
@@ -196,23 +210,14 @@ function TicketFiles({
         ))}
       </div>
       {editing && (
-        <>
-          <input
-            ref={input}
-            hidden
-            type="file"
-            multiple
-            onChange={(event) => void upload(event.target.files)}
-          />
-          <button
-            type="button"
-            className="ticket-attach"
-            disabled={busy || !runtimeAvailable}
-            onClick={() => input.current?.click()}
-          >
-            <Paperclip size={14} /> {busy ? 'Adding…' : 'Add files'}
-          </button>
-        </>
+        <button
+          type="button"
+          className="ticket-attach"
+          disabled={busy || !runtimeAvailable}
+          onClick={() => input.current?.click()}
+        >
+          <Paperclip size={14} /> {busy ? 'Adding…' : 'Add files'}
+        </button>
       )}
       {error && <p role="alert">{error}</p>}
       {preview && (
@@ -302,6 +307,8 @@ export function TicketDetails({
     }
   }, [editing]);
   const [activePanel, setActivePanel] = useState<'overview' | 'workflow'>('overview');
+  const [addingSubTask, setAddingSubTask] = useState(false);
+  const attachInput = useRef<HTMLInputElement>(null);
   const [recovering, setRecovering] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -318,25 +325,24 @@ export function TicketDetails({
   const [remoteIssueId, setRemoteIssueId] = useState('');
   const [relatedTicketId, setRelatedTicketId] = useState('');
   const [showRelatedEditor, setShowRelatedEditor] = useState(false);
-  // Opened from Add field, the related ticket editor takes focus; when it closes, focus goes
-  // to its Add button, or back to Add field when the section goes away.
+  // Opened from Link ticket, the related ticket editor takes focus; when it closes, focus goes
+  // to its Add button, or back to Link ticket when the section goes away.
   const relatedOpened = useRef(false);
   useEffect(() => {
     if (showRelatedEditor) {
       if (relatedOpened.current) return;
       relatedOpened.current = true;
-      if (document.activeElement === document.body)
-        document
-          .querySelector<HTMLElement>(
-            `#related-ticket-editor-${ticket.id} .ticket-relation-form :is(button, input, select, textarea):not([tabindex="-1"])`,
-          )
-          ?.focus();
+      document
+        .querySelector<HTMLElement>(
+          `#related-ticket-editor-${ticket.id} .ticket-relation-form :is(button, input, select, textarea):not([tabindex="-1"])`,
+        )
+        ?.focus();
     } else if (relatedOpened.current) {
       relatedOpened.current = false;
       if (document.activeElement === document.body)
         (
           document.querySelector<HTMLElement>('.ticket-add-relation') ??
-          document.querySelector<HTMLElement>('.ticket-add-field .ui-menu-trigger')
+          document.querySelector<HTMLElement>('.ticket-quick-actions button:nth-child(2)')
         )?.focus();
     }
   }, [showRelatedEditor, ticket.id]);
@@ -633,14 +639,6 @@ export function TicketDetails({
   if (!editing)
     return (
       <section className="ticket-summary ticket-workspace">
-        <header className="ticket-titlebar">
-          <InlineTicketTitle
-            ticket={ticket}
-            editable={runtimeAvailable && inlineTextEditable(ticket, 'title')}
-            save={saveContent}
-          />
-        </header>
-
         {message && (
           <p className="ticket-feedback" role="status">
             {message}
@@ -652,6 +650,39 @@ export function TicketDetails({
           </p>
         )}
         <div className="ticket-layout">
+          <header className="ticket-titlebar">
+            <InlineTicketTitle
+              ticket={ticket}
+              editable={runtimeAvailable && inlineTextEditable(ticket, 'title')}
+              save={saveContent}
+            />
+            <div className="ticket-quick-actions">
+              <button
+                type="button"
+                disabled={!runtimeAvailable}
+                onClick={() => {
+                  setActivePanel('overview');
+                  setAddingSubTask(true);
+                }}
+              >
+                <Plus size={14} aria-hidden="true" /> Sub-task
+              </button>
+              <button
+                type="button"
+                disabled={!runtimeAvailable}
+                onClick={() => setShowRelatedEditor(true)}
+              >
+                <Link2 size={14} aria-hidden="true" /> Link ticket
+              </button>
+              <button
+                type="button"
+                disabled={!runtimeAvailable}
+                onClick={() => attachInput.current?.click()}
+              >
+                <Paperclip size={14} aria-hidden="true" /> Attach
+              </button>
+            </div>
+          </header>
           <div className="ticket-content">
             {session?.flow && (
               <div
@@ -716,6 +747,7 @@ export function TicketDetails({
               hidden={!!session?.flow && activePanel !== 'overview'}
             >
               <section className="ticket-record-content" aria-label="Ticket description">
+                <h3>Description</h3>
                 <InlineTicketDescription
                   ticket={ticket}
                   editable={runtimeAvailable && inlineTextEditable(ticket, 'description')}
@@ -737,6 +769,8 @@ export function TicketDetails({
                 ticket={ticket}
                 runtimeAvailable={runtimeAvailable}
                 onSelectTicket={onSelectTicket}
+                adding={addingSubTask}
+                onAddingChange={setAddingSubTask}
               />
               {/* Attachments belong to the description, so they sit above the activity. */}
               <TicketFiles
@@ -744,6 +778,7 @@ export function TicketDetails({
                 editing={false}
                 runtimeAvailable={runtimeAvailable}
                 revisionChanged={setRevision}
+                attachInput={attachInput}
               />
               <TicketPullRequests
                 state={state}
@@ -1143,6 +1178,15 @@ export function TicketDetails({
                 )}
               </section>
             )}
+            {(!session?.flow || activePanel === 'overview') && (
+              <TicketCommentBox
+                key={ticket.id}
+                state={state}
+                ticket={ticket}
+                runtimeAvailable={runtimeAvailable}
+                onError={setMessage}
+              />
+            )}
           </div>
           <aside className="ticket-sidebar" aria-label="Ticket context">
             <section className="ticket-properties-panel">
@@ -1253,35 +1297,14 @@ export function TicketDetails({
                   </div>
                 ))}
               </dl>
-              <Menu
-                label="Add field"
-                className="ticket-add-field"
-                align="start"
-                trigger={
-                  <>
-                    <Plus size={14} aria-hidden="true" /> Add field
-                  </>
-                }
+              <button
+                type="button"
+                className="ticket-text-action ticket-add-field"
+                disabled={!runtimeAvailable}
+                onClick={() => setEditing(true)}
               >
-                {!related.length && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={!runtimeAvailable}
-                    onClick={() => setShowRelatedEditor(true)}
-                  >
-                    Related ticket
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!runtimeAvailable}
-                  onClick={() => setEditing(true)}
-                >
-                  Custom field
-                </button>
-              </Menu>
+                <Plus size={14} aria-hidden="true" /> Add field
+              </button>
             </section>
             {(related.length > 0 || showRelatedEditor) && (
               <section className="ticket-context-related" aria-label="Related tickets">

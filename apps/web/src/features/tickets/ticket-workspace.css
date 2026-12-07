@@ -27,26 +27,42 @@ body .ticket-workspace-dialog > .inspector-pane {
   min-height: 100%;
 }
 .ticket-titlebar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 28px 32px 24px;
-  border-bottom: 1px solid var(--line);
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--sea) 12%, var(--paper)),
-    var(--paper) 75%
-  );
+  grid-area: title;
+  display: grid;
+  gap: 12px;
+  padding: 28px 32px 0;
 }
+/* Long titles stay readable: plain type, as in Jira and Linear. */
 body .ticket-titlebar h1 {
-  flex: 1 1 auto;
   margin: 0;
-  max-width: 42ch;
   color: var(--ink);
-  font: 600 30px/1.3 var(--font-display);
-  letter-spacing: 0.01em;
+  font: 650 24px/1.3 var(--font-sans);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+}
+.ticket-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ticket-detail .ticket-quick-actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.ticket-detail .ticket-quick-actions > button:enabled:hover {
+  border-color: var(--color-border-strong);
+}
+.ticket-quick-actions svg {
+  color: var(--color-text-muted);
 }
 .ticket-detail :is(.ticket-icon-action, .ticket-text-action) {
   display: inline-flex;
@@ -72,11 +88,21 @@ body .ticket-titlebar h1 {
 .ticket-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'title sidebar'
+    'content sidebar';
   flex: 1;
   min-width: 0;
 }
 .ticket-content {
+  grid-area: content;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+}
+.ticket-content > .ticket-panel:not([hidden]) {
+  flex: 1;
 }
 .ticket-tabs {
   display: flex;
@@ -379,6 +405,7 @@ body .ticket-titlebar h1 {
   border-color: var(--line);
 }
 .ticket-sidebar {
+  grid-area: sidebar;
   display: grid;
   align-content: start;
   gap: 28px;
@@ -723,7 +750,10 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     padding: 20px 16px;
   }
   .ticket-titlebar {
-    padding: 24px;
+    padding: 24px 24px 0;
+  }
+  .ticket-comment-dock {
+    padding-inline: 24px;
   }
   .ticket-tabs {
     padding-inline: 24px;
@@ -740,11 +770,14 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     margin: 0;
   }
   .ticket-titlebar {
-    gap: 12px;
-    padding: 20px;
+    order: -2;
+    padding: 20px 20px 0;
   }
   body .ticket-titlebar h1 {
-    font-size: 23px;
+    font-size: 21px;
+  }
+  .ticket-comment-dock {
+    padding: 12px 20px;
   }
   .ticket-layout {
     display: flex;
@@ -887,15 +920,53 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   margin-left: -10px;
   align-self: flex-start;
 }
-.ticket-add-field {
+.ticket-detail .ticket-add-field {
   margin-top: 12px;
-  margin-left: -6px;
+  margin-left: -9px;
 }
-.ticket-detail .ticket-add-field .ui-menu-trigger {
-  gap: 6px;
+.ticket-timeline-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.ticket-detail .ticket-timeline-heading h2 {
+  margin: 0;
+  line-height: 1.4;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.ticket-timeline-filter {
   display: inline-flex;
-  padding: 4px 6px;
-  font-size: 12px;
+  border: 1px solid var(--color-border);
+}
+.ticket-detail .ticket-timeline-filter button {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.ticket-detail .ticket-timeline-filter button[aria-pressed='true'] {
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 -2px var(--color-text);
+  color: var(--color-text);
+}
+.ticket-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-info);
+  color: var(--color-on-accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 .ticket-timeline ol {
   display: grid;
@@ -915,14 +986,28 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   font-size: var(--text-xs);
 }
 .ticket-timeline-comment {
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+.ticket-timeline-comment > .ticket-avatar {
+  grid-row: 1 / span 2;
+}
+.ticket-timeline-comment > :not(.ticket-avatar) {
+  grid-column: 2;
+}
+.ticket-timeline-comment .artifact-markdown > :first-child {
+  margin-top: 0;
+}
+.ticket-timeline-comment .artifact-markdown > :last-child {
+  margin-bottom: 0;
 }
 .ticket-timeline-comment > header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin-bottom: 2px;
   font-size: var(--text-sm);
 }
 .ticket-timeline-comment > header > span {
@@ -952,7 +1037,7 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 }
 .ticket-comment-box textarea {
   width: 100%;
-  min-height: 72px;
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
@@ -1005,6 +1090,25 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+/* The new comment box stays at the foot of the ticket while the rest scrolls. */
+.ticket-comment-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
+  padding: 14px 32px 18px;
+  border-top: 1px solid var(--color-border);
+  background: var(--paper);
+}
+.ticket-comment-dock > :not(.ticket-avatar) {
+  grid-column: 2;
+}
+.ticket-comment-dock > .ticket-avatar {
+  margin-top: 6px;
+}
 @media (hover: none) {
   .ticket-timeline-actions {
     opacity: 1;
@@ -1012,7 +1116,8 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 }
 @media (max-width: 600px) {
   .ticket-detail :is(.ticket-icon-action, .ticket-text-action),
-  .ticket-detail .ticket-add-field .ui-menu-trigger,
+  .ticket-detail .ticket-add-field,
+  .ticket-detail .ticket-quick-actions > button,
   .ticket-detail .ticket-timeline-actions button {
     min-width: 44px;
     min-height: 44px;

@@ -46,7 +46,7 @@ const js = (await transpile('../../apps/web/src/features/tickets/TicketTimeline.
       ? `from '${stubs[path].startsWith('data:') ? stubs[path] : url(stubs[path])}'`
       : match,
 );
-const { TicketTimeline } = await import(url(js));
+const { TicketTimeline, TicketCommentBox } = await import(url(js));
 const at = new Date().toISOString();
 const entry = (sequence, actor, kind, data) => ({
   id: `e${sequence}`,
@@ -58,9 +58,9 @@ const entry = (sequence, actor, kind, data) => ({
   data,
 });
 const me = { kind: 'user', id: 'u1' };
-const render = (ticketActivity, runtimeAvailable = true) =>
+const render = (ticketActivity, runtimeAvailable = true, component = TicketTimeline) =>
   renderToStaticMarkup(
-    createElement(TicketTimeline, {
+    createElement(component, {
       state: {
         ticketActivity,
         currentUser: { id: 'u1', displayName: 'Luke' },
@@ -97,7 +97,24 @@ test('older activity can be loaded when the first entry is not the start', () =>
 });
 
 test('the comment box is disabled while offline and Comment shows only with a draft', () => {
-  const html = render([], false);
-  assert.match(html, /<textarea aria-label="Leave a comment"[^>]*disabled=""/);
+  const html = render([], false, TicketCommentBox);
+  assert.match(html, /<textarea aria-label="Add a comment"[^>]*disabled=""/);
   assert.doesNotMatch(html, />Comment</);
+  assert.match(html, /class="ticket-avatar"[^>]*>L</);
+});
+
+test('activity opens on comments, with avatars, and history is one click away', () => {
+  const html = render([
+    entry(1, me, 'created', {}),
+    entry(2, { kind: 'user', id: 'u2' }, 'comment', { body: 'Hi' }),
+  ]);
+  assert.match(html, /<button type="button" aria-pressed="true">Comments<\/button>/);
+  assert.match(html, />History</);
+  assert.doesNotMatch(html, /created this ticket/);
+  assert.match(html, /class="ticket-avatar"[^>]*>S</);
+  assert.doesNotMatch(html, /<textarea/);
+});
+
+test('with no comments the activity says so', () => {
+  assert.match(render([entry(1, me, 'created', {})]), /No comments yet\./);
 });

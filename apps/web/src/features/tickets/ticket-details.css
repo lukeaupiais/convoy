@@ -513,3 +513,9 @@
     margin-inline: 16px;
   }
 }
+/* "Description" above the text, as small as the other section names. */
+.ticket-record-content > h3 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
