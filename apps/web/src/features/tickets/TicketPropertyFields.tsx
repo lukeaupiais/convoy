@@ -167,7 +167,7 @@ export function TicketReviewerField({
           void change(() => patch(ticket, { reviewerId: event.target.value || null }))
         }
       >
-        <option value="">No reviewer</option>
+        <option value="">None</option>
         {ticket.reviewerId && !members.some((member) => member.userId === ticket.reviewerId) && (
           <option value={ticket.reviewerId}>Unavailable person</option>
         )}
