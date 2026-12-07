@@ -130,7 +130,7 @@ item.
 ### Header and menu
 
 - Ticket options (⋯); Close ticket: visible.
-- Copy link (the ticket's address): menu.
+- Copy link (the ticket's address): the link button beside the menu.
 - Pin to sidebar or Unpin: menu.
 - Open chat, or one entry per linked conversation: menu.
 - Execution details: menu.

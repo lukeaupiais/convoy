@@ -68,7 +68,11 @@ export function TicketSubTasks({
       const assignee = ticketAssignee(t);
       const name = assigneeName(assignee, state.projectMembers);
       return [
-        <li key={t.id} className="ticket-subtask" style={{ '--depth': depth } as CSSProperties}>
+        <li
+          key={t.id}
+          className={`ticket-subtask${isDoneStatus(t.status) ? ' done' : ''}`}
+          style={{ '--depth': depth } as CSSProperties}
+        >
           {children ? (
             <button
               type="button"
@@ -90,12 +94,10 @@ export function TicketSubTasks({
             <span className="ticket-subtask-key">CVY-{t.id}</span>
             <span className="ticket-subtask-title">{t.title}</span>
           </button>
-          <span className="ticket-subtask-status">
-            <span
-              className="ticket-subtask-dot"
-              style={{ background: columnColor(column?.color) }}
-              aria-hidden="true"
-            />
+          <span
+            className="ticket-subtask-status"
+            style={{ '--status-color': columnColor(column?.color) } as CSSProperties}
+          >
             {column?.name ?? t.status}
           </span>
           <span
