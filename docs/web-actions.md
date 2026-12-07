@@ -176,11 +176,20 @@ item.
 
 ### Sidebar
 
-- Status (the board column, in its colour), Priority, Assignee, Reviewer,
-  Reporter (who created it), Label, and custom fields when set: shown. Status,
-  Priority, Reviewer and Label change in place: click the value and pick (Status
-  moves the card), or type a label and press Enter. Reporter is read-only. The
-  pencil (on hover) opens edit mode for custom fields, files and agent settings.
+- Status: a button in the board column's colour at the top; pick a column to
+  move the card. Read-only when another system owns it.
+- Hand to agent: beside Status, while no agent holds the ticket. Opens the
+  agent options at the project's defaults, or the setup checklist when the
+  project isn't ready for agents.
+- Details (folds): Assignee (with Assign to me), Reviewer, Priority, Label,
+  Sprint (when the project has sprints) and Due date, each changed in place.
+  Empty values read None.
+- Development (folds): Workflow (the run's state, or Not started) and Pull
+  request (the first linked one; jumps to the pull requests list).
+- More fields (folded): Type, Parent, Start date, Reporter (read-only) and
+  custom fields; Edit fields opens edit mode for custom fields, files and agent
+  settings.
+- Footer: when the ticket was created and by whom, and when it last changed.
 - Assignee: changed in place, to a project member, an agent or nobody.
   Assigning an agent moves the ticket to In progress and starts the project's
   default workflow on the project's runner; it's fixed while a run holds the
@@ -192,7 +201,6 @@ item.
   Agent, Workflow, Model and Runs on, each starting at the project default;
   More options holds permissions, tools and skills, and continuing an earlier
   chat; Assign and start.
-- Add field: opens edit mode for custom fields.
 - Related tickets: shown when there are any; open one; Add (link an existing
   ticket, or create and link a new one); Unlink (collapsed per row).
 - Open in the external source: when linked (collapsed).

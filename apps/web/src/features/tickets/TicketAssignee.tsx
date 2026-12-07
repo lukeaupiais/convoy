@@ -1,3 +1,4 @@
+import { Sailboat } from 'lucide-react';
 import { useState } from 'react';
 import { command, type RuntimeState, type Ticket } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
@@ -6,7 +7,13 @@ import { AgentSetupDialog } from './AgentSetupDialog';
 import { AssignAgentDialog } from './AssignAgentDialog';
 import { delegation, delegationHint } from './delegate';
 import { handOff } from './hand-off';
-import { assigneeChoices, assigneeValue, parseAssignee, ticketAssignee } from './ticket-assignee';
+import {
+  assigneeChoices,
+  assigneeValue,
+  knownAgents,
+  parseAssignee,
+  ticketAssignee,
+} from './ticket-assignee';
 
 /** The picker entry that opens the options for handing the ticket to an agent. */
 const withOptions = 'agent-options';
@@ -38,6 +45,7 @@ export function TicketAssignee({
   const assignee = ticketAssignee(ticket);
   const plan = delegation(state, ticket);
   const choices = assigneeChoices(assignee, members);
+  const me = state.currentUser?.id ? `user:${state.currentUser.id}` : '';
 
   async function assign(value: string) {
     setError('');
@@ -100,6 +108,16 @@ export function TicketAssignee({
         </optgroup>
         <option value={withOptions}>Assign an agent with options…</option>
       </Select>
+      {me && assigneeValue(assignee) !== me && !locked && (
+        <button
+          type="button"
+          className="ticket-assign-me"
+          disabled={busy || !runtimeAvailable}
+          onClick={() => void assign(me)}
+        >
+          Assign to me
+        </button>
+      )}
       {error && (
         <p role="alert" className="ticket-property-error">
           {error}
@@ -122,6 +140,55 @@ export function TicketAssignee({
           close={() => setSettingUp('')}
         />
       )}
+    </>
+  );
+}
+
+/**
+ * Hand the ticket to an agent in one click from the top of the sidebar: the agent options open at
+ * the project's defaults, or the setup checklist when the project isn't ready for agents yet.
+ */
+export function HandToAgent({
+  state,
+  ticket,
+  runtimeAvailable,
+}: {
+  state: RuntimeState;
+  ticket: Ticket;
+  runtimeAvailable: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const plan = delegation(state, ticket);
+  const current = ticketAssignee(ticket);
+  const agent = current?.kind === 'agent' ? current.name : knownAgents[0];
+  return (
+    <>
+      <button
+        type="button"
+        className="ticket-hand-to-agent"
+        disabled={!runtimeAvailable}
+        title={delegationHint(plan)}
+        onClick={() => setOpen(true)}
+      >
+        <Sailboat size={15} aria-hidden="true" /> Hand to agent
+      </button>
+      {open &&
+        (plan.missing.length ? (
+          <AgentSetupDialog
+            state={state}
+            ticket={ticket}
+            agent={agent}
+            runtimeAvailable={runtimeAvailable}
+            close={() => setOpen(false)}
+          />
+        ) : (
+          <AssignAgentDialog
+            state={state}
+            ticket={ticket}
+            runtimeAvailable={runtimeAvailable}
+            close={() => setOpen(false)}
+          />
+        ))}
     </>
   );
 }

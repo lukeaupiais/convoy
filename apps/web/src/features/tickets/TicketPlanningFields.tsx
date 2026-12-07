@@ -37,14 +37,19 @@ function usePlanning(ticket: Ticket) {
  * Jira's planning fields: the work type, then each other field only once it means something: Sprint when the project has
  * sprints, Parent (an epic or any other ticket, for sub-tasks), and the dates the Timeline draws.
  */
+type PlanningField = 'type' | 'sprint' | 'parent' | 'startDate' | 'dueDate';
+
 export function TicketPlanningFields({
   state,
   ticket,
   runtimeAvailable,
+  fields,
 }: {
   state: RuntimeState;
   ticket: Ticket;
   runtimeAvailable: boolean;
+  /** Which of the fields to show here; the sidebar splits them between Details and More fields. */
+  fields: PlanningField[];
 }) {
   const sprints = openSprints(state, ticket.projectId);
   const current = (state.sprints ?? []).find((s) => s.id === ticket.sprintId);
@@ -56,34 +61,37 @@ export function TicketPlanningFields({
   const parent = usePlanning(ticket);
   const dates = usePlanning(ticket);
   const disabled = !runtimeAvailable;
+  const shows = (field: PlanningField) => fields.includes(field);
   return (
     <>
-      <div>
-        <dt>Type</dt>
-        <dd className="ticket-type-field">
-          <WorkTypeIcon type={type} />
-          <Select
-            aria-label="Type"
-            className="ticket-property-picker"
-            value={type.id}
-            disabled={disabled || typeChange.busy}
-            onChange={(e) => void typeChange.save({ workType: e.target.value })}
-          >
-            {!types.some((t) => t.id === type.id) && <option value={type.id}>{type.name}</option>}
-            {types.map((t) => (
-              <option
-                key={t.id}
-                value={t.id}
-                disabled={t.topLevel && ticket.parentId !== undefined}
-              >
-                {t.name}
-              </option>
-            ))}
-          </Select>
-          {typeChange.message}
-        </dd>
-      </div>
-      {(sprints.length > 0 || current) && !isEpic(ticket) && (
+      {shows('type') && (
+        <div>
+          <dt>Type</dt>
+          <dd className="ticket-type-field">
+            <WorkTypeIcon type={type} />
+            <Select
+              aria-label="Type"
+              className="ticket-property-picker"
+              value={type.id}
+              disabled={disabled || typeChange.busy}
+              onChange={(e) => void typeChange.save({ workType: e.target.value })}
+            >
+              {!types.some((t) => t.id === type.id) && <option value={type.id}>{type.name}</option>}
+              {types.map((t) => (
+                <option
+                  key={t.id}
+                  value={t.id}
+                  disabled={t.topLevel && ticket.parentId !== undefined}
+                >
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+            {typeChange.message}
+          </dd>
+        </div>
+      )}
+      {shows('sprint') && (sprints.length > 0 || current) && !isEpic(ticket) && (
         <div>
           <dt>Sprint</dt>
           <dd>
@@ -106,7 +114,7 @@ export function TicketPlanningFields({
           </dd>
         </div>
       )}
-      {parents.length > 0 && (
+      {shows('parent') && parents.length > 0 && (
         <div>
           <dt>Parent</dt>
           <dd>
@@ -130,10 +138,10 @@ export function TicketPlanningFields({
           </dd>
         </div>
       )}
-      {(['startDate', 'dueDate'] as const).map((field) => (
+      {(['startDate', 'dueDate'] as const).filter(shows).map((field) => (
         <div key={field}>
           <dt>{field === 'startDate' ? 'Start date' : 'Due date'}</dt>
-          <dd>
+          <dd className="ticket-date-field" data-empty={!ticket[field]}>
             <input
               type="date"
               aria-label={field === 'startDate' ? 'Start date' : 'Due date'}
@@ -143,7 +151,7 @@ export function TicketPlanningFields({
               disabled={disabled || dates.busy}
               onChange={(e) => void dates.save({ [field]: e.target.value || null })}
             />
-            {field === 'dueDate' && dates.message}
+            {dates.message}
           </dd>
         </div>
       ))}

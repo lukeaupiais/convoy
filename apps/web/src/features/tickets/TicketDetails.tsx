@@ -1,6 +1,6 @@
 import { reviewReached } from '../../shared/lib/review-reached';
 import { writableTicketStatuses } from '../integrations';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import {
   ArrowLeft,
   FileText,
@@ -34,7 +34,7 @@ import {
   workflowHumanTaskActions,
 } from '../workflows';
 import { ticketWorkflowActions } from './workflow-actions';
-import { TicketAssignee } from './TicketAssignee';
+import { HandToAgent, TicketAssignee } from './TicketAssignee';
 import {
   TicketLabelField,
   TicketPriorityField,
@@ -59,7 +59,7 @@ import {
 import { TicketExecution } from './TicketExecution';
 import { InlineTicketDescription, InlineTicketTitle } from './TicketInlineEdit';
 import { inlineTextEditable, type InlineTextPatch } from './ticket-inline-edit';
-import { sourceOwnsBoardField } from '../board';
+import { columnColor, sourceOwnsBoardField } from '../board';
 import { PresenceNote } from '../../shared/ui/PresenceStack';
 import { TicketProductionLinks } from './TicketProductionLinks';
 import { TicketPullRequests } from './TicketPullRequests';
@@ -68,6 +68,7 @@ import { TicketSubTasks } from './TicketSubTasks';
 import { TicketCommentBox, TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { assigneeName } from './ticket-assignee';
+import { activityActorName, relativeTime } from './ticket-activity';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-details.css';
 import './ticket-workspace.css';
@@ -257,6 +258,16 @@ function TicketFiles({
   );
 }
 
+/** "9m ago", or "just now". */
+function ago(at: string) {
+  const time = relativeTime(at, Date.now());
+  return time === 'now' ? 'just now' : `${time} ago`;
+}
+
+/** A pull request's state in a word, as GitHub says it. */
+const pullRequestWord = (pull: { state: string; draft: boolean }) =>
+  pull.state === 'open' && pull.draft ? 'draft' : pull.state;
+
 /** Beside the run's word: what it waits on when it needs you, else the workflow's name. */
 function ticketRunDetail(session: Session, word: RunWordValue, workflowName: string) {
   if (word !== 'Needs you' && word !== 'Failed') return workflowName;
@@ -288,8 +299,8 @@ export function TicketDetails({
   onOpenConversation?: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  // Edit properties swaps the ticket for a form: focus its first property, and return to
-  // Edit properties when the form closes.
+  // Edit fields swaps the ticket for a form: focus its first property, and return to
+  // Edit fields when the form closes.
   const editForm = useRef<HTMLFormElement>(null);
   const editOpened = useRef(false);
   useEffect(() => {
@@ -303,11 +314,12 @@ export function TicketDetails({
     } else if (editOpened.current) {
       editOpened.current = false;
       if (document.activeElement === document.body)
-        document.querySelector<HTMLElement>('.ticket-edit-properties')?.focus();
+        document.querySelector<HTMLElement>('.ticket-more-fields .ticket-add-field')?.focus();
     }
   }, [editing]);
   const [activePanel, setActivePanel] = useState<'overview' | 'workflow'>('overview');
   const [addingSubTask, setAddingSubTask] = useState(false);
+  const [moreFieldsOpen, setMoreFieldsOpen] = useState(false);
   const attachInput = useRef<HTMLInputElement>(null);
   const [recovering, setRecovering] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
@@ -495,6 +507,20 @@ export function TicketDetails({
   const session = state.sessions.find(
     (value) => value.id === ticket.executionSessionId && value.activeTicketId === ticket.id,
   );
+  const runHoldsTicket =
+    !!session?.flow && !['completed', 'cancelled'].includes(session.flow.status);
+  const assignedAgent = ticket.assignee?.kind === 'agent';
+  const pullRequests = (state.pullRequests ?? [])
+    .filter((pull) => pull.ticketId === ticket.id)
+    .sort((a, b) => Number(b.state === 'open') - Number(a.state === 'open'));
+  const pullRequest = pullRequests[0];
+  const activity = (state.ticketActivity ?? []).filter((entry) => entry.ticketId === ticket.id);
+  const created = activity.find((entry) => entry.kind === 'created');
+  const lastChange = activity.at(-1);
+  const activityNames = {
+    currentUserId: state.currentUser?.id,
+    userName: (id: string) => members.find((member) => member.userId === id)?.displayName,
+  };
   const approvalTargetNodeId = session
     ? requiredGateActivityTarget(session, state.workflowActivities)
     : undefined;
@@ -1189,123 +1215,182 @@ export function TicketDetails({
             )}
           </div>
           <aside className="ticket-sidebar" aria-label="Ticket context">
+            <div
+              className="ticket-sidebar-actions"
+              style={
+                {
+                  '--status-color': statusPlacement
+                    ? columnColor(statusPlacement.column.color)
+                    : undefined,
+                } as CSSProperties
+              }
+            >
+              <TicketStatusField
+                ticket={ticket}
+                placement={statusPlacement}
+                choices={statusChoices}
+                locked={sourceOwnsStatus || statusColumnLocked}
+                runtimeAvailable={runtimeAvailable}
+              />
+              {!assignedAgent && !runHoldsTicket && (
+                <HandToAgent state={state} ticket={ticket} runtimeAvailable={runtimeAvailable} />
+              )}
+            </div>
             <section className="ticket-properties-panel">
               <h2 className="sr-only">Properties</h2>
-              <button
-                type="button"
-                className="ticket-icon-action ticket-edit-properties"
-                disabled={!runtimeAvailable}
-                title="Custom fields, files and agent settings"
-                aria-label="Edit custom fields, files and agent settings"
-                onClick={() => setEditing(true)}
-              >
-                <Pencil size={14} aria-hidden="true" />
-              </button>
-              <dl className="ticket-property-list" aria-label="Ticket properties">
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    <TicketStatusField
-                      ticket={ticket}
-                      placement={statusPlacement}
-                      choices={statusChoices}
-                      locked={sourceOwnsStatus || statusColumnLocked}
-                      runtimeAvailable={runtimeAvailable}
-                    />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Priority</dt>
-                  <dd>
-                    <TicketPriorityField ticket={ticket} runtimeAvailable={runtimeAvailable} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Assignee</dt>
-                  <dd>
-                    <TicketAssignee
-                      state={state}
-                      ticket={ticket}
-                      runtimeAvailable={runtimeAvailable}
-                      locked={
-                        !!session?.flow && !['completed', 'cancelled'].includes(session.flow.status)
-                      }
-                    />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Reviewer</dt>
-                  <dd>
-                    <TicketReviewerField
-                      ticket={ticket}
-                      members={members}
-                      runtimeAvailable={runtimeAvailable}
-                    />
-                  </dd>
-                </div>
-                {ticket.reporterId && (
+              <details className="ticket-field-group" open>
+                <summary>Details</summary>
+                <dl className="ticket-property-list" aria-label="Details">
                   <div>
-                    <dt>Reporter</dt>
-                    <dd>
-                      {ticket.reporterId === state.currentUser?.id
-                        ? state.currentUser.displayName
-                        : assigneeName({ kind: 'user', id: ticket.reporterId }, members)}
+                    <dt>Assignee</dt>
+                    <dd className="ticket-assignee-field">
+                      <TicketAssignee
+                        state={state}
+                        ticket={ticket}
+                        runtimeAvailable={runtimeAvailable}
+                        locked={runHoldsTicket}
+                      />
                     </dd>
                   </div>
-                )}
-                <div>
-                  <dt>Label</dt>
-                  <dd>
-                    <TicketLabelField ticket={ticket} runtimeAvailable={runtimeAvailable} />
-                  </dd>
-                </div>
-                <TicketPlanningFields
-                  state={state}
-                  ticket={ticket}
-                  runtimeAvailable={runtimeAvailable}
-                />
-                {session?.flow && (
+                  <div>
+                    <dt>Reviewer</dt>
+                    <dd>
+                      <TicketReviewerField
+                        ticket={ticket}
+                        members={members}
+                        runtimeAvailable={runtimeAvailable}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Priority</dt>
+                    <dd>
+                      <TicketPriorityField ticket={ticket} runtimeAvailable={runtimeAvailable} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Label</dt>
+                    <dd>
+                      <TicketLabelField ticket={ticket} runtimeAvailable={runtimeAvailable} />
+                    </dd>
+                  </div>
+                  <TicketPlanningFields
+                    state={state}
+                    ticket={ticket}
+                    runtimeAvailable={runtimeAvailable}
+                    fields={['sprint', 'dueDate']}
+                  />
+                </dl>
+              </details>
+              <details className="ticket-field-group" open>
+                <summary>Development</summary>
+                <dl className="ticket-property-list" aria-label="Development">
                   <div>
                     <dt>Workflow</dt>
                     <dd>
-                      <button
-                        type="button"
-                        className="ticket-run-field"
-                        onClick={() => {
-                          setActivePanel('workflow');
-                          requestAnimationFrame(() =>
-                            document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
-                          );
-                        }}
-                      >
-                        <RunWord word={sessionRunWord(session)} />
-                        <small>
-                          {ticketRunDetail(
-                            session,
-                            sessionRunWord(session),
-                            session.workflow?.name ?? ticket.workflow?.name ?? 'Workflow',
-                          )}
-                        </small>
-                      </button>
+                      {session?.flow ? (
+                        <button
+                          type="button"
+                          className="ticket-run-field"
+                          onClick={() => {
+                            setActivePanel('workflow');
+                            requestAnimationFrame(() =>
+                              document.getElementById(`ticket-workflow-tab-${ticket.id}`)?.focus(),
+                            );
+                          }}
+                        >
+                          <RunWord word={sessionRunWord(session)} />
+                          <small>
+                            {ticketRunDetail(
+                              session,
+                              sessionRunWord(session),
+                              session.workflow?.name ?? ticket.workflow?.name ?? 'Workflow',
+                            )}
+                          </small>
+                        </button>
+                      ) : (
+                        <span className="ticket-field-empty">Not started</span>
+                      )}
                     </dd>
                   </div>
-                )}
-                {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key}</dt>
-                    <dd>{scalarLabel(value)}</dd>
+                  <div>
+                    <dt>Pull request</dt>
+                    <dd>
+                      {pullRequest ? (
+                        <button
+                          type="button"
+                          className="ticket-text-action ticket-pull-field"
+                          onClick={() => {
+                            setActivePanel('overview');
+                            document
+                              .querySelector('.ticket-pull-requests')
+                              ?.scrollIntoView({ block: 'nearest' });
+                          }}
+                        >
+                          #{pullRequest.number} {pullRequestWord(pullRequest)}
+                          {pullRequests.length > 1 && ` +${pullRequests.length - 1}`}
+                        </button>
+                      ) : (
+                        <span className="ticket-field-empty">None linked</span>
+                      )}
+                    </dd>
                   </div>
-                ))}
-              </dl>
-              <button
-                type="button"
-                className="ticket-text-action ticket-add-field"
-                disabled={!runtimeAvailable}
-                onClick={() => setEditing(true)}
+                </dl>
+              </details>
+              <details
+                className="ticket-field-group ticket-more-fields"
+                open={moreFieldsOpen}
+                onToggle={(event) => setMoreFieldsOpen(event.currentTarget.open)}
               >
-                <Plus size={14} aria-hidden="true" /> Add field
-              </button>
+                <summary>
+                  More fields <small>Type, parent, reporter, dates</small>
+                </summary>
+                <dl className="ticket-property-list" aria-label="More fields">
+                  <TicketPlanningFields
+                    state={state}
+                    ticket={ticket}
+                    runtimeAvailable={runtimeAvailable}
+                    fields={['type', 'parent', 'startDate']}
+                  />
+                  {ticket.reporterId && (
+                    <div>
+                      <dt>Reporter</dt>
+                      <dd>
+                        {ticket.reporterId === state.currentUser?.id
+                          ? state.currentUser.displayName
+                          : assigneeName({ kind: 'user', id: ticket.reporterId }, members)}
+                      </dd>
+                    </div>
+                  )}
+                  {Object.entries(ticket.customFields ?? {}).map(([key, value]) => (
+                    <div key={key}>
+                      <dt>{key}</dt>
+                      <dd>{scalarLabel(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <button
+                  type="button"
+                  className="ticket-text-action ticket-add-field"
+                  disabled={!runtimeAvailable}
+                  title="Custom fields, files and agent settings"
+                  onClick={() => setEditing(true)}
+                >
+                  <Pencil size={14} aria-hidden="true" /> Edit fields
+                </button>
+              </details>
             </section>
+            {(created || lastChange) && (
+              <p className="ticket-sidebar-footer">
+                {created && (
+                  <span>
+                    Created {ago(created.at)} by{' '}
+                    {activityActorName(created.actor, activityNames).replace(/^You$/, 'you')}
+                  </span>
+                )}
+                {lastChange && <span>Updated {ago(lastChange.at)}</span>}
+              </p>
+            )}
             {(related.length > 0 || showRelatedEditor) && (
               <section className="ticket-context-related" aria-label="Related tickets">
                 <div className="ticket-sidebar-heading">

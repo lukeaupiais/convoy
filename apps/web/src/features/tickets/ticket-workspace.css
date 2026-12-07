@@ -87,7 +87,7 @@ body .ticket-titlebar h1 {
 }
 .ticket-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) 352px;
   grid-template-rows: auto 1fr;
   grid-template-areas:
     'title sidebar'
@@ -408,15 +408,161 @@ body .ticket-titlebar h1 {
   grid-area: sidebar;
   display: grid;
   align-content: start;
-  gap: 28px;
+  gap: 16px;
   min-width: 0;
-  padding: 24px;
+  padding: 22px 24px;
   border-left: 1px solid var(--line);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--sea) 5%, var(--surface)),
-    var(--paper)
-  );
+  background: color-mix(in srgb, var(--color-surface) 50%, var(--color-canvas));
+}
+/* Status as a button in its column's colour, then Hand to agent: the ticket's next moves. */
+.ticket-sidebar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ticket-sidebar-actions .select-control.ticket-property-picker {
+  width: auto;
+}
+.ticket-sidebar-actions .select-control.ticket-property-picker .select-trigger,
+.ticket-sidebar-actions .ticket-status {
+  min-height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  /* Darkened so white text stays readable on light column colours. */
+  --status-fill: color-mix(in srgb, var(--status-color, var(--color-teal)) 62%, var(--color-text));
+  border: 1px solid var(--status-fill);
+  background: var(--status-fill);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-on-accent);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.ticket-sidebar-actions .select-control.ticket-property-picker .select-trigger > svg:last-child {
+  display: inline;
+  color: inherit;
+}
+.ticket-sidebar-actions
+  .select-control.ticket-property-picker
+  .select-trigger:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--color-text);
+}
+.ticket-sidebar-actions .select-trigger [data-color],
+.ticket-sidebar-actions .select-trigger .select-swatch {
+  display: none;
+}
+.ticket-detail .ticket-hand-to-agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.ticket-detail .ticket-hand-to-agent:enabled:hover {
+  border-color: var(--color-text);
+}
+/* Details, Development and More fields: boxed groups that fold like Jira's. */
+.ticket-properties-panel {
+  display: grid;
+  gap: 14px;
+}
+.ticket-field-group {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.ticket-field-group > summary {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.ticket-field-group > summary::-webkit-details-marker {
+  display: none;
+}
+.ticket-field-group > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 1.5px solid var(--color-text-subtle);
+  border-bottom: 1.5px solid var(--color-text-subtle);
+  transform: rotate(45deg) translateY(-2px);
+}
+.ticket-field-group[open] > summary {
+  border-bottom: 1px solid var(--color-border);
+}
+.ticket-field-group[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+.ticket-field-group > summary small {
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-more-fields > summary {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.ticket-field-group > .ticket-property-list {
+  padding: 12px;
+}
+.ticket-detail .ticket-field-group > .ticket-add-field {
+  margin: -4px 0 8px 3px;
+}
+.ticket-field-empty {
+  color: var(--color-text-subtle);
+}
+.ticket-assignee-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ticket-assignee-field > .select-control {
+  flex: 1;
+  min-width: 0;
+}
+.ticket-detail .ticket-assign-me {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-teal);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.ticket-detail .ticket-assign-me:enabled:hover {
+  text-decoration: underline;
+}
+.ticket-assignee-field > .ticket-property-error {
+  flex-basis: 100%;
+}
+.ticket-detail .ticket-pull-field {
+  min-height: 0;
+  margin: -4px -9px;
+  color: var(--color-teal);
+  font-size: var(--text-sm);
+}
+.ticket-sidebar-footer {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
 }
 .ticket-properties-panel {
   padding: 0;
@@ -434,7 +580,7 @@ body .ticket-titlebar h1 {
 }
 .ticket-property-list > div {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   font-size: 12px;
@@ -786,34 +932,20 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   .ticket-sidebar {
     display: contents;
   }
+  .ticket-sidebar-actions {
+    order: -1;
+    padding: 16px 20px 0;
+  }
   .ticket-properties-panel {
     order: -1;
-    border: 0;
-    border-radius: 0;
-    padding: 16px 20px;
+    padding: 12px 20px 16px;
     border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--surface) 45%, var(--paper));
+  }
+  .ticket-sidebar-footer {
+    display: none;
   }
   .ticket-properties-panel h3 {
     display: none;
-  }
-  .ticket-property-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 20px;
-    /* Leave room for the edit button in the top corner. */
-    padding-right: 32px;
-  }
-  .ticket-property-list > div {
-    display: flex;
-    gap: 7px;
-  }
-  .ticket-property-list > div:first-child dt {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   .ticket-sidebar .ticket-context-more > summary {
     min-height: 32px;
@@ -878,8 +1010,7 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 .ticket-inline-description:hover {
   background: color-mix(in srgb, var(--surface-2) 40%, transparent);
 }
-.ticket-detail .ticket-inline-edit,
-.ticket-detail .ticket-edit-properties {
+.ticket-detail .ticket-inline-edit {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -887,18 +1018,13 @@ body .ticket-workspace-dialog .primary:enabled:hover {
   padding: 6px;
   opacity: 0;
 }
-.ticket-inline-description:is(:hover, :focus-within) .ticket-inline-edit,
-.ticket-properties-panel:is(:hover, :focus-within) .ticket-edit-properties {
+.ticket-inline-description:is(:hover, :focus-within) .ticket-inline-edit {
   opacity: 1;
 }
 @media (hover: none) {
-  .ticket-detail .ticket-inline-edit,
-  .ticket-detail .ticket-edit-properties {
+  .ticket-detail .ticket-inline-edit {
     opacity: 1;
   }
-}
-.ticket-properties-panel {
-  position: relative;
 }
 .ticket-inline-actions {
   display: flex;
@@ -1122,12 +1248,8 @@ body .ticket-workspace-dialog .primary:enabled:hover {
     min-width: 44px;
     min-height: 44px;
   }
-  .ticket-detail .ticket-edit-properties {
-    top: 0;
-    right: 0;
-  }
-  .ticket-property-list {
-    padding-right: 44px;
+  .ticket-sidebar-actions :is(.select-trigger, .ticket-hand-to-agent) {
+    min-height: 44px;
   }
 }
 /* A text property reads as plain text and becomes an input in place, aligned with the pickers. */
@@ -1190,8 +1312,24 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 .ticket-detail .ticket-property-date:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--color-border-strong);
 }
-.ticket-property-date:not(:focus)[data-empty='true'] {
+/* An empty date reads None until it's opened, instead of the browser's mm/dd/yyyy. */
+.ticket-date-field {
+  position: relative;
+}
+.ticket-date-field[data-empty='true']:not(:focus-within) > .ticket-property-date {
+  color: transparent;
+}
+.ticket-date-field[data-empty='true']:not(:focus-within) ::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+.ticket-date-field[data-empty='true']:not(:focus-within)::before {
+  content: 'None';
+  position: absolute;
+  top: 50%;
+  left: 0;
   color: var(--color-text-subtle);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 .ticket-type-field {
   display: grid;
