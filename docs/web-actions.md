@@ -142,12 +142,16 @@ item.
 ### Details
 
 - Edit the title: click it; Enter saves, Escape cancels, leaving it saves.
+- Under the title: Sub-task (opens the new sub-task line), Link ticket (opens
+  the related ticket editor in the sidebar) and Attach (picks files).
 - Edit the description: click it or its pencil (on hover); Write or Preview;
   Save (or Ctrl/⌘+Enter), Cancel (or Escape).
 - Add description: when the description is empty.
-- Activity: the ticket's history, oldest first; Show older activity (after 200
-  entries); Leave a comment (Comment, or Ctrl/⌘+Enter); Edit or Delete your own
-  comment (on hover).
+- Activity: oldest first, with All, Comments (the default) and History; Show
+  older activity (after 200 entries); Edit or Delete your own comment (on
+  hover).
+- Add a comment: the box stays at the foot of the ticket while it scrolls
+  (Comment, or Ctrl/⌘+Enter).
 - Title and description are read only when the external source owns them or
   sync failed.
 - Show more or Show less: when the description is long.
@@ -188,8 +192,7 @@ item.
   Agent, Workflow, Model and Runs on, each starting at the project default;
   More options holds permissions, tools and skills, and continuing an earlier
   chat; Assign and start.
-- Add field: Related ticket (when there are none), or Custom field (opens edit
-  mode).
+- Add field: opens edit mode for custom fields.
 - Related tickets: shown when there are any; open one; Add (link an existing
   ticket, or create and link a new one); Unlink (collapsed per row).
 - Open in the external source: when linked (collapsed).

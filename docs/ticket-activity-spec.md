@@ -82,8 +82,9 @@ first entry after the upgrade is whatever happens next.
 
 ## Interface
 
-- The ticket view's main column shows the description, then the timeline, then
-  a comment box ("Leave a comment…", Ctrl or ⌘+Enter to send).
+- The ticket view's main column shows the description, then the timeline
+  (Comments by default; All and History beside it), with a comment box ("Add a
+  comment…", Ctrl or ⌘+Enter to send) kept at its foot.
 - Each entry is one line with the actor, a plain sentence and a relative time,
   such as "Luke moved this from Ready to In progress · 2h". Comments render
   their Markdown body.
