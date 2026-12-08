@@ -9,7 +9,7 @@ const compile = async (path) =>
   }).outputText;
 const url = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
 const runState = url(await compile('../../apps/web/src/shared/lib/run-state.ts'));
-const { cardSignal } = await import(
+const { cardSignal, cardDot } = await import(
   url(
     (await compile('../../apps/web/src/features/board/card-signal.ts')).replace(
       "'../../shared/lib/run-state'",
@@ -65,4 +65,11 @@ test('sync and publishing problems use the same two words', () => {
 test('working, queued, idle or done tickets stay quiet', () => {
   for (const executionStatus of ['running', 'queued', 'idle', 'completed', undefined])
     assert.equal(cardSignal({ id: 1, executionStatus }), null, String(executionStatus));
+});
+
+test('the avatar dot adds Working to the two signal words and stays empty otherwise', () => {
+  assert.deepEqual(cardDot({ id: 1, executionStatus: 'running' }), { word: 'Working' });
+  assert.deepEqual(cardDot({ id: 1, executionStatus: 'waiting_gate' }), { word: 'Needs you' });
+  assert.equal(cardDot({ id: 1, executionStatus: 'completed' }), null);
+  assert.equal(cardDot({ id: 1 }), null);
 });

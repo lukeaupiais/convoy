@@ -12,7 +12,7 @@ export const assigneeFilters: { value: AssigneeFilter; label: string }[] = [
 
 type Member = { projectId: string; userId: string; displayName: string };
 
-const assigneeOf = (ticket: Pick<Ticket, 'assignee' | 'agent'>) =>
+export const assigneeOf = (ticket: Pick<Ticket, 'assignee' | 'agent'>) =>
   ticket.assignee !== undefined
     ? ticket.assignee
     : ticket.agent && ticket.agent !== 'Unassigned'

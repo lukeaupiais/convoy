@@ -2,20 +2,13 @@ import { useState, type CSSProperties, type ReactElement } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { command, type RuntimeState, type Ticket } from '../../shared/api/runtime';
 import { newId } from '../../shared/lib/browser';
+import { nameInitials } from '../../shared/lib/initials';
 import { errorMessage } from '../../shared/lib/error';
 import { descendantIds, subTasks } from '../../shared/lib/ticket-tree';
 import { columnColor, isDoneStatus } from '../board';
 import { assigneeName, ticketAssignee } from './ticket-assignee';
 import { ticketStatusPlacement } from './ticket-status';
 import './ticket-subtasks.css';
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
 /** Linear's sub-issue list: each sub-task's key, title, status and assignee, nested at any depth. */
 export function TicketSubTasks({
@@ -104,7 +97,7 @@ export function TicketSubTasks({
             className={`ticket-subtask-assignee${assignee?.kind === 'agent' ? ' agent' : ''}`}
             title={name}
           >
-            {assignee ? initials(name) : ''}
+            {assignee ? nameInitials(name) : ''}
           </span>
         </li>,
         ...(open ? rows(t.id, depth + 1) : []),

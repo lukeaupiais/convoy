@@ -61,47 +61,72 @@
   white-space: nowrap;
 }
 .card-subtasks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
 }
-.card-subtasks-bar {
-  position: relative;
-  width: 34px;
-  height: 3px;
-  background: var(--color-border);
-}
-.card-subtasks-bar::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--done);
-  background: var(--color-teal);
-}
-/* ID, priority, fields and assignee keep their space but show only on hover or focus. */
+/* Key, a High flag, sub-task count and the avatar stay in view, as on a Jira card. */
 .ticket-card-meta {
   display: flex;
   align-items: center;
   width: 100%;
   min-width: 0;
-  height: 16px;
+  min-height: 22px;
   gap: 8px;
   overflow: hidden;
   font-size: var(--text-xs);
+}
+/* A connected board's link shows only on hover or focus. */
+.custom-card .board-external-link {
   opacity: 0;
   transition: opacity 0.15s;
 }
-.custom-card:is(:hover, :focus-within) :is(.ticket-card-meta, .board-external-link) {
+.custom-card:is(:hover, :focus-within) .board-external-link {
   opacity: 1;
 }
 @media (hover: none) {
-  .ticket-card-meta,
-  .board-external-link {
+  .custom-card .board-external-link {
     opacity: 1;
   }
+}
+.card-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-info);
+  color: var(--color-on-accent);
+  font-size: 9.5px;
+  font-weight: 650;
+}
+.card-avatar.is-agent {
+  border-radius: 4px;
+  background: var(--color-accent);
+}
+.card-avatar.is-empty {
+  width: 10px;
+  background: none;
+}
+.card-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--color-surface-raised);
+  border-radius: 50%;
+}
+.card-dot.is-working {
+  background: var(--color-teal);
+}
+.card-dot.is-needs-you {
+  background: var(--color-warning);
+}
+.card-dot.is-failed {
+  background: var(--color-danger);
 }
 .ticket-card-meta .task-id {
   font:
@@ -112,13 +137,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.ticket-assignee {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  margin-left: auto;
 }
 .board-studio .compact .custom-card {
   padding: 0;

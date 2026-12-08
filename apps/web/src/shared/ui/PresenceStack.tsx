@@ -1,4 +1,5 @@
 import { AgentMark } from './AgentMark';
+import { nameInitials } from '../lib/initials';
 import { useDetailsPopover } from './useDetailsPopover';
 import './presence.css';
 
@@ -12,21 +13,13 @@ export type PresenceEntry = {
   working?: boolean;
 };
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('') || '?';
-
 function Avatar({ entry }: { entry: PresenceEntry }) {
   return entry.agent ? (
     <span className={`presence-avatar is-agent${entry.working ? ' is-working' : ''}`}>
       <AgentMark id={entry.name} active={entry.working} />
     </span>
   ) : (
-    <span className="presence-avatar">{initials(entry.name)}</span>
+    <span className="presence-avatar">{nameInitials(entry.name)}</span>
   );
 }
 
@@ -70,7 +63,7 @@ export function PresenceNote({ names, doing }: { names: string[]; doing: string 
   return (
     <p className="presence-note" role="status">
       <span className="presence-avatar" aria-hidden="true">
-        {initials(names[0]!)}
+        {nameInitials(names[0]!)}
       </span>
       {who} {names.length === 1 ? 'is' : 'are'} {doing}
     </p>
