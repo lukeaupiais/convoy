@@ -258,9 +258,7 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
   color: var(--color-text-muted);
 }
 .board-studio .custom-board .ticket-priority {
-  color: var(--color-accent);
-}
-.board-studio .custom-board .ticket-priority.priority-high {
+  display: inline-flex;
   color: var(--color-danger);
 }
 .board-studio .custom-board .ticket-label {
@@ -279,13 +277,6 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
 }
 .board-studio .custom-board .ticket-card-meta {
   color: var(--color-text-muted);
-}
-.board-studio .custom-board .ticket-assignee svg {
-  padding: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  border: 0;
-  box-shadow: none;
 }
 .board-studio .custom-board .custom-card .board-external-link {
   margin-inline: 14px;

@@ -20,3 +20,17 @@ export function cardSignal(
     return { word: 'Failed', detail: 'Sync failed' };
   return null;
 }
+
+/** The dot on a card's avatar: its signal, or Working while the ticket's run is underway. */
+export function cardDot(
+  ticket: Pick<Ticket, 'id' | 'executionStatus' | 'externalPublish' | 'externalLinks'>,
+  session?: Session,
+): { word: CardSignal['word'] | 'Working'; detail?: string } | null {
+  const signal = cardSignal(ticket, session);
+  if (signal) return signal;
+  const word = session
+    ? sessionRunWord(session)
+    : ticket.executionStatus &&
+      sessionRunWord({ status: ticket.executionStatus, activeTicketId: ticket.id } as Session);
+  return word === 'Working' ? { word } : null;
+}

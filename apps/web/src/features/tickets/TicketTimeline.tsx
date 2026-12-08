@@ -13,6 +13,7 @@ import {
   relativeTime,
   shownInTimeline,
 } from './ticket-activity';
+import { nameInitials } from '../../shared/lib/initials';
 import { errorMessage } from '../../shared/lib/error';
 import { formatDateTime } from '../../shared/lib/time';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
@@ -25,16 +26,6 @@ const activityFilters: [ActivityFilter, string][] = [
   ['comments', 'Comments'],
   ['history', 'History'],
 ];
-
-/** A person's initials for their avatar: "Maya Kerr" is MK. */
-export const nameInitials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
 /** The people a comment on this ticket can mention, best matches first. */
 function commentCandidates(state: RuntimeState, ticket: Ticket) {

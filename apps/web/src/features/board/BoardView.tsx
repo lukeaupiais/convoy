@@ -2,11 +2,10 @@ import { memo, useMemo, useState, type CSSProperties } from 'react';
 import {
   ChevronsLeft,
   ChevronsRight,
+  ChevronsUp,
   CornerDownRight,
-  Flag,
-  ListChecks,
-  UserRound,
   Plus,
+  Sailboat,
 } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { columnColor } from './column-colors';
@@ -14,14 +13,15 @@ import { BoardRules } from '../workflows/index';
 import type { Board, RuntimeState, Ticket } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
-import { cardSignal } from './card-signal';
+import { cardSignal, cardDot } from './card-signal';
 import { RunWord } from '../../shared/ui/RunWord';
 import { doneColumnId } from './done-column';
-import { assigneeLabel } from './assignee-filter';
+import { assigneeLabel, assigneeOf } from './assignee-filter';
 import { cardTrees, type CardTree } from './card-tree';
 import { needsMapping } from './source-filter';
 import { workTypeOf } from '../../shared/lib/work-types';
 import { WorkTypeIcon } from '../../shared/ui/WorkTypeIcon';
+import { nameInitials } from '../../shared/lib/initials';
 
 export type BoardViewProps = {
   board: Board;
@@ -79,12 +79,34 @@ function CardSubtasks({ tree }: { tree?: CardTree }) {
   if (!tree?.total) return null;
   return (
     <span className="card-subtasks" title={`${tree.done} of ${tree.total} sub-tasks done`}>
-      <ListChecks size={12} aria-hidden="true" />
       {tree.done}/{tree.total}
-      <span
-        className="card-subtasks-bar"
-        style={{ '--done': `${(100 * tree.done) / tree.total}%` } as CSSProperties}
-      />
+    </span>
+  );
+}
+
+/** Who has the card, as an avatar; a small dot says when its run works, needs you or failed. */
+function CardAssignee({ ticket, state }: { ticket: Ticket; state: RuntimeState }) {
+  const assignee = assigneeOf(ticket);
+  const session = state.sessions.find((value) => value.id === ticket.executionSessionId);
+  const dot = cardDot(ticket, session);
+  if (!assignee && !dot) return null;
+  const name = assigneeLabel(ticket, state.projectMembers);
+  const label = [assignee ? name : 'Unassigned', dot?.detail ?? dot?.word]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <span
+      className={`card-avatar${assignee?.kind === 'agent' ? ' is-agent' : ''}${assignee ? '' : ' is-empty'}`}
+      title={label}
+      aria-label={label}
+      role="img"
+    >
+      {assignee?.kind === 'agent' ? (
+        <Sailboat size={13} aria-hidden="true" />
+      ) : assignee ? (
+        nameInitials(name)
+      ) : null}
+      {dot && <span className={`card-dot is-${dot.word.toLowerCase().replace(' ', '-')}`} />}
     </span>
   );
 }
@@ -167,12 +189,17 @@ export const BoardView = memo(function BoardView({
       )
     );
   };
+  // A sub-task whose parent is on this board rolls into the parent's card as its count.
+  const cards = useMemo(() => {
+    const ids = new Set(placed.map((t) => t.id));
+    return placed.filter((t) => t.parentId === undefined || !ids.has(t.parentId));
+  }, [placed]);
   const lanes = useMemo(() => {
     const mode = board.swimlanes?.mode ?? 'none';
-    if (mode === 'none') return [{ name: '', tickets: placed }];
+    if (mode === 'none') return [{ name: '', tickets: cards }];
     const field = mode === 'field' ? (board.swimlanes.field ?? 'label') : mode;
     const groups = new Map<string, Ticket[]>();
-    placed.forEach((t) => {
+    cards.forEach((t) => {
       const value =
         field === 'agent'
           ? assigneeLabel(t, state.projectMembers)
@@ -180,7 +207,7 @@ export const BoardView = memo(function BoardView({
       groups.set(value, [...(groups.get(value) ?? []), t]);
     });
     return [...groups].map(([name, laneTickets]) => ({ name, tickets: laneTickets }));
-  }, [board, placed, state.projects, state.projectMembers]);
+  }, [board, cards, state.projects, state.projectMembers]);
   return view === 'list' ? (
     <div className="board-ticket-list" data-board-id={board.id}>
       {mappingRow}
@@ -341,20 +368,16 @@ export const BoardView = memo(function BoardView({
                           <button className="custom-card-open" onClick={() => onSelectTicket(t.id)}>
                             <CardParent tree={trees.get(t.id)} />
                             <strong title={t.title}>{t.title}</strong>
-                            {signal(t)}
                             <span className="ticket-card-meta">
                               <span className="task-id">
                                 <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
                               </span>
-                              {board.cardFields.includes('priority') && (
-                                <span
-                                  className={`ticket-priority priority-${t.priority.toLowerCase()}`}
-                                  title={`${t.priority} priority`}
-                                >
-                                  <Flag size={12} />
-                                  {t.priority}
+                              {board.cardFields.includes('priority') && t.priority === 'High' && (
+                                <span className="ticket-priority" title="High priority">
+                                  <ChevronsUp size={14} aria-label="High priority" />
                                 </span>
                               )}
+                              <CardSubtasks tree={trees.get(t.id)} />
                               {board.cardFields
                                 .filter(
                                   (f) =>
@@ -374,16 +397,9 @@ export const BoardView = memo(function BoardView({
                                   ) : null;
                                 })}
                               {board.cardFields.includes('agent') && (
-                                <span
-                                  className="ticket-assignee"
-                                  title={assigneeLabel(t, state.projectMembers)}
-                                >
-                                  <UserRound size={12} />
-                                  {assigneeLabel(t, state.projectMembers)}
-                                </span>
+                                <CardAssignee ticket={t} state={state} />
                               )}
                             </span>
-                            <CardSubtasks tree={trees.get(t.id)} />
                           </button>
                           {t.externalLinks?.[0] && (
                             <a

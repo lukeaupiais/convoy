@@ -29,6 +29,7 @@ const stubs = {
     await transpile('../../apps/web/src/features/tickets/ticket-activity.ts'),
   ),
   '../../shared/lib/error': 'export const errorMessage = (e) => String(e);',
+  '../../shared/lib/initials': url(await transpile('../../apps/web/src/shared/lib/initials.ts')),
   '../../shared/ui/ConfirmDialog': 'export const confirmAction = async () => true;',
   '../../shared/lib/time': 'export const formatDateTime = (value) => value;',
 };
