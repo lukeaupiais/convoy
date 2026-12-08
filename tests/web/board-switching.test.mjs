@@ -16,11 +16,12 @@ const source = compile(await readFile(new URL('../../apps/web/src/features/board
   .replace(/^import[\s\S]*?;\n/gm, '');
 const component = `
 import { BoardMoves } from '${moves}';
-import { assigneeFilters, matchesAssignee } from '${assigneeFilter}';
+import { matchesAssignee } from '${assigneeFilter}';
+const nameInitials = (name) => name.slice(0, 1);
 import { matchesSource, sourceFilters } from '${sourceFilter}';
 import { columnColor } from '${columnColors}';
 import { daysLeft, isEpic, openSprints } from '${sprints}';
-const {useState,useMemo,useRef,useEffect,useCallback,Activity,BoardView,sourceOwnsBoardField,createPortal,command,writableTicketStatuses,Select,ListInput,BoardRules,Flag,UserRound,GripVertical,LayoutGrid,List,Plus,Settings2,Trash2,X,_jsx,_jsxs} = globalThis.__boardSwitchFixture;
+const {useState,useMemo,useRef,useEffect,useCallback,Activity,BoardView,sourceOwnsBoardField,createPortal,command,writableTicketStatuses,Select,ListInput,BoardRules,Flag,UserRound,Sailboat,GripVertical,LayoutGrid,List,Plus,Settings2,Trash2,X,_jsx,_jsxs} = globalThis.__boardSwitchFixture;
 ${source}`;
 
 function harness(t) {
@@ -57,7 +58,7 @@ function harness(t) {
     },
     createPortal: node => node, command: () => { throw new Error('Board switching must not send commands'); },
     writableTicketStatuses: () => null, sourceOwnsBoardField: () => false,
-    ...Object.fromEntries(['Activity','BoardView','Select','ListInput','BoardRules','Flag','UserRound','GripVertical','LayoutGrid','List','Plus','Settings2','Trash2','X'].map(name => [name, name])),
+    ...Object.fromEntries(['Activity','BoardView','Select','ListInput','BoardRules','Flag','UserRound','Sailboat','GripVertical','LayoutGrid','List','Plus','Settings2','Trash2','X'].map(name => [name, name])),
     _jsx: jsx, _jsxs: jsx,
   };
   t.after(() => { values.forEach(value => value?.cleanup?.()); globalThis.document = originalDocument; globalThis.CSS = originalCSS; delete globalThis.__boardSwitchFixture; });

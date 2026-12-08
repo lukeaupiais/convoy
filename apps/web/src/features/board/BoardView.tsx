@@ -1,12 +1,5 @@
-import { memo, useMemo, useState, type CSSProperties } from 'react';
-import {
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUp,
-  CornerDownRight,
-  Plus,
-  Sailboat,
-} from 'lucide-react';
+import { memo, useMemo, type CSSProperties } from 'react';
+import { ChevronsUp, CornerDownRight, Plus, Sailboat } from 'lucide-react';
 import { Select } from '../../shared/ui/Select';
 import { columnColor } from './column-colors';
 import { BoardRules } from '../workflows/index';
@@ -176,8 +169,6 @@ export const BoardView = memo(function BoardView({
     </div>
   );
   const doneId = doneColumnId(board.columns);
-  const [doneOpen, setDoneOpen] = useState(false);
-  const collapsed = (columnId: string) => columnId === doneId && !doneOpen;
   const signal = (ticket: Ticket) => {
     const session = state.sessions.find((value) => value.id === ticket.executionSessionId);
     const value = cardSignal(ticket, session);
@@ -284,23 +275,12 @@ export const BoardView = memo(function BoardView({
                 <span>{lane.tickets.length}</span>
               </div>
             )}
-            <div
-              className="board-columns"
-              style={
-                doneId && !doneOpen
-                  ? {
-                      gridTemplateColumns: board.columns
-                        .map((column) => (collapsed(column.id) ? '44px' : 'var(--column-width)'))
-                        .join(' '),
-                    }
-                  : undefined
-              }
-            >
+            <div className="board-columns">
               {board.columns.map((column) => {
                 const cards = lane.tickets.filter((t) => columnFor(board, t) === column.id);
                 return (
                   <section
-                    className={collapsed(column.id) ? 'custom-column collapsed' : 'custom-column'}
+                    className="custom-column"
                     style={
                       {
                         '--column-color': columnColor(column.color),
@@ -320,18 +300,10 @@ export const BoardView = memo(function BoardView({
                         style={{ background: 'var(--column-color)' }}
                       />
                       <h2>{column.name}</h2>
-                      {column.id === doneId && (
-                        <button
-                          className="column-collapse"
-                          aria-expanded={doneOpen}
-                          aria-label={
-                            doneOpen ? `Collapse ${column.name}` : `Expand ${column.name}`
-                          }
-                          onClick={() => setDoneOpen((open) => !open)}
-                        >
-                          {doneOpen ? <ChevronsLeft size={15} /> : <ChevronsRight size={15} />}
-                        </button>
-                      )}
+                      <span className="column-count">
+                        {cards.length}
+                        {column.wipLimit ? ` / ${column.wipLimit}` : ''}
+                      </span>
                       <BoardRules
                         key={`${board.id}:${column.id}`}
                         state={state}
@@ -339,10 +311,6 @@ export const BoardView = memo(function BoardView({
                         columnId={column.id}
                         runtimeAvailable={runtimeAvailable}
                       />
-                      <span>
-                        {cards.length}
-                        {column.wipLimit ? ` / ${column.wipLimit}` : ''}
-                      </span>
                       {runtimeAvailable &&
                         (!board.filters.origins?.length ||
                           board.filters.origins.includes('convoy')) &&
@@ -356,7 +324,7 @@ export const BoardView = memo(function BoardView({
                           </button>
                         )}
                     </header>
-                    <div className="custom-column-cards" hidden={collapsed(column.id)}>
+                    <div className="custom-column-cards">
                       {cards.map((t) => (
                         <article
                           className="custom-card"

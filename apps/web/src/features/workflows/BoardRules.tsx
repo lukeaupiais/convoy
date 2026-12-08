@@ -429,7 +429,15 @@ export function BoardRules({ state, board, columnId, runtimeAvailable }: Props) 
       aria-controls={open ? id : undefined}
       onClick={() => (open ? close() : setOpen(true))}
     >
-      {columnId && !rules.length ? 'Rules' : <Zap size={15} />}
+      {columnId && !rules.length ? (
+        'Rules'
+      ) : columnId ? (
+        <Zap size={15} />
+      ) : (
+        <>
+          <Zap size={14} aria-hidden="true" /> Rules
+        </>
+      )}
     </button>
   );
   return (

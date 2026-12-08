@@ -3,8 +3,9 @@ import { ListInput } from '../../shared/ui/ListInput';
 import { BoardRules, ProjectRuns, type ProjectRunTarget } from '../workflows/index';
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { GripVertical, Plus, Settings2, Trash2, X } from 'lucide-react';
-import { assigneeFilters, matchesAssignee, type AssigneeFilter } from './assignee-filter';
+import { GripVertical, Plus, Sailboat, Settings2, Trash2, X } from 'lucide-react';
+import { matchesAssignee, type AssigneeFilter } from './assignee-filter';
+import { nameInitials } from '../../shared/lib/initials';
 import { matchesSource, sourceFilters, type SourceFilter } from './source-filter';
 import { command } from '../../shared/api/runtime';
 import { BoardMoves } from './board-moves';
@@ -427,6 +428,32 @@ export function BoardStudio({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {view !== 'timeline' && (
+            <div className="board-people" role="group" aria-label="Assignee filter">
+              <button
+                type="button"
+                className="board-person"
+                aria-pressed={assigneeFilter === 'me'}
+                title="Only my tickets"
+                aria-label="Only my tickets"
+                onClick={() => setAssigneeFilter((value) => (value === 'me' ? 'all' : 'me'))}
+              >
+                {nameInitials(state.currentUser?.displayName ?? 'You')}
+              </button>
+              <button
+                type="button"
+                className="board-person is-agent"
+                aria-pressed={assigneeFilter === 'agents'}
+                title="Only agents' tickets"
+                aria-label="Only agents' tickets"
+                onClick={() =>
+                  setAssigneeFilter((value) => (value === 'agents' ? 'all' : 'agents'))
+                }
+              >
+                <Sailboat size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <BoardRules
             key={board.id}
             state={state}
@@ -446,19 +473,6 @@ export function BoardStudio({
                 </option>
               ))}
               <option value="all">All tickets</option>
-            </Select>
-          )}
-          {view !== 'timeline' && (
-            <Select
-              aria-label="Assignee filter"
-              value={assigneeFilter}
-              onChange={(e) => setAssigneeFilter(e.target.value as AssigneeFilter)}
-            >
-              {assigneeFilters.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
             </Select>
           )}
           {view !== 'timeline' && sources.length > 0 && (
