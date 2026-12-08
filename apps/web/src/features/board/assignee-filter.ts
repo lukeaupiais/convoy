@@ -1,14 +1,7 @@
 import type { Ticket } from '../../shared/api/runtime';
 
-export type AssigneeFilter = 'all' | 'me' | 'people' | 'agents' | 'unassigned';
-
-export const assigneeFilters: { value: AssigneeFilter; label: string }[] = [
-  { value: 'all', label: 'Everyone' },
-  { value: 'me', label: 'Assigned to me' },
-  { value: 'people', label: 'People' },
-  { value: 'agents', label: 'Agents' },
-  { value: 'unassigned', label: 'Unassigned' },
-];
+/** The board's quick filters: everyone, only your tickets, or only agents' tickets. */
+export type AssigneeFilter = 'all' | 'me' | 'agents';
 
 type Member = { projectId: string; userId: string; displayName: string };
 
@@ -41,8 +34,6 @@ export function matchesAssignee(
 ) {
   const assignee = assigneeOf(ticket);
   if (filter === 'all') return true;
-  if (filter === 'unassigned') return !assignee;
   if (filter === 'agents') return assignee?.kind === 'agent';
-  if (filter === 'people') return assignee?.kind === 'user';
   return assignee?.kind === 'user' && assignee.id === currentUserId;
 }

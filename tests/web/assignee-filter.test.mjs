@@ -25,9 +25,7 @@ test('each filter keeps only its kind of assignee', () => {
     [mine, sams, agent, nobody, legacy].filter((ticket) => matchesAssignee(ticket, filter, 'luke'));
   assert.equal(keep('all').length, 5);
   assert.deepEqual(keep('me'), [mine]);
-  assert.deepEqual(keep('people'), [mine, sams]);
   assert.deepEqual(keep('agents'), [agent, legacy]);
-  assert.deepEqual(keep('unassigned'), [nobody]);
 });
 
 test('cards name the assigned person, agent, or nobody', () => {

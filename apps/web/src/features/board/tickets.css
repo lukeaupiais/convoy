@@ -184,18 +184,6 @@
     opacity: 1;
   }
 }
-.custom-column.collapsed > header {
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.custom-column.collapsed > header h2 {
-  flex: none;
-  writing-mode: vertical-rl;
-}
-.custom-column.collapsed > header :is(.board-workflow-menu, .board-workflow-trigger, .column-add) {
-  display: none;
-}
 /* Tickets from a connected board whose status no column shows wait here until mapped. */
 .board-needs-mapping {
   display: flex;
