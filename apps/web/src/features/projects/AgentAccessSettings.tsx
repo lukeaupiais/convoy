@@ -36,78 +36,83 @@ export function AgentAccessSettings({ project }: { project: Project }) {
 
   return (
     <div className="agent-access">
-      <div className="agent-access-grid" role="group" aria-label="What agents can do">
-        <span />
-        <span className="agent-access-heading">Default</span>
-        <span className="agent-access-heading">Limit</span>
+      <p className="settings-hint">What a new chat starts with, and the most anyone can give it.</p>
+      <div className="settings-rows" role="group" aria-label="What agents can do">
         {accessSettings.map((setting) => (
-          <div className="agent-access-row" key={setting.key}>
+          <div className="settings-row" key={setting.key}>
             <span>{setting.label}</span>
-            <Select
-              aria-label={`${setting.label} default`}
-              value={access[setting.key]}
-              onChange={(event) => void change({ ...access, [setting.key]: event.target.value })}
-            >
-              {setting.options.map(([value, label]) => (
-                <option key={value} value={value} disabled={aboveLimit(setting.key, value, limit)}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label={`${setting.label} limit`}
-              value={limit[setting.key]}
-              onChange={(event) =>
-                void run('setAgentAccessLimit', {
-                  accessLimit: { ...limit, [setting.key]: event.target.value },
-                })
-              }
-            >
-              {setting.options.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <span className="agent-access-pair">
+              <Select
+                aria-label={`${setting.label} default`}
+                value={access[setting.key]}
+                onChange={(event) => void change({ ...access, [setting.key]: event.target.value })}
+              >
+                {setting.options.map(([value, label]) => (
+                  <option
+                    key={value}
+                    value={value}
+                    disabled={aboveLimit(setting.key, value, limit)}
+                  >
+                    {label}
+                  </option>
+                ))}
+              </Select>
+              <span className="agent-access-upto">up to</span>
+              <Select
+                aria-label={`${setting.label} limit`}
+                value={limit[setting.key]}
+                onChange={(event) =>
+                  void run('setAgentAccessLimit', {
+                    accessLimit: { ...limit, [setting.key]: event.target.value },
+                  })
+                }
+              >
+                {setting.options.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </span>
           </div>
         ))}
-      </div>
-      <h3>Approved sites</h3>
-      {!!current.approvedSites?.length && (
-        <ul className="agent-access-sites">
-          {current.approvedSites.map((name) => (
-            <li key={name}>
-              <code>{name}</code>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Remove ${name}`}
-                title="Remove"
-                onClick={() => void run('removeApprovedSite', { site: name })}
-              >
-                <X size={14} />
+        <div className="settings-row">
+          <span>Approved sites</span>
+          <span className="agent-access-sites">
+            {current.approvedSites?.map((name) => (
+              <span key={name} className="agent-access-site">
+                <code>{name}</code>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Remove ${name}`}
+                  title="Remove"
+                  onClick={() => void run('removeApprovedSite', { site: name })}
+                >
+                  <X size={14} />
+                </button>
+              </span>
+            ))}
+            <form
+              className="agent-access-add"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run('addApprovedSite', { site }).then((done) => done && setSite(''));
+              }}
+            >
+              <input
+                aria-label="Site"
+                placeholder="api.example.com"
+                value={site}
+                onChange={(event) => setSite(event.target.value)}
+              />
+              <button className="secondary" disabled={!site.trim()}>
+                Add
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form
-        className="agent-access-add"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run('addApprovedSite', { site }).then((done) => done && setSite(''));
-        }}
-      >
-        <input
-          aria-label="Site"
-          placeholder="api.example.com"
-          value={site}
-          onChange={(event) => setSite(event.target.value)}
-        />
-        <button className="secondary" disabled={!site.trim()}>
-          Add
-        </button>
-      </form>
+            </form>
+          </span>
+        </div>
+      </div>
       {error && <p role="alert">{error}</p>}
     </div>
   );

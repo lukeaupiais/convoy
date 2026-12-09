@@ -34,7 +34,7 @@ export function ProjectSettings({
   const [revision, setRevision] = useState(project.revision);
   if (section === 'agents')
     return (
-      <div>
+      <div className="project-agents">
         <h1 className="sr-only">Project agents</h1>
         <ProjectAgentProfile state={state} projectId={project.id} onManage={onManageAgents} />
         <InstructionSettings
