@@ -69,10 +69,11 @@
 }
 .backlog-row {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) 140px 120px 64px 110px 28px;
-  gap: var(--space-3);
+  grid-template-columns: 14px 16px 56px 16px minmax(0, 1fr) 24px 28px;
+  gap: 8px;
   align-items: center;
-  padding: 6px var(--space-3);
+  min-height: 38px;
+  padding: 0 6px 0 8px;
   border-bottom: 1px solid var(--color-border);
 }
 .backlog-row:last-child {
@@ -84,23 +85,45 @@
 .backlog-row[draggable='true'] {
   cursor: grab;
 }
-.backlog-grip {
+/* The grip and the row menu show on hover, as in Jira's backlog. */
+.backlog-grip,
+.backlog-row .ui-menu-trigger {
   color: var(--color-text-subtle);
+  opacity: 0;
+}
+.backlog-row:is(:hover, :focus-within) :is(.backlog-grip, .ui-menu-trigger),
+.backlog-row .ui-menu-trigger[aria-expanded='true'] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .backlog-grip,
+  .backlog-row .ui-menu-trigger {
+    opacity: 1;
+  }
+}
+.backlog-priority {
+  display: grid;
+  place-items: center;
+  color: var(--color-danger);
+}
+.backlog-key {
+  color: var(--color-text-subtle);
+  font: var(--text-xs) var(--font-mono);
+}
+.backlog-status {
+  display: grid;
+  place-items: center;
 }
 .backlog .backlog-ticket {
-  display: grid;
-  grid-template-columns: 70px minmax(0, 1fr);
-  gap: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
   align-items: center;
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
   text-align: left;
-}
-.backlog-ticket > span {
-  color: var(--color-accent);
-  font-size: var(--text-xs);
 }
 .backlog-ticket > strong {
   overflow: hidden;
@@ -111,35 +134,16 @@
   white-space: nowrap;
 }
 .backlog-epic {
-  min-width: 0;
-}
-.backlog-epic > span {
-  display: inline-block;
-  max-width: 100%;
-  padding: 1px 6px;
+  flex: none;
+  max-width: 200px;
   overflow: hidden;
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-teal);
+  color: var(--color-text-subtle);
   font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.backlog-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-.backlog-status > i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-.backlog-assignee {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.backlog-row .card-avatar {
+  margin-left: 0;
 }
 .sprint-dialog {
   width: min(480px, calc(100vw - 24px));
@@ -220,16 +224,12 @@
 }
 @media (max-width: 800px) {
   .backlog-row {
-    grid-template-columns: minmax(0, 1fr) 100px 28px;
+    grid-template-columns: 56px 16px minmax(0, 1fr) 24px 28px;
   }
   .backlog-grip,
-  .backlog-epic,
-  .backlog-row > .backlog-meta {
+  .backlog-priority,
+  .backlog-epic {
     display: none;
-  }
-  .backlog .backlog-ticket {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
   .backlog-section > header {
     flex-wrap: wrap;
