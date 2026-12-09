@@ -26,7 +26,17 @@ export type AttentionItem = {
   answer?: { sessionId: string; approvalId?: string; instance?: string; retry?: true };
   /** A comment that mentions you; marking it done takes it out of the Inbox. */
   mentionId?: string;
+  /** Who is asking: the ticket's agent, a person, or a workflow. */
+  from: { kind: 'agent' | 'person' | 'workflow'; name: string };
+  /** The ticket it is about, when there is one. */
+  ticketId?: number;
 };
+
+/** The agent assigned to a session's ticket, by name; "Agent" when the ticket names none. */
+function agentFor(state: RuntimeState, ticketId?: number | null) {
+  const assignee = state.tickets.find((ticket) => ticket.id === ticketId)?.assignee;
+  return assignee?.kind === 'agent' ? assignee.name : 'Agent';
+}
 
 /** A blocked effect failed; one that may or may not have happened needs you to check it. */
 function effectWord(effect: { status: string }) {
@@ -84,6 +94,8 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       ? 'Check what happened before retrying.'
       : sessionReason(session),
     at: session.updatedAt,
+    from: { kind: 'agent' as const, name: agentFor(state, session.activeTicketId) },
+    ...(session.activeTicketId ? { ticketId: session.activeTicketId } : {}),
     ...(model.uncertainEffectFor(session) ? {} : { answer: quickAnswer(session) }),
     target:
       session.workspace && session.status === 'awaiting_review'
@@ -122,6 +134,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       status: uncertain ? effectWord(uncertain) : workflowRunWord(run),
       reason: uncertain?.message ?? runReason(run.status, step),
       at: run.updatedAt ?? run.startedAt,
+      from: { kind: 'workflow', name: workflow?.name ?? 'Workflow' },
       target: { kind: 'workflow', id: run.id },
     });
   }
@@ -133,6 +146,8 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
         `CVY-${failure.ticketId}`,
       status: 'Failed',
       reason: `The workflow couldn’t start${failure.message ? `: ${failure.message}` : '.'}`,
+      from: { kind: 'workflow', name: 'Workflow' },
+      ticketId: failure.ticketId,
       target: { kind: 'ticket', id: failure.ticketId },
     });
   }
@@ -148,6 +163,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       title: 'Workflow effect',
       status: effectWord(effect),
       reason: effect.message ?? `Check ${effect.operation} before retrying.`,
+      from: { kind: 'workflow', name: 'Workflow' },
       target: session
         ? { kind: 'conversation', id: session.conversationId ?? session.id }
         : { kind: 'workflow', id: run?.independent ? run.id : undefined },
@@ -163,10 +179,12 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
           'Someone');
     items.push({
       id: `mention:${mention.id}`,
-      title: `${by} mentioned you on CVY-${mention.ticketId}${ticket ? ` · ${ticket.title}` : ''}`,
+      title: ticket?.title ?? `CVY-${mention.ticketId}`,
       status: 'Mentioned',
       reason: mention.excerpt,
       at: mention.at,
+      from: { kind: 'person', name: by },
+      ticketId: mention.ticketId,
       target: { kind: 'ticket', id: mention.ticketId },
       mentionId: mention.id,
     });
@@ -190,6 +208,7 @@ export function attentionItems(state: RuntimeState): AttentionItem[] {
       reason: `Review requested by ${pull.author.login} · pull request #${pull.number}`,
       action: 'Review changes',
       at: pull.updatedAt,
+      from: { kind: 'person', name: pull.author.login },
       target: { kind: 'review', id: `pull-${pull.id}` },
     });
   }

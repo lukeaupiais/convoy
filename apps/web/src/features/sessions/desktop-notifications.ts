@@ -73,7 +73,9 @@ export function useDesktopNotifications(
       for (const item of items)
         if (!previousItems.has(item.id) && item.status !== 'Failed')
           showNotification(
-            `${item.status} · ${item.title}`,
+            item.mentionId
+              ? `${item.from.name} mentioned you · ${item.title}`
+              : `${item.status} · ${item.title}`,
             item.reason ?? 'Open Convoy to answer.',
             item.id,
             () => open(item.target),

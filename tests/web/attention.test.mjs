@@ -197,7 +197,9 @@ test('a mention names who wrote it and the ticket, and opens that ticket', () =>
       ],
     }),
   );
-  assert.equal(item.title, 'Kim mentioned you on CVY-16 · Fix the login redirect');
+  assert.equal(item.title, 'Fix the login redirect');
+  assert.deepEqual(item.from, { kind: 'person', name: 'Kim' });
+  assert.equal(item.ticketId, 16);
   assert.equal(item.status, 'Mentioned');
   assert.equal(item.reason, '@Luke can you check?');
   assert.equal(item.mentionId, 'm1');
