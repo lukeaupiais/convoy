@@ -98,6 +98,35 @@
     min-height: 44px;
   }
 }
+/* The Agents page: quiet section headings over settings rows, as on General. */
+.project-agents h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.project-agents > section:first-of-type h2 {
+  margin-top: var(--space-1);
+}
+.project-agents .settings-row-value .select-control {
+  width: 240px;
+}
+.app .runtime-page.project-settings-page p.settings-hint {
+  margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+.app .runtime-page.project-settings-page .settings-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
 /* Where agents run starts from one field: the folder with the project's code. */
 .code-folder-form {
   display: flex;

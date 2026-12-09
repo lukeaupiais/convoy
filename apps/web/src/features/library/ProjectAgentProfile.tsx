@@ -18,42 +18,45 @@ export function ProjectAgentProfile({
   const [error, setError] = useState('');
   const current = state.capabilities?.projectProfiles[projectId];
   return (
-    <section className="capability-library" aria-label="Default agent profile">
-      <header className="library-toolbar">
-        <h2>Agent profile</h2>
-        {onManage && (
-          <button className="secondary" type="button" onClick={onManage}>
-            Manage profiles
-          </button>
-        )}
-      </header>
-      <label>
-        Default for new chats
-        <Select
-          value={current ? `${current.id}@${current.version}` : ''}
-          disabled={busy}
-          onChange={async (event) => {
-            const value = event.target.value;
-            setBusy(true);
-            setMessage('');
-            setError('');
-            try {
-              await command('setProjectProfile', {
-                projectId,
-                profile: profileRef(state, value),
-                expected: current ?? null,
-              });
-              setMessage('New chats in this project now use this profile.');
-            } catch (caught) {
-              setError(errorMessage(caught));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <ProfileOptions state={state} />
-        </Select>
-      </label>
+    <section aria-label="Default agent profile">
+      <h2>Defaults</h2>
+      <div className="settings-rows">
+        <div className="settings-row">
+          <span>Agent for new chats</span>
+          <span className="settings-row-value">
+            <Select
+              aria-label="Agent for new chats"
+              value={current ? `${current.id}@${current.version}` : ''}
+              disabled={busy}
+              onChange={async (event) => {
+                const value = event.target.value;
+                setBusy(true);
+                setMessage('');
+                setError('');
+                try {
+                  await command('setProjectProfile', {
+                    projectId,
+                    profile: profileRef(state, value),
+                    expected: current ?? null,
+                  });
+                  setMessage('New chats in this project now use this profile.');
+                } catch (caught) {
+                  setError(errorMessage(caught));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <ProfileOptions state={state} />
+            </Select>
+            {onManage && (
+              <button className="settings-link" type="button" onClick={onManage}>
+                Manage profiles
+              </button>
+            )}
+          </span>
+        </div>
+      </div>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
     </section>

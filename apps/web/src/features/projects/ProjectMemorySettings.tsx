@@ -30,44 +30,46 @@ export function ProjectMemorySettings({ project }: { project: Project }) {
 
   return (
     <div className="agent-access">
-      {memory.length ? (
-        <ul className="agent-access-sites project-memory">
-          {memory.map((item) => (
-            <li key={item.id}>
-              <span>{item.text}</span>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Forget ${item.text}`}
-                title="Forget"
-                onClick={() => void run('removeProjectMemory', { id: item.id })}
-              >
-                <X size={14} />
+      <div className="settings-rows">
+        {memory.map((item) => (
+          <div className="settings-row project-memory-row" key={item.id}>
+            <span>{item.text}</span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Forget ${item.text}`}
+              title="Forget"
+              onClick={() => void run('removeProjectMemory', { id: item.id })}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+        <div className="settings-row">
+          <span>{memory.length ? 'Add a note' : 'Notes'}</span>
+          <span className="agent-access-pair">
+            <form
+              className="agent-access-add"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run('addProjectMemory', { text }).then((done) => done && setText(''));
+              }}
+            >
+              <input
+                aria-label="Something to remember"
+                placeholder="Something agents should know"
+                maxLength={500}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+              <button className="secondary" disabled={!text.trim()}>
+                Add
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">Nothing yet. Agents save what they learn here.</p>
-      )}
-      <form
-        className="agent-access-add"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run('addProjectMemory', { text }).then((done) => done && setText(''));
-        }}
-      >
-        <input
-          aria-label="Something to remember"
-          placeholder="Something agents should know"
-          maxLength={500}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <button className="secondary" disabled={!text.trim()}>
-          Add
-        </button>
-      </form>
+            </form>
+            <span className="agent-access-upto">Agents add what they learn here too.</span>
+          </span>
+        </div>
+      </div>
       {error && <p role="alert">{error}</p>}
     </div>
   );
