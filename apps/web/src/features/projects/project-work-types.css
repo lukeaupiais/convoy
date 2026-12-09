@@ -1,19 +1,109 @@
-.work-type-name {
+/* Work types read like Linear's labels: one quiet row per type, edited in place. */
+.project-work-types {
+  max-width: 760px;
+}
+.app .runtime-page.project-settings-page .project-work-types h2 {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.work-type-rows {
+  display: grid;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+.work-type-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 80px 28px;
   gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-border);
 }
-.work-type-name input {
+.work-type-row:hover {
+  background: var(--color-surface-hover);
+}
+.work-type-look {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+}
+.app .runtime-page.project-settings-page input.work-type-name {
   min-width: 0;
-  flex: 1;
+  min-height: 30px;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font-size: var(--text-sm);
 }
-.project-work-types .work-type-actions {
-  white-space: nowrap;
+.app .runtime-page.project-settings-page input.work-type-name:hover {
+  border-color: var(--color-border);
+}
+.app .runtime-page.project-settings-page input.work-type-name:focus {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+.work-type-tag {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.work-type-count {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
   text-align: right;
 }
-.work-type-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+.work-type-menu .ui-menu-trigger {
+  opacity: 0;
+}
+.work-type-row:hover .work-type-menu .ui-menu-trigger,
+.work-type-menu .ui-menu-trigger:focus-visible,
+.work-type-menu .ui-menu-trigger[aria-expanded='true'] {
+  opacity: 1;
+}
+/* The icon and colour picker: a grid of icons over a row of swatches. */
+.work-type-look .ui-menu-list {
+  min-width: 0;
+  gap: var(--space-1);
+}
+.work-type-icons,
+.work-type-colors {
+  display: grid;
+  grid-template-columns: repeat(6, 28px);
+  gap: 2px;
+}
+.work-type-colors {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+.ui-menu-list .work-type-icons > button,
+.ui-menu-list .work-type-colors > button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.ui-menu-list .work-type-icons > button[aria-pressed='true'],
+.ui-menu-list .work-type-colors > button[aria-pressed='true'] {
+  background: var(--color-surface-hover);
+  outline: 1px solid var(--color-border-strong);
+}
+.work-type-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (max-width: 800px) {
+  .work-type-menu .ui-menu-trigger {
+    opacity: 1;
+  }
 }
