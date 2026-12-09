@@ -79,18 +79,29 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  height: 34px;
   margin: 0 2px 6px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  background: var(--color-canvas);
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
   color: var(--color-text-subtle);
 }
+.wiki-tree-search:focus-within {
+  border-color: var(--color-accent);
+}
 .wiki .wiki-tree-search input {
+  flex: 1;
   border: 0;
+  outline: 0;
+  box-shadow: none;
   background: transparent;
-  padding: 7px 0;
+  padding: 0;
   width: 100%;
   min-width: 0;
+  color: var(--color-text);
+}
+.wiki .wiki-tree-search input::placeholder {
+  color: var(--color-text-subtle);
 }
 .wiki-navigation ul {
   list-style: none;
@@ -758,4 +769,14 @@
 }
 .wiki-editor .wiki-metadata input {
   width: 100%;
+}
+.wiki .wiki-article-meta button.quiet,
+.wiki .wiki-page-menu > .ui-menu-trigger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.wiki .wiki-article-meta button.quiet:hover:not(:disabled),
+.wiki .wiki-page-menu > .ui-menu-trigger:hover {
+  background: var(--color-surface-hover);
 }
