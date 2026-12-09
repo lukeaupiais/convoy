@@ -160,9 +160,17 @@ export function ChangeSplit({ change }: { change: ReviewChange }) {
                   type="button"
                   className={viewed.has(viewedKey(file)) ? 'is-viewed' : undefined}
                   aria-current={file === selected ? 'true' : undefined}
+                  title={file.path}
                   onClick={() => setSelectedPath(file.path)}
                 >
-                  <code>{file.path}</code>
+                  <span className="review-file-path">
+                    <code>{file.path.split('/').pop()}</code>
+                    {file.path.includes('/') && (
+                      <span className="review-file-dir">
+                        {file.path.slice(0, file.path.lastIndexOf('/'))}
+                      </span>
+                    )}
+                  </span>
                   {file.untracked ? (
                     <small>New</small>
                   ) : (
