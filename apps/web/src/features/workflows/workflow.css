@@ -519,17 +519,6 @@
   right: 0;
   bottom: 17px;
 }
-.inspector-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-}
-.inspector-actions select {
-  flex: 1;
-}
 .inspector-backdrop {
   display: none;
 }

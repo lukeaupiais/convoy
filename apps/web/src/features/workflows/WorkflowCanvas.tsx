@@ -310,19 +310,26 @@ export function WorkflowCanvas({
               <small>{stepWho(node, members)}</small>
               {!readOnly && selectedId === node.id && (
                 <div className="node-route-actions">
-                  {outcomesFor(node).map((outcome) => (
-                    <button
-                      key={outcome}
-                      aria-label={`Connect ${humanize(outcome)} from ${node.name}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onBeginConnection(node.id, outcome);
-                      }}
-                    >
-                      <Link2 size={12} />
-                      {humanize(outcome)}
-                    </button>
-                  ))}
+                  {outcomesFor(node)
+                    .filter(
+                      (outcome) =>
+                        !graph.edges.some(
+                          (edge) => edge.from === node.id && edge.outcome === outcome,
+                        ),
+                    )
+                    .map((outcome) => (
+                      <button
+                        key={outcome}
+                        aria-label={`Connect ${humanize(outcome)} from ${node.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onBeginConnection(node.id, outcome);
+                        }}
+                      >
+                        <Link2 size={12} />
+                        {humanize(outcome)}
+                      </button>
+                    ))}
                 </div>
               )}
             </div>
