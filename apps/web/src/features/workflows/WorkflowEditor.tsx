@@ -1,19 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Check,
-  ChevronDown,
-  GitBranch,
-  Link2,
-  MoreHorizontal,
-  Plus,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  X,
-  Zap,
-} from 'lucide-react';
+import { MoreHorizontal, Plus, Settings2, Trash2, X } from 'lucide-react';
 import {
   command,
   type RuntimeState,
@@ -57,7 +44,6 @@ import {
   insertWorkflowStage,
   operationLabels,
   outcomesFor,
-  reorderWorkflowStages,
   toWorkflow,
   validateWorkflow,
   type ActionOperation,
@@ -74,8 +60,7 @@ import {
   type SessionMode,
 } from './workflow-codec';
 import { workflowsForProject, workflowSelectionOptions } from './workflow-runs';
-import { WorkflowCanvas } from './WorkflowCanvas';
-import { WorkflowStages } from './WorkflowStages';
+import { WorkflowCanvas, kindIcon } from './WorkflowCanvas';
 import './workflow.css';
 import './workflow-theme.css';
 import { Select } from '../../shared/ui/Select';
@@ -98,18 +83,6 @@ const activityLocationLabels: Record<WorkflowActivityDescriptor['resources']['lo
     runner: 'Runs on a runner',
     integration: 'Runs through an integration',
   };
-
-const kindIcon: Record<NodeKind, typeof Zap> = {
-  agent: Zap,
-  check: Check,
-  approval: ShieldCheck,
-  action: Sparkles,
-  branch: GitBranch,
-  wait: MoreHorizontal,
-  child: Link2,
-  parallel: GitBranch,
-  map: MoreHorizontal,
-};
 
 export type WorkflowTemplate = 'team-delivery' | 'small-change' | 'bug-fix' | 'blank';
 const legacyTicketWaitEvents = new Set([
@@ -464,13 +437,10 @@ export function WorkflowEditor({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<{ from: string; outcome: string } | null>(null);
-  const [view, setView] = useState<'stages' | 'graph'>(() =>
-    draft.nodes.length ? 'stages' : 'graph',
-  );
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [reordering, setReordering] = useState(false);
   const [makeDefault, setMakeDefault] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  /** The step picker is open, adding after this step (or as a loose step when null). */
+  const [addingAfter, setAddingAfter] = useState<string | null | undefined>(undefined);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   // A new workflow from a template is saved as a draft straight away.
@@ -566,45 +536,18 @@ export function WorkflowEditor({
       return next;
     });
   }
-  function addNode(type: NodeKind) {
+  function addStep(type: NodeKind) {
     const node = fresh(type, draft.nodes.length);
     setDraft((current) => {
-      const source = selectedId ? current.nodes.find((item) => item.id === selectedId) : undefined;
-      const next = { ...node, x: source ? source.x + 340 : node.x, y: source?.y ?? node.y };
-      const outcome = source
-        ? outcomesFor(source).find(
-            (value) =>
-              !current.edges.some((edge) => edge.from === source.id && edge.outcome === value),
-          )
-        : undefined;
-      return {
-        ...current,
-        nodes: [...current.nodes, next],
-        edges:
-          source && outcome
-            ? [...current.edges, { id: newId(), from: source.id, to: next.id, outcome }]
-            : current.edges,
-        entryNode: current.entryNode || next.id,
-      };
+      const inserted = current.nodes.length
+        ? insertWorkflowStage(current, addingAfter ?? null, node)
+        : { ...current, nodes: [node], entryNode: node.id };
+      return { ...inserted, nodes: layout(inserted.nodes, inserted.edges, inserted.entryNode) };
     });
     setSelectedId(node.id);
     setSelectedEdgeId(null);
-    setPaletteOpen(false);
-  }
-  function insertStage(afterId: string | null, type: NodeKind) {
-    const node = fresh(type, draft.nodes.length);
-    setDraft((current) => insertWorkflowStage(current, afterId, node));
-    setSelectedId(node.id);
-    setSelectedEdgeId(null);
-  }
-  function reorderStages(ids: string[]) {
-    setDraft((current) => {
-      const reordered = reorderWorkflowStages(current, ids);
-      return {
-        ...reordered,
-        nodes: layout(reordered.nodes, reordered.edges, reordered.entryNode),
-      };
-    });
+    setAddingAfter(undefined);
+    fitGraph();
   }
   function removeNode(id: string) {
     setDraft((current) => {
@@ -684,7 +627,7 @@ export function WorkflowEditor({
         setSelectedId(null);
         setSelectedEdgeId(null);
         setConnecting(null);
-        setPaletteOpen(false);
+        setAddingAfter(undefined);
         setSettingsOpen(false);
         setMoreMenuOpen(false);
       }
@@ -922,55 +865,19 @@ export function WorkflowEditor({
               >
                 <Settings2 size={14} /> Settings
               </button>
-              {view === 'stages' && (
-                <button
-                  onClick={() => {
-                    setReordering((value) => !value);
-                  }}
-                >
-                  {reordering ? 'Done reordering' : 'Reorder'}
-                </button>
-              )}
-              {view === 'graph' && (
-                <>
-                  <button
-                    onClick={() => {
-                      autoLayout();
-                    }}
-                  >
-                    Layout
-                  </button>
-                  <button
-                    onClick={() => {
-                      fitGraph();
-                    }}
-                  >
-                    Fit graph
-                  </button>
-                </>
-              )}
+              <button
+                onClick={() => {
+                  autoLayout();
+                  fitGraph();
+                }}
+              >
+                Tidy up
+              </button>
               {menuItems}
             </Menu>
           </>,
           actionsSlot,
         )}
-      <div className="workflow-mode" role="group" aria-label="Editor view">
-        {(['stages', 'graph'] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={view === mode}
-            className={view === mode ? 'selected' : ''}
-            onClick={() => {
-              setView(mode);
-              setSelectedEdgeId(null);
-              setConnecting(null);
-            }}
-          >
-            {mode === 'stages' ? 'Stages' : 'Graph'}
-          </button>
-        ))}
-      </div>
       {settingsOpen && (
         <div className="workflow-definition-settings">
           <label>
@@ -1185,166 +1092,118 @@ export function WorkflowEditor({
           </label>
         </div>
       )}
-      {view === 'stages' ? (
-        <>
-          <div className={`workflow-stage-shell ${selected ? 'has-inspector' : ''}`}>
-            <WorkflowStages
-              workflow={draft}
-              selectedId={selectedId}
-              reordering={reordering}
-              onSelect={(id) => {
-                setSelectedId(id);
-                setSelectedEdgeId(null);
-              }}
-              onInsert={insertStage}
-              onReorder={reorderStages}
-            />
-            {selected && (
-              <NodeInspector
-                key={selected.id}
-                node={selected}
-                workflow={draft}
-                state={state}
-                boards={state.boards}
-                onPatch={patchNode}
-                onPatchHumanTask={patchHumanTask}
-                onPatchInput={patchInput}
-                activityJsonDrafts={activityJsonDrafts}
-                activityJsonErrors={activityJsonErrors}
-                onActivityJsonEdit={recordActivityJsonEdit}
-                onClearActivityJsonEdit={clearActivityJsonEdit}
-                compositionJsonDrafts={compositionJsonDrafts}
-                compositionJsonErrors={compositionJsonErrors}
-                onCompositionJsonEdit={recordCompositionJsonEdit}
-                onConnect={beginConnection}
-                onDelete={removeNode}
-                onClose={() => setSelectedId(null)}
-              />
-            )}
-          </div>
-        </>
-      ) : (
-        <>
-          <div
-            className={`workflow-canvas-shell ${selected || selectedEdge ? 'has-inspector' : ''}`}
-          >
-            <Select
-              className="mobile-node-picker"
-              aria-label={connecting ? 'Choose the next step' : 'Choose a step to edit'}
-              value={selectedId ?? ''}
-              onChange={(event) => {
-                if (connecting) {
-                  connect(event.target.value);
-                  return;
-                }
-                const node = draft.nodes.find((item) => item.id === event.target.value);
-                setSelectedId(node?.id ?? null);
-                setSelectedEdgeId(null);
-                setConnecting(null);
-                if (node) {
-                  setZoom(0.85);
-                  setPan({ x: 24 - node.x * 0.85, y: 120 - node.y * 0.85 });
-                }
-              }}
-            >
-              <option value="">{connecting ? 'Choose the next step…' : 'Edit a step…'}</option>
-              {draft.nodes.map((node) => (
-                <option key={node.id} value={node.id}>
-                  {node.name}
-                </option>
-              ))}
-            </Select>
-            <div className={`node-palette ${paletteOpen ? 'open' : 'closed'}`}>
-              <button
-                className="palette-toggle"
-                aria-expanded={paletteOpen}
-                onClick={() => setPaletteOpen((value) => !value)}
-              >
-                <Plus size={16} />
-                <span>Add</span>
-                <ChevronDown size={13} />
-              </button>
-              {paletteOpen &&
-                (Object.keys(kindLabels) as NodeKind[]).map((type) => {
-                  const Icon = kindIcon[type];
-                  return (
-                    <button
-                      className="palette-node"
-                      key={type}
-                      title={`Add ${kindLabels[type]}`}
-                      onClick={() => addNode(type)}
-                    >
-                      <Icon size={16} />
-                      <span>{kindLabels[type]}</span>
-                    </button>
-                  );
-                })}
-            </div>
-            <WorkflowCanvas
-              graph={draft}
-              selectedId={selectedId}
-              selectedEdgeId={selectedEdgeId}
-              connecting={connecting}
-              zoom={zoom}
-              pan={pan}
-              fitRequest={fitRequest}
-              onZoom={(value) => setZoom(Math.max(0.05, Math.min(1.75, value)))}
-              onPan={setPan}
-              onNode={(id) =>
-                connecting ? connect(id) : (setSelectedId(id), setSelectedEdgeId(null))
+      <>
+        <div className={`workflow-canvas-shell ${selected || selectedEdge ? 'has-inspector' : ''}`}>
+          <Select
+            className="mobile-node-picker"
+            aria-label={connecting ? 'Choose the next step' : 'Choose a step to edit'}
+            value={selectedId ?? ''}
+            onChange={(event) => {
+              if (connecting) {
+                connect(event.target.value);
+                return;
               }
-              onEdge={(id) => {
-                setSelectedEdgeId(id);
+              const node = draft.nodes.find((item) => item.id === event.target.value);
+              setSelectedId(node?.id ?? null);
+              setSelectedEdgeId(null);
+              setConnecting(null);
+              if (node) {
+                setZoom(0.85);
+                setPan({ x: 24 - node.x * 0.85, y: 120 - node.y * 0.85 });
+              }
+            }}
+          >
+            <option value="">{connecting ? 'Choose the next step…' : 'Edit a step…'}</option>
+            {draft.nodes.map((node) => (
+              <option key={node.id} value={node.id}>
+                {node.name}
+              </option>
+            ))}
+          </Select>
+          {addingAfter !== undefined && (
+            <div className="node-palette open" role="group" aria-label="Add a step">
+              <strong>Add a step</strong>
+              {(Object.keys(kindLabels) as NodeKind[]).map((type) => {
+                const Icon = kindIcon[type];
+                return (
+                  <button className="palette-node" key={type} onClick={() => addStep(type)}>
+                    <Icon size={16} />
+                    <span>{kindLabels[type]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <WorkflowCanvas
+            graph={draft}
+            selectedId={selectedId}
+            selectedEdgeId={selectedEdgeId}
+            connecting={connecting}
+            zoom={zoom}
+            pan={pan}
+            fitRequest={fitRequest}
+            onZoom={(value) => setZoom(Math.max(0.05, Math.min(1.75, value)))}
+            onPan={setPan}
+            onNode={(id) =>
+              connecting ? connect(id) : (setSelectedId(id), setSelectedEdgeId(null))
+            }
+            onEdge={(id) => {
+              setSelectedEdgeId(id);
+              setSelectedId(null);
+            }}
+            onBeginConnection={beginConnection}
+            onMoveNode={(id, x, y) => patchNode(id, { x, y })}
+            onAddAfter={(id) => {
+              setAddingAfter(id);
+              setSelectedId(null);
+              setSelectedEdgeId(null);
+            }}
+            members={state.projectMembers ?? []}
+          />
+          {(selected || selectedEdge) && (
+            <button
+              className="inspector-backdrop"
+              aria-label="Close settings"
+              onClick={() => {
                 setSelectedId(null);
+                setSelectedEdgeId(null);
               }}
-              onBeginConnection={beginConnection}
-              onMoveNode={(id, x, y) => patchNode(id, { x, y })}
             />
-            {(selected || selectedEdge) && (
-              <button
-                className="inspector-backdrop"
-                aria-label="Close settings"
-                onClick={() => {
-                  setSelectedId(null);
-                  setSelectedEdgeId(null);
-                }}
-              />
-            )}
-            {selected && (
-              <NodeInspector
-                key={selected.id}
-                node={selected}
-                workflow={draft}
-                state={state}
-                boards={state.boards}
-                onPatch={patchNode}
-                onPatchHumanTask={patchHumanTask}
-                onPatchInput={patchInput}
-                activityJsonDrafts={activityJsonDrafts}
-                activityJsonErrors={activityJsonErrors}
-                onActivityJsonEdit={recordActivityJsonEdit}
-                onClearActivityJsonEdit={clearActivityJsonEdit}
-                compositionJsonDrafts={compositionJsonDrafts}
-                compositionJsonErrors={compositionJsonErrors}
-                onCompositionJsonEdit={recordCompositionJsonEdit}
-                onConnect={beginConnection}
-                onDelete={removeNode}
-                onClose={() => setSelectedId(null)}
-              />
-            )}
-            {selectedEdge && (
-              <EdgeInspector
-                key={selectedEdge.id}
-                edge={selectedEdge}
-                graph={draft}
-                onPatch={updateEdge}
-                onDelete={removeEdge}
-                onClose={() => setSelectedEdgeId(null)}
-              />
-            )}
-          </div>
-        </>
-      )}
+          )}
+          {selected && (
+            <NodeInspector
+              key={selected.id}
+              node={selected}
+              workflow={draft}
+              state={state}
+              boards={state.boards}
+              onPatch={patchNode}
+              onPatchHumanTask={patchHumanTask}
+              onPatchInput={patchInput}
+              activityJsonDrafts={activityJsonDrafts}
+              activityJsonErrors={activityJsonErrors}
+              onActivityJsonEdit={recordActivityJsonEdit}
+              onClearActivityJsonEdit={clearActivityJsonEdit}
+              compositionJsonDrafts={compositionJsonDrafts}
+              compositionJsonErrors={compositionJsonErrors}
+              onCompositionJsonEdit={recordCompositionJsonEdit}
+              onConnect={beginConnection}
+              onDelete={removeNode}
+              onClose={() => setSelectedId(null)}
+            />
+          )}
+          {selectedEdge && (
+            <EdgeInspector
+              key={selectedEdge.id}
+              edge={selectedEdge}
+              graph={draft}
+              onPatch={updateEdge}
+              onDelete={removeEdge}
+              onClose={() => setSelectedEdgeId(null)}
+            />
+          )}
+        </div>
+      </>
       {message && (
         <p
           className={`workflow-message ${messageError ? 'is-error' : ''}`}

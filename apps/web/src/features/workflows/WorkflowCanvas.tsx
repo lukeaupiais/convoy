@@ -1,31 +1,48 @@
 import { useEffect, useRef } from 'react';
 import {
-  Check,
+  Bot,
   GitBranch,
+  Hourglass,
   Link2,
+  ListChecks,
   Maximize2,
-  MoreHorizontal,
-  ShieldCheck,
+  Minus,
+  Plus,
+  Repeat,
   Sparkles,
+  SquareCheck,
+  UserCheck,
+  Workflow,
   Zap,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import { newId } from '../../shared/lib/browser';
 import { humanize } from '../../shared/lib/humanize';
-import { kindLabels, outcomesFor, type GraphWorkflow, type NodeKind } from './workflow-codec';
+import {
+  kindLabels,
+  outcomesFor,
+  stepWho,
+  type GraphWorkflow,
+  type NodeKind,
+} from './workflow-codec';
 
-const kindIcon: Record<NodeKind, typeof Zap> = {
-  agent: Zap,
-  check: Check,
-  approval: ShieldCheck,
+export const kindIcon: Record<NodeKind, typeof Zap> = {
+  agent: Bot,
+  check: SquareCheck,
+  approval: UserCheck,
   action: Sparkles,
   branch: GitBranch,
-  wait: MoreHorizontal,
-  child: Link2,
-  parallel: GitBranch,
-  map: MoreHorizontal,
+  wait: Hourglass,
+  child: Workflow,
+  parallel: ListChecks,
+  map: Repeat,
 };
+
+/** A step is a square tile with its name and who does it underneath, like an n8n node. */
+const NODE_WIDTH = 150;
+const NODE_HEIGHT = 108;
+const TILE = 64;
+const TILE_LEFT = (NODE_WIDTH - TILE) / 2;
+const LOOP_RISE = 70;
 
 export function WorkflowCanvas({
   graph,
@@ -44,6 +61,8 @@ export function WorkflowCanvas({
   visited = new Set<string>(),
   visitedEdges = new Set<string>(),
   onMoveNode = () => undefined,
+  onAddAfter,
+  members = [],
   fitRequest = 0,
 }: {
   graph: GraphWorkflow;
@@ -62,6 +81,9 @@ export function WorkflowCanvas({
   visited?: Set<string>;
   visitedEdges?: Set<string>;
   onMoveNode?: (id: string, x: number, y: number) => void;
+  /** Opens the step picker to add a step after this one (or a first step when null). */
+  onAddAfter?: (id: string | null) => void;
+  members?: readonly { userId: string; displayName: string }[];
   fitRequest?: number;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -75,15 +97,23 @@ export function WorkflowCanvas({
   const moved = useRef(false);
   const markerId = useRef(newId()).current;
   const nodeMap = new Map(graph.nodes.map((node) => [node.id, node]));
-  const width = Math.max(1100, ...graph.nodes.map((node) => node.x + 280));
-  const height = Math.max(600, ...graph.nodes.map((node) => node.y + 180));
+  const width = Math.max(1100, ...graph.nodes.map((node) => node.x + NODE_WIDTH + 80));
+  const height = Math.max(600, ...graph.nodes.map((node) => node.y + NODE_HEIGHT + 80));
+  const terminal = new Set(
+    graph.nodes
+      .filter((node) => !graph.edges.some((edge) => edge.from === node.id))
+      .map((node) => node.id),
+  );
+  const graphRef = useRef(graph);
+  graphRef.current = graph;
   function fit() {
     const view = viewport.current;
-    if (!view || !graph.nodes.length || !view.clientWidth) return;
-    const left = Math.min(...graph.nodes.map((node) => node.x));
-    const top = Math.min(...graph.nodes.map((node) => node.y));
-    const right = Math.max(...graph.nodes.map((node) => node.x + 230));
-    const bottom = Math.max(...graph.nodes.map((node) => node.y + 104));
+    const current = graphRef.current;
+    if (!view || !current.nodes.length || !view.clientWidth) return;
+    const left = Math.min(...current.nodes.map((node) => node.x));
+    const top = Math.min(...current.nodes.map((node) => node.y)) - LOOP_RISE;
+    const right = Math.max(...current.nodes.map((node) => node.x + NODE_WIDTH + 40));
+    const bottom = Math.max(...current.nodes.map((node) => node.y + NODE_HEIGHT));
     const scale = Math.max(
       0.05,
       Math.min(
@@ -95,30 +125,20 @@ export function WorkflowCanvas({
     onZoom(scale);
     onPan({
       x: (view.clientWidth - (right - left) * scale) / 2 - left * scale,
-      y: Math.max(60, (view.clientHeight - (bottom - top) * scale) / 2) - top * scale,
+      y: Math.max(24, (view.clientHeight - (bottom - top) * scale) / 2) - top * scale,
     });
   }
-  const graphRef = useRef(graph);
-  graphRef.current = graph;
+  // Open fitted to the view, and fit again when the view first gets a size or changes shape.
   useEffect(() => {
     const view = viewport.current;
     if (!view) return;
-    const focusEntry = () => {
-      const current = graphRef.current;
-      const node =
-        current.nodes.find((item) => item.id === (currentId || current.entryNode)) ??
-        current.nodes[0];
-      if (!node) return;
-      onZoom(1);
-      onPan({ x: 40 - node.x, y: Math.max(120, Math.min(220, view.clientHeight * 0.35)) - node.y });
-    };
-    focusEntry();
-    let mobile = view.clientWidth < 600;
+    fit();
+    let size = `${view.clientWidth < 600}:${view.clientWidth > 0}`;
     const observer = new ResizeObserver(() => {
-      const next = view.clientWidth < 600;
-      if (next !== mobile) {
-        mobile = next;
-        focusEntry();
+      const next = `${view.clientWidth < 600}:${view.clientWidth > 0}`;
+      if (next !== size) {
+        size = next;
+        fit();
       }
     });
     observer.observe(view);
@@ -136,7 +156,9 @@ export function WorkflowCanvas({
       className={readOnly ? 'workflow-canvas-viewport read-only' : 'workflow-canvas-viewport'}
       onPointerDown={(event) => {
         if (
-          (event.target as Element).closest('.graph-node, .workflow-edge-group, .canvas-controls')
+          (event.target as Element).closest(
+            '.graph-node, .workflow-edge-group, .canvas-controls, .graph-add-after, .canvas-empty',
+          )
         )
           return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -158,14 +180,13 @@ export function WorkflowCanvas({
     >
       <div className="canvas-controls">
         <button aria-label="Zoom out" onClick={() => onZoom(Math.max(0.05, zoom - 0.1))}>
-          <ZoomOut size={15} />
+          <Minus size={15} />
         </button>
-        <span>{Math.round(zoom * 100)}%</span>
         <button aria-label="Zoom in" onClick={() => onZoom(Math.min(1.75, zoom + 0.1))}>
-          <ZoomIn size={15} />
+          <Plus size={15} />
         </button>
-        <button aria-label="Fit graph" onClick={fit}>
-          <Maximize2 size={15} />
+        <button aria-label="Fit to view" onClick={fit}>
+          <Maximize2 size={14} />
         </button>
       </div>
       <div
@@ -194,18 +215,24 @@ export function WorkflowCanvas({
             const from = nodeMap.get(edge.from);
             const to = nodeMap.get(edge.to);
             if (!from || !to) return null;
-            const x1 = from.x + 230;
-            const y1 = from.y + 52;
-            const x2 = to.x;
-            const y2 = to.y + 52;
-            const bend = Math.max(45, Math.abs(x2 - x1) / 2);
             const siblings = graph.edges.filter(
               (item) => item.from === edge.from && item.to === edge.to,
             );
             const offset =
-              (siblings.findIndex((item) => item.id === edge.id) - (siblings.length - 1) / 2) * 56;
+              (siblings.findIndex((item) => item.id === edge.id) - (siblings.length - 1) / 2) * 40;
             const traversed = visitedEdges.has(`${edge.from}:${edge.outcome}:${edge.to}`);
-            const path = `M ${x1} ${y1} C ${x1 + bend} ${y1 + offset}, ${x2 - bend} ${y2 + offset}, ${x2} ${y2}`;
+            // Forward routes run tile to tile; a route back (like Changes requested) arcs over.
+            const back = to.x <= from.x + 10;
+            const x1 = back ? from.x + NODE_WIDTH / 2 : from.x + TILE_LEFT + TILE;
+            const y1 = back ? from.y : from.y + TILE / 2;
+            const x2 = back ? to.x + NODE_WIDTH / 2 : to.x + TILE_LEFT;
+            const y2 = back ? to.y - 2 : to.y + TILE / 2;
+            const rise = Math.min(y1, y2) - LOOP_RISE + offset;
+            const bend = Math.max(30, Math.abs(x2 - x1) / 2);
+            const path = back
+              ? `M ${x1} ${y1} C ${x1} ${rise}, ${x2} ${rise}, ${x2} ${y2}`
+              : `M ${x1} ${y1} C ${x1 + bend} ${y1 + offset}, ${x2 - bend} ${y2 + offset}, ${x2} ${y2}`;
+            const labelY = back ? rise + 12 : (y1 + y2) / 2 + offset * 0.75 - 8;
             return (
               <g
                 key={edge.id}
@@ -228,11 +255,7 @@ export function WorkflowCanvas({
                 <path className="workflow-edge-hit" d={path} />
                 <path className="workflow-edge" d={path} markerEnd={`url(#${markerId})`} />
                 {(edge.outcome !== 'success' || selectedEdgeId === edge.id) && (
-                  <text
-                    x={(x1 + x2) / 2}
-                    y={(y1 + y2) / 2 + offset * 0.75 - 8}
-                    className="workflow-edge-label"
-                  >
+                  <text x={(x1 + x2) / 2} y={labelY} className="workflow-edge-label">
                     {humanize(edge.outcome)}
                   </text>
                 )}
@@ -279,13 +302,12 @@ export function WorkflowCanvas({
                 }
               }}
             >
-              <div className="graph-node-head">
-                <Icon size={15} />
-                <span>{kindLabels[node.type]}</span>
+              <span className="graph-node-tile">
+                <Icon size={26} strokeWidth={1.6} aria-hidden="true" />
                 {graph.entryNode === node.id && <em>Start</em>}
-              </div>
+              </span>
               <strong>{node.name || 'Untitled step'}</strong>
-              {node.type === 'check' && <small>{node.checkCommand || 'Choose a command'}</small>}
+              <small>{stepWho(node, members)}</small>
               {!readOnly && selectedId === node.id && (
                 <div className="node-route-actions">
                   {outcomesFor(node).map((outcome) => (
@@ -306,10 +328,33 @@ export function WorkflowCanvas({
             </div>
           );
         })}
+        {!readOnly &&
+          onAddAfter &&
+          graph.nodes
+            .filter((node) => terminal.has(node.id))
+            .map((node) => (
+              <button
+                key={`add-${node.id}`}
+                type="button"
+                className="graph-add-after"
+                style={{ left: node.x + TILE_LEFT + TILE + 18, top: node.y + TILE / 2 - 11 }}
+                aria-label={`Add a step after ${node.name || 'this step'}`}
+                onClick={() => onAddAfter(node.id)}
+              >
+                <Plus size={13} aria-hidden="true" />
+              </button>
+            ))}
         {!graph.nodes.length && (
           <div className="canvas-empty">
             <GitBranch size={28} />
-            <strong>Add a step to begin</strong>
+            {readOnly || !onAddAfter ? (
+              <strong>Add a step to begin</strong>
+            ) : (
+              <button type="button" className="secondary" onClick={() => onAddAfter(null)}>
+                <Plus size={14} aria-hidden="true" />
+                Add a step
+              </button>
+            )}
           </div>
         )}
       </div>
