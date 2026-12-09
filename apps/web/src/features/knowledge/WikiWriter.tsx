@@ -5,6 +5,41 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { markdown } from '@codemirror/lang-markdown';
 import { tags } from '@lezer/highlight';
+import {
+  autocompletion,
+  completionKeymap,
+  type CompletionContext,
+  type CompletionResult,
+} from '@codemirror/autocomplete';
+
+type LinkTarget = { id: string; title: string };
+
+/** Typing [[ offers pages to link; picking one writes a normal Markdown wiki link. */
+export function pageLinks(targets: () => LinkTarget[]) {
+  return (context: CompletionContext): CompletionResult | null => {
+    const typed = context.matchBefore(/\[\[[^\]\n]*/);
+    if (!typed) return null;
+    const after = context.state.sliceDoc(context.pos, context.pos + 2);
+    return {
+      from: typed.from,
+      filter: false,
+      options: targets()
+        .filter((t) => t.title.toLowerCase().includes(typed.text.slice(2).trim().toLowerCase()))
+        .slice(0, 8)
+        .map((t) => ({
+          label: t.title,
+          type: 'text',
+          apply: (view, _c, from, to) => {
+            const link = `[${t.title.replace(/([\\[\]])/g, '\\$1')}](wiki:${t.id})`;
+            view.dispatch({
+              changes: { from, to: after === ']]' ? to + 2 : to, insert: link },
+              selection: { anchor: from + link.length },
+            });
+          },
+        })),
+    };
+  };
+}
 
 // The page as it reads: page font, headings at their real size, Markdown marks faint.
 const prose = HighlightStyle.define([
@@ -29,6 +64,25 @@ const page = EditorView.theme({
   '.cm-line': { padding: '0' },
   '.cm-cursor': { borderLeftColor: 'var(--color-text)' },
   '.cm-placeholder': { color: 'var(--color-text-subtle)' },
+  '.cm-tooltip.wiki-link-menu': {
+    border: '1px solid var(--color-border)',
+    backgroundColor: 'var(--color-surface-raised)',
+    boxShadow: '0 8px 24px var(--color-scrim)',
+    fontSize: '13px',
+  },
+  '.cm-tooltip.wiki-link-menu > ul': { fontFamily: 'inherit', minWidth: '240px' },
+  '.cm-tooltip.wiki-link-menu > ul::before': {
+    content: '"Link a page"',
+    display: 'block',
+    padding: '7px 12px 4px',
+    fontSize: '11px',
+    color: 'var(--color-text-subtle)',
+  },
+  '.cm-tooltip.wiki-link-menu > ul > li': { padding: '7px 12px', lineHeight: '1.4' },
+  '.cm-tooltip.wiki-link-menu > ul > li[aria-selected]': {
+    backgroundColor: 'var(--color-surface-selected)',
+    color: 'var(--color-text)',
+  },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'var(--color-surface-selected)',
   },
@@ -39,16 +93,21 @@ export function WikiWriter({
   value,
   onChange,
   onView,
+  linkTargets = [],
 }: {
   value: string;
   onChange: (value: string) => void;
   /** Hands over the editor, for inserting text at the cursor. */
   onView?: (view: EditorView | null) => void;
+  /** Pages that [[ can link to. */
+  linkTargets?: LinkTarget[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const change = useRef(onChange);
   change.current = onChange;
+  const targets = useRef(linkTargets);
+  targets.current = linkTargets;
   useEffect(() => {
     const v = new EditorView({
       parent: host.current!,
@@ -56,13 +115,18 @@ export function WikiWriter({
         doc: value,
         extensions: [
           history(),
-          keymap.of([...defaultKeymap, ...historyKeymap]),
+          autocompletion({
+            override: [pageLinks(() => targets.current)],
+            icons: false,
+            tooltipClass: () => 'wiki-link-menu',
+          }),
+          keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap]),
           markdown(),
           syntaxHighlighting(prose),
           page,
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': 'Page text', 'aria-multiline': 'true' }),
-          placeholder('Write something, in Markdown if you like…'),
+          placeholder('Write something. Markdown works, and [[ links a page.'),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) change.current(u.state.doc.toString());
           }),

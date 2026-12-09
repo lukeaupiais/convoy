@@ -74,13 +74,3 @@ test('aliases read as a comma list and a named language is kept', () => {
   assert.match(html, /value="install, start"/);
   assert.match(html, /value="en"/);
 });
-
-test('the page link search says when nothing can be linked', () => {
-  assert.match(render(page('und')), /No published pages yet\./);
-  const html = render(page('und'), [
-    { id: 'p2', title: 'Deploy', state: 'active', publishedVersion: 1 },
-    { id: 'p3', title: 'Old', state: 'archived', publishedVersion: 1 },
-  ]);
-  assert.match(html, />Deploy<\/button>/);
-  assert.doesNotMatch(html, />Old<\/button>|No published pages/);
-});

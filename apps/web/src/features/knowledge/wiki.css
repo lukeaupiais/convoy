@@ -535,29 +535,6 @@
 .wiki-writer {
   cursor: text;
 }
-.wiki-link-picker {
-  position: relative;
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-.wiki-link-picker summary {
-  padding: 6px 0;
-}
-.wiki-link-picker input {
-  width: 260px;
-  margin-top: 6px;
-}
-.wiki-link-options {
-  max-height: 200px;
-  max-width: 260px;
-  overflow: auto;
-}
-.wiki-link-options button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-}
 .wiki-order {
   list-style: none;
   padding: 0;
