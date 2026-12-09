@@ -220,3 +220,79 @@
     min-height: 44px;
   }
 }
+/* The agent's last message, the exact ask, and what the run did before it. */
+.inbox-said {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.inbox-said strong {
+  font-size: var(--text-sm);
+}
+.inbox-said p {
+  margin: 4px 0 0;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.inbox-ask > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.inbox-ask > p svg {
+  color: var(--color-text-muted);
+}
+.inbox-change {
+  padding: var(--space-3) 14px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+.inbox-change pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inbox-reply {
+  display: block;
+  width: calc(100% - 28px);
+  min-height: 72px;
+  margin: var(--space-3) 14px 0;
+}
+.inbox-steps {
+  margin-top: var(--space-5);
+}
+.inbox-steps h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.inbox-steps ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox-steps li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 3px 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.inbox-steps code {
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-steps .is-failed span {
+  color: var(--color-danger);
+}
