@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
+import { ArrowLeft, Sailboat, Workflow } from 'lucide-react';
 import {
   command,
   useRuntime,
@@ -6,9 +7,17 @@ import {
   type RuntimeState,
 } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
-import { formatDateTime } from '../../shared/lib/time';
+import { nameInitials } from '../../shared/lib/initials';
+import { formatAgo, formatDateTime } from '../../shared/lib/time';
 import { attentionItems, type AttentionItem, type AttentionTarget } from './attention';
-import { inboxAction, inboxCategory, inboxDetail, inboxFilters, type InboxCategory } from './inbox';
+import {
+  inboxAction,
+  inboxCategory,
+  inboxDetail,
+  inboxFilters,
+  inboxLine,
+  type InboxCategory,
+} from './inbox';
 import './inbox.css';
 
 /** Attention items for the Inbox and its sidebar count; pages without attention data load it separately. */
@@ -23,6 +32,39 @@ export function useInbox(state: RuntimeState | null, failed: boolean, loadGlobal
   };
 }
 
+type Row = AttentionItem & { category: InboxCategory };
+
+/** Who is asking, as on a board card: the agent's ship, a person's initials, or a workflow. */
+function From({ from }: { from: AttentionItem['from'] }) {
+  return (
+    <span className={`inbox-from is-${from.kind}`} title={from.name} aria-hidden="true">
+      {from.kind === 'agent' ? (
+        <Sailboat size={14} />
+      ) : from.kind === 'workflow' ? (
+        <Workflow size={13} />
+      ) : (
+        nameInitials(from.name)
+      )}
+    </span>
+  );
+}
+
+/** The ticket key, or the pull request number, that leads a row's second line. */
+function itemKey(item: AttentionItem) {
+  if (item.ticketId) return `CVY-${item.ticketId}`;
+  if (item.target.kind === 'review' && item.target.id.startsWith('pull-'))
+    return item.reason?.match(/#\d+/)?.[0];
+  return undefined;
+}
+
+/** What opening the row's own page is called in the preview's header. */
+function openLabel(target: AttentionTarget) {
+  if (target.kind === 'conversation') return 'Open chat';
+  if (target.kind === 'review') return 'Open review';
+  if (target.kind === 'workflow') return 'Open run';
+  return 'Open ticket';
+}
+
 export function InboxPage({
   inbox,
   open,
@@ -33,14 +75,21 @@ export function InboxPage({
   const [filter, setFilter] = useState<InboxCategory | 'all'>('all');
   const [busy, setBusy] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedId, setSelectedId] = useState('');
+  // On a phone the list and the preview take turns; this says the preview is showing.
+  const [reading, setReading] = useState(false);
   // Mentions marked done leave at once, before the next snapshot confirms it.
   const [done, setDone] = useState<string[]>([]);
-  const items = inbox.items
+  const items: Row[] = inbox.items
     .filter((item) => !item.mentionId || !done.includes(item.mentionId))
-    .map((item) => ({ ...item, category: inboxCategory(item.status) }));
+    .map((item) => ({ ...item, category: inboxCategory(item.status) }))
+    // Newest first; rows that don't say when sort last.
+    .sort((a, b) => (b.at ? Date.parse(b.at) : 0) - (a.at ? Date.parse(a.at) : 0));
   const shown = items.filter((item) => filter === 'all' || item.category === filter);
+  // The first row is open until you pick another, and the next one opens when it leaves.
+  const selected = shown.find((item) => item.id === selectedId) ?? shown[0];
 
-  /** Answer a row in place: take control of its run, then allow, deny or approve. */
+  /** Answer in place: take control of the run, then allow, deny or approve. */
   async function answer(item: AttentionItem, action: RuntimeAction, input: object) {
     const sessionId = item.answer!.sessionId;
     setBusy(item.id);
@@ -65,17 +114,39 @@ export function InboxPage({
       setErrors((current) => ({ ...current, [item.id]: errorMessage(caught) }));
     }
   }
-  /** Opening a mention reads it, so it leaves the Inbox too. */
-  function openItem(item: AttentionItem) {
+  /** Leaving for a mention's ticket reads it, so it leaves the Inbox too. */
+  function go(item: AttentionItem, target: AttentionTarget) {
     if (item.mentionId) void dismiss(item);
-    open(item.target);
+    open(target);
   }
-  function actions(item: AttentionItem & { category: InboxCategory }) {
+  function pick(item: Row) {
+    setSelectedId(item.id);
+    setReading(true);
+  }
+  /** Up and down move through the list, as in a mail inbox. */
+  function step(event: KeyboardEvent<HTMLUListElement>) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const at = shown.findIndex((item) => item.id === selected?.id);
+    const next =
+      shown[Math.max(0, Math.min(shown.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))];
+    if (!next) return;
+    setSelectedId(next.id);
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-item="${CSS.escape(next.id)}"]`)
+      ?.focus();
+  }
+  function actions(item: Row) {
     if (item.mentionId)
       return (
-        <button type="button" className="secondary" onClick={() => void dismiss(item)}>
-          Done
-        </button>
+        <>
+          <button type="button" className="primary" onClick={() => go(item, item.target)}>
+            Reply on ticket
+          </button>
+          <button type="button" className="secondary" onClick={() => void dismiss(item)}>
+            Done
+          </button>
+        </>
       );
     const quick = item.answer;
     const disabled = busy === item.id;
@@ -108,7 +179,7 @@ export function InboxPage({
       return (
         <button
           type="button"
-          className="secondary"
+          className="primary"
           disabled={disabled}
           onClick={() => void answer(item, 'continueWorkflow', { instance: quick.instance })}
         >
@@ -132,75 +203,139 @@ export function InboxPage({
         </>
       );
     return (
-      <button type="button" className="secondary inbox-action" onClick={() => open(item.target)}>
-        {inboxAction(item)}
+      <button type="button" className="primary" onClick={() => open(item.target)}>
+        {inboxAction(item) === 'Open' ? openLabel(item.target) : inboxAction(item)}
       </button>
     );
   }
-  return (
-    <section className="inbox-page" aria-label="Inbox">
-      <header>
-        <h1>Inbox</h1>
-        <div className="inbox-filters" role="group" aria-label="Filter the Inbox">
-          {[{ category: 'all' as const, label: 'All' }, ...inboxFilters].map(
-            ({ category, label }) => (
-              <button
-                key={category}
-                type="button"
-                aria-pressed={filter === category}
-                onClick={() => setFilter(category)}
-              >
-                {label}{' '}
-                <span>
-                  {category === 'all'
-                    ? items.length
-                    : items.filter((item) => item.category === category).length}
-                </span>
-              </button>
-            ),
+  function preview(item: Row) {
+    const key = itemKey(item);
+    // When the row can't be answered here, its one action already opens its page.
+    const answerable = !!item.mentionId || !!item.answer;
+    return (
+      <article className="inbox-preview" aria-label={item.title}>
+        <header>
+          <button
+            type="button"
+            className="inbox-back secondary"
+            aria-label="Back to the Inbox"
+            onClick={() => setReading(false)}
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+          </button>
+          {key && <span className="inbox-key">{key}</span>}
+          <span className="inbox-spacer" />
+          {answerable && item.target.kind !== 'ticket' && (
+            <button type="button" className="secondary" onClick={() => go(item, item.target)}>
+              {openLabel(item.target)}
+            </button>
+          )}
+          {item.ticketId && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => go(item, { kind: 'ticket', id: item.ticketId! })}
+            >
+              Open ticket
+            </button>
+          )}
+        </header>
+        <div className="inbox-preview-body">
+          <h2>{item.title}</h2>
+          <p className="inbox-meta">
+            {item.category === 'mention' ? 'Mentioned you' : item.status}
+            {item.from.name !== item.title && ` · ${item.from.name}`}
+            {item.at && (
+              <>
+                {' · '}
+                <time dateTime={item.at}>{formatDateTime(item.at)}</time>
+              </>
+            )}
+          </p>
+          <div className="inbox-ask">
+            <p className={item.category === 'mention' ? 'inbox-quote' : undefined}>
+              {item.category === 'mention' ? item.reason : inboxDetail(item.status, item.reason)}
+            </p>
+            <div className="inbox-actions">{actions(item)}</div>
+          </div>
+          {errors[item.id] && (
+            <p role="alert" className="inbox-error">
+              {errors[item.id]}
+            </p>
           )}
         </div>
-      </header>
-      {/* When Convoy can't be reached, the connection notice above the page says so. */}
-      {inbox.disconnected ? null : inbox.loading ? (
-        <p role="status">Loading…</p>
-      ) : (
-        !shown.length && <p>Nothing needs you right now.</p>
-      )}
-      {!!shown.length && (
-        <ul>
-          {shown.map((item) => (
-            <li key={item.id} className={`inbox-${item.category}`}>
-              <button type="button" className="inbox-open" onClick={() => openItem(item)}>
-                <span className="inbox-dot" aria-hidden="true" />
-                <span className="inbox-text">
-                  <strong>{item.title}</strong>
-                  <small>
-                    {inboxDetail(item.status, item.reason)}
+      </article>
+    );
+  }
+  return (
+    <section className={`inbox-page${reading ? ' is-reading' : ''}`} aria-label="Inbox">
+      <div className="inbox-list">
+        <header>
+          <h1>Inbox</h1>
+          <div className="inbox-filters" role="group" aria-label="Filter the Inbox">
+            {[{ category: 'all' as const, label: 'All' }, ...inboxFilters].map(
+              ({ category, label }) => (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={filter === category}
+                  onClick={() => setFilter(category)}
+                >
+                  {label}{' '}
+                  <span>
+                    {category === 'all'
+                      ? items.length
+                      : items.filter((item) => item.category === category).length}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
+        </header>
+        {/* When Convoy can't be reached, the connection notice above the page says so. */}
+        {inbox.disconnected ? null : inbox.loading ? (
+          <p role="status">Loading…</p>
+        ) : (
+          !shown.length && <p>Nothing needs you right now.</p>
+        )}
+        {!!shown.length && (
+          <ul onKeyDown={step}>
+            {shown.map((item) => {
+              const key = itemKey(item);
+              return (
+                <li key={item.id} className={`inbox-${item.category}`}>
+                  <button
+                    type="button"
+                    className="inbox-row"
+                    data-item={item.id}
+                    aria-current={item.id === selected?.id ? 'true' : undefined}
+                    onClick={() => pick(item)}
+                  >
+                    <From from={item.from} />
+                    <strong>{item.title}</strong>
                     {item.at && (
-                      <>
-                        {' · '}
-                        <time dateTime={item.at}>{formatDateTime(item.at)}</time>
-                      </>
+                      <time dateTime={item.at} title={formatDateTime(item.at)}>
+                        {formatAgo(item.at)}
+                      </time>
                     )}
-                  </small>
-                </span>
-              </button>
-              <div className="inbox-actions">{actions(item)}</div>
-              {errors[item.id] && (
-                <p role="alert" className="inbox-error">
-                  {errors[item.id]}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {filter === 'mention' && (
-        <p className="inbox-note">
-          A mention stays here until you open it or mark it done. Teammates see only their own.
-        </p>
-      )}
+                    <small>
+                      {key && <span className="inbox-key">{key}</span>}
+                      {inboxLine(item)}
+                    </small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {filter === 'mention' && (
+          <p className="inbox-note">
+            A mention stays here until you open its ticket or mark it done. Teammates see only their
+            own.
+          </p>
+        )}
+      </div>
+      {selected ? preview(selected) : <div className="inbox-preview is-empty" />}
     </section>
   );
 }
