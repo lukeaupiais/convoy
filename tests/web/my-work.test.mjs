@@ -72,7 +72,13 @@ const pageJs = ts
     `from 'data:text/javascript;base64,${Buffer.from(js).toString('base64')}'`,
   )
   .replace(
-    /from ['"](react\/jsx-runtime)['"]/g,
+    /from ['"]\.\.\/board['"]/,
+    `from 'data:text/javascript;base64,${Buffer.from(
+      "export const columnColor = (c) => c ?? 'teal'; export const isDoneStatus = (s) => /^done$/i.test(s);",
+    ).toString('base64')}'`,
+  )
+  .replace(
+    /from ['"](react\/jsx-runtime|react|lucide-react)['"]/g,
     (_, name) => `from '${import.meta.resolve(name)}'`,
   );
 const { MyWorkPage } = await import(
@@ -102,5 +108,20 @@ test('My work shows the board column a ticket sits in as its status', () => {
       ],
     },
   });
-  assert.match(html, /<span class="my-work-status">Being built<\/span>/);
+  assert.match(html, /aria-label="Being built"/);
+  assert.match(html, /Assigned <span>1<\/span>/);
+});
+
+test('My work keeps tickets to review on their own tab', () => {
+  const html = page({
+    unavailable: false,
+    state: {
+      currentUser: { id: 'luke' },
+      projects: [{ id: 'a', name: 'Alpha' }],
+      tickets: [ticket(8, 'a', { reviewerId: 'luke' })],
+      boards: [],
+    },
+  });
+  assert.match(html, /To review <span>1<\/span>/);
+  assert.match(html, /Nothing is assigned to you\./);
 });
