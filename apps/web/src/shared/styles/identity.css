@@ -102,7 +102,7 @@ small {
   border-color: var(--color-border-strong);
   border-radius: 0;
 }
-.app :is(.board-settings, .board-ticket-list, .runtime-details[open], .approval-card) {
+.app :is(.board-settings, .runtime-details[open], .approval-card) {
   background: var(--surface-2);
   border-color: var(--line);
 }

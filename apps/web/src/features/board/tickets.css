@@ -148,18 +148,6 @@
 .board-studio .compact .custom-card strong {
   font-size: 13px;
 }
-.board-list-row {
-  border-bottom: 1px solid var(--color-border);
-  padding: 12px 4px;
-}
-.board-list-ticket > button {
-  gap: 18px;
-  min-width: 0;
-}
-.board-list-row strong {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
 
 @media (max-width: 600px) {
   .board-studio .custom-board .board-columns {
@@ -202,4 +190,111 @@
 .board-needs-mapping a {
   margin-left: auto;
   color: var(--color-teal);
+}
+
+/* List view: Linear-style rows under a shaded heading per status. */
+.board-ticket-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+.board-list-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--rail);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.board-list-group > summary::-webkit-details-marker {
+  display: none;
+}
+.board-list-group > summary > span:last-child {
+  color: var(--color-text-subtle);
+  font-weight: 500;
+}
+.board-list-row {
+  display: grid;
+  grid-template-columns: 16px 56px 28px minmax(0, 1fr) auto 24px 52px;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+.board-list-row:hover {
+  background: var(--color-surface-raised);
+}
+.board-list-priority {
+  display: grid;
+  place-items: center;
+  color: var(--color-danger);
+}
+.board-list-key {
+  color: var(--color-text-subtle);
+  font: var(--text-xs) var(--font-mono);
+}
+.board-list-status .ui-menu-trigger {
+  min-width: 24px;
+  min-height: 24px;
+}
+.board-list-status .ui-menu-list > button {
+  gap: 9px;
+}
+.app .board-list-row .board-list-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-subtle);
+  text-align: left;
+}
+.board-list-title strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-list-row .card-avatar {
+  margin-left: 0;
+}
+.board-list-row .card-dot {
+  border-color: var(--color-canvas);
+}
+.board-list-date {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+.status-dot {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--dot);
+  border-radius: 50%;
+}
+.status-dot.is-done {
+  background: var(--dot);
+}
+@media (max-width: 700px) {
+  .board-list-row {
+    grid-template-columns: 56px 28px minmax(0, 1fr) 24px;
+  }
+  .board-list-priority,
+  .board-list-row .board-external-link,
+  .board-list-date {
+    display: none;
+  }
 }

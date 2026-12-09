@@ -1,13 +1,12 @@
 import { memo, useMemo, type CSSProperties } from 'react';
 import { ChevronsUp, CornerDownRight, Plus, Sailboat } from 'lucide-react';
-import { Select } from '../../shared/ui/Select';
+import { Menu } from '../../shared/ui/Menu';
 import { columnColor } from './column-colors';
 import { BoardRules } from '../workflows/index';
 import type { Board, RuntimeState, Ticket } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
-import { cardSignal, cardDot } from './card-signal';
-import { RunWord } from '../../shared/ui/RunWord';
+import { cardDot } from './card-signal';
 import { doneColumnId } from './done-column';
 import { assigneeLabel, assigneeOf } from './assignee-filter';
 import { cardTrees, type CardTree } from './card-tree';
@@ -74,6 +73,17 @@ function CardSubtasks({ tree }: { tree?: CardTree }) {
     <span className="card-subtasks" title={`${tree.done} of ${tree.total} sub-tasks done`}>
       {tree.done}/{tree.total}
     </span>
+  );
+}
+
+/** A column's status as Linear draws it: a ring in the column colour, filled once done. */
+function StatusDot({ color, done }: { color?: string; done?: boolean }) {
+  return (
+    <span
+      className={`status-dot${done ? ' is-done' : ''}`}
+      style={{ '--dot': columnColor(color) } as CSSProperties}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -169,17 +179,6 @@ export const BoardView = memo(function BoardView({
     </div>
   );
   const doneId = doneColumnId(board.columns);
-  const signal = (ticket: Ticket) => {
-    const session = state.sessions.find((value) => value.id === ticket.executionSessionId);
-    const value = cardSignal(ticket, session);
-    return (
-      value && (
-        <span className="card-signal" title={value.detail}>
-          <RunWord word={value.word} />
-        </span>
-      )
-    );
-  };
   // A sub-task whose parent is on this board rolls into the parent's card as its count.
   const cards = useMemo(() => {
     const ids = new Set(placed.map((t) => t.id));
@@ -207,19 +206,47 @@ export const BoardView = memo(function BoardView({
         return (
           <details className="board-list-group" key={column.id} open={column.id !== doneId}>
             <summary>
+              <StatusDot color={column.color} done={column.id === doneId} />
               {column.name} <span>{rows.length}</span>
             </summary>
-            {rows.map((t) => (
-              <div className="board-list-row" key={t.id}>
-                <div className="board-list-ticket">
-                  <button onClick={() => onSelectTicket(t.id)}>
-                    <span>
-                      <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
-                    </span>
+            {rows.map((t) => {
+              const locked = !runtimeAvailable || Boolean(sourceOwnsBoardField(board, t, state));
+              return (
+                <div className="board-list-row" key={t.id}>
+                  <span className="board-list-priority">
+                    {t.priority === 'High' && <ChevronsUp size={14} aria-label="High priority" />}
+                  </span>
+                  <span className="board-list-key">CVY-{t.id}</span>
+                  <Menu
+                    label={`Status of CVY-${t.id}: ${column.name}`}
+                    className="board-list-status"
+                    align="start"
+                    trigger={<StatusDot color={column.color} done={column.id === doneId} />}
+                  >
+                    {board.columns.map((c) => (
+                      <button
+                        key={c.id}
+                        aria-current={c.id === column.id || undefined}
+                        disabled={locked || c.id === column.id}
+                        title={
+                          !runtimeAvailable
+                            ? 'Reconnect to refresh before moving tickets.'
+                            : locked
+                              ? 'This external field does not support writes from Convoy.'
+                              : undefined
+                        }
+                        onClick={() => void onMove(board, t, c.id)}
+                      >
+                        <StatusDot color={c.color} done={c.id === doneId} />
+                        {c.name}
+                      </button>
+                    ))}
+                  </Menu>
+                  <button className="board-list-title" onClick={() => onSelectTicket(t.id)}>
+                    <WorkTypeIcon type={workTypeOf(state, t)} size={12} />
                     <strong title={t.title}>{t.title}</strong>
-                    {signal(t)}
                   </button>
-                  {t.externalLinks?.[0] && (
+                  {t.externalLinks?.[0] ? (
                     <a
                       className="board-external-link"
                       href={t.externalLinks[0].url}
@@ -228,33 +255,20 @@ export const BoardView = memo(function BoardView({
                     >
                       {sourceName(t.externalLinks[0])} ↗
                     </a>
+                  ) : (
+                    <span />
                   )}
+                  <CardAssignee ticket={t} state={state} />
+                  <span className="board-list-date">
+                    {t.dueDate &&
+                      new Date(`${t.dueDate}T00:00`).toLocaleDateString([], {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                  </span>
                 </div>
-                <Select
-                  aria-label={`Move CVY-${t.id}`}
-                  disabled={!runtimeAvailable || Boolean(sourceOwnsBoardField(board, t, state))}
-                  title={
-                    !runtimeAvailable
-                      ? 'Reconnect to refresh before moving tickets.'
-                      : sourceOwnsBoardField(board, t, state)
-                        ? 'This external field does not support writes from Convoy.'
-                        : undefined
-                  }
-                  value={columnFor(board, t)}
-                  onChange={(e) => void onMove(board, t, e.target.value)}
-                >
-                  {board.columns.map((c) => (
-                    <option key={c.id} value={c.id} data-color={columnColor(c.color)}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-                <span className="board-list-assignee">
-                  {assigneeLabel(t, state.projectMembers)}
-                </span>
-                <span className="board-list-priority">{t.priority}</span>
-              </div>
-            ))}
+              );
+            })}
           </details>
         );
       })}

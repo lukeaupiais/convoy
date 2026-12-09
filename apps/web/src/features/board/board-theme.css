@@ -330,29 +330,6 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
   font-size: 10px;
   color: var(--color-teal);
 }
-.app:has(.board-studio) .board-studio .board-ticket-list {
-  background: var(--color-canvas);
-  border-color: var(--color-border);
-}
-.board-studio .board-list-row {
-  color: var(--color-text-muted);
-  border-color: var(--color-border);
-}
-.board-studio .board-list-ticket > button > span:first-child {
-  color: var(--color-accent);
-}
-.board-studio .board-list-row strong {
-  color: var(--color-text);
-}
-.board-studio .board-list-row:hover {
-  background: var(--color-surface-raised);
-}
-.board-studio .board-list-row .select-trigger {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  border-color: var(--color-border);
-  box-shadow: none;
-}
 .board-studio .board-settings {
   color: var(--color-text);
 }
