@@ -67,7 +67,19 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
   }, [organizationId, state.activeContext?.userId]);
   return (
     <section className="skill-directories" aria-label="Skill directories">
-      <h2>Skill directories</h2>
+      <h2>
+        Skill directories
+        <span className="settings-heading-actions">
+          <button
+            type="button"
+            className={`settings-link${adding ? ' is-quiet' : ''}`}
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
+          >
+            Add directory
+          </button>
+        </span>
+      </h2>
       {error && <p role="alert">{error}</p>}
       <div className="skill-directory-list">
         {!catalogue.roots.length && (
@@ -78,7 +90,10 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
         {catalogue.roots.map((root) => (
           <details key={root.id} className="disclosure runtime-details">
             <summary>
-              {root.scope[0].toUpperCase() + root.scope.slice(1)} · {root.path}
+              <span className="environment-row-name">{root.path}</span>
+              <span className="environment-row-meta">
+                {root.scope[0].toUpperCase() + root.scope.slice(1)}
+              </span>
             </summary>
             <dl>
               <div>
@@ -195,130 +210,127 @@ export function SkillDirectories({ state }: { state: RuntimeState }) {
           </details>
         ))}
       </div>
-      <details
-        className="disclosure runtime-details"
-        open={adding}
-        onToggle={(event) => setAdding(event.currentTarget.open)}
-      >
-        <summary>Add directory</summary>
-        <form
-          className="runtime-form"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            setPending('add');
-            setError('');
-            try {
-              await command('registerSkillRoot', {
-                scope,
-                runnerId,
-                path: String(form.get('path')),
-                executionIdentity: String(form.get('executionIdentity')),
-                projectId: scope === 'project' ? String(form.get('projectId')) : undefined,
-                writable: form.get('writable') === 'on',
-                relevancePath: String(form.get('relevanceDirectory') || '') || undefined,
-                trusted: form.get('trusted') === 'on',
-              });
-              setAdding(false);
-              await refresh();
-            } catch (e) {
-              setError(errorMessage(e));
-            } finally {
-              setPending('');
-            }
-          }}
-        >
-          <label>
-            Scope
-            <Select
-              aria-label="Directory scope"
-              value={scope}
-              disabled={busy}
-              onChange={(event) => setScope(event.target.value as SkillScope)}
-            >
-              <option value="personal">Personal</option>
-              <option value="project">Project</option>
-              {canManage && <option value="organization">Organization</option>}
-            </Select>
-          </label>
-          <label>
-            Runner
-            <Select
-              aria-label="Directory runner"
-              required
-              value={runnerId}
-              disabled={busy}
-              onChange={(event) => setRunnerId(event.target.value)}
-            >
-              <option value="">Choose a runner</option>
-              {state.runners.map((runner) => (
-                <option key={runner.id} value={runner.id}>
-                  {runner.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-          {scope === 'project' && (
+      {adding && (
+        <div className="environment-add">
+          <form
+            className="runtime-form"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              setPending('add');
+              setError('');
+              try {
+                await command('registerSkillRoot', {
+                  scope,
+                  runnerId,
+                  path: String(form.get('path')),
+                  executionIdentity: String(form.get('executionIdentity')),
+                  projectId: scope === 'project' ? String(form.get('projectId')) : undefined,
+                  writable: form.get('writable') === 'on',
+                  relevancePath: String(form.get('relevanceDirectory') || '') || undefined,
+                  trusted: form.get('trusted') === 'on',
+                });
+                setAdding(false);
+                await refresh();
+              } catch (e) {
+                setError(errorMessage(e));
+              } finally {
+                setPending('');
+              }
+            }}
+          >
             <label>
-              Project
-              <Select name="projectId" required disabled={busy}>
-                <option value="">Choose a project</option>
-                {state.projects
-                  .filter((project) =>
-                    state.runners
-                      .find((runner) => runner.id === runnerId)
-                      ?.projectIds.includes(project.id),
-                  )
-                  .map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
+              Scope
+              <Select
+                aria-label="Directory scope"
+                value={scope}
+                disabled={busy}
+                onChange={(event) => setScope(event.target.value as SkillScope)}
+              >
+                <option value="personal">Personal</option>
+                <option value="project">Project</option>
+                {canManage && <option value="organization">Organization</option>}
               </Select>
             </label>
-          )}
-          <label>
-            Directory
-            <input
-              name="path"
-              aria-label="Skill directory path"
-              placeholder={
-                scope === 'project' ? '/repository/.agents/skills' : '/home/user/.agents/skills'
-              }
-              required
-              disabled={busy}
-            />
-          </label>
-          <label>
-            Runs as
-            <input name="executionIdentity" placeholder="uid:1000" required disabled={busy} />
-          </label>
-          <p className="muted">
-            The user ID on the runner that skills run as. The runner must allow that user to use
-            this directory. Personal directories belong to your signed-in Convoy user.
-          </p>
-          <label className="skill-directory-check">
-            <input name="writable" type="checkbox" disabled={busy} />
-            Allow editing
-          </label>
-          <label className="skill-directory-check">
-            <input name="trusted" type="checkbox" required disabled={busy} />I trust skills in this
-            directory to run as this user.
-          </label>
-          {scope === 'project' && (
-            <details>
-              <summary>Directory relevance</summary>
+            <label>
+              Runner
+              <Select
+                aria-label="Directory runner"
+                required
+                value={runnerId}
+                disabled={busy}
+                onChange={(event) => setRunnerId(event.target.value)}
+              >
+                <option value="">Choose a runner</option>
+                {state.runners.map((runner) => (
+                  <option key={runner.id} value={runner.id}>
+                    {runner.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            {scope === 'project' && (
               <label>
-                Applies below
-                <input name="relevanceDirectory" placeholder="Repository root" disabled={busy} />
+                Project
+                <Select name="projectId" required disabled={busy}>
+                  <option value="">Choose a project</option>
+                  {state.projects
+                    .filter((project) =>
+                      state.runners
+                        .find((runner) => runner.id === runnerId)
+                        ?.projectIds.includes(project.id),
+                    )
+                    .map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                </Select>
               </label>
-            </details>
-          )}
-          <button className="primary" disabled={busy}>
-            {pending === 'add' ? 'Adding…' : 'Add directory'}
-          </button>
-        </form>
-      </details>
+            )}
+            <label>
+              Directory
+              <input
+                name="path"
+                aria-label="Skill directory path"
+                placeholder={
+                  scope === 'project' ? '/repository/.agents/skills' : '/home/user/.agents/skills'
+                }
+                required
+                disabled={busy}
+              />
+            </label>
+            <label>
+              Runs as
+              <input name="executionIdentity" placeholder="uid:1000" required disabled={busy} />
+            </label>
+            <p className="muted">
+              The user ID on the runner that skills run as. The runner must allow that user to use
+              this directory. Personal directories belong to your signed-in Convoy user.
+            </p>
+            <label className="skill-directory-check">
+              <input name="writable" type="checkbox" disabled={busy} />
+              Allow editing
+            </label>
+            <label className="skill-directory-check">
+              <input name="trusted" type="checkbox" required disabled={busy} />I trust skills in
+              this directory to run as this user.
+            </label>
+            {scope === 'project' && (
+              <details>
+                <summary>Directory relevance</summary>
+                <label>
+                  Applies below
+                  <input name="relevanceDirectory" placeholder="Repository root" disabled={busy} />
+                </label>
+              </details>
+            )}
+            <button className="primary" disabled={busy}>
+              {pending === 'add' ? 'Adding…' : 'Add directory'}
+            </button>
+          </form>
+        </div>
+      )}
       {catalogue.roots.some((root) => root.writable) &&
         !!state.capabilities?.skillSnapshots?.length && (
           <div className="skill-directory-actions">
