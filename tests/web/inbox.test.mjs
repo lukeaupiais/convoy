@@ -72,8 +72,24 @@ const pageJs = ts
     `from '${stub('export const nameInitials = (name) => name.slice(0, 2).toUpperCase();')}'`,
   )
   .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/proposed-change['"]/,
+    `from '${stub('export const contentBefore = () => undefined;')}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/tool-names['"]/,
+    `from '${stub('export const toolName = (tool) => tool;')}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/ui\/ProposedChange['"]/,
+    `from '${stub('export const ProposedChange = () => null;')}'`,
+  )
+  .replace(
+    /from ['"]\.\/inbox-context['"]/,
+    `from '${stub('export const lastMessage = () => undefined; export const recentSteps = () => [];')}'`,
+  )
+  .replace(
     /from ['"]lucide-react['"]/,
-    `from '${stub('export const ArrowLeft = () => null; export const Sailboat = () => null; export const Workflow = () => null;')}'`,
+    `from '${stub('export const ArrowLeft = () => null; export const Sailboat = () => null; export const Terminal = () => null; export const Workflow = () => null;')}'`,
   )
   .replace(
     /from ['"](react\/jsx-runtime|react)['"]/g,
