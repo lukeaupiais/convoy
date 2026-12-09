@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsUp, GripVertical } from 'lucide-react';
 import {
   command,
   type Board,
@@ -10,8 +10,7 @@ import {
 import { errorMessage } from '../../shared/lib/error';
 import { Menu } from '../../shared/ui/Menu';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
-import { assigneeLabel } from './assignee-filter';
-import { columnColor } from './column-colors';
+import { CardAssignee, StatusDot } from './card-bits';
 import { isDoneStatus, isEpic, openSprints, sprintDates } from './sprints';
 import { SprintDialog } from './SprintDialog';
 import { CompleteSprintDialog } from './CompleteSprintDialog';
@@ -48,8 +47,9 @@ export function Backlog({
   const sprintOf = (t: Ticket) => (t.id in moved ? moved[t.id] : (t.sprintId ?? null));
   const work = tickets.filter((t) => t.projectId === projectId && !isEpic(t));
   const epicTitle = (id?: number) => state.tickets.find((t) => t.id === id && isEpic(t))?.title;
-  const statusColor = (status: string) =>
-    columnColor(board.columns.find((c) => (c.value ?? c.name) === status)?.color ?? 'slate');
+  const statusColumn = (status: string) =>
+    board.columns.find((c) => (c.value ?? c.name) === status);
+  const statusName = (status: string) => statusColumn(status)?.name ?? status;
   const sections = [
     ...sprints.map((sprint) => ({
       key: sprint.id,
@@ -220,21 +220,23 @@ export function Backlog({
                     }}
                   >
                     <GripVertical size={14} className="backlog-grip" aria-hidden="true" />
+                    <span className="backlog-priority">
+                      {t.priority === 'High' && <ChevronsUp size={14} aria-label="High priority" />}
+                    </span>
+                    <span className="backlog-key">CVY-{t.id}</span>
+                    <span className="backlog-status" title={statusName(t.status)}>
+                      <StatusDot
+                        color={statusColumn(t.status)?.color}
+                        done={isDoneStatus(t.status)}
+                      />
+                    </span>
                     <button className="backlog-ticket" onClick={() => onSelectTicket(t.id)}>
-                      <span>CVY-{t.id}</span>
                       <strong title={t.title}>{t.title}</strong>
+                      {epicTitle(t.parentId) && (
+                        <span className="backlog-epic">{epicTitle(t.parentId)}</span>
+                      )}
                     </button>
-                    <span className="backlog-epic">
-                      {epicTitle(t.parentId) && <span>{epicTitle(t.parentId)}</span>}
-                    </span>
-                    <span className="backlog-status">
-                      <i style={{ background: statusColor(t.status) }} />
-                      {t.status}
-                    </span>
-                    <span className="backlog-meta">{t.priority}</span>
-                    <span className="backlog-meta backlog-assignee">
-                      {assigneeLabel(t, state.projectMembers)}
-                    </span>
+                    <CardAssignee ticket={t} state={state} />
                     <Menu label={`Move CVY-${t.id}`}>
                       {[...sprints, null]
                         .filter((target) => (target?.id ?? null) !== sprintOf(t))

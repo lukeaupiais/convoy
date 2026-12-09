@@ -1,19 +1,18 @@
 import { memo, useMemo, type CSSProperties } from 'react';
-import { ChevronsUp, CornerDownRight, Plus, Sailboat } from 'lucide-react';
+import { ChevronsUp, CornerDownRight, Plus } from 'lucide-react';
+import { CardAssignee, StatusDot } from './card-bits';
 import { Menu } from '../../shared/ui/Menu';
 import { columnColor } from './column-colors';
 import { BoardRules } from '../workflows/index';
 import type { Board, RuntimeState, Ticket } from '../../shared/api/runtime';
 import type { BoardMoves } from './board-moves';
 import { valueFor, columnFor, sourceOwnsBoardField } from './board-fields';
-import { cardDot } from './card-signal';
 import { doneColumnId } from './done-column';
-import { assigneeLabel, assigneeOf } from './assignee-filter';
+import { assigneeLabel } from './assignee-filter';
 import { cardTrees, type CardTree } from './card-tree';
 import { needsMapping } from './source-filter';
 import { workTypeOf } from '../../shared/lib/work-types';
 import { WorkTypeIcon } from '../../shared/ui/WorkTypeIcon';
-import { nameInitials } from '../../shared/lib/initials';
 
 export type BoardViewProps = {
   board: Board;
@@ -72,44 +71,6 @@ function CardSubtasks({ tree }: { tree?: CardTree }) {
   return (
     <span className="card-subtasks" title={`${tree.done} of ${tree.total} sub-tasks done`}>
       {tree.done}/{tree.total}
-    </span>
-  );
-}
-
-/** A column's status as Linear draws it: a ring in the column colour, filled once done. */
-function StatusDot({ color, done }: { color?: string; done?: boolean }) {
-  return (
-    <span
-      className={`status-dot${done ? ' is-done' : ''}`}
-      style={{ '--dot': columnColor(color) } as CSSProperties}
-      aria-hidden="true"
-    />
-  );
-}
-
-/** Who has the card, as an avatar; a small dot says when its run works, needs you or failed. */
-function CardAssignee({ ticket, state }: { ticket: Ticket; state: RuntimeState }) {
-  const assignee = assigneeOf(ticket);
-  const session = state.sessions.find((value) => value.id === ticket.executionSessionId);
-  const dot = cardDot(ticket, session);
-  if (!assignee && !dot) return null;
-  const name = assigneeLabel(ticket, state.projectMembers);
-  const label = [assignee ? name : 'Unassigned', dot?.detail ?? dot?.word]
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <span
-      className={`card-avatar${assignee?.kind === 'agent' ? ' is-agent' : ''}${assignee ? '' : ' is-empty'}`}
-      title={label}
-      aria-label={label}
-      role="img"
-    >
-      {assignee?.kind === 'agent' ? (
-        <Sailboat size={13} aria-hidden="true" />
-      ) : assignee ? (
-        nameInitials(name)
-      ) : null}
-      {dot && <span className={`card-dot is-${dot.word.toLowerCase().replace(' ', '-')}`} />}
     </span>
   );
 }
