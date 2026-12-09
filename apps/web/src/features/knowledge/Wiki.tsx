@@ -1,5 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { BookOpen, Check, PanelLeft, X, FileText, ArrowRight, MoreHorizontal } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  PanelLeft,
+  X,
+  FileText,
+  ArrowRight,
+  MoreHorizontal,
+  Pencil,
+} from 'lucide-react';
 import {
   command,
   type RuntimeState,
@@ -514,7 +523,12 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                           doing: entry.editing ? 'Editing' : 'Viewing',
                         }))}
                     />
-                    <button disabled={busy} onClick={() => void edit(reading.pageId)}>
+                    <button
+                      className="quiet"
+                      disabled={busy}
+                      onClick={() => void edit(reading.pageId)}
+                    >
+                      <Pencil size={14} aria-hidden="true" />
                       Edit
                     </button>
                     <Menu
@@ -572,23 +586,25 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                     <a href={href({ pageId: reading.pageId })}>Read the latest version</a>
                   </p>
                 )}
-                <details className="wiki-mobile-toc">
-                  <summary>On this page</summary>
-                  {reading.headings
-                    .filter((h) => h.heading)
-                    .map((h) => (
-                      <a
-                        key={h.anchor}
-                        href={href({
-                          pageId: reading.pageId,
-                          version: route.version,
-                          section: h.anchor,
-                        })}
-                      >
-                        {h.heading}
-                      </a>
-                    ))}
-                </details>
+                {reading.headings.some((h) => h.heading) && (
+                  <details className="wiki-mobile-toc">
+                    <summary>On this page</summary>
+                    {reading.headings
+                      .filter((h) => h.heading)
+                      .map((h) => (
+                        <a
+                          key={h.anchor}
+                          href={href({
+                            pageId: reading.pageId,
+                            version: route.version,
+                            section: h.anchor,
+                          })}
+                        >
+                          {h.heading}
+                        </a>
+                      ))}
+                  </details>
+                )}
                 <WikiMarkdown
                   text={reading.content}
                   location={location}
@@ -596,20 +612,24 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                 />
                 {(reading.links.length > 0 || reading.backlinks.length > 0) && (
                   <footer className="wiki-related">
-                    {[
-                      ['Related pages', reading.links],
-                      ['Referenced by', reading.backlinks],
-                    ].map(([label, refs]) => (
-                      <section key={String(label)}>
-                        <h2>{String(label)}</h2>
-                        {(refs as KnowledgeRead['links']).map((p) => (
-                          <a key={p.pageId} href={wikiHref({ projectId, pageId: p.pageId })}>
-                            {p.title}
-                            <ArrowRight size={14} aria-hidden="true" />
-                          </a>
-                        ))}
-                      </section>
-                    ))}
+                    {(
+                      [
+                        ['Related pages', reading.links],
+                        ['Referenced by', reading.backlinks],
+                      ] as const
+                    )
+                      .filter(([, refs]) => refs.length > 0)
+                      .map(([label, refs]) => (
+                        <section key={label}>
+                          <h2>{label}</h2>
+                          {refs.map((p) => (
+                            <a key={p.pageId} href={wikiHref({ projectId, pageId: p.pageId })}>
+                              {p.title}
+                              <ArrowRight size={14} aria-hidden="true" />
+                            </a>
+                          ))}
+                        </section>
+                      ))}
                     {reading.hasMoreBacklinks && <small>Showing the first 20 references.</small>}
                   </footer>
                 )}
@@ -629,23 +649,25 @@ export function Wiki({ state, projectId }: { state: RuntimeState; projectId?: st
                   </dl>
                 </details>
               </article>
-              <aside className="wiki-toc" aria-label="On this page">
-                <strong>On this page</strong>
-                {reading.headings
-                  .filter((h) => h.heading)
-                  .map((h) => (
-                    <a
-                      key={h.anchor}
-                      href={href({
-                        pageId: reading.pageId,
-                        version: route.version,
-                        section: h.anchor,
-                      })}
-                    >
-                      {h.heading}
-                    </a>
-                  ))}
-              </aside>
+              {reading.headings.some((h) => h.heading) && (
+                <aside className="wiki-toc" aria-label="On this page">
+                  <strong>On this page</strong>
+                  {reading.headings
+                    .filter((h) => h.heading)
+                    .map((h) => (
+                      <a
+                        key={h.anchor}
+                        href={href({
+                          pageId: reading.pageId,
+                          version: route.version,
+                          section: h.anchor,
+                        })}
+                      >
+                        {h.heading}
+                      </a>
+                    ))}
+                </aside>
+              )}
             </div>
           ) : route.pageId ? (
             <p className="wiki-loading">
