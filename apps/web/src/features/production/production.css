@@ -30,8 +30,11 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-.production-filters input {
-  width: 180px;
+.app .production-filters > input[aria-label] {
+  width: 220px;
+}
+.production-filters .select-control {
+  width: 160px;
 }
 .production-table {
   width: 100%;
