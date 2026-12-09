@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import type { EditorView } from '@codemirror/view';
 import { command, type KnowledgePage, type KnowledgePageSummary } from '../../shared/api/runtime';
-import { WikiMarkdown } from './WikiMarkdown';
+import { WikiWriter } from './WikiWriter';
 import { errorMessage } from '../../shared/lib/error';
 import { ListInput } from '../../shared/ui/ListInput';
 import type { NewPagePlace } from './WikiTree';
@@ -34,11 +35,10 @@ export function WikiEditor({
       applicability: '',
     },
   );
-  const [preview, setPreview] = useState(false),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [linkQuery, setLinkQuery] = useState('');
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<EditorView | null>(null);
   const saved = useRef(JSON.stringify(draft));
   const dirty = JSON.stringify(draft) !== saved.current;
   const canLeave = () => {
@@ -102,32 +102,35 @@ export function WikiEditor({
       p.title.toLowerCase().includes(linkQuery.trim().toLowerCase()),
   );
   function insertLink(p: KnowledgePageSummary) {
-    const input = editor.current,
-      start = input?.selectionStart ?? draft.body.length,
-      end = input?.selectionEnd ?? start;
+    const view = editor.current;
     const link = `[${p.title.replace(/([\\\[\]])/g, '\\$1')}](wiki:${p.id})`;
-    setDraft({ ...draft, body: draft.body.slice(0, start) + link + draft.body.slice(end) });
     setLinkQuery('');
-    setPreview(false);
-    requestAnimationFrame(() => {
-      editor.current?.focus();
-      editor.current?.setSelectionRange(start + link.length, start + link.length);
+    if (!view) return setDraft({ ...draft, body: draft.body + link });
+    const { from, to } = view.state.selection.main;
+    view.dispatch({
+      changes: { from, to, insert: link },
+      selection: { anchor: from + link.length },
     });
+    view.focus();
   }
   return (
     <section className="wiki-editor" aria-label="Page editor">
       <header className="wiki-editbar">
-        <h1>{page ? 'Edit page' : 'New page'}</h1>
-        <span role="status">{dirty ? 'Unsaved changes' : page ? 'Draft saved' : ''}</span>
+        <span role="status">
+          {page ? 'Editing' : 'New page'}
+          {dirty ? ' · unsaved changes' : page ? ' · draft saved' : ''}
+        </span>
         <button
+          className="quiet"
           disabled={busy}
           onClick={() => {
             if (canLeave()) onClose();
           }}
         >
-          Cancel
+          {dirty ? 'Discard' : 'Close'}
         </button>
         <button
+          className="quiet"
           disabled={busy || !draft.title.trim() || (!dirty && !!page)}
           onClick={() => void save(false)}
         >
@@ -170,59 +173,47 @@ export function WikiEditor({
           </button>
         </p>
       )}
-      <label>
-        Title
+      <textarea
+        className="wiki-title-input"
+        aria-label="Title"
+        placeholder="Untitled"
+        rows={1}
+        maxLength={200}
+        autoFocus={!page}
+        value={draft.title}
+        onChange={(e) => setDraft({ ...draft, title: e.target.value.replace(/\n/g, ' ') })}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          editor.current?.focus();
+        }}
+      />
+      <WikiWriter
+        value={draft.body}
+        onChange={(body) => setDraft((d) => ({ ...d, body }))}
+        onView={(v) => (editor.current = v)}
+      />
+      <details className="wiki-link-picker">
+        <summary>Link a page</summary>
         <input
-          maxLength={200}
-          autoFocus
-          value={draft.title}
-          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+          aria-label="Find page to link"
+          placeholder="Find a page…"
+          value={linkQuery}
+          onChange={(e) => setLinkQuery(e.target.value)}
         />
-      </label>
-      <div className="wiki-edit-tools">
-        <button aria-pressed={!preview} onClick={() => setPreview(false)}>
-          Write
-        </button>
-        <button aria-pressed={preview} onClick={() => setPreview(true)}>
-          Preview
-        </button>
-        <details>
-          <summary>Insert page link</summary>
-          <input
-            aria-label="Find page to link"
-            placeholder="Find a page…"
-            value={linkQuery}
-            onChange={(e) => setLinkQuery(e.target.value)}
-          />
-          <div className="wiki-link-options">
-            {linkable.map((p) => (
-              <button key={p.id} onClick={() => insertLink(p)}>
-                {p.title}
-              </button>
-            ))}
-            {!linkable.length && (
-              <p className="muted">
-                {linkQuery.trim() ? 'No published pages match.' : 'No published pages yet.'}
-              </p>
-            )}
-          </div>
-        </details>
-      </div>
-      {preview ? (
-        <WikiMarkdown text={draft.body} location={{ projectId }} />
-      ) : (
-        <label className="wiki-body-label">
-          Markdown
-          <textarea
-            ref={editor}
-            aria-label="Page Markdown"
-            rows={22}
-            maxLength={64000}
-            value={draft.body}
-            onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-          />
-        </label>
-      )}
+        <div className="wiki-link-options">
+          {linkable.map((p) => (
+            <button key={p.id} onClick={() => insertLink(p)}>
+              {p.title}
+            </button>
+          ))}
+          {!linkable.length && (
+            <p className="muted">
+              {linkQuery.trim() ? 'No published pages match.' : 'No published pages yet.'}
+            </p>
+          )}
+        </div>
+      </details>
       <details className="wiki-metadata">
         <summary>Page details</summary>
         <label>

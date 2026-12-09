@@ -25,7 +25,7 @@ const local = (js, imports) =>
 const list = stub(await transpile('../../apps/web/src/shared/lib/list.ts'));
 const imports = {
   '../../shared/api/runtime': stub('export const command = async () => ({});'),
-  './WikiMarkdown': stub('export const WikiMarkdown = () => null;'),
+  './WikiWriter': stub('export const WikiWriter = () => null;'),
   '../../shared/lib/error': stub('export const errorMessage = (error) => error.message;'),
   '../../shared/ui/ListInput': stub(
     local(await transpile('../../apps/web/src/shared/ui/ListInput.tsx'), {
@@ -63,7 +63,8 @@ const render = (initial, pages = []) =>
 
 test('a new page starts with no language shown', () => {
   const html = render(null);
-  assert.match(html, /<h1>New page<\/h1>/);
+  assert.match(html, /New page/);
+  assert.match(html, /aria-label="Title" placeholder="Untitled"/);
   assert.match(html, /placeholder="Not specified" value=""/);
   assert.doesNotMatch(html, /value="und"/);
 });
