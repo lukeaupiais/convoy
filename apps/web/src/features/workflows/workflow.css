@@ -524,8 +524,9 @@
 }
 .workflow-message {
   position: absolute;
-  bottom: 56px;
-  left: 20px;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 10;
   max-width: calc(100% - 40px);
   margin: 0;
