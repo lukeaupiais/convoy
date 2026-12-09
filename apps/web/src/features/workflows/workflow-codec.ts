@@ -151,6 +151,21 @@ export const kindLabels: Record<NodeKind, string> = {
   parallel: 'Parallel workflows',
   map: 'Map workflow',
 };
+/** The quiet line under a step on the canvas: who or what does the step. */
+export function stepWho(
+  node: GraphNode,
+  members: readonly { userId: string; displayName: string }[] = [],
+): string {
+  if (node.type === 'agent') return 'Agent';
+  if (node.type === 'check') return node.checkCommand || 'Choose a command';
+  if (node.type === 'approval' || node.humanTask) {
+    const ids = node.humanTask?.reviewerPolicy?.userIds ?? [];
+    if (!ids.length) return 'A person';
+    const first = members.find((member) => member.userId === ids[0])?.displayName ?? 'A person';
+    return ids.length > 1 ? `${first} +${ids.length - 1}` : first;
+  }
+  return kindLabels[node.type];
+}
 export const outcomesFor = (node: GraphNode): string[] =>
   node.type === 'branch'
     ? node.condition
@@ -165,54 +180,6 @@ export const outcomesFor = (node: GraphNode): string[] =>
       : node.type === 'check'
         ? ['success', 'failed']
         : ['success'];
-
-export function workflowStageOrder(workflow: GraphWorkflow): {
-  mainPath: GraphNode[];
-  otherRoutes: GraphNode[];
-} {
-  const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
-  const mainPath: GraphNode[] = [];
-  const seen = new Set<string>();
-  let next = workflow.entryNode;
-  while (next && byId.has(next) && !seen.has(next)) {
-    const node = byId.get(next)!;
-    mainPath.push(node);
-    seen.add(next);
-    next =
-      workflow.edges.find((edge) => edge.from === node.id && edge.outcome === outcomesFor(node)[0])
-        ?.to ?? '';
-  }
-  return { mainPath, otherRoutes: workflow.nodes.filter((node) => !seen.has(node.id)) };
-}
-
-export function reorderWorkflowStages(
-  workflow: GraphWorkflow,
-  orderedIds: string[],
-): GraphWorkflow {
-  const byId = new Map(workflow.nodes.map((node) => [node.id, node]));
-  if (
-    orderedIds.length !== workflow.nodes.length ||
-    new Set(orderedIds).size !== workflow.nodes.length ||
-    orderedIds.some((id) => !byId.has(id))
-  )
-    return workflow;
-  const primary = new Map(
-    workflow.nodes.map((node) => [node.id, outcomesFor(node)[0] ?? 'success']),
-  );
-  const preserved = workflow.edges.filter((edge) => edge.outcome !== primary.get(edge.from));
-  const primaryEdges = orderedIds.slice(0, -1).map((from, index) => ({
-    id: newId(),
-    from,
-    to: orderedIds[index + 1],
-    outcome: primary.get(from) ?? 'success',
-  }));
-  return {
-    ...workflow,
-    entryNode: orderedIds[0] ?? workflow.entryNode,
-    nodes: orderedIds.map((id) => byId.get(id)!),
-    edges: [...preserved, ...primaryEdges],
-  };
-}
 
 export function insertWorkflowStage(
   workflow: GraphWorkflow,
@@ -270,7 +237,7 @@ export function fresh(type: NodeKind = 'agent', index = 0): GraphNode {
     type,
     name: kindLabels[type],
     prompt: '',
-    x: 80 + index * 340,
+    x: 80 + index * 190,
     y: 80,
     advance: 'automatic' as const,
   };
@@ -728,6 +695,28 @@ export function backendNode(node: GraphNode): WorkflowStep {
   return result as unknown as WorkflowStep;
 }
 
+/**
+ * Steps used to be wide cards laid out 340px apart. Steps placed by that old automatic layout
+ * move onto the tighter grid of the small step tiles; steps someone placed by hand keep their spot.
+ */
+function compactWideLayout(nodes: GraphNode[]): GraphNode[] {
+  const onOldGrid = (value: number, origins: number[], step: number) =>
+    origins.some((origin) => value >= origin && (value - origin) % step === 0);
+  if (
+    !nodes.length ||
+    !nodes.some((node) => node.x >= 400) ||
+    !nodes.every(
+      (node) => onOldGrid(node.x, [70, 80], 340) && (node.y === 80 || onOldGrid(node.y, [70], 165)),
+    )
+  )
+    return nodes;
+  return nodes.map((node) => {
+    const origin = (node.x - 70) % 340 === 0 ? 70 : 80;
+    const row = node.y === 80 ? 0 : (node.y - 70) / 165;
+    return { ...node, x: origin + ((node.x - origin) / 340) * 190, y: 90 + row * 150 };
+  });
+}
+
 export function fromWorkflow(
   workflow: Partial<GraphWorkflow> & { steps?: WorkflowStep[] },
 ): GraphWorkflow {
@@ -736,7 +725,7 @@ export function fromWorkflow(
     : Array.isArray(workflow.steps)
       ? workflow.steps
       : [];
-  const nodes = source.map((node, index) => safeNode(node, index));
+  const nodes = compactWideLayout(source.map((node, index) => safeNode(node, index)));
   let edges = Array.isArray(workflow.edges)
     ? workflow.edges.map((edge, index) => ({
         id: String(edge.id ?? `edge-${index + 1}`),
@@ -1002,7 +991,7 @@ export function layout(nodes: GraphNode[], edges: GraphEdge[], entryNode?: strin
   }
   return nodes.map((node) => {
     const level = depth.get(node.id) ?? nodes.indexOf(node);
-    return { ...node, x: 70 + level * 340, y: 70 + groups.get(level)!.indexOf(node) * 165 };
+    return { ...node, x: 70 + level * 190, y: 90 + groups.get(level)!.indexOf(node) * 150 };
   });
 }
 export function actionInputDefaults(operation: ActionOperation): ActionInput {

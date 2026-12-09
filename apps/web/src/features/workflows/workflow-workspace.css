@@ -524,3 +524,14 @@
     white-space: nowrap;
   }
 }
+
+/* The step picker opened by a + on the canvas. */
+.workflow-studio .node-palette.open > strong {
+  padding: 6px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+.workflow-studio .node-palette.open {
+  width: 200px;
+}

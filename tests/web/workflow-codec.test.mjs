@@ -18,12 +18,11 @@ const {
   fromWorkflow,
   toWorkflow,
   validateWorkflow,
-  reorderWorkflowStages,
   insertWorkflowStage,
-  workflowStageOrder,
   canAddPresentationBinding,
   blankWorkflow,
   fresh,
+  stepWho,
 } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 
 test('workflow codec uses the browser-compatible ID seam rather than requiring randomUUID', () => {
@@ -41,32 +40,6 @@ test('agent execution deadlines survive editing without changing existing implic
     ], edges: [] };
     assert.equal(toWorkflow(fromWorkflow(original)).nodes[0].executionTimeoutSeconds, executionTimeoutSeconds);
   }
-});
-
-test('stage view follows the entry and primary edges when storage order differs', () => {
-  const graph = fromWorkflow({
-    id: 'ordered',
-    name: 'Ordered',
-    entryNode: 'start',
-    nodes: [
-      { id: 'end', kind: 'human', name: 'End', prompt: 'Review' },
-      { id: 'alternate', kind: 'human', name: 'Alternate', prompt: 'Review' },
-      { id: 'start', kind: 'agent', name: 'Start', prompt: 'Begin' },
-    ],
-    edges: [
-      { id: 'primary', from: 'start', to: 'end', outcome: 'success' },
-      { id: 'other', from: 'start', to: 'alternate', outcome: 'failed' },
-    ],
-  });
-  const ordered = workflowStageOrder(graph);
-  assert.deepEqual(
-    ordered.mainPath.map((node) => node.id),
-    ['start', 'end'],
-  );
-  assert.deepEqual(
-    ordered.otherRoutes.map((node) => node.id),
-    ['alternate'],
-  );
 });
 
 test('workflow editor codec round-trips canonical graph nodes without leaking editor-only shapes', () => {
@@ -751,36 +724,6 @@ test('boolean branch values preserve explicit false and leave a cleared value un
   assert.match(validateWorkflow(editor).join(' '), /choose true or false/);
 });
 
-test('reordering stages changes the primary delivery path without losing revision routes', () => {
-  const graph = fromWorkflow({
-    id: 'delivery',
-    name: 'Delivery',
-    entryNode: 'plan',
-    maxRevisions: 3,
-    triggers: [],
-    nodes: [
-      { id: 'plan', type: 'agent', name: 'Plan', prompt: 'Plan.', x: 0, y: 0 },
-      { id: 'approve', type: 'approval', name: 'Approve', prompt: 'Review.', x: 1, y: 0 },
-      { id: 'build', type: 'agent', name: 'Build', prompt: 'Build.', x: 2, y: 0 },
-    ],
-    edges: [
-      { id: 'plan-approve', from: 'plan', to: 'approve', outcome: 'success' },
-      { id: 'approved-build', from: 'approve', to: 'build', outcome: 'approved' },
-      { id: 'revise-plan', from: 'approve', to: 'plan', outcome: 'changes_requested' },
-    ],
-  });
-  const reordered = reorderWorkflowStages(graph, ['plan', 'build', 'approve']);
-  assert.equal(reordered.entryNode, 'plan');
-  assert.deepEqual(
-    reordered.edges.map(({ from, outcome, to }) => [from, outcome, to]),
-    [
-      ['approve', 'changes_requested', 'plan'],
-      ['plan', 'success', 'build'],
-      ['build', 'success', 'approve'],
-    ],
-  );
-});
-
 test('inserting a stage splices it into the primary route and preserves alternate routes', () => {
   const graph = fromWorkflow({
     id: 'delivery',
@@ -1022,4 +965,62 @@ test('new composite and action steps say in plain words what is missing', () => 
     workflow.entryNode = step.id;
     assert.match(validateWorkflow(workflow).join(' '), pattern);
   }
+});
+
+test('the canvas says who or what does each step', () => {
+  const base = { id: 'a', name: 'Step', prompt: '', x: 0, y: 0 };
+  assert.equal(stepWho({ ...base, type: 'agent' }), 'Agent');
+  assert.equal(stepWho({ ...base, type: 'check', checkCommand: 'npm test' }), 'npm test');
+  assert.equal(stepWho({ ...base, type: 'check' }), 'Choose a command');
+  assert.equal(stepWho({ ...base, type: 'approval' }), 'A person');
+  assert.equal(stepWho({ ...base, type: 'wait' }), 'Wait for event');
+  const members = [
+    { userId: 'u1', displayName: 'Maya Kern' },
+    { userId: 'u2', displayName: 'Luke' },
+  ];
+  const approval = { ...base, type: 'approval', humanTask: { reviewerPolicy: { userIds: ['u1', 'u2'] } } };
+  assert.equal(stepWho(approval, members), 'Maya Kern +1');
+  assert.equal(
+    stepWho({ ...approval, humanTask: { reviewerPolicy: { userIds: ['u2'] } } }, members),
+    'Luke',
+  );
+});
+
+test('steps on the old wide automatic layout move onto the tighter tile grid', () => {
+  const wide = fromWorkflow({
+    id: 'w',
+    name: 'Wide',
+    entryNode: 'a',
+    nodes: [
+      { id: 'a', type: 'agent', name: 'A', prompt: '', x: 70, y: 70 },
+      { id: 'b', type: 'agent', name: 'B', prompt: '', x: 410, y: 70 },
+      { id: 'c', type: 'agent', name: 'C', prompt: '', x: 750, y: 235 },
+    ],
+    edges: [],
+  });
+  assert.deepEqual(
+    wide.nodes.map(({ x, y }) => [x, y]),
+    [
+      [70, 90],
+      [260, 90],
+      [450, 240],
+    ],
+  );
+  const placed = fromWorkflow({
+    id: 'p',
+    name: 'Placed',
+    entryNode: 'a',
+    nodes: [
+      { id: 'a', type: 'agent', name: 'A', prompt: '', x: 70, y: 70 },
+      { id: 'b', type: 'agent', name: 'B', prompt: '', x: 433, y: 120 },
+    ],
+    edges: [],
+  });
+  assert.deepEqual(
+    placed.nodes.map(({ x, y }) => [x, y]),
+    [
+      [70, 70],
+      [433, 120],
+    ],
+  );
 });
