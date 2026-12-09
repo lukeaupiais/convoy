@@ -26,15 +26,15 @@ const imports = {
   '../../shared/lib/number': stub(await transpile('../../apps/web/src/shared/lib/number.ts')),
   '../../shared/lib/list': stub(await transpile('../../apps/web/src/shared/lib/list.ts')),
 };
-const js = (await transpile('../../apps/web/src/features/runners/EnvironmentSettings.tsx')).replace(
-  /from ['"]([^'"]+)['"]/g,
-  (match, name) =>
+const js = (await transpile('../../apps/web/src/features/runners/EnvironmentSettings.tsx'))
+  .replace(/import ['"]\.\/environment-settings\.css['"];\n/, '')
+  .replace(/from ['"]([^'"]+)['"]/g, (match, name) =>
     imports[name]
       ? `from '${imports[name]}'`
       : name === 'react' || name === 'react/jsx-runtime'
         ? `from '${import.meta.resolve(name)}'`
         : match,
-);
+  );
 const { EnvironmentSettings } = await import(stub(js));
 
 const environment = {
@@ -92,7 +92,7 @@ test('a runner’s access reads in the picker’s words, with no ids shown', () 
   });
   assert.match(html, /\/srv\/app · Full computer access · git/);
   assert.doesNotMatch(html, /Trusted host|Contained workspace/);
-  assert.doesNotMatch(html, /env_1<|run_1<|Runner ID|Environment ID/);
+  assert.doesNotMatch(html, />env_1<|>run_1<|Runner ID|Environment ID/);
 });
 
 test('a missing environment and a one-runner pool read plainly', () => {
@@ -100,6 +100,17 @@ test('a missing environment and a one-runner pool read plainly', () => {
     runners: [runner('run_1', 'env_gone')],
     runnerPools: [{ id: 'pool_1', revision: 1, name: 'Build pool', runnerIds: ['run_1'] }],
   });
-  assert.match(html, /Runner run_1 · Unavailable environment · 0 of 2 running · online/);
-  assert.match(html, /Build pool · 1 runner</);
+  assert.match(
+    html,
+    /Runner run_1<\/span><span class="environment-row-meta">Unavailable environment · 0 of 2 running · online/,
+  );
+  assert.match(html, /Build pool<\/span><span class="environment-row-meta">1 runner</);
+});
+
+test('add forms stay closed behind their heading links, and capacity is one row', () => {
+  const html = render({});
+  assert.match(html, /Add environment<\/button>/);
+  assert.match(html, /Connect over SSH<\/button><button[^>]*>Add runner<\/button>/);
+  assert.doesNotMatch(html, /Check and add runner|Save capacity|Save pool/);
+  assert.match(html, /<span>Most runs at once<\/span>/);
 });

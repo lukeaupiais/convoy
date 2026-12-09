@@ -1,0 +1,90 @@
+/* Environments read like the other settings pages: quiet headings with their Add links, one row per item. */
+.app .environment-settings > h2 {
+  display: flex;
+  align-items: center;
+  margin: var(--space-6) 0 var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.app .environment-settings > h2:first-of-type {
+  margin-top: var(--space-1);
+}
+.app .environment-settings .settings-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.app .environment-settings .settings-link.is-quiet {
+  color: var(--color-text-muted);
+}
+.app .environment-settings > .runtime-details {
+  padding: 0;
+  background: none;
+  font-size: var(--text-sm);
+}
+.app .environment-settings > .runtime-details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  color: var(--color-text);
+  list-style: none;
+}
+.app .environment-settings > .runtime-details > summary::-webkit-details-marker {
+  display: none;
+}
+.app .environment-settings > .runtime-details > summary:hover {
+  background: var(--color-surface-hover);
+}
+.app .environment-settings > .runtime-details[open] {
+  padding-bottom: var(--space-4);
+}
+.environment-row-name {
+  font-weight: 500;
+}
+.environment-row-meta {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.environment-row-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-subtle);
+}
+.environment-row-dot.is-online {
+  background: var(--color-success);
+}
+.environment-add {
+  margin: var(--space-2) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.app .environment-settings > p.muted {
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+.environment-settings .settings-row > span:first-child {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.environment-settings .settings-row-value {
+  justify-content: flex-start;
+}
+.app .environment-settings input.environment-capacity {
+  width: 80px;
+}
+.environment-settings .settings-rows {
+  border-top: 0;
+}

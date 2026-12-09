@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SkillDirectories } from './SkillDirectories';
+import './environment-settings.css';
 import { command, type RuntimeAction } from '../../shared/api/runtime';
 import type { Environment, RuntimeState } from '../../shared/api/runtime';
 import { Select } from '../../shared/ui/Select';
@@ -25,11 +26,23 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
   const [error, setError] = useState('');
   // The action and item being saved, so only that form's button says it is saving.
   const [pending, setPending] = useState('');
+  // The add form that is open: one at a time, under its section's heading.
+  const [adding, setAdding] = useState<'' | 'environment' | 'runner' | 'ssh' | 'pool'>('');
   const working = pending !== '';
   const environmentName = (id: string) =>
     state.environments.find((e) => e.id === id)?.name ?? 'Unavailable environment';
   const saving = (action: RuntimeAction, id = '') => pending === `${action}:${id}`;
   // An add form closes and clears once its item is saved, so it is ready for the next one.
+  const add = (what: typeof adding, label: string) => (
+    <button
+      type="button"
+      className={`settings-link${adding === what ? ' is-quiet' : ''}`}
+      aria-expanded={adding === what}
+      onClick={() => setAdding(adding === what ? '' : what)}
+    >
+      {label}
+    </button>
+  );
   async function act(action: RuntimeAction, input: ActInput, addForm?: HTMLFormElement) {
     setPending(`${action}:${input.id ?? input.runnerId ?? ''}`);
     setMessage('');
@@ -37,11 +50,7 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
     try {
       await command(action, input);
       setMessage('Configuration saved.');
-      if (addForm) {
-        addForm.reset();
-        const details = addForm.closest('details');
-        if (details) details.open = false;
-      }
+      if (addForm) setAdding('');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -52,7 +61,15 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
     <div className="environment-settings">
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      <h2>Environments</h2>
+      <h2>
+        Environments
+        <span className="settings-heading-actions">{add('environment', 'Add environment')}</span>
+      </h2>
+      {adding === 'environment' && (
+        <div className="environment-add">
+          <EnvironmentForm act={act} working={working} saving={saving('saveEnvironment')} />
+        </div>
+      )}
       {!state.environments.length && (
         <p className="muted">
           No environments yet. An environment is a computer agents work on, such as this one or a
@@ -62,8 +79,11 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       {state.environments.map((e) => (
         <details key={e.id} className="disclosure runtime-details">
           <summary>
-            {e.name} · {e.kind === 'ssh' ? 'SSH' : 'Local'} · {e.load} of {e.maxConcurrent} running
-            {!e.enabled && ' · not accepting work'}
+            <span className="environment-row-name">{e.name}</span>
+            <span className="environment-row-meta">
+              {e.kind === 'ssh' ? 'SSH' : 'Local'} · {e.load} of {e.maxConcurrent} running
+              {!e.enabled && ' · not accepting work'}
+            </span>
           </summary>
           <EnvironmentForm
             key={e.revision}
@@ -74,11 +94,13 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           />
         </details>
       ))}
-      <details className="disclosure runtime-details">
-        <summary>Add environment</summary>
-        <EnvironmentForm act={act} working={working} saving={saving('saveEnvironment')} />
-      </details>
-      <h2>Runners</h2>
+      <h2>
+        Runners
+        <span className="settings-heading-actions">
+          {add('ssh', 'Connect over SSH')}
+          {add('runner', 'Add runner')}
+        </span>
+      </h2>
       {!state.runners.length && (
         <p className="muted">
           No runners yet. A runner is a repository on an environment that agents can work in.
@@ -87,14 +109,15 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
       {state.runners.map((r) => (
         <details key={r.id} className="disclosure runtime-details">
           <summary>
-            {[
-              r.name,
-              environmentName(r.environmentId),
-              `${r.load} of ${r.maxConcurrent} running`,
-              r.online ? 'online' : 'offline',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            <span
+              className={`environment-row-dot${r.online ? ' is-online' : ''}`}
+              title={r.online ? 'Online' : 'Offline'}
+            />
+            <span className="environment-row-name">{r.name}</span>
+            <span className="environment-row-meta">
+              {environmentName(r.environmentId)} · {r.load} of {r.maxConcurrent} running ·{' '}
+              {r.online ? 'online' : 'offline'}
+            </span>
           </summary>
           <p>
             {r.repository} · {accessModeLabels[r.accessMode]} · {r.capabilities.tools.join(', ')}
@@ -178,131 +201,133 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
           </form>
         </details>
       ))}
-      <details className="disclosure runtime-details">
-        <summary>Add runner</summary>
-        <form
-          className="runtime-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const f = new FormData(form);
-            void act(
-              'registerRunner',
-              {
-                name: f.get('name'),
-                environmentId: f.get('environmentId'),
-                repository: f.get('repository'),
-                projectIds: f.getAll('projectId'),
-                accessMode: f.get('accessMode'),
-              },
-              form,
-            );
-          }}
-        >
-          <label>
-            Name
-            <input name="name" required />
-          </label>
-          <label>
-            Environment
-            <Select name="environmentId" required>
-              <option value="">Select environment</option>
-              {state.environments.map((e) => (
-                <option value={e.id} key={e.id}>
-                  {e.name}
-                </option>
+      {adding === 'runner' && (
+        <div className="environment-add">
+          <form
+            className="runtime-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              void act(
+                'registerRunner',
+                {
+                  name: f.get('name'),
+                  environmentId: f.get('environmentId'),
+                  repository: f.get('repository'),
+                  projectIds: f.getAll('projectId'),
+                  accessMode: f.get('accessMode'),
+                },
+                form,
+              );
+            }}
+          >
+            <label>
+              Name
+              <input name="name" required />
+            </label>
+            <label>
+              Environment
+              <Select name="environmentId" required>
+                <option value="">Select environment</option>
+                {state.environments.map((e) => (
+                  <option value={e.id} key={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </Select>
+              {!state.environments.length && (
+                <span className="field-hint">Add an environment above first.</span>
+              )}
+            </label>
+            <label>
+              Repository path
+              <input name="repository" required placeholder="/srv/projects/my-project" />
+            </label>
+            <label>
+              What agents can do here
+              <Select name="accessMode" defaultValue="contained">
+                {accessModeOptions}
+              </Select>
+              <span className="field-hint">
+                The most this runner allows. Only runners with full computer access can take work
+                that needs it.
+              </span>
+            </label>
+            <fieldset>
+              <legend>Allowed projects</legend>
+              {state.projects.map((p) => (
+                <label key={p.id}>
+                  <input type="checkbox" name="projectId" value={p.id} />
+                  {p.name}
+                </label>
               ))}
-            </Select>
-            {!state.environments.length && (
-              <span className="field-hint">Add an environment above first.</span>
-            )}
-          </label>
-          <label>
-            Repository path
-            <input name="repository" required placeholder="/srv/projects/my-project" />
-          </label>
-          <label>
-            What agents can do here
-            <Select name="accessMode" defaultValue="contained">
-              {accessModeOptions}
-            </Select>
-            <span className="field-hint">
-              The most this runner allows. Only runners with full computer access can take work that
-              needs it.
-            </span>
-          </label>
-          <fieldset>
-            <legend>Allowed projects</legend>
-            {state.projects.map((p) => (
-              <label key={p.id}>
-                <input type="checkbox" name="projectId" value={p.id} />
-                {p.name}
-              </label>
-            ))}
-          </fieldset>
-          <button className="primary" disabled={working}>
-            {saving('registerRunner') ? 'Checking…' : 'Check and add runner'}
-          </button>
-        </form>
-      </details>
-      <details className="disclosure runtime-details">
-        <summary>Add a runner over SSH</summary>
-        <form
-          className="runtime-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const f = new FormData(form);
-            void act(
-              'connectRemote',
-              {
-                host: f.get('host'),
-                repository: f.get('repository'),
-                projectIds: f.getAll('projectId'),
-              },
-              form,
-            );
-          }}
-        >
-          <label>
-            SSH host
-            <input name="host" placeholder="build-server" required />
-          </label>
-          <label>
-            Repository path
-            <input name="repository" placeholder="/srv/projects/my-project" required />
-          </label>
-          <fieldset>
-            <legend>Allowed projects</legend>
-            {state.projects.map((p) => (
-              <label key={p.id}>
-                <input name="projectId" type="checkbox" value={p.id} />
-                {p.name}
-              </label>
-            ))}
-          </fieldset>
-          <p className="muted">
-            Installs Convoy’s worker in your home directory on that host. It needs Linux (x64 or
-            ARM64) but not Node, npm or root access. Keeping shell commands in the workspace needs
-            Bubblewrap on the host. The runner starts with “Stay in the workspace”; you can change
-            that afterwards.
-          </p>
-          <button className="primary" disabled={working}>
-            {saving('connectRemote') ? 'Connecting…' : 'Connect'}
-          </button>
-        </form>
-      </details>
-      <h2>Runner pools</h2>
+            </fieldset>
+            <button className="primary" disabled={working}>
+              {saving('registerRunner') ? 'Checking…' : 'Check and add runner'}
+            </button>
+          </form>
+        </div>
+      )}
+      {adding === 'ssh' && (
+        <div className="environment-add">
+          <form
+            className="runtime-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              void act(
+                'connectRemote',
+                {
+                  host: f.get('host'),
+                  repository: f.get('repository'),
+                  projectIds: f.getAll('projectId'),
+                },
+                form,
+              );
+            }}
+          >
+            <label>
+              SSH host
+              <input name="host" placeholder="build-server" required />
+            </label>
+            <label>
+              Repository path
+              <input name="repository" placeholder="/srv/projects/my-project" required />
+            </label>
+            <fieldset>
+              <legend>Allowed projects</legend>
+              {state.projects.map((p) => (
+                <label key={p.id}>
+                  <input name="projectId" type="checkbox" value={p.id} />
+                  {p.name}
+                </label>
+              ))}
+            </fieldset>
+            <p className="muted">
+              Installs Convoy’s worker in your home directory on that host. It needs Linux (x64 or
+              ARM64) but not Node, npm or root access. Keeping shell commands in the workspace needs
+              Bubblewrap on the host. The runner starts with “Stay in the workspace”; you can change
+              that afterwards.
+            </p>
+            <button className="primary" disabled={working}>
+              {saving('connectRemote') ? 'Connecting…' : 'Connect'}
+            </button>
+          </form>
+        </div>
+      )}
+      <h2>
+        Runner pools
+        <span className="settings-heading-actions">{add('pool', 'Add pool')}</span>
+      </h2>
       {!state.runnerPools.length && (
         <p className="muted">
           No pools yet. A pool groups runners so work goes to whichever one is free.
         </p>
       )}
-      {[...state.runnerPools, undefined].map((p) => (
-        <details key={p?.id ?? 'new'} className="disclosure runtime-details">
-          <summary>
-            {p ? `${p.name} · ${countLabel(p.runnerIds.length, 'runner')}` : 'Add pool'}
-          </summary>
+      {[...state.runnerPools, ...(adding === 'pool' ? [undefined] : [])].map((p) => (
+        <PoolItem key={p?.id ?? 'new'} name={p?.name} runners={p?.runnerIds.length ?? 0}>
           <form
             className="runtime-form"
             onSubmit={(e) => {
@@ -346,34 +371,56 @@ export function EnvironmentSettings({ state }: { state: RuntimeState }) {
               {saving('saveRunnerPool', p?.id) ? 'Saving…' : 'Save pool'}
             </button>
           </form>
-        </details>
+        </PoolItem>
       ))}
       <SkillDirectories state={state} />
       <h2>Capacity</h2>
-      <form
-        className="runtime-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void act('setScheduler', {
-            maxConcurrent: Number(new FormData(e.currentTarget).get('capacity')),
-          });
-        }}
-      >
-        <label>
-          Most runs at once
-          <input
-            name="capacity"
-            type="number"
-            min={1}
-            max={32}
-            defaultValue={state.scheduler.maxConcurrent}
-          />
+      <div className="settings-rows">
+        <label className="settings-row">
+          <span>Most runs at once</span>
+          <span className="settings-row-value">
+            <input
+              key={state.scheduler.maxConcurrent}
+              className="environment-capacity"
+              type="number"
+              min={1}
+              max={32}
+              defaultValue={state.scheduler.maxConcurrent}
+              onBlur={(e) => {
+                const value = Number(e.target.value);
+                const valid = Number.isInteger(value) && value >= 1 && value <= 32;
+                if (!valid) e.target.value = String(state.scheduler.maxConcurrent);
+                else if (value !== state.scheduler.maxConcurrent)
+                  void act('setScheduler', { maxConcurrent: value });
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            />
+            <small>Across all environments. Saved when you leave the field.</small>
+          </span>
         </label>
-        <button className="secondary" disabled={working}>
-          {saving('setScheduler') ? 'Saving…' : 'Save capacity'}
-        </button>
-      </form>
+      </div>
     </div>
+  );
+}
+/** A saved pool folds open to edit; a new one is its form alone, opened from the heading. */
+function PoolItem({
+  name,
+  runners,
+  children,
+}: {
+  name?: string;
+  runners: number;
+  children: ReactNode;
+}) {
+  if (name === undefined) return <div className="environment-add">{children}</div>;
+  return (
+    <details className="disclosure runtime-details">
+      <summary>
+        <span className="environment-row-name">{name}</span>
+        <span className="environment-row-meta">{countLabel(runners, 'runner')}</span>
+      </summary>
+      {children}
+    </details>
   );
 }
 function EnvironmentForm({
