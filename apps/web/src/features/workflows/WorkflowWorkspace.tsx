@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
 import type { RuntimeState } from '../../shared/api/runtime';
 import { Menu } from '../../shared/ui/Menu';
 import { WorkflowEditor, type WorkflowTemplate } from './WorkflowEditor';
@@ -12,8 +13,19 @@ import './workflow.css';
 import './workflow-theme.css';
 import './workflow-workspace.css';
 
-type WorkflowPane = 'list' | 'workflow' | 'automations' | 'editor';
+type WorkflowPane = 'list' | 'workflow' | 'automations';
+type WorkflowTab = 'editor' | 'runs';
 
+function useSlot(id: string) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById(id)), [id]);
+  return slot;
+}
+
+/**
+ * Workflows like n8n: a list, then one page per workflow with Editor and Runs tabs. The page's
+ * breadcrumb, tabs and actions sit in the top bar.
+ */
 export function WorkflowWorkspace({
   state,
   projectId,
@@ -30,6 +42,7 @@ export function WorkflowWorkspace({
   onRunChange?: (id?: string) => void;
 }) {
   const [pane, setPane] = useState<WorkflowPane>(workflowRunId ? 'workflow' : 'list');
+  const [tab, setTab] = useState<WorkflowTab>(workflowRunId ? 'runs' : 'editor');
   const [selectedId, setSelectedId] = useState<string | undefined>(
     () => state.workflowRuns?.find((run) => run.id === workflowRunId)?.workflowId,
   );
@@ -41,6 +54,8 @@ export function WorkflowWorkspace({
   const [startOpen, setStartOpen] = useState(false);
   const [editor, setEditor] = useState<{ id?: string; template?: WorkflowTemplate; key: number }>();
   const [choosing, setChoosing] = useState(false);
+  const contextSlot = useSlot('workflow-context-slot');
+  const actionsSlot = useSlot('workflow-actions-slot');
   const rows = projectId ? workflowOverview(state, projectId) : [];
   const canStart =
     projectId && selectedId
@@ -48,22 +63,26 @@ export function WorkflowWorkspace({
       : false;
   useEffect(() => {
     setStartOpen(false);
-  }, [pane, selectedId]);
+  }, [pane, tab, selectedId]);
   const selected = rows.find((row) => row.workflow.id === selectedId);
-  // Each pane replaces the last one. When the control that had focus goes with it, focus Back,
-  // or on the list the workflow that was just open (else New workflow).
+  const runCount = selectedId
+    ? (state.workflowRuns ?? []).filter(
+        (run) => run.projectId === projectId && run.workflowId === selectedId,
+      ).length
+    : 0;
+  // Each pane replaces the last one. When the control that had focus goes with it, focus the
+  // breadcrumb, or on the list the workflow that was just open (else New workflow).
   const workspace = useRef<HTMLElement>(null);
   const lastWorkflow = useRef<string | undefined>(undefined);
   if (selectedId) lastWorkflow.current = selectedId;
   useEffect(() => {
     if (document.activeElement !== document.body) return;
-    const root = workspace.current;
     const target =
       pane === 'list'
-        ? (root?.querySelector<HTMLElement>(
+        ? (workspace.current?.querySelector<HTMLElement>(
             `[data-workflow-id="${CSS.escape(lastWorkflow.current ?? '')}"]`,
-          ) ?? root?.querySelector<HTMLElement>('.workflow-create'))
-        : root?.querySelector<HTMLElement>('.workflow-back');
+          ) ?? actionsSlot?.querySelector<HTMLElement>('.workflow-create'))
+        : contextSlot?.querySelector<HTMLElement>('.workflow-crumb-link');
     target?.focus();
   }, [pane]);
   const workflowChanged = useCallback((id: string) => {
@@ -74,93 +93,133 @@ export function WorkflowWorkspace({
     setRunId(id);
     setSelectedId(state.workflowRuns?.find((run) => run.id === id)?.workflowId);
     setPane('workflow');
+    setTab('runs');
   }
   useEffect(() => {
     if (workflowRunId) openRun(workflowRunId);
   }, [workflowRunId]);
-  function edit(id?: string, template?: WorkflowTemplate) {
+  function open(id?: string, template?: WorkflowTemplate) {
     if (template || !editor || editor.id !== id)
       setEditor((previous) => ({ id, template, key: (previous?.key ?? 0) + 1 }));
     setSelectedId(id);
-    setPane('editor');
+    setRunId(undefined);
+    setPane('workflow');
+    setTab('editor');
   }
-  function back() {
-    if ((pane === 'editor' || pane === 'automations') && selectedId) setPane('workflow');
-    else {
-      setPane('list');
-      setSelectedId(undefined);
-      setRunId(undefined);
-    }
+  function toList() {
+    setPane('list');
+    setSelectedId(undefined);
+    setRunId(undefined);
   }
+  const name = selected?.workflow.name || 'New workflow';
+  const automationsItem = (
+    <button type="button" role="menuitem" onClick={() => setPane('automations')}>
+      Automations
+    </button>
+  );
 
   return (
-    <section ref={workspace} className="workflow-workspace" aria-label="Workflow workspace">
-      <div className="workflow-workspace-nav">
-        {pane !== 'list' && (
-          <button className="workflow-back" type="button" onClick={back}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span className="workflow-back-label">
-              {(pane === 'editor' || pane === 'automations') && selectedId
-                ? 'Back to workflow'
-                : 'Back to workflows'}
-            </span>
-          </button>
+    <section
+      ref={workspace}
+      className={`workflow-workspace is-${pane}`}
+      aria-label="Workflow workspace"
+    >
+      {contextSlot &&
+        createPortal(
+          <nav className="workflow-crumbs" aria-label="Workflow">
+            {pane === 'list' ? (
+              <strong>Workflows</strong>
+            ) : (
+              <>
+                <button type="button" className="workflow-crumb-link" onClick={toList}>
+                  Workflows
+                </button>
+                {selectedId && (
+                  <>
+                    <span aria-hidden="true">/</span>
+                    {pane === 'automations' ? (
+                      <button
+                        type="button"
+                        className="workflow-crumb-link"
+                        onClick={() => setPane('workflow')}
+                      >
+                        {name}
+                      </button>
+                    ) : (
+                      <strong className="workflow-context-name">{name}</strong>
+                    )}
+                  </>
+                )}
+                {pane === 'workflow' && !selectedId && (
+                  <>
+                    <span aria-hidden="true">/</span>
+                    <strong className="workflow-context-name">{name}</strong>
+                  </>
+                )}
+                {pane === 'automations' && (
+                  <>
+                    <span aria-hidden="true">/</span>
+                    <strong>Automations</strong>
+                  </>
+                )}
+              </>
+            )}
+            {pane === 'workflow' && (
+              <div className="workflow-tabs" role="tablist" aria-label="Workflow view">
+                {(['editor', 'runs'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === value}
+                    className={tab === value ? 'is-selected' : ''}
+                    onClick={() => setTab(value)}
+                  >
+                    {value === 'editor' ? 'Editor' : 'Runs'}
+                    {value === 'runs' && runCount > 0 && <span>{runCount}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </nav>,
+          contextSlot,
         )}
-        {pane === 'workflow' && (
-          <strong className="workflow-context-name">
-            {selected?.workflow.name ?? 'Workflow run'}
-          </strong>
-        )}
-        {pane === 'automations' && (
-          <strong className="workflow-context-name">
-            {selected ? `Automations · ${selected.workflow.name}` : 'Automations'}
-          </strong>
-        )}
-        {pane === 'workflow' && selected?.draft && (
-          <span className="workflow-unsaved">
-            {selected.published ? 'Unpublished changes' : 'Not published yet'}
-          </span>
-        )}
-        {pane === 'list' && (
-          <button
-            className="primary workflow-create"
-            disabled={!projectId}
-            type="button"
-            onClick={() => setChoosing(true)}
-          >
-            <Plus size={16} />
-            New workflow
-          </button>
-        )}
-        {pane === 'workflow' && (
-          <button
-            className="primary workflow-create"
-            type="button"
-            disabled={!canStart}
-            aria-expanded={startOpen}
-            onClick={() => setStartOpen((value) => !value)}
-          >
-            Run workflow
-          </button>
-        )}
-        {(pane === 'list' || pane === 'workflow') && (
-          <Menu
-            key={`${pane}:${selectedId ?? ''}`}
-            label="Workflow actions"
-            className="workflow-actions-menu"
-            trigger={<MoreHorizontal size={18} aria-hidden="true" />}
-          >
-            {selectedId && (
-              <button type="button" role="menuitem" onClick={() => edit(selectedId)}>
-                Edit workflow
+      {actionsSlot &&
+        (pane === 'list' || (pane === 'workflow' && tab === 'runs')) &&
+        createPortal(
+          <>
+            {pane === 'list' ? (
+              <button
+                className="primary workflow-create"
+                disabled={!projectId}
+                type="button"
+                onClick={() => setChoosing(true)}
+              >
+                <Plus size={15} aria-hidden="true" />
+                New workflow
+              </button>
+            ) : (
+              <button
+                className="primary workflow-create"
+                type="button"
+                disabled={!canStart}
+                aria-expanded={startOpen}
+                onClick={() => setStartOpen((value) => !value)}
+              >
+                Run workflow
               </button>
             )}
-            <button type="button" role="menuitem" onClick={() => setPane('automations')}>
-              Automations
-            </button>
-          </Menu>
+            <Menu
+              key={`${pane}:${selectedId ?? ''}`}
+              label="Workflow actions"
+              className="workflow-actions-menu"
+              trigger={<MoreHorizontal size={18} aria-hidden="true" />}
+            >
+              {automationsItem}
+            </Menu>
+          </>,
+          actionsSlot,
         )}
-      </div>
       <div className="workflow-workspace-panel">
         {pane === 'list' && (
           <div className="workflow-overview">
@@ -179,11 +238,7 @@ export function WorkflowWorkspace({
                       className="workflow-overview-entry"
                       data-workflow-id={workflow.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedId(workflow.id);
-                        setRunId(undefined);
-                        setPane('workflow');
-                      }}
+                      onClick={() => open(workflow.id)}
                     >
                       <strong>{workflow.name}</strong>
                       <span
@@ -193,7 +248,7 @@ export function WorkflowWorkspace({
                           ? workflowRunLabel(latestRun)
                           : published
                             ? 'No runs'
-                            : 'Not published yet'}
+                            : 'Not published'}
                       </span>
                       {latestRun && (
                         <time dateTime={latestRun.startedAt}>
@@ -208,15 +263,12 @@ export function WorkflowWorkspace({
             )}
           </div>
         )}
-        {pane === 'workflow' && selected && !selected.published && (
+        {pane === 'workflow' && tab === 'runs' && selected && !selected.published && (
           <div className="workflow-unpublished">
-            <p>No runs yet. Edit the workflow and apply your changes to run it.</p>
-            <button className="secondary" type="button" onClick={() => edit(selected.workflow.id)}>
-              Edit workflow
-            </button>
+            <p>No runs yet. Publish this workflow in the Editor to run it.</p>
           </div>
         )}
-        {pane === 'workflow' && (!selected || selected.published) && (
+        {pane === 'workflow' && tab === 'runs' && (!selected || selected.published) && (
           <WorkflowRuns
             key={selectedId ?? 'run'}
             state={state}
@@ -241,13 +293,15 @@ export function WorkflowWorkspace({
           </div>
         )}
         {editor && (
-          <div className="workflow-editor-pane" hidden={pane !== 'editor'}>
+          <div className="workflow-editor-pane" hidden={pane !== 'workflow' || tab !== 'editor'}>
             <WorkflowEditor
               key={editor.key}
               state={state}
               initialWorkflowId={editor.id}
               template={editor.template}
               onWorkflowChange={workflowChanged}
+              actionsSlot={pane === 'workflow' && tab === 'editor' ? actionsSlot : null}
+              menuItems={automationsItem}
             />
           </div>
         )}
@@ -256,7 +310,7 @@ export function WorkflowWorkspace({
         <NewWorkflowDialog
           onChoose={(template) => {
             setChoosing(false);
-            edit(undefined, template);
+            open(undefined, template);
           }}
           onClose={() => setChoosing(false)}
         />
