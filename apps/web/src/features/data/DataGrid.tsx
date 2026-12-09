@@ -1,5 +1,25 @@
 import type { DataCell, DataColumn } from '../../shared/api/runtime';
 
+/** Postgres's long type names in the short form TablePlus and psql's \d show. */
+const shortTypes: Record<string, string> = {
+  'timestamp with time zone': 'timestamptz',
+  'timestamp without time zone': 'timestamp',
+  'time with time zone': 'timetz',
+  'time without time zone': 'time',
+  'character varying': 'varchar',
+  character: 'char',
+  'double precision': 'float8',
+  integer: 'int4',
+  smallint: 'int2',
+  bigint: 'int8',
+  boolean: 'bool',
+};
+const shortType = (type: string) =>
+  type.replace(
+    /^([a-z ]+?)(\(.*\))?(\[\])?$/,
+    (_, name: string, size = '', array = '') => `${shortTypes[name] ?? name}${size}${array}`,
+  );
+
 const NUMERIC = /^(int|smallint|bigint|integer|numeric|decimal|real|double|float|serial|money)/i;
 
 /**
@@ -31,7 +51,7 @@ export function DataGrid({
               const label = (
                 <>
                   {column.name}
-                  {column.type && <i>{column.type}</i>}
+                  {column.type && <i title={column.type}>{shortType(column.type)}</i>}
                   {direction && <span aria-hidden="true">{direction === 'asc' ? ' ↑' : ' ↓'}</span>}
                 </>
               );
