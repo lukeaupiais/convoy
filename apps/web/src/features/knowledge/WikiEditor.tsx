@@ -36,17 +36,54 @@ export function WikiEditor({
     },
   );
   const [busy, setBusy] = useState(false),
+    [saving, setSaving] = useState(false),
     [error, setError] = useState('');
-  const [linkQuery, setLinkQuery] = useState('');
   const editor = useRef<EditorView | null>(null);
+  // The draft as it stood when editing began, so Discard can put it back.
+  const opened = useRef(draft);
   const saved = useRef(JSON.stringify(draft));
+  const current = useRef({ draft, page });
+  current.current = { draft, page };
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const dirty = JSON.stringify(draft) !== saved.current;
-  const canLeave = () => {
-    if (JSON.stringify(draft) === saved.current) return true;
-    if (!window.confirm('Discard unsaved changes?')) return false;
-    saved.current = JSON.stringify(draft);
-    return true;
-  };
+  const edited = JSON.stringify(draft) !== JSON.stringify(opened.current);
+
+  /** Saves the latest draft, one save at a time, so each uses the revision the last returned. */
+  function persist(): Promise<KnowledgePage | null> {
+    const next = queue.current.then(async () => {
+      const { draft: d, page: p } = current.current;
+      const text = JSON.stringify(d);
+      if (p && text === saved.current) return p;
+      if (!d.title.trim()) return p;
+      setSaving(true);
+      try {
+        const result = (
+          await command('saveKnowledgeDraft', {
+            ...(p ? { pageId: p.id } : { projectId, ...place }),
+            expectedRevision: p?.revision ?? 0,
+            ...d,
+          })
+        ).result;
+        saved.current = text;
+        current.current = { draft: current.current.draft, page: result };
+        setPage(result);
+        // A new page shows up in the tree once it first saves.
+        if (!p) onSaved(result, false);
+        return result;
+      } finally {
+        setSaving(false);
+      }
+    });
+    queue.current = next.catch(() => undefined);
+    return next;
+  }
+  useEffect(() => {
+    if (!dirty || !draft.title.trim()) return;
+    const timer = setTimeout(() => {
+      persist().catch((e) => setError(errorMessage(e)));
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [draft]);
   useEffect(() => {
     const before = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -54,8 +91,9 @@ export function WikiEditor({
         e.returnValue = '';
       }
     };
-    const leave = (e: Event) => {
-      if (!canLeave()) e.preventDefault();
+    // Leaving for another page keeps the draft: save what is left and go.
+    const leave = () => {
+      if (dirty) persist().catch(() => undefined);
     };
     window.addEventListener('beforeunload', before);
     window.addEventListener('convoy-wiki-leave', leave);
@@ -64,82 +102,73 @@ export function WikiEditor({
       window.removeEventListener('convoy-wiki-leave', leave);
     };
   }, [dirty]);
-  async function save(publish: boolean) {
+  async function run(work: () => Promise<void>) {
     setBusy(true);
     setError('');
     try {
-      let result = page;
-      if (!result || dirty)
-        result = (
-          await command('saveKnowledgeDraft', {
-            ...(result ? { pageId: result.id } : { projectId, ...place }),
-            expectedRevision: result?.revision ?? 0,
-            ...draft,
-          })
-        ).result;
-      saved.current = JSON.stringify(draft);
-      setPage(result);
-      if (publish) {
-        result = (
-          await command('publishKnowledgePage', {
-            pageId: result.id,
-            expectedRevision: result.revision,
-          })
-        ).result;
-        setPage(result);
-      }
-      onSaved(result, publish);
+      await work();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   }
-  const linkable = pages.filter(
-    (p) =>
-      p.state === 'active' &&
-      p.publishedVersion &&
-      p.title.toLowerCase().includes(linkQuery.trim().toLowerCase()),
-  );
-  function insertLink(p: KnowledgePageSummary) {
-    const view = editor.current;
-    const link = `[${p.title.replace(/([\\\[\]])/g, '\\$1')}](wiki:${p.id})`;
-    setLinkQuery('');
-    if (!view) return setDraft({ ...draft, body: draft.body + link });
-    const { from, to } = view.state.selection.main;
-    view.dispatch({
-      changes: { from, to, insert: link },
-      selection: { anchor: from + link.length },
+  const publish = () =>
+    run(async () => {
+      const p = await persist();
+      if (!p) return;
+      const result = (
+        await command('publishKnowledgePage', { pageId: p.id, expectedRevision: p.revision })
+      ).result;
+      setPage(result);
+      onSaved(result, true);
     });
-    view.focus();
-  }
+  const close = () =>
+    run(async () => {
+      await persist();
+      onClose();
+    });
+  /** Puts the draft back as it was when editing began; a page that was new is archived. */
+  const discard = () =>
+    run(async () => {
+      if (!window.confirm('Discard the changes you made?')) return;
+      const p = await queue.current.then(() => current.current.page);
+      if (p && !initial)
+        await command('setKnowledgePageState', {
+          pageId: p.id,
+          expectedRevision: p.revision,
+          state: 'archived',
+        });
+      else if (p && saved.current !== JSON.stringify(opened.current))
+        await command('saveKnowledgeDraft', {
+          pageId: p.id,
+          expectedRevision: p.revision,
+          ...opened.current,
+        });
+      saved.current = JSON.stringify(current.current.draft);
+      if (p && !initial) onSaved(p, false);
+      onClose();
+    });
+  const linkable = pages.filter((p) => p.state === 'active' && p.publishedVersion);
   return (
     <section className="wiki-editor" aria-label="Page editor">
       <header className="wiki-editbar">
         <span role="status">
           {page ? 'Editing' : 'New page'}
-          {dirty ? ' · unsaved changes' : page ? ' · draft saved' : ''}
+          {saving ? ' · saving…' : dirty ? '' : page ? ' · draft saved' : ''}
         </span>
-        <button
-          className="quiet"
-          disabled={busy}
-          onClick={() => {
-            if (canLeave()) onClose();
-          }}
-        >
-          {dirty ? 'Discard' : 'Close'}
-        </button>
-        <button
-          className="quiet"
-          disabled={busy || !draft.title.trim() || (!dirty && !!page)}
-          onClick={() => void save(false)}
-        >
-          Save draft
+        {edited && (
+          <button className="quiet" disabled={busy} onClick={() => void discard()}>
+            Discard
+          </button>
+        )}
+        <button className="quiet" disabled={busy} onClick={() => void close()}>
+          Close
         </button>
         <button
           className="primary"
           disabled={busy || !draft.title.trim() || !draft.body.trim()}
-          onClick={() => void save(true)}
+          onClick={() => void publish()}
         >
           Publish
         </button>
@@ -192,28 +221,8 @@ export function WikiEditor({
         value={draft.body}
         onChange={(body) => setDraft((d) => ({ ...d, body }))}
         onView={(v) => (editor.current = v)}
+        linkTargets={linkable}
       />
-      <details className="wiki-link-picker">
-        <summary>Link a page</summary>
-        <input
-          aria-label="Find page to link"
-          placeholder="Find a page…"
-          value={linkQuery}
-          onChange={(e) => setLinkQuery(e.target.value)}
-        />
-        <div className="wiki-link-options">
-          {linkable.map((p) => (
-            <button key={p.id} onClick={() => insertLink(p)}>
-              {p.title}
-            </button>
-          ))}
-          {!linkable.length && (
-            <p className="muted">
-              {linkQuery.trim() ? 'No published pages match.' : 'No published pages yet.'}
-            </p>
-          )}
-        </div>
-      </details>
       <details className="wiki-metadata">
         <summary>Page details</summary>
         <label>
