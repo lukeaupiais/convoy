@@ -1,9 +1,5 @@
 .skill-directories {
   display: grid;
-  gap: 12px;
-}
-.skill-directories > h2 {
-  margin-bottom: 0;
 }
 .skill-directory-actions {
   display: flex;
@@ -12,10 +8,6 @@
 }
 .skill-directory-list {
   display: grid;
-}
-.skill-directory-list summary {
-  overflow-wrap: anywhere;
-  cursor: pointer;
 }
 .skill-directory-list dl {
   display: grid;

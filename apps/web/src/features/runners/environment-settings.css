@@ -1,5 +1,5 @@
 /* Environments read like the other settings pages: quiet headings with their Add links, one row per item. */
-.app .environment-settings > h2 {
+.app :is(.environment-settings, .skill-directories) > h2 {
   display: flex;
   align-items: center;
   margin: var(--space-6) 0 var(--space-2);
@@ -24,12 +24,12 @@
 .app .environment-settings .settings-link.is-quiet {
   color: var(--color-text-muted);
 }
-.app .environment-settings > .runtime-details {
+.app :is(.environment-settings, .skill-directory-list) > .runtime-details {
   padding: 0;
   background: none;
   font-size: var(--text-sm);
 }
-.app .environment-settings > .runtime-details > summary {
+.app :is(.environment-settings, .skill-directory-list) > .runtime-details > summary {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -37,13 +37,16 @@
   color: var(--color-text);
   list-style: none;
 }
-.app .environment-settings > .runtime-details > summary::-webkit-details-marker {
+.app
+  :is(.environment-settings, .skill-directory-list)
+  > .runtime-details
+  > summary::-webkit-details-marker {
   display: none;
 }
-.app .environment-settings > .runtime-details > summary:hover {
+.app :is(.environment-settings, .skill-directory-list) > .runtime-details > summary:hover {
   background: var(--color-surface-hover);
 }
-.app .environment-settings > .runtime-details[open] {
+.app :is(.environment-settings, .skill-directory-list) > .runtime-details[open] {
   padding-bottom: var(--space-4);
 }
 .environment-row-name {
@@ -71,7 +74,7 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-.app .environment-settings > p.muted {
+.app :is(.environment-settings, .skill-directory-list) > p.muted {
   margin: var(--space-2) 0;
   font-size: var(--text-sm);
 }
