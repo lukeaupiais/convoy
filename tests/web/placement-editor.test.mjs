@@ -85,9 +85,10 @@ test('a pool offers its pools and how to choose a runner', () => {
 
 test('a project starts from its code folder, with the rest behind More options', () => {
   const html = render({ mode: 'pinned', runnerId: 'r' });
-  assert.match(html, /Code folder<input [^>]*value="\/code\/convoy"/);
+  assert.match(html, /<span>Code folder<\/span>/);
+  assert.match(html, /<input aria-label="Code folder" [^>]*value="\/code\/convoy"/);
   assert.match(html, /Agents work on a copy of this folder on My laptop\./);
-  assert.match(html, /<details class="disclosure"><summary>More options/);
+  assert.match(html, /<details class="disclosure settings-more"><summary>More options/);
 });
 
 test('a project without a folder says agents reply in text', () => {

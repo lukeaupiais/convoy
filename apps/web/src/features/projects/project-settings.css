@@ -127,20 +127,65 @@
   font-size: var(--text-sm);
   font-weight: 500;
 }
+.settings-heading-actions {
+  display: flex;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+.app .runtime-page.project-settings-page .settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+}
+.app .runtime-page.project-settings-page .settings-link.is-quiet {
+  color: var(--color-text-muted);
+}
+.instruction-rows > details {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.instruction-rows > details > summary {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  cursor: pointer;
+}
+.instruction-rows .library-description {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+.instruction-rows > .settings-row-empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
 /* Where agents run starts from one field: the folder with the project's code. */
+.code-folder-value {
+  display: grid;
+  gap: var(--space-1);
+}
+.code-folder-value small {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
 .code-folder-form {
   display: flex;
   gap: var(--space-2);
-  align-items: flex-end;
-}
-.code-folder-form label {
-  display: grid;
-  flex: 1;
-  gap: var(--space-1);
-  max-width: 560px;
+  align-items: center;
 }
 .code-folder-form input {
+  flex: 1;
+  max-width: 420px;
   font-family: var(--font-mono);
+}
+.settings-more {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.settings-more > summary {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 @media (max-width: 800px) {
   .code-folder-form {

@@ -52,8 +52,10 @@ const render = (state) =>
     }),
   );
 
-test('an empty project says how to add instructions', () => {
-  assert.match(render({}), /No project instructions yet\. Use New instruction to add one\./);
+test('an empty project says so, beside New instruction', () => {
+  const html = render({});
+  assert.match(html, /No project instructions yet\./);
+  assert.match(html, />New instruction<\/button>/);
 });
 
 test('only this project’s instructions are listed at first', () => {

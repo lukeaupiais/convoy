@@ -225,45 +225,48 @@ export function PlacementEditor({
     );
   // A project starts from its code folder; pools, labels and tools wait behind More options.
   return (
-    <div className="placement-editor">
-      <form
-        className="code-folder-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void chooseFolder();
-        }}
-      >
-        <label>
-          Code folder
-          <input
-            value={folder}
-            list="placement-code-folders"
-            placeholder="/home/you/code/project"
-            spellCheck={false}
-            onChange={(event) => setFolder(event.target.value)}
-          />
-          <datalist id="placement-code-folders">
-            {[...new Set(runners.map((runner) => runner.repository))].map((path) => (
-              <option key={path} value={path} />
-            ))}
-          </datalist>
-        </label>
-        <button
-          className="primary"
-          disabled={working || !folder.trim() || folder.trim() === pinned?.repository}
-        >
-          {working ? 'Checking…' : 'Use this folder'}
-        </button>
-      </form>
-      <p className="field-hint">
-        {pinned
-          ? `Agents work on a copy of this folder on ${state.environments.find((e) => e.id === pinned.environmentId)?.name ?? pinned.name}${pinned.online ? '' : ', which is offline'}.`
-          : value.mode === 'pool'
-            ? 'Agents run on any runner in a pool. See More options.'
-            : 'Agents reply in text until you choose a folder. They work on a copy, never the folder itself.'}
-      </p>
+    <div className="placement-editor settings-rows">
+      <div className="settings-row">
+        <span>Code folder</span>
+        <span className="code-folder-value">
+          <form
+            className="code-folder-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void chooseFolder();
+            }}
+          >
+            <input
+              aria-label="Code folder"
+              value={folder}
+              list="placement-code-folders"
+              placeholder="/home/you/code/project"
+              spellCheck={false}
+              onChange={(event) => setFolder(event.target.value)}
+            />
+            <datalist id="placement-code-folders">
+              {[...new Set(runners.map((runner) => runner.repository))].map((path) => (
+                <option key={path} value={path} />
+              ))}
+            </datalist>
+            <button
+              className="secondary"
+              disabled={working || !folder.trim() || folder.trim() === pinned?.repository}
+            >
+              {working ? 'Checking…' : 'Use this folder'}
+            </button>
+          </form>
+          <small>
+            {pinned
+              ? `Agents work on a copy of this folder on ${state.environments.find((e) => e.id === pinned.environmentId)?.name ?? pinned.name}${pinned.online ? '' : ', which is offline'}.`
+              : value.mode === 'pool'
+                ? 'Agents run on any runner in a pool. See More options.'
+                : 'Agents reply in text until you choose a folder. They work on a copy, never the folder itself.'}
+          </small>
+        </span>
+      </div>
       {status}
-      <details className="disclosure">
+      <details className="disclosure settings-more">
         <summary>More options: text replies only, runner pools, labels and tools</summary>
         {form}
       </details>
