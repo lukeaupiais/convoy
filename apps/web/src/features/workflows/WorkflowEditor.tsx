@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronDown,
@@ -237,12 +238,18 @@ export function WorkflowEditor({
   initialWorkflowId,
   template,
   onWorkflowChange,
+  actionsSlot,
+  menuItems,
 }: {
   state: RuntimeState;
   initialWorkflowId?: string;
   /** Starts a new workflow from this template instead of opening an existing one. */
   template?: WorkflowTemplate;
   onWorkflowChange?: (id: string) => void;
+  /** Where the save state, Publish and the options menu go (the page's top bar). */
+  actionsSlot?: HTMLElement | null;
+  /** Extra items for the options menu. */
+  menuItems?: ReactNode;
 }) {
   const activeProjectId = state.activeContext?.projectId;
   const activeProject = state.projects.find((value) => value.id === activeProjectId);
@@ -480,12 +487,6 @@ export function WorkflowEditor({
   const selected = draft.nodes.find((node) => node.id === selectedId) ?? null;
   const selectedEdge = draft.edges.find((edge) => edge.id === selectedEdgeId) ?? null;
   const snapshot = JSON.stringify(toWorkflow(draft));
-  const draftOptions = [
-    ...published.map((workflow) => ({ id: workflow.id, label: workflow.name })),
-    ...Object.entries(draftRecords)
-      .filter(([id]) => !published.some((workflow) => workflow.id === id))
-      .map(([id, value]) => ({ id, label: String(value.workflow?.name ?? 'Untitled') })),
-  ];
   function patchNode(id: string, patch: Partial<GraphNode>) {
     const currentNode = draft.nodes.find((node) => node.id === id);
     if (
@@ -694,46 +695,6 @@ export function WorkflowEditor({
   function fitGraph() {
     setFitRequest((value) => value + 1);
   }
-  function load(id: string) {
-    authoringGeneration.current += 1;
-    setMessageError(false);
-    const sourceId = id.replace(/^draft:/, '');
-    const stored = draftRecords[sourceId];
-    const source = stored?.workflow ?? published.find((workflow) => workflow.id === sourceId);
-    if (source) {
-      const next = fromWorkflow(source as unknown as GraphWorkflow);
-      setDraft(next);
-      setRunInputSchemaText(
-        JSON.stringify(
-          next.runInputSchema ?? {
-            type: 'object',
-            properties: {},
-            required: [],
-            additionalProperties: false,
-          },
-          null,
-          2,
-        ),
-      );
-      setRunInputSchemaError(null);
-      setResultSchemaText(JSON.stringify(next.resultSchema ?? {}, null, 2));
-      setResultSchemaError(null);
-      setTerminalBindingsText(JSON.stringify(next.resultBindingsByTerminal ?? {}, null, 2));
-      setTerminalBindingsError(null);
-      setActivityJsonDrafts({});
-      setActivityJsonErrors({});
-      setCompositionJsonDrafts({});
-      setCompositionJsonErrors({});
-      setSavedSnapshot(JSON.stringify(toWorkflow(next)));
-      setSaveStatus('saved');
-      setRevision(stored?.revision ?? 0);
-      setPublishPending(Boolean(stored));
-      setSelectedId(null);
-      setSelectedEdgeId(null);
-      if (!next.nodes.length) setView('graph');
-      setMessage('');
-    }
-  }
   function copyToCurrentProject() {
     if (!activeProject || !workflowScopeIsCurrent(draft)) return;
     authoringGeneration.current += 1;
@@ -828,7 +789,7 @@ export function WorkflowEditor({
       setSaveStatus('saved');
       setRevision(0);
       setPublishPending(false);
-      setMessage('Changes applied.');
+      setMessage('Published.');
     } catch (error) {
       if (
         activeContextKeyRef.current !== contextKey ||
@@ -912,113 +873,104 @@ export function WorkflowEditor({
 
   return (
     <section className="workflow-studio" aria-label="Workflow studio">
-      <header className="workflow-studio-heading">
-        <div className="workflow-selector">
-          <Select
-            aria-label="Select workflow or draft"
-            value={draft.id}
-            onChange={(event) => load(event.target.value)}
-          >
-            <option value={draft.id}>{draft.name || 'Untitled'}</option>
-            {draftOptions
-              .filter((option) => option.id !== draft.id)
-              .map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-          </Select>
-        </div>
-        <div className="workflow-mode" role="group" aria-label="Editor view">
-          {(['stages', 'graph'] as const).map((mode) => (
+      {actionsSlot &&
+        createPortal(
+          <>
+            {(saveStatus !== 'saved' || publishPending) && (
+              <span className={`workflow-save-state ${saveStatus}`} role="status">
+                {saveStatus === 'error'
+                  ? 'Not saved'
+                  : saveStatus === 'pending'
+                    ? 'Saving…'
+                    : 'Unpublished changes'}
+              </span>
+            )}
             <button
-              key={mode}
-              type="button"
-              aria-pressed={view === mode}
-              className={view === mode ? 'selected' : ''}
-              onClick={() => {
-                setView(mode);
-                setSelectedEdgeId(null);
-                setConnecting(null);
+              className="primary"
+              disabled={
+                !publishPending ||
+                working ||
+                autoSaving ||
+                !workflowScopeIsCurrent(draft) ||
+                invalidAuthoring ||
+                snapshot !== savedSnapshot
+              }
+              onClick={() => void publish()}
+            >
+              {working ? 'Publishing…' : 'Publish'}
+            </button>
+            <Menu
+              label="Workflow options"
+              className="workflow-actions-menu"
+              trigger={<MoreHorizontal size={18} aria-hidden="true" />}
+              open={moreMenuOpen}
+              onOpenChange={(open) => {
+                setMoreMenuOpen(open);
               }}
             >
-              {mode === 'stages' ? 'Stages' : 'Graph'}
-            </button>
-          ))}
-        </div>
-        {saveStatus !== 'saved' && (
-          <span className={`workflow-save-state ${saveStatus}`}>
-            {saveStatus === 'error' ? 'Not saved' : 'Saving…'}
-          </span>
-        )}
-        <div className="workflow-toolbar">
-          <Menu
-            label="Workflow options"
-            className="workflow-more-menu"
-            trigger={<MoreHorizontal size={18} aria-hidden="true" />}
-            open={moreMenuOpen}
-            onOpenChange={(open) => {
-              setMoreMenuOpen(open);
-            }}
-          >
-            {activeProject &&
-              !draft.projectId &&
-              (draft.organizationId ?? 'personal') === activeProject.organizationId &&
-              (!draft.teamId || draft.teamId === activeProject.teamId) && (
-                <button onClick={copyToCurrentProject}>Copy to this project</button>
-              )}
-            <button
-              aria-expanded={settingsOpen}
-              onClick={() => {
-                setSettingsOpen((value) => !value);
-              }}
-            >
-              <Settings2 size={14} /> Settings
-            </button>
-            {view === 'stages' && (
+              {activeProject &&
+                !draft.projectId &&
+                (draft.organizationId ?? 'personal') === activeProject.organizationId &&
+                (!draft.teamId || draft.teamId === activeProject.teamId) && (
+                  <button onClick={copyToCurrentProject}>Copy to this project</button>
+                )}
               <button
+                aria-expanded={settingsOpen}
                 onClick={() => {
-                  setReordering((value) => !value);
+                  setSettingsOpen((value) => !value);
                 }}
               >
-                {reordering ? 'Done reordering' : 'Reorder'}
+                <Settings2 size={14} /> Settings
               </button>
-            )}
-            {view === 'graph' && (
-              <>
+              {view === 'stages' && (
                 <button
                   onClick={() => {
-                    autoLayout();
+                    setReordering((value) => !value);
                   }}
                 >
-                  Layout
+                  {reordering ? 'Done reordering' : 'Reorder'}
                 </button>
-                <button
-                  onClick={() => {
-                    fitGraph();
-                  }}
-                >
-                  Fit graph
-                </button>
-              </>
-            )}
-          </Menu>
+              )}
+              {view === 'graph' && (
+                <>
+                  <button
+                    onClick={() => {
+                      autoLayout();
+                    }}
+                  >
+                    Layout
+                  </button>
+                  <button
+                    onClick={() => {
+                      fitGraph();
+                    }}
+                  >
+                    Fit graph
+                  </button>
+                </>
+              )}
+              {menuItems}
+            </Menu>
+          </>,
+          actionsSlot,
+        )}
+      <div className="workflow-mode" role="group" aria-label="Editor view">
+        {(['stages', 'graph'] as const).map((mode) => (
           <button
-            className="primary"
-            disabled={
-              !publishPending ||
-              working ||
-              autoSaving ||
-              !workflowScopeIsCurrent(draft) ||
-              invalidAuthoring ||
-              snapshot !== savedSnapshot
-            }
-            onClick={() => void publish()}
+            key={mode}
+            type="button"
+            aria-pressed={view === mode}
+            className={view === mode ? 'selected' : ''}
+            onClick={() => {
+              setView(mode);
+              setSelectedEdgeId(null);
+              setConnecting(null);
+            }}
           >
-            {working ? 'Saving…' : 'Apply changes'}
+            {mode === 'stages' ? 'Stages' : 'Graph'}
           </button>
-        </div>
-      </header>
+        ))}
+      </div>
       {settingsOpen && (
         <div className="workflow-definition-settings">
           <label>

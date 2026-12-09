@@ -669,6 +669,21 @@ function App() {
                 </span>
                 <span id="board-context-slot" />
               </>
+            ) : page === 'Workflows' && liveRuntime && project ? (
+              <>
+                <ProjectSwitcher
+                  state={liveRuntime}
+                  projectId={project.id}
+                  runtimeAvailable={!runtimeStale}
+                  selectContext={(context) => void selectContext(context)}
+                  createProject={() => setCreatingProject(true)}
+                  manageProject={() => navigate('Project settings')}
+                />
+                <span className="board-context-divider" aria-hidden="true">
+                  /
+                </span>
+                <span id="workflow-context-slot" className="workflow-context-slot" />
+              </>
             ) : page === 'Data' ? (
               <>
                 <strong>{pageTitle}</strong>
@@ -682,6 +697,7 @@ function App() {
             )}
             {liveRuntime &&
               page !== 'Project board' &&
+              page !== 'Workflows' &&
               page !== 'Wiki' &&
               !isSettingsPage(page) && (
                 <ActiveContext
@@ -745,6 +761,8 @@ function App() {
                 <Plus size={15} aria-hidden="true" />
                 <span className="topbar-action-label">New ticket</span>
               </button>
+            ) : page === 'Workflows' ? (
+              <span id="workflow-actions-slot" className="workflow-actions-slot" />
             ) : null}
           </div>
         </header>

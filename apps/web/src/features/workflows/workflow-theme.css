@@ -15,27 +15,12 @@
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
-.runtime-page .workflow-studio .workflow-studio-heading {
-  gap: 12px;
-  padding: 12px 20px;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--wf-border);
-  flex-wrap: wrap;
-}
-.runtime-page .workflow-studio .workflow-selector {
-  flex: 1;
-}
+
 .runtime-page .workflow-studio option {
   color: var(--wf-ink);
   background: var(--color-surface-raised);
 }
-.runtime-page .workflow-studio .workflow-toolbar {
-  margin-left: 0;
-  padding: 0;
-  border: 0;
-  background: var(--color-surface);
-  box-shadow: none;
-}
+
 .runtime-page .workflow-studio .workflow-mode {
   padding: 0;
   border: 1px solid var(--wf-border);
@@ -244,32 +229,14 @@
   background: var(--color-surface);
   border-radius: 0;
 }
-.runtime-page .workflow-studio .workflow-selector select {
-  color: var(--wf-ink);
-  font-size: 14px;
-  background: var(--color-surface);
-}
 @media (max-width: 760px) {
-  .runtime-page .workflow-studio .workflow-studio-heading {
-    display: flex;
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .runtime-page .workflow-studio .workflow-selector {
-    flex: 1 1 calc(100% - 52px);
-  }
-  .runtime-page .workflow-studio .workflow-selector select {
-    max-width: 100%;
-  }
   .runtime-page .workflow-studio .workflow-mode {
     margin-right: auto;
   }
   .runtime-page .workflow-studio .workflow-mode button {
     min-height: 44px;
   }
-  .runtime-page .workflow-studio .workflow-toolbar {
-    width: auto;
-  }
+
   .runtime-page .workflow-studio .workflow-stage-editor {
     padding: 20px 12px 48px;
   }

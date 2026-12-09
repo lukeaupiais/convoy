@@ -22,22 +22,6 @@
   min-height: 0;
 }
 
-.workflow-workspace-nav {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 0.25rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.workflow-workspace-nav button:not(.primary) {
-  padding: 0.45rem 0.75rem;
-  color: inherit;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: var(--color-surface);
-}
-
 .workflow-workspace-panel {
   display: flex;
   flex: 1 1 auto;
@@ -65,23 +49,8 @@
   .runtime-page:has(> .workflow-workspace) {
     height: calc(100dvh - 60px);
   }
-
-  .workflow-workspace-nav {
-    padding: 0.35rem 0.6rem;
-  }
 }
 
-.workflow-workspace-nav {
-  align-items: center;
-  flex-wrap: wrap;
-  background: var(--color-surface);
-}
-.workflow-workspace-nav button:not(.primary) {
-  min-height: 34px;
-}
-.workflow-workspace-nav .workflow-create {
-  margin-left: auto;
-}
 .workflow-overview,
 .workflow-automations-pane {
   width: 100%;
@@ -126,10 +95,6 @@
 .workflow-overview,
 .workflow-automations-pane {
   padding-inline: 0;
-}
-
-.workflow-workspace .workflow-workspace-nav button:not(.primary) {
-  color: var(--color-text-muted);
 }
 .workflow-overview > p,
 .workflow-automations-pane {
@@ -319,10 +284,6 @@
   overflow-wrap: anywhere;
   color: var(--color-text);
 }
-.workflow-unsaved {
-  font-size: 12px;
-  color: var(--color-accent);
-}
 .workflow-actions-menu {
   margin-left: 8px;
 }
@@ -352,11 +313,6 @@
   }
 }
 
-.workflow-workspace-nav .workflow-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
 .workflow-row-arrow {
   color: var(--color-text-muted);
 }
@@ -411,20 +367,6 @@
   padding: 16px 24px;
 }
 @media (max-width: 760px) {
-  .workflow-workspace-nav .workflow-back {
-    padding: 8px;
-  }
-  .workflow-back-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .workflow-workspace-nav {
-    gap: 8px;
-  }
   .workflow-actions-menu {
     margin-left: 0;
   }
@@ -454,7 +396,6 @@
   }
 }
 @media (max-width: 800px) {
-  .workflow-workspace-nav button:not(.primary),
   .workflow-automations-pane .workflow-start-rules button:not(.primary),
   .workflow-workspace .workflow-run-controls button,
   .workflow-workspace
@@ -481,4 +422,105 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: 400;
+}
+
+/* Workflows like n8n: breadcrumb, Editor and Runs tabs and the actions sit in the top bar,
+   and the page fills the main area under it without a card around it. */
+.runtime-page:has(.workflow-workspace) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.runtime-page:has(.workflow-workspace) > fieldset {
+  flex: 1 1 auto;
+}
+.workflow-workspace .workflow-workspace-panel {
+  border-top: 1px solid var(--color-border);
+}
+.workflow-workspace.is-list .workflow-overview,
+.workflow-workspace.is-automations .workflow-automations-pane,
+.workflow-workspace .workflow-workspace-panel > .workflow-runs,
+.workflow-workspace .workflow-unpublished {
+  padding: 16px 26px;
+  background: var(--color-canvas);
+}
+.workflow-context-slot,
+.workflow-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.workflow-crumbs > span {
+  color: var(--color-text-muted);
+}
+.app .breadcrumb .workflow-crumb-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  min-height: 0;
+}
+.app .breadcrumb .workflow-crumb-link:hover {
+  color: var(--color-text);
+}
+.app .topbar:has(.workflow-tabs) {
+  position: relative;
+}
+.workflow-tabs {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+}
+.app .breadcrumb .workflow-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.app .breadcrumb .workflow-tabs button span {
+  color: var(--color-text-subtle, var(--color-text-muted));
+  font-weight: 500;
+}
+.app .breadcrumb .workflow-tabs button.is-selected {
+  color: var(--color-text);
+  box-shadow: inset 0 -2px var(--color-text);
+}
+.workflow-actions-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workflow-actions-slot .workflow-save-state {
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+}
+.workflow-actions-slot .workflow-save-state.error {
+  color: var(--color-danger);
+}
+.workflow-actions-slot .workflow-actions-menu {
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  .workflow-tabs {
+    position: static;
+    transform: none;
+  }
+  .workflow-crumbs .workflow-context-name {
+    max-width: 30vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
