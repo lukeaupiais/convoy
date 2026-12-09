@@ -4,8 +4,8 @@ import type { AttentionItem } from './attention';
 export type InboxCategory = 'mention' | 'review' | 'failed';
 
 export const inboxFilters: { category: InboxCategory; label: string }[] = [
-  { category: 'mention', label: 'Mentions' },
   { category: 'review', label: 'Needs you' },
+  { category: 'mention', label: 'Mentions' },
   { category: 'failed', label: 'Failed' },
 ];
 
@@ -25,6 +25,12 @@ export function inboxDetail(status: string, reason?: string): string {
   if (!reason) return status;
   if (status === 'Needs you') return reason;
   return reason.toLowerCase().startsWith(status.toLowerCase()) ? reason : `${status} · ${reason}`;
+}
+
+/** A row's second line: who said what for a mention, otherwise what the row waits on. */
+export function inboxLine(item: Pick<AttentionItem, 'status' | 'reason' | 'from'>) {
+  if (item.status === 'Mentioned') return `${item.from.name}: “${item.reason ?? ''}”`;
+  return inboxDetail(item.status, item.reason);
 }
 
 /** The one action a row offers when it can't be answered in place. */

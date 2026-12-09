@@ -65,7 +65,15 @@ const pageJs = ts
   )
   .replace(
     /from ['"]\.\.\/\.\.\/shared\/lib\/time['"]/,
-    `from '${stub('export const formatDateTime = (value) => `on ${value}`;')}'`,
+    `from '${stub('export const formatDateTime = (value) => `on ${value}`; export const formatAgo = (value) => `${value} ago`;')}'`,
+  )
+  .replace(
+    /from ['"]\.\.\/\.\.\/shared\/lib\/initials['"]/,
+    `from '${stub('export const nameInitials = (name) => name.slice(0, 2).toUpperCase();')}'`,
+  )
+  .replace(
+    /from ['"]lucide-react['"]/,
+    `from '${stub('export const ArrowLeft = () => null; export const Sailboat = () => null; export const Workflow = () => null;')}'`,
   )
   .replace(
     /from ['"](react\/jsx-runtime|react)['"]/g,
@@ -83,7 +91,10 @@ test('the Inbox says Loading only while loading, and nothing when Convoy is unre
   assert.doesNotMatch(offline, /Loading|Nothing needs you|Couldn’t/);
 });
 
-test('rows from the same workflow show when each one last changed', () => {
+const agent = { kind: 'agent', name: 'Pi' };
+const flow = { kind: 'workflow', name: 'Release notes' };
+
+test('rows say who is asking, how long ago, and what they wait on', () => {
   const html = page({
     loading: false,
     disconnected: false,
@@ -91,69 +102,72 @@ test('rows from the same workflow show when each one last changed', () => {
       {
         id: 'run:a',
         title: 'Release notes',
-        status: 'Decision needed',
-        category: 'review',
-        at: 'Mon',
+        status: 'Needs you',
+        reason: 'Approve release',
+        at: '2026-12-09T09:00:00Z',
+        from: flow,
         target: { kind: 'workflow', id: 'a' },
       },
       {
-        id: 'run:b',
-        title: 'Release notes',
-        status: 'Decision needed',
-        category: 'review',
-        at: 'Tue',
-        target: { kind: 'workflow', id: 'b' },
+        id: 'mention:m',
+        title: 'Fix the login redirect',
+        status: 'Mentioned',
+        reason: 'Can you check?',
+        at: '2026-12-09T10:00:00Z',
+        from: { kind: 'person', name: 'Kim Lee' },
+        ticketId: 16,
+        mentionId: 'm',
+        target: { kind: 'ticket', id: 16 },
       },
     ],
   });
-  assert.match(html, /Decision needed · <time dateTime="Mon">on Mon<\/time>/);
-  assert.match(html, /<time dateTime="Tue">on Tue<\/time>/);
+  // Newest first, each with its time and second line.
+  assert.match(html, /Fix the login redirect.*Release notes/);
+  assert.match(html, /<time dateTime="2026-12-09T10:00:00Z" title="on 2026-12-09T10:00:00Z">2026-12-09T10:00:00Z ago<\/time>/);
+  assert.match(html, /inbox-from is-person[^>]*>KI<\/span>/);
+  assert.match(html, /<span class="inbox-key">CVY-16<\/span>Kim Lee: “Can you check\?”/);
+  assert.match(html, /inbox-from is-workflow/);
+  assert.match(html, /<small>Approve release<\/small>/);
 });
 
-test('a waiting tool call or decision step is answered from its row', () => {
-  const html = page({
+const answerable = (answer, extra = {}) =>
+  page({
     loading: false,
     disconnected: false,
     items: [
       {
         id: 'session:a',
         title: 'Migrate billing',
-        status: 'Approval needed',
+        status: extra.status ?? 'Needs you',
         reason: 'Approval needed: Write file',
-        category: 'review',
-        answer: { sessionId: 'a', approvalId: 'p1' },
+        from: agent,
+        ticketId: 4,
+        answer,
         target: { kind: 'conversation', id: 'a' },
-      },
-      {
-        id: 'session:b',
-        title: 'Fix flaky test',
-        status: 'Decision needed',
-        category: 'review',
-        answer: { sessionId: 'b', instance: 'one' },
-        target: { kind: 'conversation', id: 'b' },
-      },
-      {
-        id: 'session:c',
-        title: 'Add rate limiting',
-        status: 'Failed',
-        category: 'failed',
-        target: { kind: 'conversation', id: 'c' },
-      },
-      {
-        id: 'session:d',
-        title: 'Cache project list',
-        status: 'Failed',
-        category: 'failed',
-        answer: { sessionId: 'd', instance: 'two', retry: true },
-        target: { kind: 'conversation', id: 'd' },
       },
     ],
   });
+
+test('the first row opens beside the list, answered there', () => {
+  const html = answerable({ sessionId: 'a', approvalId: 'p1' });
+  assert.match(html, /aria-current="true"/);
+  assert.match(html, /<article class="inbox-preview" aria-label="Migrate billing">/);
   assert.match(html, />Allow<\/button>.*>Deny<\/button>/);
-  assert.match(html, />Approve<\/button>.*>Request changes<\/button>/);
-  assert.match(html, /inbox-failed.*>Inspect<\/button>/);
-  assert.match(html, /Cache project list.*>Retry<\/button>/);
-  assert.match(html, /Needs you <span>2<\/span>.*Failed <span>2<\/span>/);
+  assert.match(html, />Open chat<\/button>.*>Open ticket<\/button>/);
+  assert.match(answerable({ sessionId: 'a', instance: 'one' }), />Approve<\/button>.*>Request changes<\/button>/);
+  assert.match(answerable({ sessionId: 'a', instance: 'two', retry: true }, { status: 'Failed' }), />Retry<\/button>/);
+});
+
+test('a row that can’t be answered in place offers its page as the one action', () => {
+  const html = answerable(undefined, { status: 'Failed' });
+  assert.match(html, /class="primary"[^>]*>Inspect<\/button>/);
+  assert.doesNotMatch(html, />Open chat<\/button>/);
+  assert.match(answerable(undefined), /class="primary"[^>]*>Open chat<\/button>/);
+});
+
+test('the tabs count each kind of row', () => {
+  const html = answerable(undefined, { status: 'Failed' });
+  assert.match(html, /All <span>1<\/span>.*Needs you <span>0<\/span>.*Mentions <span>0<\/span>.*Failed <span>1<\/span>/);
 });
 
 test('a mention is its own Inbox category and quotes the comment', () => {
