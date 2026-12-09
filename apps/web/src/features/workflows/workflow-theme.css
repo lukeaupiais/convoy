@@ -120,9 +120,7 @@
 .runtime-page .workflow-studio :is(.node-inspector label, .field-hint, .node-inspector summary) {
   color: var(--wf-muted);
 }
-.runtime-page
-  .workflow-studio
-  :is(.node-inspector details, .inspector-actions, .workflow-presentation-binding) {
+.runtime-page .workflow-studio :is(.node-inspector details, .workflow-presentation-binding) {
   border-color: var(--wf-border);
 }
 .runtime-page .workflow-studio :is(input, select, textarea):not([type='checkbox']) {

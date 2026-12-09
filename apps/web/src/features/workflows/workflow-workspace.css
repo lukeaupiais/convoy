@@ -535,3 +535,83 @@
 .workflow-studio .node-palette.open {
   width: 200px;
 }
+
+/* The step panel: icon and name, instructions, where it goes next, everything else folded. */
+.runtime-page .workflow-studio .step-heading {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.step-heading-tile {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+.runtime-page .workflow-studio .node-inspector input.step-heading-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+.runtime-page .workflow-studio .node-inspector input.step-heading-name:is(:hover, :focus) {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+.step-next {
+  margin: 18px 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.step-next h4 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--color-text-muted);
+}
+.step-next > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: baseline;
+}
+.step-next > div > span {
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+}
+.step-next strong {
+  font-weight: 500;
+  color: var(--color-text);
+}
+.runtime-page .workflow-studio .step-next button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.runtime-page .workflow-studio .node-inspector details.step-more {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 0;
+}
+.runtime-page .workflow-studio .step-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font-size: 12.5px;
+}

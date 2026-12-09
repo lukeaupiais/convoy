@@ -128,16 +128,16 @@ export function WorkflowCanvas({
       y: Math.max(24, (view.clientHeight - (bottom - top) * scale) / 2) - top * scale,
     });
   }
-  // Open fitted to the view, and fit again when the view first gets a size or changes shape.
+  // Open fitted to the view.
   useEffect(() => {
     const view = viewport.current;
     if (!view) return;
     fit();
-    let size = `${view.clientWidth < 600}:${view.clientWidth > 0}`;
+    // Refit when the view first gets a size or its width changes a lot, as when the step panel opens.
+    let width = view.clientWidth;
     const observer = new ResizeObserver(() => {
-      const next = `${view.clientWidth < 600}:${view.clientWidth > 0}`;
-      if (next !== size) {
-        size = next;
+      if (Math.abs(view.clientWidth - width) > 150 || (!width && view.clientWidth)) {
+        width = view.clientWidth;
         fit();
       }
     });
@@ -310,19 +310,26 @@ export function WorkflowCanvas({
               <small>{stepWho(node, members)}</small>
               {!readOnly && selectedId === node.id && (
                 <div className="node-route-actions">
-                  {outcomesFor(node).map((outcome) => (
-                    <button
-                      key={outcome}
-                      aria-label={`Connect ${humanize(outcome)} from ${node.name}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onBeginConnection(node.id, outcome);
-                      }}
-                    >
-                      <Link2 size={12} />
-                      {humanize(outcome)}
-                    </button>
-                  ))}
+                  {outcomesFor(node)
+                    .filter(
+                      (outcome) =>
+                        !graph.edges.some(
+                          (edge) => edge.from === node.id && edge.outcome === outcome,
+                        ),
+                    )
+                    .map((outcome) => (
+                      <button
+                        key={outcome}
+                        aria-label={`Connect ${humanize(outcome)} from ${node.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onBeginConnection(node.id, outcome);
+                        }}
+                      >
+                        <Link2 size={12} />
+                        {humanize(outcome)}
+                      </button>
+                    ))}
                 </div>
               )}
             </div>

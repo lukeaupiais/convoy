@@ -1275,6 +1275,13 @@ function InspectorPanel({
   );
 }
 
+/** How the step panel names a route out of a step. */
+function nextLabel(outcome: string) {
+  if (outcome === 'success') return 'When finished';
+  if (outcome === 'failed') return 'If it fails';
+  return humanize(outcome);
+}
+
 function NodeInspector({
   node,
   workflow,
@@ -1316,6 +1323,7 @@ function NodeInspector({
   onDelete: (id: string) => void;
   onClose: () => void;
 }) {
+  const StepIcon = kindIcon[node.type];
   const headings = node.artifact?.headings.join('\n') ?? '';
   const reviewerIds = node.humanTask?.reviewerPolicy?.userIds ?? [];
   const reviewers = reviewerChoices(
@@ -1476,25 +1484,23 @@ function NodeInspector({
   };
   return (
     <InspectorPanel label="Step settings" onClose={onClose}>
-      <div className="inspector-heading">
-        <div>
-          <span className="inspector-kicker">Step</span>
-          <strong>{kindLabels[node.type]}</strong>
-        </div>
+      <div className="inspector-heading step-heading">
+        <span className="step-heading-tile" aria-hidden="true">
+          <StepIcon size={16} />
+        </span>
+        <input
+          className="step-heading-name"
+          aria-label="Step name"
+          value={node.name}
+          onChange={(event) => onPatch(node.id, { name: event.target.value })}
+        />
         <button className="icon-button" aria-label="Close" onClick={onClose}>
           <X size={16} />
         </button>
       </div>
-      <label>
-        Title
-        <input
-          value={node.name}
-          onChange={(event) => onPatch(node.id, { name: event.target.value })}
-        />
-      </label>
       {['agent', 'approval', 'check'].includes(node.type) && (
         <label>
-          {node.type === 'agent' ? 'Agent instructions' : 'Instructions'}
+          Instructions
           <textarea
             rows={5}
             value={node.prompt}
@@ -1502,1132 +1508,1150 @@ function NodeInspector({
           />
         </label>
       )}
-      {node.type === 'agent' && (
-        <details className="agent-settings">
-          <summary>Agent settings</summary>
-          <label>
-            Model
-            <Select
-              value={node.model ?? ''}
-              onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
-            >
-              <option value="">Default model</option>
-              {modelChoices(state).map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            Chat
-            <Select
-              value={node.session?.mode ?? 'continue'}
-              onChange={(event) =>
-                onPatch(node.id, {
-                  session: { ...(node.session ?? {}), mode: event.target.value as SessionMode },
-                })
-              }
-            >
-              <option value="continue">Continue the current chat</option>
-              <option value="new">Start a new named chat</option>
-              <option value="reuse">Pick up a named chat</option>
-            </Select>
-          </label>
-          {node.session?.mode === 'new' && (
-            <label>
-              New chat name
-              <input
-                value={node.session.name ?? ''}
-                onChange={(event) =>
-                  onPatch(node.id, {
-                    session: {
-                      ...(node.session ?? { mode: 'new' }),
-                      mode: 'new',
-                      name: event.target.value,
-                    },
-                  })
-                }
-              />
-            </label>
-          )}
-          {node.session?.mode === 'reuse' && (
-            <label>
-              Chat name
-              <input
-                value={node.session.target ?? ''}
-                onChange={(event) =>
-                  onPatch(node.id, {
-                    session: {
-                      ...(node.session ?? { mode: 'reuse' }),
-                      mode: 'reuse',
-                      target: event.target.value,
-                    },
-                  })
-                }
-              />
-            </label>
-          )}
-          <label>
-            Tool permissions
-            <Select
-              value={node.permissions ?? 'read-write'}
-              onChange={(event) => onPatch(node.id, { permissions: event.target.value })}
-            >
-              <option value="none">None</option>
-              <option value="read">Read only</option>
-              <option value="read-write">Read and write</option>
-              <option value="full">Read, write and shell</option>
-            </Select>
-          </label>
-          <label>
-            Reasoning effort
-            <Select
-              value={node.reasoningEffort ?? ''}
-              onChange={(event) =>
-                onPatch(node.id, {
-                  reasoningEffort: (event.target.value ||
-                    undefined) as GraphNode['reasoningEffort'],
-                })
-              }
-            >
-              <option value="">Provider default</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </Select>
-          </label>
-          <label>
-            Rounds saved for wrapping up
-            <NumberInput
-              min={0}
-              max={Math.max(0, (node.maxRounds ?? 12) - 1)}
-              value={node.finalizationRounds ?? 0}
-              onChange={(finalizationRounds) => onPatch(node.id, { finalizationRounds })}
-            />
-          </label>
-          <details>
-            <summary>What each outcome must include</summary>
-            {Object.entries(node.submissionRequirements ?? {}).map(([outcome, rule]) => (
-              <div key={outcome}>
-                <strong>{outcome}</strong>
-                <label>
-                  Required fields
-                  <ListInput
-                    value={rule.fields}
-                    onChange={(fields) =>
-                      onPatch(node.id, {
-                        submissionRequirements: {
-                          ...node.submissionRequirements,
-                          [outcome]: { ...rule, fields },
-                        },
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={rule.requireInvestigationAssessment ?? false}
-                    onChange={(event) =>
-                      onPatch(node.id, {
-                        submissionRequirements: {
-                          ...node.submissionRequirements,
-                          [outcome]: {
-                            ...rule,
-                            requireInvestigationAssessment: event.target.checked,
-                            ...(!event.target.checked ? { requireClaimEvidence: false } : {}),
-                          },
-                        },
-                      })
-                    }
-                  />
-                  Block unresolved material internal questions
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={rule.requireClaimEvidence ?? false}
-                    onChange={(event) =>
-                      onPatch(node.id, {
-                        submissionRequirements: {
-                          ...node.submissionRequirements,
-                          [outcome]: {
-                            ...rule,
-                            requireClaimEvidence: event.target.checked,
-                            ...(event.target.checked
-                              ? { requireInvestigationAssessment: true }
-                              : {}),
-                          },
-                        },
-                      })
-                    }
-                  />
-                  Require evidence and limits for resolved claims
-                </label>
-                <label>
-                  Minimum source references
-                  <NumberInput
-                    min={0}
-                    max={8}
-                    value={rule.minReferences}
-                    onChange={(minReferences) =>
-                      onPatch(node.id, {
-                        submissionRequirements: {
-                          ...node.submissionRequirements,
-                          [outcome]: { ...rule, minReferences },
-                        },
-                      })
-                    }
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = { ...node.submissionRequirements };
-                    delete next[outcome];
-                    onPatch(node.id, {
-                      submissionRequirements: Object.keys(next).length ? next : undefined,
-                    });
-                  }}
-                >
-                  Remove {outcome}
-                </button>
-              </div>
-            ))}
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = event.currentTarget;
-                const outcome = String(new FormData(form).get('outcome') ?? '').trim();
-                if (outcome && !Object.hasOwn(node.submissionRequirements ?? {}, outcome)) {
-                  onPatch(node.id, {
-                    submissionRequirements: {
-                      ...node.submissionRequirements,
-                      [outcome]: { fields: [], minReferences: 0 },
-                    },
-                  });
-                  form.reset();
-                }
-              }}
-            >
-              <label>
-                Outcome
-                <input name="outcome" pattern="[a-zA-Z][a-zA-Z0-9_-]{0,63}" required />
-              </label>
-              <button type="submit">Add requirements</button>
-            </form>
-          </details>
-          <label>
-            Required summary headings
-            <ListInput
-              value={node.summaryHeadings ?? []}
-              onChange={(summaryHeadings) => onPatch(node.id, { summaryHeadings })}
-            />
-          </label>
-          <div className="inspector-two">
-            <label>
-              Max rounds
-              <NumberInput
-                min={1}
-                max={100}
-                value={node.maxRounds ?? 12}
-                onChange={(maxRounds) => onPatch(node.id, { maxRounds })}
-              />
-            </label>
-            <label>
-              Time limit (minutes)
-              <NumberInput
-                min={1}
-                max={720}
-                value={Math.round((node.executionTimeoutSeconds ?? 3600) / 60)}
-                onChange={(minutes) => onPatch(node.id, { executionTimeoutSeconds: minutes * 60 })}
-              />
-            </label>
-            <label>
-              When it finishes
-              <Select
-                value={node.advance ?? 'automatic'}
-                onChange={(event) =>
-                  onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
-                }
-              >
-                <option value="automatic">Go on to the next step</option>
-                <option value="manual">Wait for someone to continue</option>
-              </Select>
-            </label>
-          </div>
-          <label>
-            Skills <span className="field-hint">names, comma separated</span>
-            <ListInput
-              value={node.skills ?? []}
-              onChange={(skills) => onPatch(node.id, { skills })}
-            />
-          </label>
-        </details>
-      )}
-      {node.type !== 'agent' && node.type !== 'branch' && (
-        <label>
-          When it finishes
-          <Select
-            value={node.advance ?? 'automatic'}
-            onChange={(event) =>
-              onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
-            }
-          >
-            <option value="automatic">Go on to the next step</option>
-            <option value="manual">Wait for someone to continue</option>
-          </Select>
-        </label>
-      )}
-      {node.type === 'approval' && (
-        <details open={Boolean(node.humanTask)}>
-          <summary>Human task</summary>
-          {humanTask.outcomes.map((outcome, index) => (
-            <fieldset key={`${outcome.id}-${index}`}>
-              <label>
-                Outcome ID
-                <input
-                  value={outcome.id}
-                  maxLength={80}
-                  onChange={(event) => {
-                    const id = event.target.value;
-                    const outcomes = humanTask.outcomes.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, id } : item,
-                    );
-                    patchTask({ ...humanTask, outcomes }, { from: outcome.id, to: id });
-                  }}
-                />
-              </label>
-              <label>
-                Label
-                <input
-                  value={outcome.label}
-                  maxLength={80}
-                  onChange={(event) => {
-                    const outcomes = humanTask.outcomes.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, label: event.target.value } : item,
-                    );
-                    patchTask({ ...humanTask, outcomes });
-                  }}
-                />
-              </label>
-              <label>
-                When chosen
-                <Select
-                  value={outcome.effect ?? ''}
-                  onChange={(event) => {
-                    const outcomes = humanTask.outcomes.map((item, itemIndex) =>
-                      itemIndex === index
-                        ? {
-                            ...item,
-                            ...(event.target.value
-                              ? { effect: 'approve_activity' as const }
-                              : { effect: undefined }),
-                          }
-                        : item,
-                    );
-                    patchTask({ ...humanTask, outcomes });
-                  }}
-                >
-                  <option value="">Records the decision only</option>
-                  <option value="approve_activity">Also lets the waiting step run</option>
-                </Select>
-              </label>
-              {humanTask.outcomes.length > 2 && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    patchTask({
-                      ...humanTask,
-                      outcomes: humanTask.outcomes.filter((_, itemIndex) => itemIndex !== index),
-                    })
-                  }
-                >
-                  Remove outcome
+      <section className="step-next" aria-labelledby={`next-${node.id}`}>
+        <h4 id={`next-${node.id}`}>Next</h4>
+        {outcomesFor(node).map((outcome) => {
+          const edge = workflow.edges.find(
+            (item) => item.from === node.id && item.outcome === outcome,
+          );
+          const target = edge && workflow.nodes.find((item) => item.id === edge.to);
+          return (
+            <div key={outcome}>
+              <span>{nextLabel(outcome)}</span>
+              {target ? (
+                <strong>{target.name || 'Untitled step'}</strong>
+              ) : (
+                <button type="button" className="link" onClick={() => onConnect(node.id, outcome)}>
+                  Choose a step
                 </button>
               )}
-            </fieldset>
-          ))}
-          <button
-            type="button"
-            className="secondary"
-            disabled={humanTask.outcomes.length >= 8}
-            onClick={() =>
-              patchTask({
-                ...humanTask,
-                outcomes: [
-                  ...humanTask.outcomes,
-                  { id: `outcome-${humanTask.outcomes.length + 1}`, label: 'New outcome' },
-                ],
-              })
-            }
-          >
-            Add outcome
-          </button>
-          <details>
-            <summary>Response fields</summary>
-            {(humanTask.form?.fields ?? []).map((field, index) => (
-              <fieldset key={`${field.id}-${index}`}>
+            </div>
+          );
+        })}
+      </section>
+      <details className="step-more">
+        <summary>More settings</summary>
+        {node.type === 'agent' && (
+          <details className="agent-settings">
+            <summary>Agent settings</summary>
+            <label>
+              Model
+              <Select
+                value={node.model ?? ''}
+                onChange={(event) => onPatch(node.id, { model: event.target.value || undefined })}
+              >
+                <option value="">Default model</option>
+                {modelChoices(state).map((model) => (
+                  <option key={model.id} value={model.id}>
+                    {model.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label>
+              Chat
+              <Select
+                value={node.session?.mode ?? 'continue'}
+                onChange={(event) =>
+                  onPatch(node.id, {
+                    session: { ...(node.session ?? {}), mode: event.target.value as SessionMode },
+                  })
+                }
+              >
+                <option value="continue">Continue the current chat</option>
+                <option value="new">Start a new named chat</option>
+                <option value="reuse">Pick up a named chat</option>
+              </Select>
+            </label>
+            {node.session?.mode === 'new' && (
+              <label>
+                New chat name
+                <input
+                  value={node.session.name ?? ''}
+                  onChange={(event) =>
+                    onPatch(node.id, {
+                      session: {
+                        ...(node.session ?? { mode: 'new' }),
+                        mode: 'new',
+                        name: event.target.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+            )}
+            {node.session?.mode === 'reuse' && (
+              <label>
+                Chat name
+                <input
+                  value={node.session.target ?? ''}
+                  onChange={(event) =>
+                    onPatch(node.id, {
+                      session: {
+                        ...(node.session ?? { mode: 'reuse' }),
+                        mode: 'reuse',
+                        target: event.target.value,
+                      },
+                    })
+                  }
+                />
+              </label>
+            )}
+            <label>
+              Tool permissions
+              <Select
+                value={node.permissions ?? 'read-write'}
+                onChange={(event) => onPatch(node.id, { permissions: event.target.value })}
+              >
+                <option value="none">None</option>
+                <option value="read">Read only</option>
+                <option value="read-write">Read and write</option>
+                <option value="full">Read, write and shell</option>
+              </Select>
+            </label>
+            <label>
+              Reasoning effort
+              <Select
+                value={node.reasoningEffort ?? ''}
+                onChange={(event) =>
+                  onPatch(node.id, {
+                    reasoningEffort: (event.target.value ||
+                      undefined) as GraphNode['reasoningEffort'],
+                  })
+                }
+              >
+                <option value="">Provider default</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </Select>
+            </label>
+            <label>
+              Rounds saved for wrapping up
+              <NumberInput
+                min={0}
+                max={Math.max(0, (node.maxRounds ?? 12) - 1)}
+                value={node.finalizationRounds ?? 0}
+                onChange={(finalizationRounds) => onPatch(node.id, { finalizationRounds })}
+              />
+            </label>
+            <details>
+              <summary>What each outcome must include</summary>
+              {Object.entries(node.submissionRequirements ?? {}).map(([outcome, rule]) => (
+                <div key={outcome}>
+                  <strong>{outcome}</strong>
+                  <label>
+                    Required fields
+                    <ListInput
+                      value={rule.fields}
+                      onChange={(fields) =>
+                        onPatch(node.id, {
+                          submissionRequirements: {
+                            ...node.submissionRequirements,
+                            [outcome]: { ...rule, fields },
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={rule.requireInvestigationAssessment ?? false}
+                      onChange={(event) =>
+                        onPatch(node.id, {
+                          submissionRequirements: {
+                            ...node.submissionRequirements,
+                            [outcome]: {
+                              ...rule,
+                              requireInvestigationAssessment: event.target.checked,
+                              ...(!event.target.checked ? { requireClaimEvidence: false } : {}),
+                            },
+                          },
+                        })
+                      }
+                    />
+                    Block unresolved material internal questions
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={rule.requireClaimEvidence ?? false}
+                      onChange={(event) =>
+                        onPatch(node.id, {
+                          submissionRequirements: {
+                            ...node.submissionRequirements,
+                            [outcome]: {
+                              ...rule,
+                              requireClaimEvidence: event.target.checked,
+                              ...(event.target.checked
+                                ? { requireInvestigationAssessment: true }
+                                : {}),
+                            },
+                          },
+                        })
+                      }
+                    />
+                    Require evidence and limits for resolved claims
+                  </label>
+                  <label>
+                    Minimum source references
+                    <NumberInput
+                      min={0}
+                      max={8}
+                      value={rule.minReferences}
+                      onChange={(minReferences) =>
+                        onPatch(node.id, {
+                          submissionRequirements: {
+                            ...node.submissionRequirements,
+                            [outcome]: { ...rule, minReferences },
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...node.submissionRequirements };
+                      delete next[outcome];
+                      onPatch(node.id, {
+                        submissionRequirements: Object.keys(next).length ? next : undefined,
+                      });
+                    }}
+                  >
+                    Remove {outcome}
+                  </button>
+                </div>
+              ))}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const outcome = String(new FormData(form).get('outcome') ?? '').trim();
+                  if (outcome && !Object.hasOwn(node.submissionRequirements ?? {}, outcome)) {
+                    onPatch(node.id, {
+                      submissionRequirements: {
+                        ...node.submissionRequirements,
+                        [outcome]: { fields: [], minReferences: 0 },
+                      },
+                    });
+                    form.reset();
+                  }
+                }}
+              >
                 <label>
-                  Field ID
+                  Outcome
+                  <input name="outcome" pattern="[a-zA-Z][a-zA-Z0-9_-]{0,63}" required />
+                </label>
+                <button type="submit">Add requirements</button>
+              </form>
+            </details>
+            <label>
+              Required summary headings
+              <ListInput
+                value={node.summaryHeadings ?? []}
+                onChange={(summaryHeadings) => onPatch(node.id, { summaryHeadings })}
+              />
+            </label>
+            <div className="inspector-two">
+              <label>
+                Max rounds
+                <NumberInput
+                  min={1}
+                  max={100}
+                  value={node.maxRounds ?? 12}
+                  onChange={(maxRounds) => onPatch(node.id, { maxRounds })}
+                />
+              </label>
+              <label>
+                Time limit (minutes)
+                <NumberInput
+                  min={1}
+                  max={720}
+                  value={Math.round((node.executionTimeoutSeconds ?? 3600) / 60)}
+                  onChange={(minutes) =>
+                    onPatch(node.id, { executionTimeoutSeconds: minutes * 60 })
+                  }
+                />
+              </label>
+              <label>
+                When it finishes
+                <Select
+                  value={node.advance ?? 'automatic'}
+                  onChange={(event) =>
+                    onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
+                  }
+                >
+                  <option value="automatic">Go on to the next step</option>
+                  <option value="manual">Wait for someone to continue</option>
+                </Select>
+              </label>
+            </div>
+            <label>
+              Skills <span className="field-hint">names, comma separated</span>
+              <ListInput
+                value={node.skills ?? []}
+                onChange={(skills) => onPatch(node.id, { skills })}
+              />
+            </label>
+          </details>
+        )}
+        {node.type !== 'agent' && node.type !== 'branch' && (
+          <label>
+            When it finishes
+            <Select
+              value={node.advance ?? 'automatic'}
+              onChange={(event) =>
+                onPatch(node.id, { advance: event.target.value as 'automatic' | 'manual' })
+              }
+            >
+              <option value="automatic">Go on to the next step</option>
+              <option value="manual">Wait for someone to continue</option>
+            </Select>
+          </label>
+        )}
+        {node.type === 'approval' && (
+          <details open={Boolean(node.humanTask)}>
+            <summary>Human task</summary>
+            {humanTask.outcomes.map((outcome, index) => (
+              <fieldset key={`${outcome.id}-${index}`}>
+                <label>
+                  Outcome ID
                   <input
-                    value={field.id}
+                    value={outcome.id}
                     maxLength={80}
                     onChange={(event) => {
-                      const fields = [...(humanTask.form?.fields ?? [])];
-                      fields[index] = { ...field, id: event.target.value };
-                      patchTask({ ...humanTask, form: { fields } });
+                      const id = event.target.value;
+                      const outcomes = humanTask.outcomes.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, id } : item,
+                      );
+                      patchTask({ ...humanTask, outcomes }, { from: outcome.id, to: id });
                     }}
                   />
                 </label>
                 <label>
                   Label
                   <input
-                    value={field.label}
-                    maxLength={100}
+                    value={outcome.label}
+                    maxLength={80}
                     onChange={(event) => {
-                      const fields = [...(humanTask.form?.fields ?? [])];
-                      fields[index] = { ...field, label: event.target.value };
-                      patchTask({ ...humanTask, form: { fields } });
+                      const outcomes = humanTask.outcomes.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, label: event.target.value } : item,
+                      );
+                      patchTask({ ...humanTask, outcomes });
                     }}
                   />
                 </label>
                 <label>
-                  Type
+                  When chosen
                   <Select
-                    value={field.type}
+                    value={outcome.effect ?? ''}
                     onChange={(event) => {
-                      const fields = [...(humanTask.form?.fields ?? [])];
-                      fields[index] = {
-                        id: field.id,
-                        label: field.label,
-                        type: event.target.value as typeof field.type,
-                        ...(field.required ? { required: true } : {}),
-                      };
-                      patchTask({ ...humanTask, form: { fields } });
+                      const outcomes = humanTask.outcomes.map((item, itemIndex) =>
+                        itemIndex === index
+                          ? {
+                              ...item,
+                              ...(event.target.value
+                                ? { effect: 'approve_activity' as const }
+                                : { effect: undefined }),
+                            }
+                          : item,
+                      );
+                      patchTask({ ...humanTask, outcomes });
                     }}
                   >
-                    <option value="text">Text</option>
-                    <option value="number">Number</option>
-                    <option value="boolean">Yes or no</option>
-                    <option value="choice">Choice</option>
-                    <option value="date">Date</option>
+                    <option value="">Records the decision only</option>
+                    <option value="approve_activity">Also lets the waiting step run</option>
                   </Select>
                 </label>
-                <label>
-                  Required
-                  <input
-                    type="checkbox"
-                    checked={Boolean(field.required)}
-                    onChange={(event) => {
-                      const fields = [...(humanTask.form?.fields ?? [])];
-                      fields[index] = { ...field, required: event.target.checked || undefined };
-                      patchTask({ ...humanTask, form: { fields } });
-                    }}
-                  />
-                </label>
-                {field.type === 'choice' && (
-                  <label>
-                    Options{' '}
-                    <span className="field-hint">
-                      comma separated, or value:label to show a different label
-                    </span>
-                    <ListInput
-                      value={(field.options ?? []).map((option) =>
-                        option.label === option.value
-                          ? option.value
-                          : `${option.value}:${option.label}`,
-                      )}
-                      onChange={(items) => {
-                        const options = items.map((item) => {
-                          const [value, ...label] = item.split(':');
-                          return { value, label: label.join(':') || value };
-                        });
-                        const fields = [...(humanTask.form?.fields ?? [])];
-                        fields[index] = { ...field, options };
-                        patchTask({ ...humanTask, form: { fields } });
-                      }}
-                    />
-                  </label>
+                {humanTask.outcomes.length > 2 && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() =>
+                      patchTask({
+                        ...humanTask,
+                        outcomes: humanTask.outcomes.filter((_, itemIndex) => itemIndex !== index),
+                      })
+                    }
+                  >
+                    Remove outcome
+                  </button>
                 )}
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    patchTask({
-                      ...humanTask,
-                      form: {
-                        fields:
-                          humanTask.form?.fields.filter((_, itemIndex) => itemIndex !== index) ??
-                          [],
-                      },
-                    })
-                  }
-                >
-                  Remove field
-                </button>
               </fieldset>
             ))}
             <button
               type="button"
               className="secondary"
-              disabled={(humanTask.form?.fields.length ?? 0) >= 32}
+              disabled={humanTask.outcomes.length >= 8}
               onClick={() =>
                 patchTask({
                   ...humanTask,
-                  form: {
-                    fields: [
-                      ...(humanTask.form?.fields ?? []),
-                      {
-                        id: `field-${(humanTask.form?.fields.length ?? 0) + 1}`,
-                        label: 'New field',
-                        type: 'text',
-                      },
-                    ],
-                  },
+                  outcomes: [
+                    ...humanTask.outcomes,
+                    { id: `outcome-${humanTask.outcomes.length + 1}`, label: 'New outcome' },
+                  ],
                 })
               }
             >
-              Add field
+              Add outcome
             </button>
-          </details>
-          <label>
-            Who can review
-            <Select
-              value={humanTask.reviewerPolicy?.permission ?? ''}
-              onChange={(event) =>
-                patchTask({
-                  ...humanTask,
-                  reviewerPolicy: {
-                    ...(humanTask.reviewerPolicy?.userIds
-                      ? { userIds: humanTask.reviewerPolicy.userIds }
-                      : {}),
-                    ...(event.target.value
-                      ? { permission: event.target.value as 'project.execute' | 'project.write' }
-                      : {}),
-                  },
-                })
-              }
-            >
-              <option value="">Project default</option>
-              <option value="project.execute">People who can run work in the project</option>
-              <option value="project.write">People who can edit the project</option>
-            </Select>
-          </label>
-          <fieldset className="workflow-reviewers">
-            <legend>Only these people (optional)</legend>
-            {!reviewers.length && (
-              <p className="muted">No one in this project to choose from yet.</p>
-            )}
-            {reviewers.map((choice) => (
-              <label key={choice.userId}>
-                <input
-                  type="checkbox"
-                  checked={reviewerIds.includes(choice.userId)}
-                  onChange={(event) => {
-                    const userIds = event.target.checked
-                      ? [...reviewerIds, choice.userId]
-                      : reviewerIds.filter((id) => id !== choice.userId);
-                    patchTask({
-                      ...humanTask,
-                      reviewerPolicy: {
-                        ...(humanTask.reviewerPolicy?.permission
-                          ? { permission: humanTask.reviewerPolicy.permission }
-                          : {}),
-                        ...(userIds.length ? { userIds } : {}),
-                      },
-                    });
-                  }}
-                />
-                {choice.displayName}
-              </label>
-            ))}
-          </fieldset>
-          <label>
-            Deadline (minutes)
-            <input
-              type="number"
-              min={1}
-              max={525600}
-              value={humanTask.dueAfterSeconds ? humanTask.dueAfterSeconds / 60 : ''}
-              onChange={(event) =>
-                patchTask({
-                  ...humanTask,
-                  dueAfterSeconds: event.target.value ? Number(event.target.value) * 60 : undefined,
-                })
-              }
-            />
-          </label>
-        </details>
-      )}
-      {(node.type === 'agent' || node.type === 'check' || node.type === 'approval') && (
-        <details open={!!node.artifact}>
-          <summary>Required document</summary>
-          <label>
-            Relative path
-            <input
-              value={node.artifact?.path ?? ''}
-              placeholder="docs/brief.md"
-              onChange={(event) => patchArtifact(event.target.value, headings)}
-            />
-          </label>
-          <label>
-            Required headings
-            <textarea
-              rows={3}
-              value={headings}
-              placeholder="Context\nAcceptance criteria\nVerification"
-              onChange={(event) => patchArtifact(node.artifact?.path ?? '', event.target.value)}
-            />
-          </label>
-        </details>
-      )}
-      {node.type === 'agent' && (
-        <details open={presentationBindings.length > 0}>
-          <summary>What to show from this step</summary>
-          {presentationBindings.map((binding, index) => (
-            <div className="workflow-presentation-binding" key={`${binding.source}-${index}`}>
-              <label>
-                Show
-                <Select
-                  value={binding.source}
-                  onChange={(event) => {
-                    const source = event.target.value as PresentationBinding['source'];
-                    patchPresentationBindings(
-                      presentationBindings.map((item, itemIndex) =>
-                        itemIndex === index
-                          ? {
-                              ...item,
-                              source,
-                              ...(source === 'detail'
-                                ? { field: availableDetailFields[0] ?? '' }
-                                : { field: undefined }),
-                            }
-                          : item,
-                      ),
-                    );
-                  }}
-                >
-                  <option
-                    value="summary"
-                    disabled={presentationBindings.some(
-                      (item, itemIndex) => itemIndex !== index && item.source === 'summary',
-                    )}
-                  >
-                    Summary
-                  </option>
-                  <option
-                    value="detail"
-                    disabled={binding.source !== 'detail' && availableDetailFields.length === 0}
-                  >
-                    Detail field
-                  </option>
-                  <option
-                    value="artifact"
-                    disabled={presentationBindings.some(
-                      (item, itemIndex) => itemIndex !== index && item.source === 'artifact',
-                    )}
-                  >
-                    Files
-                  </option>
-                </Select>
-              </label>
-              {binding.source === 'detail' && (
-                <label>
-                  Declared field
-                  <Select
-                    value={binding.field ?? ''}
-                    aria-label="Declared field"
-                    onChange={(event) =>
-                      patchPresentationBindings(
-                        presentationBindings.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, field: event.target.value } : item,
-                        ),
-                      )
-                    }
-                  >
-                    <option value="">Choose a field</option>
-                    {declaredDetailFields
-                      .filter((field) => !usedDetailFields.has(field) || field === binding.field)
-                      .map((field) => (
-                        <option key={field} value={field}>
-                          {field}
-                        </option>
-                      ))}
-                  </Select>
-                </label>
-              )}
-              <label>
-                Display label <span className="field-hint">optional</span>
-                <input
-                  value={binding.label ?? ''}
-                  maxLength={80}
-                  placeholder={binding.source === 'summary' ? 'Summary' : 'Result'}
-                  onChange={(event) =>
-                    patchPresentationBindings(
-                      presentationBindings.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, label: event.target.value } : item,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label className="workflow-primary-binding">
-                <input
-                  type="checkbox"
-                  checked={Boolean(binding.primary)}
-                  onChange={(event) =>
-                    patchPresentationBindings(
-                      presentationBindings.map((item, itemIndex) => ({
-                        ...item,
-                        primary:
-                          itemIndex === index ? event.target.checked || undefined : undefined,
-                      })),
-                    )
-                  }
-                />
-                Show first
-              </label>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Remove this item"
-                onClick={() =>
-                  patchPresentationBindings(
-                    presentationBindings.filter((_, itemIndex) => itemIndex !== index),
-                  )
-                }
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="secondary"
-            disabled={!canAddPresentationBinding(presentationBindings, availableDetailFields)}
-            onClick={addPresentationBinding}
-          >
-            <Plus size={14} /> Add something to show
-          </button>
-        </details>
-      )}
-      {node.type === 'check' && (
-        <label>
-          Command to run
-          <input
-            value={node.checkCommand ?? ''}
-            placeholder="npm test"
-            onChange={(event) =>
-              onPatch(node.id, { checkCommand: event.target.value, requiresCheck: true })
-            }
-          />
-        </label>
-      )}
-      {node.type === 'branch' && <BranchFields node={node} onPatch={onPatch} />}{' '}
-      {['child', 'parallel', 'map'].includes(node.type) && (
-        <CompositionFields
-          node={node}
-          state={state}
-          drafts={compositionJsonDrafts}
-          errors={compositionJsonErrors}
-          onJsonEdit={onCompositionJsonEdit}
-          onPatch={onPatch}
-        />
-      )}
-      {node.type === 'wait' && (
-        <details open>
-          <summary>Event</summary>
-          <label>
-            Wait for
-            <Select
-              value={
-                selectedWaitEvent
-                  ? `${selectedWaitEvent.id}@${selectedWaitEvent.revision}`
-                  : (currentWait?.event ?? '')
-              }
-              onChange={(event) => selectWaitEvent(event.target.value)}
-            >
-              {!selectedWaitEvent && currentWait?.event && (
-                <option value={currentWait.event}>{currentWait.event} · unavailable</option>
-              )}
-              <option value="">Choose event</option>
-              {eventOptions.map((event) => (
-                <option
-                  key={`${event.id}@${event.revision}`}
-                  value={`${event.id}@${event.revision}`}
-                >
-                  {eventOptions.filter((other) => other.label === event.label).length > 1
-                    ? `${event.label} (version ${event.revision})`
-                    : event.label}
-                </option>
-              ))}
-              {[...legacyTicketWaitEvents]
-                .filter((event) => event === currentWait?.event)
-                .map((event) => (
-                  <option key={event} value={event}>
-                    {event} · legacy
-                  </option>
-                ))}
-            </Select>
-          </label>
-          {selectedWaitEvent && (
-            <>
-              {selectedWaitEvent.tenantScope === 'resource' && (
-                <fieldset>
-                  <legend>Resource</legend>
+            <details>
+              <summary>Response fields</summary>
+              {(humanTask.form?.fields ?? []).map((field, index) => (
+                <fieldset key={`${field.id}-${index}`}>
                   <label>
-                    Kind
+                    Field ID
                     <input
-                      required
-                      pattern="[A-Za-z][-A-Za-z0-9_.]{0,79}"
-                      value={currentWait?.resourceRef?.kind ?? ''}
-                      onChange={(event) =>
-                        patchWait({
-                          ...currentWait!,
-                          resourceRef: {
-                            kind: event.target.value,
-                            id: currentWait?.resourceRef?.id ?? '',
-                          },
-                        })
-                      }
+                      value={field.id}
+                      maxLength={80}
+                      onChange={(event) => {
+                        const fields = [...(humanTask.form?.fields ?? [])];
+                        fields[index] = { ...field, id: event.target.value };
+                        patchTask({ ...humanTask, form: { fields } });
+                      }}
                     />
                   </label>
                   <label>
-                    ID
+                    Label
                     <input
-                      required
-                      pattern="[A-Za-z0-9][-A-Za-z0-9_.]{0,119}"
-                      value={currentWait?.resourceRef?.id ?? ''}
-                      onChange={(event) =>
-                        patchWait({
-                          ...currentWait!,
-                          resourceRef: {
-                            kind: currentWait?.resourceRef?.kind ?? '',
-                            id: event.target.value,
-                          },
-                        })
-                      }
+                      value={field.label}
+                      maxLength={100}
+                      onChange={(event) => {
+                        const fields = [...(humanTask.form?.fields ?? [])];
+                        fields[index] = { ...field, label: event.target.value };
+                        patchTask({ ...humanTask, form: { fields } });
+                      }}
                     />
                   </label>
-                </fieldset>
-              )}
-              {selectedWaitEvent.correlationPaths.length > 0 && (
-                <fieldset>
-                  <legend>Only the event for this run</legend>
                   <label>
-                    Event field
+                    Type
                     <Select
-                      value={currentWait?.correlation?.key ?? ''}
-                      onChange={(event) =>
-                        patchWait({
-                          ...currentWait!,
-                          correlation: {
-                            key: event.target.value,
-                            from: currentWait?.correlation?.from ?? '',
-                          },
-                        })
-                      }
+                      value={field.type}
+                      onChange={(event) => {
+                        const fields = [...(humanTask.form?.fields ?? [])];
+                        fields[index] = {
+                          id: field.id,
+                          label: field.label,
+                          type: event.target.value as typeof field.type,
+                          ...(field.required ? { required: true } : {}),
+                        };
+                        patchTask({ ...humanTask, form: { fields } });
+                      }}
                     >
-                      <option value="">Choose field</option>
-                      {selectedWaitEvent.correlationPaths.map((path) => (
-                        <option key={path} value={path}>
-                          {path}
-                        </option>
-                      ))}
+                      <option value="text">Text</option>
+                      <option value="number">Number</option>
+                      <option value="boolean">Yes or no</option>
+                      <option value="choice">Choice</option>
+                      <option value="date">Date</option>
                     </Select>
                   </label>
                   <label>
-                    Must match
-                    <Select
-                      value={currentWait?.correlation?.from ?? ''}
-                      onChange={(event) =>
-                        patchWait({
-                          ...currentWait!,
-                          correlation: {
-                            key: currentWait?.correlation?.key ?? '',
-                            from: event.target.value,
-                          },
-                        })
-                      }
-                    >
-                      <option value="">Choose value</option>
-                      {compatibleCorrelationSources.map((source) => (
-                        <option key={source.value} value={source.value}>
-                          {source.label}
-                        </option>
-                      ))}
-                      {currentWait?.correlation?.from &&
-                        !compatibleCorrelationSources.some(
-                          (source) => source.value === currentWait.correlation?.from,
-                        ) && (
-                          <option value={currentWait.correlation.from}>
-                            {currentWait.correlation.from} · unavailable
-                          </option>
+                    Required
+                    <input
+                      type="checkbox"
+                      checked={Boolean(field.required)}
+                      onChange={(event) => {
+                        const fields = [...(humanTask.form?.fields ?? [])];
+                        fields[index] = { ...field, required: event.target.checked || undefined };
+                        patchTask({ ...humanTask, form: { fields } });
+                      }}
+                    />
+                  </label>
+                  {field.type === 'choice' && (
+                    <label>
+                      Options{' '}
+                      <span className="field-hint">
+                        comma separated, or value:label to show a different label
+                      </span>
+                      <ListInput
+                        value={(field.options ?? []).map((option) =>
+                          option.label === option.value
+                            ? option.value
+                            : `${option.value}:${option.label}`,
                         )}
-                    </Select>
-                  </label>
-                </fieldset>
-              )}
-              {selectedWaitEvent.payload.length > 0 && (
-                <fieldset>
-                  <legend>Conditions</legend>
-                  {(currentWait?.if ?? []).map((predicate, index) => {
-                    const field = selectedWaitEvent.payload.find(
-                      (item) => item.path === predicate.path,
-                    );
-                    const updatePredicate = (next: WorkflowWaitPredicate) => {
-                      patchWait({
-                        ...currentWait!,
-                        if: (currentWait?.if ?? []).map((item, itemIndex) =>
-                          itemIndex === index ? next : item,
-                        ),
-                      });
-                    };
-                    return (
-                      <div className="workflow-compose-row" key={`${predicate.path}-${index}`}>
-                        <Select
-                          aria-label="Condition field"
-                          value={predicate.path}
-                          onChange={(event) =>
-                            updatePredicate({ path: event.target.value, operator: 'exists' })
-                          }
-                        >
-                          {selectedWaitEvent.payload.map((item) => (
-                            <option key={item.path} value={item.path}>
-                              {humanize(item.path)} · {item.type === 'string' ? 'text' : item.type}
-                            </option>
-                          ))}
-                        </Select>
-                        <Select
-                          aria-label="Condition operator"
-                          value={predicate.operator}
-                          onChange={(event) =>
-                            updatePredicate({
-                              ...predicate,
-                              operator: event.target.value as typeof predicate.operator,
-                              value: undefined,
-                            })
-                          }
-                        >
-                          <option value="exists">Exists</option>
-                          <option value="equals">Equals</option>
-                          <option value="notEquals">Does not equal</option>
-                          {field?.type === 'number' && (
-                            <>
-                              <option value="greaterThan">Greater than</option>
-                              <option value="lessThan">Less than</option>
-                            </>
-                          )}
-                        </Select>
-                        {predicate.operator !== 'exists' &&
-                          (field?.type === 'enum' ? (
-                            <Select
-                              aria-label="Condition value"
-                              value={String(predicate.value ?? '')}
-                              onChange={(event) =>
-                                updatePredicate({ ...predicate, value: event.target.value })
-                              }
-                            >
-                              <option value="">Choose value</option>
-                              {field.values?.map((value) => (
-                                <option key={value} value={value}>
-                                  {value}
-                                </option>
-                              ))}
-                            </Select>
-                          ) : field?.type === 'boolean' ? (
-                            <Select
-                              aria-label="Condition value"
-                              value={String(predicate.value ?? '')}
-                              onChange={(event) =>
-                                updatePredicate({
-                                  ...predicate,
-                                  value:
-                                    event.target.value === ''
-                                      ? undefined
-                                      : event.target.value === 'true',
-                                })
-                              }
-                            >
-                              <option value="">Choose value</option>
-                              <option value="true">Yes</option>
-                              <option value="false">No</option>
-                            </Select>
-                          ) : (
-                            <input
-                              aria-label="Condition value"
-                              type={field?.type === 'number' ? 'number' : 'text'}
-                              step={field?.type === 'number' ? 'any' : undefined}
-                              value={String(predicate.value ?? '')}
-                              onChange={(event) =>
-                                updatePredicate({
-                                  ...predicate,
-                                  value:
-                                    event.target.value === ''
-                                      ? undefined
-                                      : field?.type === 'number'
-                                        ? Number(event.target.value)
-                                        : event.target.value,
-                                })
-                              }
-                            />
-                          ))}
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Remove condition"
-                          onClick={() =>
-                            patchWait({
-                              ...currentWait!,
-                              if: currentWait?.if?.filter((_, itemIndex) => itemIndex !== index),
-                            })
-                          }
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    );
-                  })}
+                        onChange={(items) => {
+                          const options = items.map((item) => {
+                            const [value, ...label] = item.split(':');
+                            return { value, label: label.join(':') || value };
+                          });
+                          const fields = [...(humanTask.form?.fields ?? [])];
+                          fields[index] = { ...field, options };
+                          patchTask({ ...humanTask, form: { fields } });
+                        }}
+                      />
+                    </label>
+                  )}
                   <button
                     type="button"
                     className="secondary"
-                    disabled={(currentWait?.if?.length ?? 0) >= 8}
                     onClick={() =>
-                      patchWait({
-                        ...currentWait!,
-                        if: [
-                          ...(currentWait?.if ?? []),
-                          { path: selectedWaitEvent.payload[0].path, operator: 'exists' },
-                        ],
+                      patchTask({
+                        ...humanTask,
+                        form: {
+                          fields:
+                            humanTask.form?.fields.filter((_, itemIndex) => itemIndex !== index) ??
+                            [],
+                        },
                       })
                     }
                   >
-                    <Plus size={14} /> Add condition
+                    Remove field
                   </button>
                 </fieldset>
+              ))}
+              <button
+                type="button"
+                className="secondary"
+                disabled={(humanTask.form?.fields.length ?? 0) >= 32}
+                onClick={() =>
+                  patchTask({
+                    ...humanTask,
+                    form: {
+                      fields: [
+                        ...(humanTask.form?.fields ?? []),
+                        {
+                          id: `field-${(humanTask.form?.fields.length ?? 0) + 1}`,
+                          label: 'New field',
+                          type: 'text',
+                        },
+                      ],
+                    },
+                  })
+                }
+              >
+                Add field
+              </button>
+            </details>
+            <label>
+              Who can review
+              <Select
+                value={humanTask.reviewerPolicy?.permission ?? ''}
+                onChange={(event) =>
+                  patchTask({
+                    ...humanTask,
+                    reviewerPolicy: {
+                      ...(humanTask.reviewerPolicy?.userIds
+                        ? { userIds: humanTask.reviewerPolicy.userIds }
+                        : {}),
+                      ...(event.target.value
+                        ? { permission: event.target.value as 'project.execute' | 'project.write' }
+                        : {}),
+                    },
+                  })
+                }
+              >
+                <option value="">Project default</option>
+                <option value="project.execute">People who can run work in the project</option>
+                <option value="project.write">People who can edit the project</option>
+              </Select>
+            </label>
+            <fieldset className="workflow-reviewers">
+              <legend>Only these people (optional)</legend>
+              {!reviewers.length && (
+                <p className="muted">No one in this project to choose from yet.</p>
               )}
-              <label>
-                Stop waiting after (seconds)
-                <input
-                  type="number"
-                  min="1"
-                  max="2592000"
-                  step="1"
-                  value={currentWait?.timeoutSeconds ?? ''}
-                  onChange={(event) =>
-                    patchWait({
-                      ...currentWait!,
-                      timeoutSeconds: event.target.value ? Number(event.target.value) : undefined,
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Outcome when it stops waiting
-                <Select
-                  value={currentWait?.timeoutOutcome ?? ''}
-                  onChange={(event) =>
-                    patchWait({ ...currentWait!, timeoutOutcome: event.target.value || undefined })
+              {reviewers.map((choice) => (
+                <label key={choice.userId}>
+                  <input
+                    type="checkbox"
+                    checked={reviewerIds.includes(choice.userId)}
+                    onChange={(event) => {
+                      const userIds = event.target.checked
+                        ? [...reviewerIds, choice.userId]
+                        : reviewerIds.filter((id) => id !== choice.userId);
+                      patchTask({
+                        ...humanTask,
+                        reviewerPolicy: {
+                          ...(humanTask.reviewerPolicy?.permission
+                            ? { permission: humanTask.reviewerPolicy.permission }
+                            : {}),
+                          ...(userIds.length ? { userIds } : {}),
+                        },
+                      });
+                    }}
+                  />
+                  {choice.displayName}
+                </label>
+              ))}
+            </fieldset>
+            <label>
+              Deadline (minutes)
+              <input
+                type="number"
+                min={1}
+                max={525600}
+                value={humanTask.dueAfterSeconds ? humanTask.dueAfterSeconds / 60 : ''}
+                onChange={(event) =>
+                  patchTask({
+                    ...humanTask,
+                    dueAfterSeconds: event.target.value
+                      ? Number(event.target.value) * 60
+                      : undefined,
+                  })
+                }
+              />
+            </label>
+          </details>
+        )}
+        {(node.type === 'agent' || node.type === 'check' || node.type === 'approval') && (
+          <details open={!!node.artifact}>
+            <summary>Required document</summary>
+            <label>
+              Relative path
+              <input
+                value={node.artifact?.path ?? ''}
+                placeholder="docs/brief.md"
+                onChange={(event) => patchArtifact(event.target.value, headings)}
+              />
+            </label>
+            <label>
+              Required headings
+              <textarea
+                rows={3}
+                value={headings}
+                placeholder="Context\nAcceptance criteria\nVerification"
+                onChange={(event) => patchArtifact(node.artifact?.path ?? '', event.target.value)}
+              />
+            </label>
+          </details>
+        )}
+        {node.type === 'agent' && (
+          <details open={presentationBindings.length > 0}>
+            <summary>What to show from this step</summary>
+            {presentationBindings.map((binding, index) => (
+              <div className="workflow-presentation-binding" key={`${binding.source}-${index}`}>
+                <label>
+                  Show
+                  <Select
+                    value={binding.source}
+                    onChange={(event) => {
+                      const source = event.target.value as PresentationBinding['source'];
+                      patchPresentationBindings(
+                        presentationBindings.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? {
+                                ...item,
+                                source,
+                                ...(source === 'detail'
+                                  ? { field: availableDetailFields[0] ?? '' }
+                                  : { field: undefined }),
+                              }
+                            : item,
+                        ),
+                      );
+                    }}
+                  >
+                    <option
+                      value="summary"
+                      disabled={presentationBindings.some(
+                        (item, itemIndex) => itemIndex !== index && item.source === 'summary',
+                      )}
+                    >
+                      Summary
+                    </option>
+                    <option
+                      value="detail"
+                      disabled={binding.source !== 'detail' && availableDetailFields.length === 0}
+                    >
+                      Detail field
+                    </option>
+                    <option
+                      value="artifact"
+                      disabled={presentationBindings.some(
+                        (item, itemIndex) => itemIndex !== index && item.source === 'artifact',
+                      )}
+                    >
+                      Files
+                    </option>
+                  </Select>
+                </label>
+                {binding.source === 'detail' && (
+                  <label>
+                    Declared field
+                    <Select
+                      value={binding.field ?? ''}
+                      aria-label="Declared field"
+                      onChange={(event) =>
+                        patchPresentationBindings(
+                          presentationBindings.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, field: event.target.value } : item,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="">Choose a field</option>
+                      {declaredDetailFields
+                        .filter((field) => !usedDetailFields.has(field) || field === binding.field)
+                        .map((field) => (
+                          <option key={field} value={field}>
+                            {field}
+                          </option>
+                        ))}
+                    </Select>
+                  </label>
+                )}
+                <label>
+                  Display label <span className="field-hint">optional</span>
+                  <input
+                    value={binding.label ?? ''}
+                    maxLength={80}
+                    placeholder={binding.source === 'summary' ? 'Summary' : 'Result'}
+                    onChange={(event) =>
+                      patchPresentationBindings(
+                        presentationBindings.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, label: event.target.value } : item,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label className="workflow-primary-binding">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(binding.primary)}
+                    onChange={(event) =>
+                      patchPresentationBindings(
+                        presentationBindings.map((item, itemIndex) => ({
+                          ...item,
+                          primary:
+                            itemIndex === index ? event.target.checked || undefined : undefined,
+                        })),
+                      )
+                    }
+                  />
+                  Show first
+                </label>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Remove this item"
+                  onClick={() =>
+                    patchPresentationBindings(
+                      presentationBindings.filter((_, itemIndex) => itemIndex !== index),
+                    )
                   }
                 >
-                  <option value="">None</option>
-                  {outcomesFor(node).map((outcome) => (
-                    <option key={outcome} value={outcome}>
-                      {outcome}
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="secondary"
+              disabled={!canAddPresentationBinding(presentationBindings, availableDetailFields)}
+              onClick={addPresentationBinding}
+            >
+              <Plus size={14} /> Add something to show
+            </button>
+          </details>
+        )}
+        {node.type === 'check' && (
+          <label>
+            Command to run
+            <input
+              value={node.checkCommand ?? ''}
+              placeholder="npm test"
+              onChange={(event) =>
+                onPatch(node.id, { checkCommand: event.target.value, requiresCheck: true })
+              }
+            />
+          </label>
+        )}
+        {node.type === 'branch' && <BranchFields node={node} onPatch={onPatch} />}{' '}
+        {['child', 'parallel', 'map'].includes(node.type) && (
+          <CompositionFields
+            node={node}
+            state={state}
+            drafts={compositionJsonDrafts}
+            errors={compositionJsonErrors}
+            onJsonEdit={onCompositionJsonEdit}
+            onPatch={onPatch}
+          />
+        )}
+        {node.type === 'wait' && (
+          <details open>
+            <summary>Event</summary>
+            <label>
+              Wait for
+              <Select
+                value={
+                  selectedWaitEvent
+                    ? `${selectedWaitEvent.id}@${selectedWaitEvent.revision}`
+                    : (currentWait?.event ?? '')
+                }
+                onChange={(event) => selectWaitEvent(event.target.value)}
+              >
+                {!selectedWaitEvent && currentWait?.event && (
+                  <option value={currentWait.event}>{currentWait.event} · unavailable</option>
+                )}
+                <option value="">Choose event</option>
+                {eventOptions.map((event) => (
+                  <option
+                    key={`${event.id}@${event.revision}`}
+                    value={`${event.id}@${event.revision}`}
+                  >
+                    {eventOptions.filter((other) => other.label === event.label).length > 1
+                      ? `${event.label} (version ${event.revision})`
+                      : event.label}
+                  </option>
+                ))}
+                {[...legacyTicketWaitEvents]
+                  .filter((event) => event === currentWait?.event)
+                  .map((event) => (
+                    <option key={event} value={event}>
+                      {event} · legacy
                     </option>
                   ))}
-                </Select>
-              </label>
-            </>
-          )}
-          {legacyTicketWaitEvents.has(currentWait?.event ?? '') && (
-            <>
-              <label>
-                Ticket
-                <Select
-                  value={currentWait?.ticketSource ?? ''}
-                  onChange={(event) =>
-                    onPatch(node.id, {
-                      waitFor: {
-                        ...currentWait!,
-                        ticketSource: event.target.value as 'active_ticket' | 'related_ticket',
-                      },
-                    })
-                  }
-                >
-                  <option value="">Choose ticket</option>
-                  <option value="active_ticket">Active ticket</option>
-                  <option value="related_ticket">Related ticket</option>
-                </Select>
-              </label>
-              {currentWait?.ticketSource === 'related_ticket' && (
+              </Select>
+            </label>
+            {selectedWaitEvent && (
+              <>
+                {selectedWaitEvent.tenantScope === 'resource' && (
+                  <fieldset>
+                    <legend>Resource</legend>
+                    <label>
+                      Kind
+                      <input
+                        required
+                        pattern="[A-Za-z][-A-Za-z0-9_.]{0,79}"
+                        value={currentWait?.resourceRef?.kind ?? ''}
+                        onChange={(event) =>
+                          patchWait({
+                            ...currentWait!,
+                            resourceRef: {
+                              kind: event.target.value,
+                              id: currentWait?.resourceRef?.id ?? '',
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      ID
+                      <input
+                        required
+                        pattern="[A-Za-z0-9][-A-Za-z0-9_.]{0,119}"
+                        value={currentWait?.resourceRef?.id ?? ''}
+                        onChange={(event) =>
+                          patchWait({
+                            ...currentWait!,
+                            resourceRef: {
+                              kind: currentWait?.resourceRef?.kind ?? '',
+                              id: event.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  </fieldset>
+                )}
+                {selectedWaitEvent.correlationPaths.length > 0 && (
+                  <fieldset>
+                    <legend>Only the event for this run</legend>
+                    <label>
+                      Event field
+                      <Select
+                        value={currentWait?.correlation?.key ?? ''}
+                        onChange={(event) =>
+                          patchWait({
+                            ...currentWait!,
+                            correlation: {
+                              key: event.target.value,
+                              from: currentWait?.correlation?.from ?? '',
+                            },
+                          })
+                        }
+                      >
+                        <option value="">Choose field</option>
+                        {selectedWaitEvent.correlationPaths.map((path) => (
+                          <option key={path} value={path}>
+                            {path}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                    <label>
+                      Must match
+                      <Select
+                        value={currentWait?.correlation?.from ?? ''}
+                        onChange={(event) =>
+                          patchWait({
+                            ...currentWait!,
+                            correlation: {
+                              key: currentWait?.correlation?.key ?? '',
+                              from: event.target.value,
+                            },
+                          })
+                        }
+                      >
+                        <option value="">Choose value</option>
+                        {compatibleCorrelationSources.map((source) => (
+                          <option key={source.value} value={source.value}>
+                            {source.label}
+                          </option>
+                        ))}
+                        {currentWait?.correlation?.from &&
+                          !compatibleCorrelationSources.some(
+                            (source) => source.value === currentWait.correlation?.from,
+                          ) && (
+                            <option value={currentWait.correlation.from}>
+                              {currentWait.correlation.from} · unavailable
+                            </option>
+                          )}
+                      </Select>
+                    </label>
+                  </fieldset>
+                )}
+                {selectedWaitEvent.payload.length > 0 && (
+                  <fieldset>
+                    <legend>Conditions</legend>
+                    {(currentWait?.if ?? []).map((predicate, index) => {
+                      const field = selectedWaitEvent.payload.find(
+                        (item) => item.path === predicate.path,
+                      );
+                      const updatePredicate = (next: WorkflowWaitPredicate) => {
+                        patchWait({
+                          ...currentWait!,
+                          if: (currentWait?.if ?? []).map((item, itemIndex) =>
+                            itemIndex === index ? next : item,
+                          ),
+                        });
+                      };
+                      return (
+                        <div className="workflow-compose-row" key={`${predicate.path}-${index}`}>
+                          <Select
+                            aria-label="Condition field"
+                            value={predicate.path}
+                            onChange={(event) =>
+                              updatePredicate({ path: event.target.value, operator: 'exists' })
+                            }
+                          >
+                            {selectedWaitEvent.payload.map((item) => (
+                              <option key={item.path} value={item.path}>
+                                {humanize(item.path)} ·{' '}
+                                {item.type === 'string' ? 'text' : item.type}
+                              </option>
+                            ))}
+                          </Select>
+                          <Select
+                            aria-label="Condition operator"
+                            value={predicate.operator}
+                            onChange={(event) =>
+                              updatePredicate({
+                                ...predicate,
+                                operator: event.target.value as typeof predicate.operator,
+                                value: undefined,
+                              })
+                            }
+                          >
+                            <option value="exists">Exists</option>
+                            <option value="equals">Equals</option>
+                            <option value="notEquals">Does not equal</option>
+                            {field?.type === 'number' && (
+                              <>
+                                <option value="greaterThan">Greater than</option>
+                                <option value="lessThan">Less than</option>
+                              </>
+                            )}
+                          </Select>
+                          {predicate.operator !== 'exists' &&
+                            (field?.type === 'enum' ? (
+                              <Select
+                                aria-label="Condition value"
+                                value={String(predicate.value ?? '')}
+                                onChange={(event) =>
+                                  updatePredicate({ ...predicate, value: event.target.value })
+                                }
+                              >
+                                <option value="">Choose value</option>
+                                {field.values?.map((value) => (
+                                  <option key={value} value={value}>
+                                    {value}
+                                  </option>
+                                ))}
+                              </Select>
+                            ) : field?.type === 'boolean' ? (
+                              <Select
+                                aria-label="Condition value"
+                                value={String(predicate.value ?? '')}
+                                onChange={(event) =>
+                                  updatePredicate({
+                                    ...predicate,
+                                    value:
+                                      event.target.value === ''
+                                        ? undefined
+                                        : event.target.value === 'true',
+                                  })
+                                }
+                              >
+                                <option value="">Choose value</option>
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                              </Select>
+                            ) : (
+                              <input
+                                aria-label="Condition value"
+                                type={field?.type === 'number' ? 'number' : 'text'}
+                                step={field?.type === 'number' ? 'any' : undefined}
+                                value={String(predicate.value ?? '')}
+                                onChange={(event) =>
+                                  updatePredicate({
+                                    ...predicate,
+                                    value:
+                                      event.target.value === ''
+                                        ? undefined
+                                        : field?.type === 'number'
+                                          ? Number(event.target.value)
+                                          : event.target.value,
+                                  })
+                                }
+                              />
+                            ))}
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label="Remove condition"
+                            onClick={() =>
+                              patchWait({
+                                ...currentWait!,
+                                if: currentWait?.if?.filter((_, itemIndex) => itemIndex !== index),
+                              })
+                            }
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={(currentWait?.if?.length ?? 0) >= 8}
+                      onClick={() =>
+                        patchWait({
+                          ...currentWait!,
+                          if: [
+                            ...(currentWait?.if ?? []),
+                            { path: selectedWaitEvent.payload[0].path, operator: 'exists' },
+                          ],
+                        })
+                      }
+                    >
+                      <Plus size={14} /> Add condition
+                    </button>
+                  </fieldset>
+                )}
                 <label>
-                  Relation kind (optional)
+                  Stop waiting after (seconds)
                   <input
-                    value={currentWait.relationKind ?? ''}
+                    type="number"
+                    min="1"
+                    max="2592000"
+                    step="1"
+                    value={currentWait?.timeoutSeconds ?? ''}
                     onChange={(event) =>
-                      onPatch(node.id, {
-                        waitFor: { ...currentWait!, relationKind: event.target.value || undefined },
+                      patchWait({
+                        ...currentWait!,
+                        timeoutSeconds: event.target.value ? Number(event.target.value) : undefined,
                       })
                     }
                   />
                 </label>
-              )}
-              <label>
-                Required status (optional)
-                <input
-                  value={currentWait?.status ?? ''}
-                  onChange={(event) =>
-                    onPatch(node.id, {
-                      waitFor: { ...currentWait!, status: event.target.value || undefined },
-                    })
-                  }
-                />
-              </label>
-            </>
-          )}
-        </details>
-      )}
-      {node.type === 'action' && (
-        <ActionFields
-          node={node}
-          workflow={workflow}
-          activities={state.workflowActivities ?? []}
-          models={modelChoices(state)}
-          activityJsonDrafts={activityJsonDrafts}
-          activityJsonErrors={activityJsonErrors}
-          onActivityJsonEdit={onActivityJsonEdit}
-          onClearActivityJsonEdit={onClearActivityJsonEdit}
-          boards={boards}
-          projects={state.projects}
-          onPatch={onPatch}
-          onPatchInput={onPatchInput}
-        />
-      )}
-      <div className="inspector-actions">
-        <Select
-          aria-label="Send an outcome to another step"
-          defaultValue=""
-          onChange={(event) => event.target.value && onConnect(node.id, event.target.value)}
-        >
-          <option value="">Send an outcome to…</option>
-          {outcomesFor(node).map((outcome) => (
-            <option key={outcome} value={outcome}>
-              {humanize(outcome)}
-            </option>
-          ))}
-        </Select>
-        <button
-          className="icon-button danger"
-          aria-label="Delete step"
-          onClick={() => onDelete(node.id)}
-        >
-          <Trash2 size={16} />
-        </button>
-      </div>
+                <label>
+                  Outcome when it stops waiting
+                  <Select
+                    value={currentWait?.timeoutOutcome ?? ''}
+                    onChange={(event) =>
+                      patchWait({
+                        ...currentWait!,
+                        timeoutOutcome: event.target.value || undefined,
+                      })
+                    }
+                  >
+                    <option value="">None</option>
+                    {outcomesFor(node).map((outcome) => (
+                      <option key={outcome} value={outcome}>
+                        {outcome}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              </>
+            )}
+            {legacyTicketWaitEvents.has(currentWait?.event ?? '') && (
+              <>
+                <label>
+                  Ticket
+                  <Select
+                    value={currentWait?.ticketSource ?? ''}
+                    onChange={(event) =>
+                      onPatch(node.id, {
+                        waitFor: {
+                          ...currentWait!,
+                          ticketSource: event.target.value as 'active_ticket' | 'related_ticket',
+                        },
+                      })
+                    }
+                  >
+                    <option value="">Choose ticket</option>
+                    <option value="active_ticket">Active ticket</option>
+                    <option value="related_ticket">Related ticket</option>
+                  </Select>
+                </label>
+                {currentWait?.ticketSource === 'related_ticket' && (
+                  <label>
+                    Relation kind (optional)
+                    <input
+                      value={currentWait.relationKind ?? ''}
+                      onChange={(event) =>
+                        onPatch(node.id, {
+                          waitFor: {
+                            ...currentWait!,
+                            relationKind: event.target.value || undefined,
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                )}
+                <label>
+                  Required status (optional)
+                  <input
+                    value={currentWait?.status ?? ''}
+                    onChange={(event) =>
+                      onPatch(node.id, {
+                        waitFor: { ...currentWait!, status: event.target.value || undefined },
+                      })
+                    }
+                  />
+                </label>
+              </>
+            )}
+          </details>
+        )}
+        {node.type === 'action' && (
+          <ActionFields
+            node={node}
+            workflow={workflow}
+            activities={state.workflowActivities ?? []}
+            models={modelChoices(state)}
+            activityJsonDrafts={activityJsonDrafts}
+            activityJsonErrors={activityJsonErrors}
+            onActivityJsonEdit={onActivityJsonEdit}
+            onClearActivityJsonEdit={onClearActivityJsonEdit}
+            boards={boards}
+            projects={state.projects}
+            onPatch={onPatch}
+            onPatchInput={onPatchInput}
+          />
+        )}
+      </details>
+      <button type="button" className="step-delete" onClick={() => onDelete(node.id)}>
+        <Trash2 size={14} aria-hidden="true" />
+        Delete step
+      </button>
     </InspectorPanel>
   );
 }
