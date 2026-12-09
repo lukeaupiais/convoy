@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   command,
   type ProductionAlertSettings,
@@ -146,114 +146,117 @@ export function ProductionSettings({
         void save();
       }}
     >
-      <p className="field-hint">
+      <p className="settings-hint">
         Convoy reads these tools and never changes them. Each token is a server environment
         variable, never stored.
       </p>
-      <fieldset>
-        <legend>Errors</legend>
-        <Select
-          aria-label="Error tracker"
-          value={draft.errors}
-          onChange={(e) => set('errors', e.target.value as Draft['errors'])}
-        >
-          <option value="">None</option>
-          <option value="sentry">Sentry or GlitchTip</option>
-        </Select>
+      <div className="settings-rows">
+        <Row label="Errors">
+          <Select
+            aria-label="Error tracker"
+            value={draft.errors}
+            onChange={(e) => set('errors', e.target.value as Draft['errors'])}
+          >
+            <option value="">None</option>
+            <option value="sentry">Sentry or GlitchTip</option>
+          </Select>
+        </Row>
         {draft.errors === 'sentry' && (
           <>
-            <label>
-              Host
+            <Row label="Host">
+              {' '}
               <input
                 value={draft.sentry.host}
                 onChange={(e) => field('sentry', 'host', e.target.value)}
               />
-            </label>
-            <label>
-              Organization
+            </Row>
+            <Row label="Organization">
+              {' '}
               <input
                 required
                 value={draft.sentry.organization}
                 onChange={(e) => field('sentry', 'organization', e.target.value)}
               />
-            </label>
-            <label>
-              Projects
+            </Row>
+            <Row label="Projects">
+              {' '}
               <ListInput
                 required
                 value={draft.sentry.projects}
                 onChange={(value) => field('sentry', 'projects', value)}
                 placeholder="web, api"
               />
-            </label>
-            <label>
-              Token variable
+            </Row>
+            <Row
+              label="Token variable"
+              hint="Holds an auth token with event:read and project:read."
+            >
+              {' '}
               <input
                 required
                 value={draft.sentry.credentialEnv}
                 onChange={(e) => field('sentry', 'credentialEnv', e.target.value)}
               />
-              <small>Holds an auth token with event:read and project:read.</small>
-            </label>
+            </Row>
           </>
         )}
-      </fieldset>
-      <fieldset>
-        <legend>Alerts</legend>
-        <Select
-          aria-label="Alert source"
-          value={draft.alerts}
-          onChange={(e) => set('alerts', e.target.value as Draft['alerts'])}
-        >
-          <option value="">None</option>
-          <option value="alertmanager">Prometheus Alertmanager</option>
-        </Select>
+        <Row label="Alerts">
+          <Select
+            aria-label="Alert source"
+            value={draft.alerts}
+            onChange={(e) => set('alerts', e.target.value as Draft['alerts'])}
+          >
+            <option value="">None</option>
+            <option value="alertmanager">Prometheus Alertmanager</option>
+          </Select>
+        </Row>
         {draft.alerts === 'alertmanager' && (
           <>
-            <label>
-              URL
+            <Row label="URL">
+              {' '}
               <input
                 required
                 value={draft.alertmanager.url}
                 onChange={(e) => field('alertmanager', 'url', e.target.value)}
                 placeholder="http://alertmanager:9093"
               />
-            </label>
-            <label>
-              Label matchers
+            </Row>
+            <Row
+              label="Label matchers"
+              hint="Only alerts that match every matcher show. Leave empty for all."
+            >
+              {' '}
               <ListInput
                 value={draft.alertmanager.matchers}
                 onChange={(value) => field('alertmanager', 'matchers', value)}
                 placeholder='namespace=~"app.*"'
               />
-              <small>Only alerts that match every matcher show. Leave empty for all.</small>
-            </label>
-            <label>
-              Token variable (optional)
+            </Row>
+            <Row label="Token variable (optional)">
+              {' '}
               <input
                 value={draft.alertmanager.credentialEnv}
                 onChange={(e) => field('alertmanager', 'credentialEnv', e.target.value)}
                 placeholder="CONVOY_ALERTMANAGER_TOKEN_MAIN"
               />
-            </label>
+            </Row>
           </>
         )}
-      </fieldset>
-      <fieldset>
-        <legend>Deploys</legend>
-        <Select
-          aria-label="Deploy source"
-          value={draft.deploys}
-          onChange={(e) => set('deploys', e.target.value as Draft['deploys'])}
-        >
-          <option value="">None</option>
-          <option value="github">GitHub deployments (Vercel, Netlify, Render, Fly)</option>
-          <option value="argocd">Argo CD</option>
-        </Select>
+        <Row label="Deploys">
+          <Select
+            aria-label="Deploy source"
+            value={draft.deploys}
+            onChange={(e) => set('deploys', e.target.value as Draft['deploys'])}
+          >
+            <option value="">None</option>
+            <option value="github">GitHub deployments (Vercel, Netlify, Render, Fly)</option>
+            <option value="argocd">Argo CD</option>
+          </Select>
+        </Row>
         {draft.deploys === 'github' && (
           <>
-            <label>
-              GitHub connection
+            <Row label="GitHub connection">
+              {' '}
               <Select
                 required
                 value={draft.github.githubConnectionId}
@@ -266,9 +269,9 @@ export function ProductionSettings({
                   </option>
                 ))}
               </Select>
-            </label>
-            <label>
-              Repository
+            </Row>
+            <Row label="Repository">
+              {' '}
               <Select
                 required
                 value={draft.github.repository}
@@ -279,42 +282,46 @@ export function ProductionSettings({
                   <option key={value}>{value}</option>
                 ))}
               </Select>
-            </label>
+            </Row>
           </>
         )}
         {draft.deploys === 'argocd' && (
           <>
-            <label>
-              Server
+            <Row label="Server">
+              {' '}
               <input
                 required
                 value={draft.argocd.server}
                 onChange={(e) => field('argocd', 'server', e.target.value)}
                 placeholder="https://argocd.example.com"
               />
-            </label>
-            <label>
-              Applications
+            </Row>
+            <Row
+              label="Applications"
+              hint="Each Argo CD application and the environment it deploys."
+            >
+              {' '}
               <ListInput
                 required
                 value={draft.argocd.applications}
                 onChange={(value) => field('argocd', 'applications', value)}
                 placeholder="app-prod=Production, app-staging=Staging"
               />
-              <small>Each Argo CD application and the environment it deploys.</small>
-            </label>
-            <label>
-              Token variable
+            </Row>
+            <Row
+              label="Token variable"
+              hint="Holds an Argo CD token that can read these applications."
+            >
+              {' '}
               <input
                 required
                 value={draft.argocd.credentialEnv}
                 onChange={(e) => field('argocd', 'credentialEnv', e.target.value)}
               />
-              <small>Holds an Argo CD token that can read these applications.</small>
-            </label>
+            </Row>
           </>
         )}
-      </fieldset>
+      </div>
       <div className="production-settings-actions">
         <button className="primary" disabled={!!pending}>
           {pending === 'save' ? 'Saving…' : 'Save'}
@@ -338,5 +345,18 @@ export function ProductionSettings({
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
     </form>
+  );
+}
+
+/** One setting: its name on the left, the control and any hint on the right, as on General. */
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="settings-row">
+      <span>{label}</span>
+      <span className="settings-row-value">
+        {children}
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
   );
 }
