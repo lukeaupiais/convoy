@@ -174,19 +174,32 @@ export function InstructionSettings({
   );
   return (
     <section className="capability-library instruction-settings" aria-label="Instructions">
-      <header className="library-toolbar">
-        <h2>Instructions</h2>
-        <button ref={opener} type="button" className="primary" onClick={() => setOpen(true)}>
-          New instruction
-        </button>
-      </header>
+      <h2>
+        {otherScopes ? 'Shared instructions' : 'Instructions'}
+        <span className="settings-heading-actions">
+          <button
+            type="button"
+            className="settings-link"
+            onClick={() => setOtherScopes((value) => !value)}
+          >
+            {otherScopes ? 'Project instructions' : 'Shared instructions'}
+          </button>
+          <button
+            ref={opener}
+            type="button"
+            className="settings-link is-quiet"
+            onClick={() => setOpen(true)}
+          >
+            New instruction
+          </button>
+        </span>
+      </h2>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      <div hidden={open} className="capability-cards">
+      <div hidden={open} className="settings-rows instruction-rows">
         {!items.length && (
-          <p>
-            No {otherScopes ? 'shared' : 'project'} instructions yet. Use New instruction to add
-            one.
+          <p className="settings-row-empty">
+            No {otherScopes ? 'shared' : 'project'} instructions yet.
           </p>
         )}
         {[...items].reverse().map((item) => (
@@ -225,9 +238,6 @@ export function InstructionSettings({
           onError={setError}
         />
       </div>
-      <button type="button" className="secondary" onClick={() => setOtherScopes((value) => !value)}>
-        {otherScopes ? 'Project instructions' : 'Shared instructions'}
-      </button>
     </section>
   );
 }
