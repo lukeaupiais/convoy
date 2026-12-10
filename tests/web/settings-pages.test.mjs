@@ -28,6 +28,7 @@ test('the one Settings entry covers every former settings link', () => {
       'Providers',
       'Environments',
       'Integrations',
+      'AI apps',
       'Notifications',
     ],
   );
