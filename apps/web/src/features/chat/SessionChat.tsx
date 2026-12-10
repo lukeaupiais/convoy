@@ -36,6 +36,7 @@ import { useSessionStream } from '../../shared/api/useSessionStream';
 import { buildTimeline } from './activity';
 import { ToolGroup, InlineQuestion } from './ToolActivity';
 import { AgentRunBar } from './AgentRunBar';
+import { ApprovalDock } from './ApprovalDock';
 import { agentName } from './agent-name';
 import { formatDateTime } from '../../shared/lib/time';
 import { errorMessage } from '../../shared/lib/error';
@@ -991,6 +992,16 @@ export function SessionChat({
               />
             )}
           </div>
+        )}
+        {session && visibleActive && (
+          <ApprovalDock
+            session={session}
+            activity={timelineTools.find((t) => t.approvalId === session.pending?.id)}
+            agent={agentName(state, taskId)}
+            working={submitting}
+            act={control}
+            onTellInstead={() => composerInput.current?.focus()}
+          />
         )}
         <AttachmentComposer
           sessionId={taskId}
