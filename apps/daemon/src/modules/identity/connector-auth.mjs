@@ -128,13 +128,33 @@ export function createConnectorAuth({
   }
 
   /**
-   * Approves the request with a connection code and returns the redirect back to the app.
+   * Approves the request and returns the redirect back to the app. The approver is a person
+   * signed in to Convoy in this browser (`userId`, checked by the caller) or a connection code.
    * `access` is `read` (read-only tools) or `write` (every tool).
    */
-  async function approve(input, connectionCode, access = 'write') {
+  async function approve(input, { connectionCode, userId }, access = 'write') {
     await checkAuthorization(input);
     if (!ACCESS_LEVELS.has(access))
       throw oauthError('invalid_request', 'Choose read or write access.');
+    const approver = userId ?? redeemConnectionCode(connectionCode);
+    sweep(authorizationCodes);
+    const code = randomBytes(32).toString('base64url');
+    authorizationCodes.set(digest(code), {
+      clientId: input.client_id,
+      redirectUri: input.redirect_uri,
+      challenge: input.code_challenge,
+      userId: approver,
+      access,
+      expiresAt: now() + AUTHORIZATION_CODE_TTL_MS,
+    });
+    const target = new URL(input.redirect_uri);
+    target.searchParams.set('code', code);
+    if (input.state) target.searchParams.set('state', input.state);
+    return target;
+  }
+
+  /** The person a connection code was made for; the code works once. */
+  function redeemConnectionCode(connectionCode) {
     sweep(connectionCodes);
     const key = digest(normalizeCode(connectionCode));
     const pending = connectionCodes.get(key);
@@ -148,20 +168,7 @@ export function createConnectorAuth({
     }
     connectionCodes.delete(key);
     wrongCodes = 0;
-    sweep(authorizationCodes);
-    const code = randomBytes(32).toString('base64url');
-    authorizationCodes.set(digest(code), {
-      clientId: input.client_id,
-      redirectUri: input.redirect_uri,
-      challenge: input.code_challenge,
-      userId: pending.userId,
-      access,
-      expiresAt: now() + AUTHORIZATION_CODE_TTL_MS,
-    });
-    const target = new URL(input.redirect_uri);
-    target.searchParams.set('code', code);
-    if (input.state) target.searchParams.set('state', input.state);
-    return target;
+    return pending.userId;
   }
 
   async function issue(grant) {

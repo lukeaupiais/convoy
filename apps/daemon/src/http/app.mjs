@@ -31,6 +31,18 @@ export function createApp({
     throw new Error('HTTP access policy requires host and origin regular expressions.');
   if (access.requireAuthentication && !identitySessions?.authenticate)
     throw new Error('Remote HTTP access requires an identity session port.');
+  // The person signed in to Convoy's web app in this browser, who can approve an AI app.
+  const signedIn = async (req) => {
+    try {
+      const found = await resolveRequestIdentity(req, identitySessions, false);
+      if (found.source !== 'cookie' || found.principal?.kind !== 'user' || found.session?.scope)
+        return undefined;
+      const userId = found.principal.userId;
+      return { userId, name: identitySessions.userName?.(userId) };
+    } catch {
+      return undefined;
+    }
+  };
   const serveStatic = staticDirectory ? createStaticAssets(staticDirectory, { previewFrames }) : null;
   return createServer(async (req, res) => {
     const json = (status, data, headers = {}) => {
@@ -51,7 +63,8 @@ export function createApp({
     // A deployment at a public HTTPS origin signs AI apps in on its own origin.
     if (connector && /^\/(?:oauth\/|\.well-known\/(?:oauth|openid))/.test(req.url ?? '')) {
       try {
-        if (await serveConnectorOAuth(req, res, connector.auth, connector.origin, json)) return;
+        if (await serveConnectorOAuth(req, res, connector.auth, connector.origin, json, signedIn))
+          return;
       } catch {
         if (!res.headersSent) json(500, { error: 'Local backend error.' });
         else res.end();
