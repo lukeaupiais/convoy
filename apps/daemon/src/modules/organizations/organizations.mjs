@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 const ORGANIZATION_KINDS = new Set(['personal', 'team', 'enterprise']);
 const ORGANIZATION_STATES = new Set(['active', 'suspended']);
+const AI_APP_LEVELS = new Set(['off', 'read', 'write']);
 const TEAM_STATES = new Set(['active', 'archived']);
 const MEMBERSHIP_STATES = new Set(['invited', 'active', 'suspended', 'revoked']);
 const MACHINE_PRINCIPAL_ROLES = Object.freeze({
@@ -1037,6 +1038,22 @@ export function createOrganizations({
     });
   }
 
+  /**
+   * What AI apps (Claude, ChatGPT) connected by this organization's people may do with its
+   * projects: `off`, `read` or `write`. The organization's own policy decides; without one a
+   * personal organization allows everything and a shared one allows nothing until an admin
+   * turns AI apps on.
+   */
+  function aiAppAccess(organizationId) {
+    const organization = records.organizations.find((candidate) => candidate.id === organizationId);
+    if (organization?.state !== 'active') return 'off';
+    const policy = records.policies.find(
+      (candidate) =>
+        candidate.organizationId === organizationId && candidate.scope.kind === 'organization',
+    );
+    return policy?.rules.aiApps ?? (organization.kind === 'personal' ? 'write' : 'off');
+  }
+
   function applicablePolicies(organizationId, resource) {
     return records.policies
       .filter((policy) => {
@@ -1068,6 +1085,7 @@ export function createOrganizations({
     setPolicyRevision,
     savePolicy,
     evaluatePolicy,
+    aiAppAccess,
     createInvitation,
     acceptInvitation,
     revokeInvitation,
@@ -1171,6 +1189,11 @@ function validatePolicyRules(rules) {
     if (rules[control] === undefined) continue;
     if (!effects.has(rules[control])) throw new Error('Unsupported policy effect.');
     normalized[control] = rules[control];
+  }
+  if (rules.aiApps !== undefined) {
+    if (!AI_APP_LEVELS.has(rules.aiApps))
+      throw new Error('AI app access must be off, read or write.');
+    normalized.aiApps = rules.aiApps;
   }
   return normalized;
 }

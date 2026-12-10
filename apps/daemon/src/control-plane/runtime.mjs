@@ -3799,6 +3799,14 @@ export async function createRuntime({
       return catalog.readAttachment(ticketId, id);
     },
     connectorAuth,
+    /** Project ID to what AI apps may do there (`read` or `write`), from each organization's policy. */
+    aiAppAccess() {
+      return new Map(
+        state.projects
+          .map((project) => [project.id, organizations.aiAppAccess(project.organizationId)])
+          .filter(([, level]) => level !== 'off'),
+      );
+    },
     identitySessions: {
       async authenticate(credential) {
         return identity.authenticateCredential(credential);

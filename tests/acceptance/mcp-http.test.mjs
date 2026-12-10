@@ -31,6 +31,7 @@ async function start(t, { identitySessions, access } = {}) {
       return { id: 'c1', ticketId: input.ticketId, at: 'now' };
     },
     close: async () => {},
+    aiAppAccess: () => new Map([['p1', 'write']]),
   };
   const app = createApp({
     runtime,
