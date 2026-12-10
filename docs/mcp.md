@@ -97,3 +97,13 @@ there always needs a token from that sign-in, even when your local Convoy needs 
 The app then works as you, refreshed automatically. Its token works only on `/mcp`: the rest of
 the API refuses it, and the connector listener accepts no other token.
 Connected apps are listed under Settings, AI apps, where Disconnect ends access at once.
+
+## Organizations
+
+Each organization decides what AI apps may do with its projects, with the `aiApps` rule of its
+organization-wide policy: `off`, `read` or `write`. A personal organization allows `write`
+until it says otherwise; a team or enterprise organization allows nothing until an admin turns
+AI apps on (runtime command `savePolicy` with `rules: { aiApps: 'read' }`, for example). An AI
+app never sees a project that is off, and can only read one that is `read`, whatever access
+the person gave it. These limits apply to tokens issued to AI apps, not to a person's own
+login used with `/mcp`.

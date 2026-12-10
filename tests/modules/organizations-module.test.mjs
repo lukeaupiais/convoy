@@ -504,3 +504,45 @@ test('Archiving a team invalidates its contexts and revoked invitations cannot b
     /Invitation is not available/,
   );
 });
+
+test('AI apps are on for personal organizations and off for shared ones until an admin allows them', async () => {
+  const { organizations } = fixture();
+  const owner = { kind: 'user', userId: 'usr_owner' };
+  const personal = await organizations.createOrganization({
+    slug: 'mine',
+    displayName: 'Mine',
+    kind: 'personal',
+    owner,
+  });
+  const shared = await organizations.createOrganization({
+    slug: 'acme',
+    displayName: 'Acme Corp',
+    kind: 'team',
+    owner,
+  });
+  assert.equal(organizations.aiAppAccess(personal.id), 'write');
+  assert.equal(organizations.aiAppAccess(shared.id), 'off');
+  assert.equal(organizations.aiAppAccess('org_missing'), 'off');
+  const save = (aiApps, expectedRevision) =>
+    organizations.savePolicy({
+      actor: owner,
+      organizationId: shared.id,
+      scope: { kind: 'organization', organizationId: shared.id },
+      rules: { aiApps },
+      expectedRevision,
+    });
+  await assert.rejects(() => save('admin', 0), /off, read or write/);
+  await save('read', 0);
+  assert.equal(organizations.aiAppAccess(shared.id), 'read');
+  await assert.rejects(
+    () =>
+      organizations.savePolicy({
+        actor: { kind: 'user', userId: 'usr_member' },
+        organizationId: shared.id,
+        scope: { kind: 'organization', organizationId: shared.id },
+        rules: { aiApps: 'write' },
+        expectedRevision: 1,
+      }),
+    /authorized|permission/i,
+  );
+});

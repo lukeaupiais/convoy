@@ -26,6 +26,7 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
       return { projects: [], boards: [], tickets: [] };
     },
     command: async () => ({}),
+    aiAppAccess: () => new Map(),
   };
   const app = createConnectorApp({
     runtime,
