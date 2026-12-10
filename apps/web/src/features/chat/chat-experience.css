@@ -1384,3 +1384,43 @@
 .app .chat-workspace .chat-starters svg {
   color: var(--color-text-subtle);
 }
+
+/* A file the agent changed: name, lines added and removed, View changes. */
+.app .chat-workspace .tool-change {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 6px 0 10px;
+  padding: 9px 14px;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: left;
+}
+.app .chat-workspace .tool-change:hover {
+  border-color: var(--color-border-strong);
+}
+.app .chat-workspace .tool-change svg {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+.app .chat-workspace .tool-change > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app .chat-workspace .tool-change-add {
+  color: var(--color-success);
+}
+.app .chat-workspace .tool-change-remove {
+  color: var(--color-danger);
+}
+.app .chat-workspace .tool-change-view {
+  margin-left: 10px;
+  color: var(--color-teal);
+  font-weight: 500;
+}
