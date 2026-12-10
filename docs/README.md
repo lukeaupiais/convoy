@@ -15,6 +15,7 @@ publication rule.
 - [Command execution](command-execution.md)
 - [Browser verification through the shell](architecture/browser-shell-verification.md)
 - [Web interface actions](web-actions.md)
+- [Use Convoy from Claude, ChatGPT and other agents (MCP)](mcp.md)
 
 ## Architecture and contracts
 
