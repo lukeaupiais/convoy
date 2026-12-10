@@ -7,8 +7,8 @@ function setup() {
   const state = { identity: {} };
   const sessions = [];
   const identity = {
-    async openDeviceSession({ userId, deviceId }) {
-      const session = { id: `dvs_${sessions.length}`, userId, deviceId, state: 'active' };
+    async openDeviceSession({ userId, deviceId, scope }) {
+      const session = { id: `dvs_${sessions.length}`, userId, deviceId, scope, state: 'active' };
       sessions.push(session);
       return { session, credential: `dvc_${session.id}` };
     },
@@ -25,7 +25,7 @@ const verifier = 'v'.repeat(50);
 const challenge = createHash('sha256').update(verifier).digest('base64url');
 const redirect = 'https://claude.ai/api/mcp/auth_callback';
 
-async function authorize(auth, clientId, code) {
+async function authorize(auth, clientId, code, access) {
   const request = {
     response_type: 'code',
     client_id: clientId,
@@ -34,7 +34,7 @@ async function authorize(auth, clientId, code) {
     code_challenge_method: 'S256',
     state: 's1',
   };
-  return auth.approve(request, code);
+  return auth.approve(request, code, access);
 }
 
 test('an AI app connects with a one-time connection code, PKCE and a device session', async () => {
@@ -64,6 +64,7 @@ test('an AI app connects with a one-time connection code, PKCE and a device sess
   assert.equal(tokens.token_type, 'Bearer');
   assert.equal(sessions.at(-1).deviceId, `connector:${client.client_id}`);
   assert.equal(sessions.at(-1).userId, 'local');
+  assert.equal(sessions.at(-1).scope, 'mcp:write');
 
   const refreshed = await auth.token({
     grant_type: 'refresh_token',
@@ -84,6 +85,25 @@ test('an AI app connects with a one-time connection code, PKCE and a device sess
   await auth.disconnect('local', app.id);
   assert.equal(sessions.at(-1).state, 'revoked');
   assert.deepEqual(auth.connectedApps('local'), []);
+});
+
+test('a person can connect an AI app that only reads', async () => {
+  const { auth, sessions } = setup();
+  const client = await auth.registerClient({ client_name: 'ChatGPT', redirect_uris: [redirect] });
+  const code = auth.createConnectionCode('local').code;
+  await assert.rejects(() => authorize(auth, client.client_id, code, 'admin'), /read or write/);
+  const back = await authorize(auth, client.client_id, code, 'read');
+  const tokens = await auth.token({
+    grant_type: 'authorization_code',
+    code: back.searchParams.get('code'),
+    client_id: client.client_id,
+    redirect_uri: redirect,
+    code_verifier: verifier,
+  });
+  assert.equal(sessions.at(-1).scope, 'mcp:read');
+  await auth.token({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token });
+  assert.equal(sessions.at(-1).scope, 'mcp:read');
+  assert.equal(auth.connectedApps('local')[0].access, 'read');
 });
 
 test('connection requests are checked before anything is shown or issued', async () => {

@@ -54,6 +54,31 @@ test('Identity binds a revocable device credential to one active user without pe
   );
 });
 
+test('Identity scopes AI app sessions to MCP', async () => {
+  const { identity } = fixture();
+  const user = await identity.createUser({ displayName: 'Operator' });
+  const scoped = await identity.openDeviceSession({
+    userId: user.id,
+    deviceId: 'connector:cnc_1',
+    ttlMs: 60_000,
+    scope: 'mcp:read',
+  });
+  assert.equal(
+    (await identity.authenticateCredential(scoped.credential)).session.scope,
+    'mcp:read',
+  );
+  const own = await identity.openDeviceSession({
+    userId: user.id,
+    deviceId: 'laptop',
+    ttlMs: 60_000,
+  });
+  assert.equal((await identity.authenticateCredential(own.credential)).session.scope, undefined);
+  await assert.rejects(
+    identity.openDeviceSession({ userId: user.id, deviceId: 'x', ttlMs: 60_000, scope: 'admin' }),
+    /Unsupported device session scope/,
+  );
+});
+
 test('Identity rejects expired device sessions and immediately blocks sessions for suspended users', async () => {
   const { identity, advance } = fixture();
   const user = await identity.createUser({ displayName: 'Operator' });

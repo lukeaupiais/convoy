@@ -80,6 +80,7 @@ export function createIdentity({
     assertActiveUser(user);
     const deviceId = requiredText(input?.deviceId, 'deviceId');
     const ttlMs = positiveDuration(input?.ttlMs);
+    const scope = sessionScope(input?.scope);
     const credential = `dvc_${randomBytes(32).toString('base64url')}`;
     const issuedAt = nowDate(now);
     const session = {
@@ -91,6 +92,7 @@ export function createIdentity({
       revision: 1,
       issuedAt: issuedAt.toISOString(),
       expiresAt: new Date(issuedAt.getTime() + ttlMs).toISOString(),
+      ...(scope ? { scope } : {}),
     };
     records.deviceSessions.push(session);
     await save();
@@ -560,6 +562,18 @@ function validExternalEmail(value, verified) {
 
 function assertActiveUser(user) {
   if (user.state !== 'active') throw new Error('User is not active.');
+}
+
+/**
+ * A scoped session works only on the MCP endpoint: `mcp:read` for read-only tools, `mcp:write`
+ * for every tool. AI apps get scoped sessions; people's own logins have no scope.
+ */
+const SESSION_SCOPES = new Set(['mcp:read', 'mcp:write']);
+
+function sessionScope(scope) {
+  if (scope === undefined) return undefined;
+  if (!SESSION_SCOPES.has(scope)) throw new Error('Unsupported device session scope.');
+  return scope;
 }
 
 function publicSession(session) {

@@ -97,7 +97,11 @@ export async function serveConnectorOAuth(req, res, connectorAuth, origin, json)
     if (form.get('decision') === 'deny')
       return redirect(res, back(input, origin, { error: 'access_denied' }));
     try {
-      const target = connectorAuth.approve(input, form.get('connection_code'));
+      const target = connectorAuth.approve(
+        input,
+        form.get('connection_code'),
+        form.get('access') === 'read' ? 'read' : 'write',
+      );
       target.searchParams.set('iss', origin);
       return redirect(res, target);
     } catch (error) {
@@ -156,7 +160,8 @@ main{background:#fff;border:1px solid #d9d2c3;border-radius:10px;padding:28px 32
 h1{font-size:20px;margin:0 0 8px}p{margin:0 0 16px;color:#4a5560}label{display:block;font-weight:600;margin-bottom:6px}
 input[type=text]{width:100%;box-sizing:border-box;font:600 20px/1 ui-monospace,monospace;letter-spacing:2px;padding:10px;border:1px solid #b9b2a3;border-radius:6px;text-transform:uppercase}
 .row{display:flex;gap:8px;margin-top:16px}button{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid #b9b2a3;background:#fff;cursor:pointer}
-button[value=allow]{background:#1d4e5f;border-color:#1d4e5f;color:#fff}.error{color:#a3261c;font-weight:600}`;
+button[value=allow]{background:#1d4e5f;border-color:#1d4e5f;color:#fff}.error{color:#a3261c;font-weight:600}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;margin-bottom:6px;padding:0}label.choice{font-weight:400;display:flex;gap:8px;align-items:baseline}`;
 
 function signInPage(clientName, input, error) {
   const hidden = authorizeFields
@@ -165,10 +170,14 @@ function signInPage(clientName, input, error) {
     .join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${escape(clientName)} to Convoy</title><style>${style}</style></head><body><main>
 <h1>Connect ${escape(clientName)} to Convoy</h1>
-<p>${escape(clientName)} will be able to read and change your tickets and start agent runs, as you. In Convoy, open Settings, then AI apps, and choose Get a connection code.</p>
+<p>${escape(clientName)} will act as you in Convoy. In Convoy, open Settings, then AI apps, and choose Get a connection code.</p>
 ${error ? `<p class="error">${escape(error)}</p>` : ''}
 <form method="post" action="/oauth/authorize">${hidden}
 <label for="code">Connection code</label><input id="code" type="text" name="connection_code" autocomplete="one-time-code" autofocus placeholder="ABCD-EFGH">
+<fieldset><legend>What it can do</legend>
+<label class="choice"><input type="radio" name="access" value="write" checked> Read and change tickets, and start agent runs</label>
+<label class="choice"><input type="radio" name="access" value="read"> Only read tickets and runs</label>
+</fieldset>
 <div class="row"><button type="submit" name="decision" value="allow">Connect</button><button type="submit" name="decision" value="deny">Cancel</button></div>
 </form></main></body></html>`;
 }

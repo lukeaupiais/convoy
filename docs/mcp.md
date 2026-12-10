@@ -84,7 +84,9 @@ from that sign-in, even when your local Convoy needs no login.
    fields empty. Both register themselves.
 4. When the Convoy sign-in page asks for a connection code, make one in Convoy (Settings, AI
    apps, Get a connection code). It works once and lasts ten minutes. Without the page, the
-   runtime command `createConnectionCode` makes one too.
+   runtime command `createConnectionCode` makes one too. Choose what the app can do: read and
+   change tickets and start runs, or only read. A read-only app is offered only the read tools.
 
-The app then works as you: its token is a Convoy device session, refreshed automatically.
+The app then works as you, refreshed automatically. Its token works only on `/mcp`: the rest of
+the API refuses it, and the connector listener accepts no other token.
 Connected apps are listed under Settings, AI apps, where Disconnect ends access at once.

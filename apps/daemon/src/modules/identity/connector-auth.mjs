@@ -5,14 +5,16 @@ const AUTHORIZATION_CODE_TTL_MS = 5 * 60 * 1000;
 const ACCESS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_CLIENTS = 200;
 const MAX_WRONG_CODES = 10;
+const ACCESS_LEVELS = new Set(['read', 'write']);
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /**
  * OAuth 2.1 for AI apps that connect to Convoy's MCP server (Claude, ChatGPT): dynamic client
  * registration, an authorization code with PKCE, and rotating refresh tokens. A person approves
  * an app with a short connection code made in Convoy, so the sign-in page works without a
- * Convoy browser session. Each grant's access token is an ordinary device session for that
- * person, so the API authenticates it like any other login and revoking it ends access at once.
+ * Convoy browser session. Each grant's access token is a device session for that person scoped
+ * to the MCP endpoint (`mcp:read` or `mcp:write`), so it cannot call the rest of the API, and
+ * revoking it ends access at once.
  */
 export function createConnectorAuth({
   state,
@@ -98,9 +100,14 @@ export function createConnectorAuth({
     return { clientName: registered.name };
   }
 
-  /** Approves the request with a connection code and returns the redirect back to the app. */
-  function approve(input, connectionCode) {
+  /**
+   * Approves the request with a connection code and returns the redirect back to the app.
+   * `access` is `read` (read-only tools) or `write` (every tool).
+   */
+  function approve(input, connectionCode, access = 'write') {
     checkAuthorization(input);
+    if (!ACCESS_LEVELS.has(access))
+      throw oauthError('invalid_request', 'Choose read or write access.');
     sweep(connectionCodes);
     const key = digest(normalizeCode(connectionCode));
     const pending = connectionCodes.get(key);
@@ -121,6 +128,7 @@ export function createConnectorAuth({
       redirectUri: input.redirect_uri,
       challenge: input.code_challenge,
       userId: pending.userId,
+      access,
       expiresAt: now() + AUTHORIZATION_CODE_TTL_MS,
     });
     const target = new URL(input.redirect_uri);
@@ -134,6 +142,7 @@ export function createConnectorAuth({
       userId: grant.userId,
       deviceId: `connector:${grant.clientId}`,
       ttlMs: ACCESS_TTL_MS,
+      scope: `mcp:${grant.access}`,
     });
     const refreshToken = `cnr_${randomBytes(32).toString('base64url')}`;
     grant.sessionId = opened.session.id;
@@ -167,6 +176,7 @@ export function createConnectorAuth({
         id: `cng_${randomUUID()}`,
         clientId: pending.clientId,
         userId: pending.userId,
+        access: pending.access,
         createdAt: new Date(now()).toISOString(),
       };
       records.connectorGrants.push(grant);
@@ -201,6 +211,7 @@ export function createConnectorAuth({
         name:
           records.connectorClients.find((candidate) => candidate.id === grant.clientId)?.name ??
           'AI app',
+        access: grant.access,
         connectedAt: grant.createdAt,
         refreshedAt: grant.refreshedAt,
       }));
