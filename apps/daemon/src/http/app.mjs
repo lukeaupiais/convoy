@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { sessionStream } from './session-stream.mjs';
 import { parseLiveViews, runtimeLive } from './runtime-live.mjs';
 import { createStaticAssets } from './static-assets.mjs';
+import { serveMcp } from './mcp-endpoint.mjs';
 import {
   clearSessionCookie,
   resolveRequestIdentity,
@@ -43,7 +44,14 @@ export function createApp({
       (req.headers.origin && !matches(access.origin, req.headers.origin))
     )
       return json(403, { error: 'Client origin is not allowed.' });
-    if (req.method === 'POST' && req.headers['content-type'] !== 'application/json')
+    const mcpRoute = /^\/mcp\/?(?:\?.*)?$/.test(req.url ?? '');
+    const contentType = req.headers['content-type'] ?? '';
+    // MCP clients may name a charset; every other POST must say exactly application/json.
+    if (
+      req.method === 'POST' &&
+      contentType !== 'application/json' &&
+      !(mcpRoute && /^application\/json\s*(?:;\s*charset=utf-8\s*)?$/i.test(contentType))
+    )
       return json(415, { error: 'JSON required.' });
     try {
       if (serveStatic && (await serveStatic(req, res))) return;
@@ -68,6 +76,7 @@ export function createApp({
         return json(403, {
           error: 'A trusted origin is required for cookie-authenticated mutations.',
         });
+      if (mcpRoute) return await serveMcp(req, res, runtime, requestIdentity.principal, json);
       const streamRoute = /^\/api\/runtime\/(\d{1,10}|chat-[a-f0-9-]{36})\/events$/.exec(
         req.url ?? '',
       );

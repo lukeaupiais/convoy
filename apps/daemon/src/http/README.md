@@ -23,3 +23,7 @@ id. It sends a `snapshot` frame (`{ view, state }`) per view, then `patch` frame
 (`{ view, set, unset }` of top-level keys) only when a save changes what that
 view can read. A view it cannot read (a deleted session) gets an `unavailable`
 frame instead of closing the connection.
+
+`POST /mcp` serves Convoy's MCP tools (`packages/mcp`) over stateless Streamable
+HTTP. It runs every tool as the request's principal through the same runtime
+ports, after the same host, origin and authentication checks.
