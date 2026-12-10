@@ -1,5 +1,5 @@
 import { memo, useMemo, type CSSProperties } from 'react';
-import { ChevronsUp, CornerDownRight, Plus } from 'lucide-react';
+import { Check, ChevronsUp, CornerDownRight, Plus } from 'lucide-react';
 import { CardAssignee, StatusDot } from './card-bits';
 import { Menu } from '../../shared/ui/Menu';
 import { columnColor } from './column-colors';
@@ -302,7 +302,7 @@ export const BoardView = memo(function BoardView({
                     <div className="custom-column-cards">
                       {cards.map((t) => (
                         <article
-                          className="custom-card"
+                          className={column.id === doneId ? 'custom-card is-done' : 'custom-card'}
                           draggable={runtimeAvailable && !sourceOwnsBoardField(board, t, state)}
                           aria-busy={moves.isBusy(t.id)}
                           key={t.id}
@@ -313,7 +313,12 @@ export const BoardView = memo(function BoardView({
                             <strong title={t.title}>{t.title}</strong>
                             <span className="ticket-card-meta">
                               <span className="task-id">
-                                <WorkTypeIcon type={workTypeOf(state, t)} size={12} /> CVY-{t.id}
+                                {column.id === doneId ? (
+                                  <Check size={12} aria-label="Done" />
+                                ) : (
+                                  <WorkTypeIcon type={workTypeOf(state, t)} size={12} />
+                                )}{' '}
+                                <span className="task-key">CVY-{t.id}</span>
                               </span>
                               {board.cardFields.includes('priority') && t.priority === 'High' && (
                                 <span className="ticket-priority" title="High priority">
