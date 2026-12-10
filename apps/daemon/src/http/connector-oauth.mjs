@@ -33,6 +33,7 @@ export function authorizationServerMetadata(origin) {
     token_endpoint_auth_methods_supported: ['none'],
     scopes_supported: ['convoy'],
     authorization_response_iss_parameter_supported: true,
+    client_id_metadata_document_supported: true,
   };
 }
 
@@ -88,16 +89,16 @@ export async function serveConnectorOAuth(req, res, connectorAuth, origin, json)
     );
     let app;
     try {
-      app = connectorAuth.checkAuthorization(input);
+      app = await connectorAuth.checkAuthorization(input);
     } catch (error) {
       // Never redirect to a URI that has not been checked; show the problem instead.
       return page(res, 400, errorPage(error.message));
     }
-    if (req.method === 'GET') return page(res, 200, signInPage(app.clientName, input));
+    if (req.method === 'GET') return page(res, 200, signInPage(app, input));
     if (form.get('decision') === 'deny')
       return redirect(res, back(input, origin, { error: 'access_denied' }));
     try {
-      const target = connectorAuth.approve(
+      const target = await connectorAuth.approve(
         input,
         form.get('connection_code'),
         form.get('access') === 'read' ? 'read' : 'write',
@@ -106,7 +107,7 @@ export async function serveConnectorOAuth(req, res, connectorAuth, origin, json)
       return redirect(res, target);
     } catch (error) {
       if (error.oauth !== 'access_denied') throw error;
-      return page(res, 400, signInPage(app.clientName, input, error.message));
+      return page(res, 400, signInPage(app, input, error.message));
     }
   }
   return false;
@@ -163,14 +164,14 @@ input[type=text]{width:100%;box-sizing:border-box;font:600 20px/1 ui-monospace,m
 button[value=allow]{background:#1d4e5f;border-color:#1d4e5f;color:#fff}.error{color:#a3261c;font-weight:600}
 fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;margin-bottom:6px;padding:0}label.choice{font-weight:400;display:flex;gap:8px;align-items:baseline}`;
 
-function signInPage(clientName, input, error) {
+function signInPage({ clientName, returnHost }, input, error) {
   const hidden = authorizeFields
     .filter((field) => input[field] !== undefined)
     .map((field) => `<input type="hidden" name="${field}" value="${escape(input[field])}">`)
     .join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${escape(clientName)} to Convoy</title><style>${style}</style></head><body><main>
 <h1>Connect ${escape(clientName)} to Convoy</h1>
-<p>${escape(clientName)} will act as you in Convoy. In Convoy, open Settings, then AI apps, and choose Get a connection code.</p>
+<p>${escape(clientName)} will act as you in Convoy. After you connect, you go back to <strong>${escape(returnHost)}</strong>; if you don't recognise it, cancel. In Convoy, open Settings, then AI apps, and choose Get a connection code.</p>
 ${error ? `<p class="error">${escape(error)}</p>` : ''}
 <form method="post" action="/oauth/authorize">${hidden}
 <label for="code">Connection code</label><input id="code" type="text" name="connection_code" autocomplete="one-time-code" autofocus placeholder="ABCD-EFGH">

@@ -85,7 +85,8 @@ there always needs a token from that sign-in, even when your local Convoy needs 
    `CONVOY_CONNECTOR_PORT`).
 3. In Claude (Settings, Connectors, Add custom connector) or ChatGPT (Settings, Apps and
    connectors, developer mode, Create), enter `https://<that address>/mcp` and leave the OAuth
-   fields empty. Both register themselves.
+   fields empty. Both register themselves, either by dynamic client registration or with a
+   client ID metadata document (an HTTPS client_id that Convoy reads from a public host).
 4. When the Convoy sign-in page asks for a connection code, make one in Convoy (Settings, AI
    apps, Get a connection code). It works once and lasts ten minutes. Without the page, the
    runtime command `createConnectionCode` makes one too. Choose what the app can do: read and

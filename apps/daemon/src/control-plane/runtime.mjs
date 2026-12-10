@@ -210,6 +210,7 @@ export async function createRuntime({
   workflowActivities = [],
   workflowEvents = [],
   connectorOrigin,
+  fetchClientMetadata,
   clock = () => Date.now(),
 }) {
   if (!persistence?.store || !persistence?.contextFiles || !persistence?.commandLogs)
@@ -409,7 +410,12 @@ export async function createRuntime({
     save: () => store.save(),
     authorizeAccountLink: enterpriseIdentityPorts.authorizeAccountLink,
   });
-  const connectorAuth = createConnectorAuth({ state, identity, save: () => store.save() });
+  const connectorAuth = createConnectorAuth({
+    state,
+    identity,
+    fetchClientMetadata,
+    save: () => store.save(),
+  });
   const organizations = createOrganizations({
     state,
     deploymentId: deployment.id,
@@ -2682,7 +2688,10 @@ export async function createRuntime({
     await identity.assertPrincipalActive(actor);
     if (actor.kind !== 'user') throw new Error('Only people connect AI apps.');
     if (command.action === 'createConnectionCode') {
-      if (!connectorOrigin) throw new Error('Set CONVOY_CONNECTOR_ORIGIN to connect AI apps.');
+      if (!connectorOrigin)
+        throw new Error(
+          'AI apps need a public HTTPS address: set CONVOY_PUBLIC_ORIGIN, or CONVOY_CONNECTOR_ORIGIN for a tunnel.',
+        );
       return connectorAuth.createConnectionCode(actor.userId);
     }
     await connectorAuth.disconnect(actor.userId, String(command.id));

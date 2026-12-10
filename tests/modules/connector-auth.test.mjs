@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { createConnectorAuth } from '../../apps/daemon/src/modules/identity/index.mjs';
 
-function setup() {
+function setup({ fetchClientMetadata } = {}) {
   const state = { identity: {} };
   const sessions = [];
   const identity = {
@@ -17,7 +17,12 @@ function setup() {
     },
   };
   let clock = 1_000_000;
-  const auth = createConnectorAuth({ state, identity, now: () => clock });
+  const auth = createConnectorAuth({
+    state,
+    identity,
+    fetchClientMetadata,
+    now: () => clock,
+  });
   return { auth, sessions, state, advance: (ms) => (clock += ms) };
 }
 
@@ -120,13 +125,22 @@ test('connection requests are checked before anything is shown or issued', async
     code_challenge: challenge,
     code_challenge_method: 'S256',
   };
-  assert.equal(auth.checkAuthorization(base).clientName, 'AI app');
-  assert.throws(
+  assert.deepEqual(await auth.checkAuthorization(base), {
+    clientName: 'AI app',
+    returnHost: 'claude.ai',
+  });
+  await assert.rejects(
     () => auth.checkAuthorization({ ...base, redirect_uri: 'https://evil.example.com/cb' }),
     /not registered/,
   );
-  assert.throws(() => auth.checkAuthorization({ ...base, code_challenge_method: 'plain' }), /PKCE/);
-  assert.throws(() => auth.checkAuthorization({ ...base, client_id: 'nope' }), /Unknown client/);
+  await assert.rejects(
+    () => auth.checkAuthorization({ ...base, code_challenge_method: 'plain' }),
+    /PKCE/,
+  );
+  await assert.rejects(
+    () => auth.checkAuthorization({ ...base, client_id: 'nope' }),
+    /Unknown client/,
+  );
   const guessed = auth.createConnectionCode('local').code;
   for (let attempt = 0; attempt < 10; attempt += 1)
     await assert.rejects(() => authorize(auth, client.client_id, `ZZZZ-ZZZ${attempt}`));
@@ -134,4 +148,54 @@ test('connection requests are checked before anything is shown or issued', async
   const { code } = auth.createConnectionCode('local');
   advance(11 * 60 * 1000);
   await assert.rejects(() => authorize(auth, client.client_id, code), /expired/);
+});
+
+test('an AI app can name itself by the URL of its client metadata document', async () => {
+  const clientId = 'https://claude.ai/oauth/mcp-client-metadata';
+  let fetched = 0;
+  let document = { client_id: clientId, client_name: 'Claude', redirect_uris: [redirect] };
+  const { auth, sessions, advance } = setup({
+    fetchClientMetadata: async (url) => {
+      fetched += 1;
+      assert.equal(url, clientId);
+      return document;
+    },
+  });
+  const back = await authorize(auth, clientId, auth.createConnectionCode('local').code);
+  await auth.token({
+    grant_type: 'authorization_code',
+    code: back.searchParams.get('code'),
+    client_id: clientId,
+    redirect_uri: redirect,
+    code_verifier: verifier,
+  });
+  assert.equal(sessions.at(-1).deviceId, `connector:${clientId}`);
+  assert.equal(auth.connectedApps('local')[0].name, 'Claude');
+  await authorize(auth, clientId, auth.createConnectionCode('local').code);
+  assert.equal(fetched, 1, 'the document is cached for a few minutes');
+
+  advance(6 * 60 * 1000);
+  document = { ...document, client_id: 'https://evil.example.com/metadata' };
+  await assert.rejects(
+    () => authorize(auth, clientId, auth.createConnectionCode('local').code),
+    /different client_id/,
+  );
+  document = { ...document, client_id: clientId, token_endpoint_auth_method: 'private_key_jwt' };
+  await assert.rejects(
+    () => authorize(auth, clientId, auth.createConnectionCode('local').code),
+    /public clients/,
+  );
+  await assert.rejects(
+    () => authorize(auth, 'https://claude.ai/', auth.createConnectionCode('local').code),
+    /not a valid metadata/,
+  );
+  const offline = setup({
+    fetchClientMetadata: async () => {
+      throw new Error('timed out');
+    },
+  });
+  await assert.rejects(
+    () => authorize(offline.auth, clientId, offline.auth.createConnectionCode('local').code),
+    /Could not read the client metadata: timed out/,
+  );
 });

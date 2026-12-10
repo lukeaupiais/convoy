@@ -12,6 +12,7 @@ import { createOpenAICompatibleProvider } from '../adapters/providers/openai-com
 import { createProviderAdapterRegistry } from '../adapters/providers/registry.mjs';
 import { createWorkerDeployment } from '../adapters/runners/worker-deployment.mjs';
 import { createRunners } from '../adapters/runners/runners.mjs';
+import { createClientMetadataFetcher } from '../adapters/client-metadata.mjs';
 import { createWebReader } from '../adapters/web-reader.mjs';
 import { createAgentBrowser } from '../adapters/agent-browser.mjs';
 import { createRuntime } from './runtime-factory.mjs';
@@ -137,6 +138,7 @@ async function main() {
     runners: createRunners({ deployment: createWorkerDeployment({ directory: workerDirectory }) }),
     deployment,
     connectorOrigin: configuration.connector?.origin,
+    fetchClientMetadata: createClientMetadataFetcher(),
     providerAdapters,
     credentialBrokerFactory: ({ authorize, resolveSubscription }) =>
       createCredentialBroker(join(root, 'credentials'), { authorize, resolveSubscription }),
