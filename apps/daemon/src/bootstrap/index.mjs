@@ -153,6 +153,10 @@ async function main() {
     access: configuration.access,
     staticDirectory,
     previewFrames: previewHost,
+    connector:
+      configuration.connector && !configuration.connector.port
+        ? { origin: configuration.connector.origin, auth: runtime.connectorAuth }
+        : undefined,
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -161,7 +165,7 @@ async function main() {
       resolve();
     });
   });
-  if (configuration.connector) {
+  if (configuration.connector?.port) {
     connectorServer = createConnectorApp({
       runtime,
       identitySessions: runtime.identitySessions,

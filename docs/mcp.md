@@ -69,10 +69,14 @@ needs `Authorization: Bearer <token>`, and each tool runs as that login.
 
 ## Claude and ChatGPT on the web (custom connectors)
 
-claude.ai and ChatGPT reach MCP servers from the internet and sign in with OAuth. Convoy serves
-both on a separate listener that a public HTTPS tunnel points at. That listener serves only
-`/mcp` and its sign-in, whatever host a request names, and `/mcp` there always needs a token
-from that sign-in, even when your local Convoy needs no login.
+claude.ai and ChatGPT reach MCP servers from the internet and sign in with OAuth.
+
+A deployment at a public HTTPS origin (`CONVOY_PUBLIC_ORIGIN`) serves the sign-in on that
+origin, so the connector URL is `https://<your Convoy>/mcp`; skip to step 3.
+
+A Convoy on loopback serves both on a separate listener that a public HTTPS tunnel points at.
+That listener serves only `/mcp` and its sign-in, whatever host a request names, and `/mcp`
+there always needs a token from that sign-in, even when your local Convoy needs no login.
 
 1. Publish the listener (default `127.0.0.1:4318`) over HTTPS. With Tailscale Funnel:
    `tailscale funnel --bg --https=8443 http://127.0.0.1:4318`. Any HTTPS tunnel works.

@@ -140,3 +140,64 @@ test('MCP over HTTP needs a login where the deployment does, and runs as that pr
   });
   assert.equal(api.status, 403);
 });
+
+test('a public deployment signs AI apps in on its own origin', async (t) => {
+  const origin = 'https://convoy.example.com';
+  const auth = {
+    registerClient: async () => ({ client_id: 'cnc_1' }),
+    token: async () => {
+      throw Object.assign(new Error('No.'), { oauth: 'unsupported_grant_type' });
+    },
+  };
+  const app = createApp({
+    runtime: { snapshot: async () => ({}), command: async () => ({}), close: async () => {} },
+    auth: { status: async () => ({ connected: false }) },
+    identitySessions: {
+      authenticate: async () => {
+        throw new Error('bad');
+      },
+    },
+    access: {
+      host: /^127\.0\.0\.1:\d+$/,
+      origin: /^https:\/\/convoy\.example\.com$/,
+      requireAuthentication: true,
+    },
+    connector: { origin, auth },
+  });
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  t.after(() => {
+    app.closeAllConnections();
+    app.close();
+  });
+  const base = `http://127.0.0.1:${app.address().port}`;
+  const metadata = await fetch(`${base}/.well-known/oauth-protected-resource/mcp`);
+  assert.equal(metadata.status, 200);
+  assert.equal((await metadata.json()).resource, `${origin}/mcp`);
+  const server = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
+  assert.equal(server.registration_endpoint, `${origin}/oauth/register`);
+  const registered = await fetch(`${base}/oauth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }),
+  });
+  assert.equal(registered.status, 201);
+  const token = await fetch(`${base}/oauth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=password',
+  });
+  assert.equal(token.status, 400);
+  assert.equal((await token.json()).error, 'unsupported_grant_type');
+  const mcp = await fetch(`${base}/mcp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(mcp.status, 401);
+  assert.match(
+    mcp.headers.get('www-authenticate'),
+    /resource_metadata="https:\/\/convoy\.example\.com\//,
+  );
+  assert.equal((await fetch(`${base}/api/runtime`)).status, 401);
+});
