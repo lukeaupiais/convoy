@@ -388,7 +388,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 26px max(20px, calc((100% - 780px) / 2)) 30px;
+  padding: 26px max(20px, calc((100% - 720px) / 2)) 30px;
   overscroll-behavior: contain;
   scrollbar-color: var(--color-text-subtle) transparent;
 }
@@ -412,29 +412,27 @@
 .app .chat-workspace .chat-message {
   display: flex;
   gap: 0;
-  padding: 9px 0 23px;
+  padding: 4px 0 6px;
+}
+.app .chat-workspace .chat-message-body > :last-child {
+  margin-bottom: 0;
 }
 .app .chat-workspace .chat-message-body {
   flex: 1;
   min-width: 0;
 }
 .app .chat-workspace .chat-message-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  color: var(--chat-muted);
-}
-.app .chat-workspace .chat-message-meta strong {
-  color: var(--chat-muted);
-  font-size: 11px;
-  font-weight: 700;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .app .chat-workspace .chat-message-body > p,
 .app .chat-workspace .chat-message-body .message-prose {
   color: var(--chat-ink);
-  font-size: 15px;
-  line-height: 1.72;
+  font-size: 16px;
+  line-height: 1.7;
 }
 .app .chat-workspace .message-user {
   justify-content: flex-end;
@@ -443,24 +441,21 @@
   max-width: min(86%, 650px);
   flex: 0 1 auto;
 }
-.app .chat-workspace .message-user .chat-message-meta {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 .app .chat-workspace .message-user .chat-message-body > p {
   margin: 0;
-  padding: 11px 15px;
+  padding: 11px 18px;
   color: var(--chat-ink);
-  background: var(--chat-card);
-  border: 1px solid var(--chat-line);
-  border-radius: 0;
+  background: var(--color-surface-selected);
+  border-radius: 20px;
 }
 .app .chat-workspace .message-actions {
   display: flex;
   gap: 2px;
+  margin-left: -6px;
+}
+.app .chat-workspace .message-user .message-actions {
+  justify-content: flex-end;
+  margin: 0 -6px 0 0;
 }
 .app .chat-workspace .message-edit {
   display: grid;
@@ -484,10 +479,10 @@
 .app .chat-workspace .message-action {
   min-width: 28px;
   min-height: 28px;
-  margin-top: 4px;
+  margin-top: 2px;
   padding: 6px;
-  color: var(--chat-muted);
-  border-radius: 0;
+  color: var(--color-text-subtle);
+  border-radius: 8px;
 }
 .app .chat-workspace .message-action:hover {
   color: var(--chat-ink);
@@ -851,9 +846,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Like Claude and ChatGPT: actions show on hover, and always under the latest reply. */
   .app .chat-workspace .message-action {
-    opacity: 0.45;
+    opacity: 0;
   }
+  .app .chat-workspace .message-assistant:last-of-type .message-action,
   .app .chat-workspace .chat-message:hover .message-action,
   .app .chat-workspace .message-action:focus-visible {
     opacity: 1;
@@ -934,7 +931,7 @@
   }
   .app .chat-workspace .chat-message-body > p,
   .app .chat-workspace .chat-message-body .message-prose {
-    font-size: 14px;
+    font-size: 15px;
   }
   .app .chat-workspace .message-user .chat-message-body {
     max-width: 92%;
