@@ -42,7 +42,7 @@ import {
 } from '../modules/conversations/index.mjs';
 import { createKnowledge } from '../modules/knowledge/index.mjs';
 import { createLibrary } from '../modules/library/index.mjs';
-import { createIdentity } from '../modules/identity/index.mjs';
+import { createConnectorAuth, createIdentity } from '../modules/identity/index.mjs';
 import { createOrganizations } from '../modules/organizations/index.mjs';
 import { createProviders } from '../modules/providers/index.mjs';
 import { createSecurityAudit } from '../modules/audit/index.mjs';
@@ -99,6 +99,8 @@ const now = () => new Date().toISOString();
 const orchestrationCommands = [
   ...skillSourceCommands,
   'setPresence',
+  'createConnectionCode',
+  'disconnectConnectedApp',
   'querySecurityAudit',
   'exportSecurityAudit',
   'advance',
@@ -207,6 +209,7 @@ export async function createRuntime({
   },
   workflowActivities = [],
   workflowEvents = [],
+  connectorOrigin,
   clock = () => Date.now(),
 }) {
   if (!persistence?.store || !persistence?.contextFiles || !persistence?.commandLogs)
@@ -406,6 +409,7 @@ export async function createRuntime({
     save: () => store.save(),
     authorizeAccountLink: enterpriseIdentityPorts.authorizeAccountLink,
   });
+  const connectorAuth = createConnectorAuth({ state, identity, save: () => store.save() });
   const organizations = createOrganizations({
     state,
     deploymentId: deployment.id,
@@ -2514,6 +2518,12 @@ export async function createRuntime({
               organizationId: selected?.organizationId,
               includeAdministration: identityAdministration.effect === 'allow',
             }),
+            ...(actor?.kind === 'user'
+              ? {
+                  connectedApps: connectorAuth.connectedApps(actor.userId),
+                  ...(connectorOrigin ? { connectorUrl: `${connectorOrigin}/mcp` } : {}),
+                }
+              : {}),
             ...organizations.snapshot(actor),
             ...(selected
               ? providers.snapshot(selected, {
@@ -2665,6 +2675,18 @@ export async function createRuntime({
   function codeRead(command) {
     if (codeReadCommands.includes(command.action) || command.action === 'listWorktrees') return true;
     return command.action === 'diff' && state.sessions[String(command.sessionId ?? '')]?.kind === 'code';
+  }
+
+  /** AI apps (Claude, ChatGPT) a person connects to Convoy's MCP server act as that person only. */
+  async function connectedAppCommand(command, actor) {
+    await identity.assertPrincipalActive(actor);
+    if (actor.kind !== 'user') throw new Error('Only people connect AI apps.');
+    if (command.action === 'createConnectionCode') {
+      if (!connectorOrigin) throw new Error('Set CONVOY_CONNECTOR_ORIGIN to connect AI apps.');
+      return connectorAuth.createConnectionCode(actor.userId);
+    }
+    await connectorAuth.disconnect(actor.userId, String(command.id));
+    return { ok: true };
   }
 
   // Presence is a heartbeat view hint: it skips the command queue, persistence and the audit log.
@@ -3767,6 +3789,7 @@ export async function createRuntime({
       await requireProjectPermission(ticket.projectId, 'project.read', authenticatedPrincipal);
       return catalog.readAttachment(ticketId, id);
     },
+    connectorAuth,
     identitySessions: {
       async authenticate(credential) {
         return identity.authenticateCredential(credential);
@@ -3847,6 +3870,8 @@ export async function createRuntime({
       if (closing) return Promise.reject(new Error('Daemon is shutting down.'));
       const command = validateRuntimeCommand(input);
       if (command.action === 'setPresence') return setPresence(command, authenticatedPrincipal);
+      if (['createConnectionCode', 'disconnectConnectedApp'].includes(command.action))
+        return connectedAppCommand(command, authenticatedPrincipal);
       if (
         [
           'stop',

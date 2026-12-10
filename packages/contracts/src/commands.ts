@@ -418,6 +418,10 @@ export type RuntimeCommandInputMap = {
   dismissMention: { id: string };
   /** Where this tab is now; neither target means it left. Send again every few seconds to stay present. */
   setPresence: { ticketId?: number; pageId?: string; editing?: 'description' | 'page' };
+  /** A one-time code, valid ten minutes, that lets one AI app (Claude, ChatGPT) connect as you. */
+  createConnectionCode: Record<string, never>;
+  /** Ends one connected AI app's access at once. */
+  disconnectConnectedApp: { id: string };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -1141,6 +1145,8 @@ type RuntimeCommandKnownResults = {
   readTicketActivity: { entries: import('./model/work').TicketActivityEntry[] };
   dismissMention: import('./model/work').Mention;
   setPresence: undefined;
+  createConnectionCode: { code: string; expiresAt: string };
+  disconnectConnectedApp: { ok: true };
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;

@@ -1,4 +1,4 @@
-import { createApp } from '../http/app.mjs';
+import { createApp, createConnectorApp } from '../http/app.mjs';
 import { createPreviews } from '../http/preview-server.mjs';
 import { models, generate, provider } from '../adapters/providers/provider.mjs';
 import { createAnthropicProvider } from '../adapters/providers/anthropic-messages.mjs';
@@ -20,6 +20,7 @@ import { access, mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 let server;
+let connectorServer;
 let auth;
 let runtime;
 let previews;
@@ -36,9 +37,10 @@ async function shutdown(code = 0) {
   if (stopping) return;
   stopping = true;
   try {
-    if (server?.listening) {
-      server.closeAllConnections();
-      await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    for (const listener of [server, connectorServer]) {
+      if (!listener?.listening) continue;
+      listener.closeAllConnections();
+      await new Promise((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
     }
     previews?.closeAll();
     await browser.closeAll();
@@ -134,6 +136,7 @@ async function main() {
     browser,
     runners: createRunners({ deployment: createWorkerDeployment({ directory: workerDirectory }) }),
     deployment,
+    connectorOrigin: configuration.connector?.origin,
     providerAdapters,
     credentialBrokerFactory: ({ authorize, resolveSubscription }) =>
       createCredentialBroker(join(root, 'credentials'), { authorize, resolveSubscription }),
@@ -158,6 +161,23 @@ async function main() {
       resolve();
     });
   });
+  if (configuration.connector) {
+    connectorServer = createConnectorApp({
+      runtime,
+      identitySessions: runtime.identitySessions,
+      connector: { origin: configuration.connector.origin, auth: runtime.connectorAuth },
+    });
+    await new Promise((resolve, reject) => {
+      connectorServer.once('error', reject);
+      connectorServer.listen(configuration.connector.port, '127.0.0.1', () => {
+        connectorServer.off('error', reject);
+        resolve();
+      });
+    });
+    console.log(
+      `Convoy AI app connector: ${configuration.connector.origin}/mcp (listening on 127.0.0.1:${configuration.connector.port})`,
+    );
+  }
   console.log(`Convoy durable daemon: ${configuration.publicOrigin}`);
   process.parentPort?.postMessage({ type: 'ready', url: configuration.publicOrigin });
 }

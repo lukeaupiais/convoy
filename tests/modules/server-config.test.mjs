@@ -54,3 +54,26 @@ test('remote deployment configuration fails closed', () => {
     /bootstrap token/,
   );
 });
+
+test('an AI app connector needs a public HTTPS origin and its own port', () => {
+  assert.equal(serverConfiguration({}).connector, undefined);
+  assert.deepEqual(
+    serverConfiguration({ CONVOY_CONNECTOR_ORIGIN: 'https://myarch.example.ts.net' }).connector,
+    {
+      origin: 'https://myarch.example.ts.net',
+      port: 4318,
+    },
+  );
+  assert.throws(
+    () => serverConfiguration({ CONVOY_CONNECTOR_ORIGIN: 'http://127.0.0.1:4318' }),
+    /public HTTPS/,
+  );
+  assert.throws(
+    () =>
+      serverConfiguration({
+        CONVOY_CONNECTOR_ORIGIN: 'https://a.example.com',
+        CONVOY_CONNECTOR_PORT: '4317',
+      }),
+    /other than CONVOY_PORT/,
+  );
+});

@@ -52,10 +52,24 @@ export function serverConfiguration(env = process.env) {
   )
     throw new Error('Remote bootstrap requires a bootstrap token of at least 24 characters.');
 
+  // Where AI apps (Claude, ChatGPT) reach Convoy's MCP server through a public tunnel, such as
+  // Tailscale Funnel. It gets its own loopback listener that serves nothing else.
+  let connector;
+  if (env.CONVOY_CONNECTOR_ORIGIN) {
+    const parsed = origin(env.CONVOY_CONNECTOR_ORIGIN);
+    if (parsed.loopback || !parsed.value.startsWith('https:'))
+      throw new Error('CONVOY_CONNECTOR_ORIGIN must be a public HTTPS origin.');
+    const connectorPort = Number(env.CONVOY_CONNECTOR_PORT ?? 4318);
+    if (!Number.isInteger(connectorPort) || connectorPort < 1 || connectorPort > 65535 || connectorPort === port)
+      throw new Error('CONVOY_CONNECTOR_PORT must be a free TCP port other than CONVOY_PORT.');
+    connector = { origin: parsed.value, port: connectorPort };
+  }
+
   return {
     listenHost,
     port,
     publicOrigin: configuredOrigin.value,
+    ...(connector ? { connector } : {}),
     access: {
       host: exact([configuredOrigin.host]),
       origin: exact(normalizedOrigins),
