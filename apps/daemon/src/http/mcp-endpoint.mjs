@@ -1,0 +1,56 @@
+import { createConvoyMcp } from '../../../../packages/mcp/src/index.mjs';
+
+const MAX_BODY = 1024 * 1024;
+const CLIENT_ID = 'mcp-connector';
+const versions = new Set(['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26']);
+
+/**
+ * Convoy's MCP server over Streamable HTTP at `/mcp`, for agents that connect by URL. It is
+ * stateless: every POST carries one JSON-RPC message and gets a JSON reply, and each tool runs
+ * as the request's own principal. There is no server-to-client stream, so GET is refused.
+ */
+export async function serveMcp(req, res, runtime, principal, json) {
+  if (req.method !== 'POST')
+    return json(405, { error: 'Send MCP requests with POST.' }, { Allow: 'POST' });
+  const version = req.headers['mcp-protocol-version'];
+  if (version !== undefined && !versions.has(version))
+    return json(400, {
+      jsonrpc: '2.0',
+      id: null,
+      error: {
+        code: -32022,
+        message: 'Unsupported protocol version',
+        data: { supported: [...versions], requested: version },
+      },
+    });
+  let body = '';
+  for await (const chunk of req) {
+    body += chunk;
+    if (Buffer.byteLength(body) > MAX_BODY) return json(413, { error: 'Request too large.' });
+  }
+  let message;
+  try {
+    message = JSON.parse(body);
+  } catch {
+    return json(400, {
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32700, message: 'Parse error.' },
+    });
+  }
+  const client = String(req.headers['x-convoy-client'] ?? CLIENT_ID);
+  const server = createConvoyMcp({
+    snapshot: () => runtime.snapshot(undefined, client, principal, { view: 'overview' }),
+    command: (action, input) => runtime.command({ ...input, action, client }, principal),
+    session: async (id) =>
+      (await runtime.snapshot(id, client, principal)).sessions?.find(
+        (session) => session.id === id,
+      ),
+  });
+  const response = await server.handle(message);
+  if (!response) {
+    res.writeHead(202, { 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+  return json(200, response);
+}

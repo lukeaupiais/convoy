@@ -58,3 +58,11 @@ args = ["/path/to/convoy/apps/cli/src/cli.mjs", "mcp"]
 ```
 
 Run it with `node`, not `npm run`: npm prints a banner on stdout, which the protocol owns.
+
+## Agents that connect by URL (Streamable HTTP)
+
+The daemon also serves the same tools at `/mcp`, for clients that take a server URL, such as
+Claude Code (`claude mcp add --transport http convoy http://127.0.0.1:4317/mcp`). It is
+stateless: each POST carries one JSON-RPC message and gets a JSON reply. Requests pass the same
+host, origin and login checks as the rest of the API, so a deployment that requires sign-in
+needs `Authorization: Bearer <token>`, and each tool runs as that login.
