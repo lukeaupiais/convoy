@@ -66,3 +66,25 @@ Claude Code (`claude mcp add --transport http convoy http://127.0.0.1:4317/mcp`)
 stateless: each POST carries one JSON-RPC message and gets a JSON reply. Requests pass the same
 host, origin and login checks as the rest of the API, so a deployment that requires sign-in
 needs `Authorization: Bearer <token>`, and each tool runs as that login.
+
+## Claude and ChatGPT on the web (custom connectors)
+
+claude.ai and ChatGPT reach MCP servers from the internet and sign in with OAuth. Convoy serves
+both on a separate listener that a public HTTPS tunnel points at. That listener serves only
+`/mcp` and its sign-in, whatever host a request names, and `/mcp` there always needs a token
+from that sign-in, even when your local Convoy needs no login.
+
+1. Publish the listener (default `127.0.0.1:4318`) over HTTPS. With Tailscale Funnel:
+   `tailscale funnel --bg --https=8443 http://127.0.0.1:4318`. Any HTTPS tunnel works.
+2. Start Convoy with that public address:
+   `CONVOY_CONNECTOR_ORIGIN=https://<machine>.<tailnet>.ts.net:8443` (and optionally
+   `CONVOY_CONNECTOR_PORT`).
+3. In Claude (Settings, Connectors, Add custom connector) or ChatGPT (Settings, Apps and
+   connectors, developer mode, Create), enter `https://<that address>/mcp` and leave the OAuth
+   fields empty. Both register themselves.
+4. When the Convoy sign-in page asks for a connection code, make one in Convoy (Settings, AI
+   apps, Get a connection code). It works once and lasts ten minutes. Without the page, the
+   runtime command `createConnectionCode` makes one too.
+
+The app then works as you: its token is a Convoy device session, refreshed automatically.
+Connected apps are listed under Settings, AI apps, where Disconnect ends access at once.

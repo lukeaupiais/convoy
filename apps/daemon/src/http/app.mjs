@@ -4,6 +4,7 @@ import { sessionStream } from './session-stream.mjs';
 import { parseLiveViews, runtimeLive } from './runtime-live.mjs';
 import { createStaticAssets } from './static-assets.mjs';
 import { serveMcp } from './mcp-endpoint.mjs';
+import { serveConnectorOAuth } from './connector-oauth.mjs';
 import {
   clearSessionCookie,
   resolveRequestIdentity,
@@ -321,6 +322,49 @@ export function createApp({
           error: 'This legacy endpoint was removed. Use the durable runtime API.',
         });
       return json(404, { error: 'Not found.' });
+    } catch {
+      if (!res.headersSent) json(500, { error: 'Local backend error.' });
+      else res.end();
+    }
+  });
+}
+
+/**
+ * The listener AI apps (Claude, ChatGPT) reach through a public tunnel. It serves only MCP and
+ * its OAuth sign-in, whatever Host a request names, and MCP there always needs a token from
+ * that sign-in, even when the local daemon needs no login. Nothing else in Convoy is reachable
+ * through it.
+ */
+export function createConnectorApp({ runtime, identitySessions, connector }) {
+  if (!runtime || !identitySessions?.authenticate || !connector?.origin || !connector.auth)
+    throw new Error('The connector listener requires runtime, identity and connector ports.');
+  const challenge = {
+    'WWW-Authenticate': `Bearer resource_metadata="${connector.origin}/.well-known/oauth-protected-resource/mcp", scope="convoy"`,
+  };
+  return createServer(async (req, res) => {
+    const json = (status, data, headers = {}) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
+      res.end(JSON.stringify(data));
+      return true;
+    };
+    try {
+      if (req.headers.origin && req.headers.origin !== connector.origin)
+        return json(403, { error: 'Client origin is not allowed.' });
+      if (await serveConnectorOAuth(req, res, connector.auth, connector.origin, json)) return;
+      if (!/^\/mcp\/?(?:\?.*)?$/.test(req.url ?? '')) return json(404, { error: 'Not found.' });
+      let identity;
+      try {
+        if (req.headers.cookie) throw new Error('Cookies are not accepted here.');
+        identity = await resolveRequestIdentity(req, identitySessions, true);
+      } catch {
+        return json(401, { error: 'invalid_token' }, challenge);
+      }
+      if (
+        req.method === 'POST' &&
+        !/^application\/json\s*(?:;\s*charset=utf-8\s*)?$/i.test(req.headers['content-type'] ?? '')
+      )
+        return json(415, { error: 'JSON required.' });
+      return await serveMcp(req, res, runtime, identity.principal, json);
     } catch {
       if (!res.headersSent) json(500, { error: 'Local backend error.' });
       else res.end();

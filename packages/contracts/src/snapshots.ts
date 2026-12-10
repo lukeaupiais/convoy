@@ -55,6 +55,10 @@ export type RuntimeSnapshot = {
   knowledgeCollections?: import('./model/knowledge').KnowledgeCollection[];
   deployment?: Deployment;
   currentUser?: User;
+  /** AI apps (Claude, ChatGPT) connected to Convoy's MCP server as the current person. */
+  connectedApps?: { id: string; name: string; connectedAt: string; refreshedAt?: string }[];
+  /** The MCP server's address for AI apps, when this deployment publishes one. */
+  connectorUrl?: string;
   activeContext?: ActiveContext;
   availableContexts?: import('./model/access').ContextSummary[];
   organizations?: Organization[];

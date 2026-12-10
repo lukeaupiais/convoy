@@ -27,3 +27,9 @@ frame instead of closing the connection.
 `POST /mcp` serves Convoy's MCP tools (`packages/mcp`) over stateless Streamable
 HTTP. It runs every tool as the request's principal through the same runtime
 ports, after the same host, origin and authentication checks.
+
+`createConnectorApp` is a second, loopback-only listener for AI apps (Claude,
+ChatGPT) that a public tunnel points at. Whatever Host a request names, it
+serves only `/mcp` and its OAuth routes (`connector-oauth.mjs`: discovery,
+registration, a sign-in page that takes a one-time connection code, token), and
+`/mcp` there always needs a bearer token from that sign-in.
