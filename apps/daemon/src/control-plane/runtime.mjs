@@ -101,6 +101,7 @@ const orchestrationCommands = [
   'setPresence',
   'createConnectionCode',
   'disconnectConnectedApp',
+  'setAiAppAccess',
   'querySecurityAudit',
   'exportSecurityAudit',
   'advance',
@@ -2527,6 +2528,7 @@ export async function createRuntime({
             ...(actor?.kind === 'user'
               ? {
                   connectedApps: connectorAuth.connectedApps(actor.userId),
+                  aiAppAdministration: await aiAppAdministration(selected),
                   ...(connectorOrigin ? { connectorUrl: `${connectorOrigin}/mcp` } : {}),
                 }
               : {}),
@@ -2687,6 +2689,15 @@ export async function createRuntime({
   async function connectedAppCommand(command, actor) {
     await identity.assertPrincipalActive(actor);
     if (actor.kind !== 'user') throw new Error('Only people connect AI apps.');
+    if (command.action === 'setAiAppAccess') {
+      const access = await organizations.setAiAppAccess({
+        actor,
+        organizationId: command.organizationId,
+        access: command.access,
+      });
+      await auditConnectedApps(command, actor, 'aiApps.policy.update');
+      return { organizationId: command.organizationId, access };
+    }
     if (command.action === 'createConnectionCode') {
       if (!connectorOrigin)
         throw new Error(
@@ -2694,8 +2705,60 @@ export async function createRuntime({
         );
       return connectorAuth.createConnectionCode(actor.userId);
     }
-    await connectorAuth.disconnect(actor.userId, String(command.id));
+    const grantId = String(command.id);
+    let owner = actor.userId;
+    if (command.organizationId !== undefined) {
+      // An organization admin, working in that organization, may end any member's AI app.
+      const selected = contextFor(command.client, actor);
+      const decision =
+        selected?.organizationId === command.organizationId
+          ? await organizations.authorize(selected, 'organization.manage', {
+              organizationId: command.organizationId,
+            })
+          : { effect: 'deny' };
+      owner = connectorAuth.grantOwner(grantId);
+      if (
+        decision.effect !== 'allow' ||
+        !organizations.memberUserIds(command.organizationId).includes(owner)
+      )
+        throw new Error('Not authorized.');
+    }
+    await connectorAuth.disconnect(owner, grantId);
+    await auditConnectedApps(command, actor, 'aiApps.disconnect', grantId);
     return { ok: true };
+  }
+
+  async function auditConnectedApps(command, actor, action, grantId) {
+    const evidence = auditEnvelope(command, actor);
+    if (!evidence) return;
+    await securityAudit.record({
+      ...evidence,
+      action,
+      ...(grantId ? { resource: { kind: 'connected-app', id: grantId } } : {}),
+      decision: 'allow',
+      outcome: 'completed',
+    });
+  }
+
+  /** For organization admins: the AI app policy and every member's connected apps. */
+  async function aiAppAdministration(selected) {
+    if (!selected?.organizationId) return undefined;
+    const decision = await organizations.authorize(selected, 'organization.manage', {
+      organizationId: selected.organizationId,
+    });
+    if (decision.effect !== 'allow') return undefined;
+    const names = new Map(identity.activeUsers().map((user) => [user.id, user.displayName]));
+    return {
+      organizationId: selected.organizationId,
+      access: organizations.aiAppAccess(selected.organizationId),
+      apps: organizations
+        .memberUserIds(selected.organizationId)
+        .flatMap((userId) =>
+          connectorAuth
+            .connectedApps(userId)
+            .map((app) => ({ ...app, userId, userName: names.get(userId) ?? userId })),
+        ),
+    };
   }
 
   // Presence is a heartbeat view hint: it skips the command queue, persistence and the audit log.
@@ -3890,7 +3953,7 @@ export async function createRuntime({
       if (closing) return Promise.reject(new Error('Daemon is shutting down.'));
       const command = validateRuntimeCommand(input);
       if (command.action === 'setPresence') return setPresence(command, authenticatedPrincipal);
-      if (['createConnectionCode', 'disconnectConnectedApp'].includes(command.action))
+      if (['createConnectionCode', 'disconnectConnectedApp', 'setAiAppAccess'].includes(command.action))
         return connectedAppCommand(command, authenticatedPrincipal);
       if (
         [

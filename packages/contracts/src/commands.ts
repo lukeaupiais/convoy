@@ -30,6 +30,7 @@ import type {
   Team,
   WorkloadIdentity,
 } from './model/access';
+import type { AiAppAccess } from './snapshots';
 import type { SecurityAuditQuery } from './model/audit';
 import type {
   DataFilter,
@@ -420,8 +421,10 @@ export type RuntimeCommandInputMap = {
   setPresence: { ticketId?: number; pageId?: string; editing?: 'description' | 'page' };
   /** A one-time code, valid ten minutes, that lets one AI app (Claude, ChatGPT) connect as you. */
   createConnectionCode: Record<string, never>;
-  /** Ends one connected AI app's access at once. */
-  disconnectConnectedApp: { id: string };
+  /** Ends one connected AI app's access at once. With organizationId, an admin ends a member's. */
+  disconnectConnectedApp: { id: string; organizationId?: string };
+  /** What AI apps may do with the organization's projects (organization admins). */
+  setAiAppAccess: { organizationId: string; access: AiAppAccess };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -1147,6 +1150,7 @@ type RuntimeCommandKnownResults = {
   setPresence: undefined;
   createConnectionCode: { code: string; expiresAt: string };
   disconnectConnectedApp: { ok: true };
+  setAiAppAccess: { organizationId: string; access: AiAppAccess };
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;

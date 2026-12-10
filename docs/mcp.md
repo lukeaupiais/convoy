@@ -103,7 +103,11 @@ Connected apps are listed under Settings, AI apps, where Disconnect ends access 
 Each organization decides what AI apps may do with its projects, with the `aiApps` rule of its
 organization-wide policy: `off`, `read` or `write`. A personal organization allows `write`
 until it says otherwise; a team or enterprise organization allows nothing until an admin turns
-AI apps on (runtime command `savePolicy` with `rules: { aiApps: 'read' }`, for example). An AI
+AI apps on (runtime command `setAiAppAccess` with `access: 'read'`, for example). An AI
 app never sees a project that is off, and can only read one that is `read`, whatever access
 the person gave it. These limits apply to tokens issued to AI apps, not to a person's own
 login used with `/mcp`.
+
+Organization admins also see every member's connected apps in the snapshot
+(`aiAppAdministration`) and can end one with `disconnectConnectedApp` and the
+`organizationId`. Policy changes and disconnects are written to the security audit log.

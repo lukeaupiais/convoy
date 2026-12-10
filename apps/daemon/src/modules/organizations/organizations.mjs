@@ -1054,6 +1054,38 @@ export function createOrganizations({
     return policy?.rules.aiApps ?? (organization.kind === 'personal' ? 'write' : 'off');
   }
 
+  /** Sets the organization's `aiApps` rule, keeping the rest of its organization-wide policy. */
+  async function setAiAppAccess({ actor, organizationId, access }) {
+    const existing = records.policies.find(
+      (candidate) =>
+        candidate.organizationId === organizationId && candidate.scope.kind === 'organization',
+    );
+    await savePolicy({
+      actor,
+      organizationId,
+      scope: { kind: 'organization', organizationId },
+      rules: { ...existing?.rules, aiApps: access },
+      expectedRevision: existing?.revision ?? 0,
+    });
+    return aiAppAccess(organizationId);
+  }
+
+  /** The people with an active membership anywhere in the organization. */
+  function memberUserIds(organizationId) {
+    return [
+      ...new Set(
+        records.memberships
+          .filter(
+            (membership) =>
+              membership.organizationId === organizationId &&
+              membership.state === 'active' &&
+              membership.principal.kind === 'user',
+          )
+          .map((membership) => membership.principal.userId),
+      ),
+    ];
+  }
+
   function applicablePolicies(organizationId, resource) {
     return records.policies
       .filter((policy) => {
@@ -1086,6 +1118,8 @@ export function createOrganizations({
     savePolicy,
     evaluatePolicy,
     aiAppAccess,
+    setAiAppAccess,
+    memberUserIds,
     createInvitation,
     acceptInvitation,
     revokeInvitation,
