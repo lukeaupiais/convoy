@@ -77,3 +77,14 @@ test('an AI app connector needs a public HTTPS origin and its own port', () => {
     /other than CONVOY_PORT/,
   );
 });
+
+test('a deployment at a public HTTPS origin signs AI apps in on that origin', () => {
+  const remote = { CONVOY_PUBLIC_ORIGIN: 'https://convoy.example.com' };
+  assert.deepEqual(serverConfiguration(remote).connector, {
+    origin: 'https://convoy.example.com',
+  });
+  assert.throws(
+    () => serverConfiguration({ ...remote, CONVOY_CONNECTOR_ORIGIN: 'https://tunnel.example.com' }),
+    /only for loopback/,
+  );
+});

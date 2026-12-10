@@ -24,6 +24,7 @@ export function createApp({
   access = { host: localHost, origin: localOrigin },
   staticDirectory,
   previewFrames,
+  connector,
 }) {
   if (!runtime || !auth) throw new Error('HTTP transport requires runtime and auth ports.');
   if (!(access.host instanceof RegExp) || !(access.origin instanceof RegExp))
@@ -39,6 +40,7 @@ export function createApp({
         ...headers,
       });
       res.end(JSON.stringify(data));
+      return true;
     };
     if (
       !matches(access.host, req.headers.host ?? '') ||
@@ -46,6 +48,16 @@ export function createApp({
     )
       return json(403, { error: 'Client origin is not allowed.' });
     const mcpRoute = /^\/mcp\/?(?:\?.*)?$/.test(req.url ?? '');
+    // A deployment at a public HTTPS origin signs AI apps in on its own origin.
+    if (connector && /^\/(?:oauth\/|\.well-known\/(?:oauth|openid))/.test(req.url ?? '')) {
+      try {
+        if (await serveConnectorOAuth(req, res, connector.auth, connector.origin, json)) return;
+      } catch {
+        if (!res.headersSent) json(500, { error: 'Local backend error.' });
+        else res.end();
+        return;
+      }
+    }
     const contentType = req.headers['content-type'] ?? '';
     // MCP clients may name a charset; every other POST must say exactly application/json.
     if (
@@ -71,7 +83,11 @@ export function createApp({
           Boolean(access.requireAuthentication && !publicIdentityRoute),
         );
       } catch {
-        return json(401, { error: 'Authentication required.' }, { 'WWW-Authenticate': 'Bearer' });
+        return json(
+          401,
+          { error: 'Authentication required.' },
+          { 'WWW-Authenticate': mcpRoute && connector ? connectorChallenge(connector.origin) : 'Bearer' },
+        );
       }
       if (requestIdentity.source === 'cookie' && req.method === 'POST' && !req.headers.origin)
         return json(403, {
@@ -341,9 +357,7 @@ export function createApp({
 export function createConnectorApp({ runtime, identitySessions, connector }) {
   if (!runtime || !identitySessions?.authenticate || !connector?.origin || !connector.auth)
     throw new Error('The connector listener requires runtime, identity and connector ports.');
-  const challenge = {
-    'WWW-Authenticate': `Bearer resource_metadata="${connector.origin}/.well-known/oauth-protected-resource/mcp", scope="convoy"`,
-  };
+  const challenge = { 'WWW-Authenticate': connectorChallenge(connector.origin) };
   return createServer(async (req, res) => {
     const json = (status, data, headers = {}) => {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
@@ -375,6 +389,11 @@ export function createConnectorApp({ runtime, identitySessions, connector }) {
       else res.end();
     }
   });
+}
+
+/** Tells an AI app where to find Convoy's OAuth metadata for `/mcp`. */
+function connectorChallenge(origin) {
+  return `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", scope="convoy"`;
 }
 
 function matches(expression, value) {
