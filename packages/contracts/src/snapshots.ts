@@ -66,6 +66,8 @@ export type RuntimeSnapshot = {
   currentUser?: User;
   /** AI apps (Claude, ChatGPT) connected to Convoy's MCP server as the current person. */
   connectedApps?: ConnectedApp[];
+  /** What AI apps may do with the active organization's projects. */
+  aiAppAccess?: AiAppAccess;
   /** For organization admins: what AI apps may do there, and every member's connected apps. */
   aiAppAdministration?: {
     organizationId: string;
