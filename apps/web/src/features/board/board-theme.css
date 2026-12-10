@@ -361,3 +361,14 @@ body:has(.board-studio) .board-settings :is(label, h2, h3, legend, .task-id, .fi
     min-height: 44px;
   }
 }
+/* A finished card reads as done: a check, its key struck through, the title quieter. */
+.board-studio .custom-board .custom-card.is-done strong {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.board-studio .custom-board .custom-card.is-done .task-id svg {
+  color: var(--color-success);
+}
+.board-studio .custom-board .custom-card.is-done .task-key {
+  text-decoration: line-through;
+}
