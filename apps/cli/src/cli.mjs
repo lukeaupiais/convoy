@@ -5,6 +5,7 @@ import { sshArgs } from '../../../packages/runner/src/index.mjs';
 import { createClientProfiles, normalizeDeploymentOrigin } from './client-profiles.mjs';
 import { createDeploymentClient } from './deployment-client.mjs';
 import { createConversationRepl } from './conversation-repl.mjs';
+import { createConvoyMcp, serveStdio } from '../../../packages/mcp/src/index.mjs';
 const [command = 'help', argument, ...flags] = process.argv.slice(2);
 const profiles = createClientProfiles();
 // Strip terminal control codes from all model, tool and repository output.
@@ -154,6 +155,13 @@ if (command === 'login') {
   }
   const value = JSON.parse(input);
   console.log(safe(JSON.stringify(await api('/api/runtime', { client, ...value }), null, 2)));
+} else if (command === 'mcp') {
+  // An MCP server on stdio for Claude, ChatGPT and other agents, acting as this CLI's login.
+  const server = createConvoyMcp({
+    snapshot: () => api('/api/runtime?view=overview'),
+    command: async (action, input) => (await api('/api/runtime', { action, client, ...input })).result,
+  });
+  await serveStdio(server);
 } else if (command === 'sessions') {
   for (const s of (await api()).sessions)
     console.log(
@@ -469,7 +477,7 @@ if (command === 'login') {
   } });
 } else {
   console.log(
-    'Convoy native client\n  convoy connect URL [--name NAME]\n  convoy profiles\n  convoy profile use NAME\n  convoy login\n  convoy logout\n  convoy context list|show\n  convoy context use ORG[/TEAM]/PROJECT\n  npm run chat -- [TITLE] [--project PROJECT_ID]\n  npm run sessions\n  npm run attach -- CVY-16 [--read-only]\n  npm run terminal -- CVY-16\nRemote deployments require HTTPS; loopback may use HTTP. CONVOY_URL remains a per-invocation override.',
+    'Convoy native client\n  convoy connect URL [--name NAME]\n  convoy profiles\n  convoy profile use NAME\n  convoy login\n  convoy logout\n  convoy context list|show\n  convoy context use ORG[/TEAM]/PROJECT\n  npm run chat -- [TITLE] [--project PROJECT_ID]\n  npm run sessions\n  npm run attach -- CVY-16 [--read-only]\n  npm run terminal -- CVY-16\n  convoy mcp   (MCP server on stdio for Claude, ChatGPT and other agents)\nRemote deployments require HTTPS; loopback may use HTTP. CONVOY_URL remains a per-invocation override.',
   );
 }
 

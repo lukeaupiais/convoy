@@ -171,6 +171,8 @@ export function createSystemCredentialStore({
             : {}),
         };
       }
+      // An unsaved deployment (CONVOY_URL or loopback) only ever reads credentials from env.
+      if (reference === 'environment') return undefined;
       const result = await execute(
         credentialRequest(platform, 'get', reference, undefined, env, credentialDirectory),
         'read',
