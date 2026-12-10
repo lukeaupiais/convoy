@@ -1,0 +1,81 @@
+/* An approval docked on top of the composer: one box, question, detail, numbered answers. */
+.app .chat-workspace .approval-dock {
+  margin: 0 0 -1px;
+  padding: 14px 16px 10px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+.app .chat-workspace .approval-dock + .attachment-composer .chat-composer {
+  border-top-color: var(--color-border);
+  border-radius: 0 0 24px 24px;
+}
+.app .chat-workspace .approval-dock h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.app .chat-workspace .approval-dock h2 svg {
+  flex: none;
+  color: var(--color-warning);
+}
+.app .chat-workspace .approval-dock-detail {
+  max-height: 220px;
+  margin: 0 0 8px;
+  overflow: auto;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.app .chat-workspace .approval-dock-detail pre {
+  margin: 0;
+  padding: 9px 12px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 8px;
+  font: 13px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.app .chat-workspace .approval-dock-options {
+  display: grid;
+  gap: 2px;
+}
+.app .chat-workspace .approval-dock-options button {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  text-align: left;
+}
+.app .chat-workspace .approval-dock-options button:hover,
+.app .chat-workspace .approval-dock-options button:focus-visible {
+  background: var(--color-surface-hover);
+  outline: none;
+}
+.app .chat-workspace .approval-dock-options kbd {
+  min-width: 18px;
+  padding: 0 5px;
+  color: var(--color-text-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  font: 11.5px/18px var(--font-sans);
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .app .chat-workspace .approval-dock-options button {
+    min-height: 44px;
+  }
+}

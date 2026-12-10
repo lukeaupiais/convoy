@@ -125,3 +125,58 @@ test('lost commands count as failed even if the tool has already returned succes
   );
   assert.match(html, /· 1 failed/);
 });
+
+const dock = (await compile('ApprovalDock.tsx'))
+  .replace(/import '\.\/approval-dock\.css';/, '')
+  .replace(
+    /from ['"](react(?:\/jsx-runtime)?|lucide-react)['"]/g,
+    (_, name) => `from '${import.meta.resolve(name)}'`,
+  )
+  .replace(/from ['"]\.\.\/\.\.\/shared\/ui\/ProposedChange['"]/, `from '${proposedChange}'`)
+  .replace(/from ['"]\.\.\/\.\.\/shared\/lib\/tool-names['"]/, `from '${toolNames}'`);
+const { ApprovalDock } = await import(dataUrl(dock));
+const pendingSession = (rule) => ({
+  control: {},
+  pending: {
+    id: 'p',
+    tool: 'shell',
+    args: { command: 'npm test -- --repeat 20' },
+    ...(rule ? { rule: { label: 'npm test', scope: 'project' } } : {}),
+  },
+});
+const renderDock = (session) =>
+  renderToStaticMarkup(
+    createElement(ApprovalDock, {
+      session,
+      agent: 'Convoy',
+      working: false,
+      act() {},
+      onTellInstead() {},
+    }),
+  );
+
+test('a waiting command shows once in the dock with numbered answers', () => {
+  const html = renderDock(pendingSession(true));
+  assert.match(html, /Allow Convoy to run this command\?/);
+  assert.match(html, /<pre>npm test -- --repeat 20<\/pre>/);
+  assert.match(html, /<kbd>1<\/kbd>Yes</);
+  assert.match(html, /<kbd>2<\/kbd>Yes, and don’t ask again for npm test/);
+  assert.match(html, /<kbd>3<\/kbd>No, and tell Convoy what to do instead/);
+});
+
+test('without a saved rule the dock offers Yes and No only', () => {
+  const html = renderDock(pendingSession(false));
+  assert.doesNotMatch(html, /don’t ask again/);
+  assert.match(html, /<kbd>2<\/kbd>No/);
+});
+
+test('the transcript keeps a quiet waiting line instead of a second approval card', () => {
+  const html = render(
+    [{ ...tool('approval', 'x'), tool: 'shell', args: { command: 'npm test' }, approvalId: 'p' }],
+    {
+      pending: { id: 'p', tool: 'shell', args: { command: 'npm test' } },
+    },
+  );
+  assert.match(html, /Waiting for you/);
+  assert.doesNotMatch(html, /Allow once|<button[^>]*>Deny/);
+});

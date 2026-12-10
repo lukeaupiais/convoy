@@ -564,9 +564,11 @@
   box-shadow: none;
 }
 .app .chat-workspace .tool-card.tool-approval {
-  padding: 4px 0 4px 14px;
-  background: var(--color-warning-bg);
-  border-left: 2px solid var(--color-warning);
+  border-left-color: var(--color-warning);
+}
+.app .chat-workspace .tool-approval .tool-status,
+.app .chat-workspace .tool-approval .tool-card-title > svg {
+  color: var(--color-warning);
 }
 .app .chat-workspace .tool-card-title {
   display: flex;

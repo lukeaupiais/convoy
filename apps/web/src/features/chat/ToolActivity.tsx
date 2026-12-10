@@ -20,7 +20,6 @@ import { readable } from '../../shared/lib/proposed-change';
 import './tool-activity.css';
 import { AccessRequest } from './AccessRequest';
 import { errorMessage } from '../../shared/lib/error';
-import { approvalScopeLabel } from '../../shared/lib/approval-scope';
 import { countLabel } from '../../shared/lib/number';
 
 export function ToolGroup({
@@ -163,7 +162,7 @@ function ToolCard({
     }
   }
   const status = pending
-    ? 'Approval needed'
+    ? 'Waiting for you'
     : {
         queued: 'Preparing',
         running: 'Running',
@@ -183,7 +182,7 @@ function ToolCard({
       <button
         type="button"
         className="tool-card-title"
-        aria-expanded={!!pending || expanded}
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
         {pending ? (
@@ -224,7 +223,7 @@ function ToolCard({
           )}
         </div>
       )}
-      {(pending || expanded) && (
+      {expanded && (
         <div className="tool-card-content">
           <ProposedChange tool={t.tool} args={t.args} before={t.before} />
           {output !== undefined && !running && (
@@ -276,45 +275,6 @@ function ToolCard({
               )}
               {log && <pre aria-label="Retained command output">{log}</pre>}
               {logError && <p role="alert">{logError}</p>}
-            </div>
-          )}
-          {pending && (
-            <div className="tool-approval-actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={working || session.control?.stopping}
-                onClick={() =>
-                  void act('decide', { approvalId: pending.id, decision: 'allow_once' })
-                }
-              >
-                Allow once
-              </button>
-              {pending.rule && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={working || session.control?.stopping}
-                  onClick={() =>
-                    void act('decide', { approvalId: pending.id, decision: 'allow_always' })
-                  }
-                >
-                  Always allow
-                </button>
-              )}
-              <button
-                type="button"
-                className="secondary"
-                disabled={working || session.control?.stopping}
-                onClick={() => void act('decide', { approvalId: pending.id, decision: 'deny' })}
-              >
-                Deny
-              </button>
-              <small>
-                {pending.rule
-                  ? `Always allow saves this exact rule ${approvalScopeLabel(pending.rule.scope).toLowerCase()}: ${pending.rule.label}.`
-                  : 'Allow once applies only to this exact operation.'}
-              </small>
             </div>
           )}
           <details className="tool-raw">
