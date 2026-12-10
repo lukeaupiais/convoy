@@ -30,6 +30,14 @@
   color: var(--chat-ink);
 }
 
+/* An open chat takes the whole width; the list is the All chats page. */
+.app .chat-workspace.has-chat {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app .chat-workspace.has-chat .conversation-list {
+  display: none;
+}
+
 /* Conversation navigator */
 .app .chat-workspace .conversation-list {
   width: auto;
@@ -214,9 +222,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 18px;
-  background: var(--chat-card);
-  border-bottom: 1px solid var(--chat-line-strong);
+  padding: 6px 18px;
+  background: transparent;
+  border-bottom: 0;
   box-shadow: none;
 }
 .app .chat-workspace .conversation-title {
@@ -233,8 +241,8 @@
   margin: 0;
   overflow: hidden;
   color: var(--chat-ink);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1.35;
   word-spacing: 0.08em;
@@ -311,10 +319,10 @@
   font-size: 10px;
 }
 .run-signal {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border: 1px solid var(--chat-line);
-  border-radius: 0;
+  border-radius: 50%;
   background: var(--chat-card);
   box-shadow: none;
 }
@@ -883,7 +891,7 @@
 }
 
 @media (max-width: 980px) {
-  .app .chat-workspace {
+  .app .chat-workspace:not(.has-chat) {
     grid-template-columns: 210px minmax(0, 1fr);
   }
   .agent-run-bar {
@@ -1060,7 +1068,11 @@
   letter-spacing: -0.3px;
 }
 
-.app .chat-workspace :is(.conversation-state.is-live, .is-running .run-signal) {
+.app .chat-workspace .is-waiting .run-signal {
+  background: var(--color-warning);
+  border-color: var(--color-warning);
+}
+.app .chat-workspace :is(.conversation-state.is-live, .is-running:not(.is-waiting) .run-signal) {
   background: var(--color-teal);
   border-color: var(--color-teal);
 }
@@ -1323,4 +1335,52 @@
   .app .chat-workspace .attachment-menu .composer-popover-panel button {
     min-height: 44px;
   }
+}
+
+/* A new chat: greeting, composer and ideas sit in the middle, like Claude and ChatGPT. */
+.app .chat-workspace .session-chat.is-new .chat-transcript {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 22px;
+}
+.app .chat-workspace .session-chat.is-new .chat-empty {
+  height: auto;
+  padding: 0;
+}
+.app .chat-workspace .session-chat.is-new .chat-empty h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(24px, 2.6vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.app .chat-workspace .session-chat.is-new .chat-composer-area {
+  flex: 1;
+}
+.app .chat-workspace .chat-starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.app .chat-workspace .chat-starters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 14px;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 17px;
+  font-size: 13.5px;
+}
+.app .chat-workspace .chat-starters button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+.app .chat-workspace .chat-starters svg {
+  color: var(--color-text-subtle);
 }

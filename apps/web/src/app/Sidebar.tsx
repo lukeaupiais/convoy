@@ -5,6 +5,7 @@ import {
   Database,
   LayoutGrid,
   MessageSquare,
+  SquarePen,
   Workflow,
   BookOpen,
   ChevronDown,
@@ -45,6 +46,11 @@ type Props = {
   harbour?: ReactNode;
   /** Opens the New project dialog; left out while Convoy can't take changes. */
   newProject?: () => void;
+  /** Recent chats under Chat, like the history list in Claude and ChatGPT. */
+  chats?: { id: string; title: string; group: string; needsYou: boolean }[];
+  chatId?: string;
+  openChat?: (id: string) => void;
+  newChat?: () => void;
 };
 export function Sidebar({
   page,
@@ -63,6 +69,10 @@ export function Sidebar({
   search,
   harbour,
   newProject,
+  chats = [],
+  chatId,
+  openChat,
+  newChat,
 }: Props) {
   // Projects the person opened or closed by hand; the others follow the current project.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -170,6 +180,20 @@ export function Sidebar({
         <>
           {search}
           <nav aria-label="Main navigation">
+            {newChat && (
+              <button
+                title="New chat"
+                aria-label="New chat"
+                className="nav-new-chat"
+                onClick={() => {
+                  close();
+                  newChat();
+                }}
+              >
+                <SquarePen size={17} />
+                <span className="nav-label-text">New chat</span>
+              </button>
+            )}
             <button
               title="Inbox"
               aria-label={inboxCount ? `Inbox, ${countLabel(inboxCount, 'item')}` : 'Inbox'}
@@ -182,6 +206,37 @@ export function Sidebar({
             </button>
             {navButton('My work', 'My work', CircleUser)}
             {navButton('Chat', 'Chat', MessageSquare)}
+            {openChat && chats.length > 0 && !collapsed && (
+              <div className="nav-chats" aria-label="Recent chats" role="group">
+                {chats.map((chat, index) => (
+                  <div key={chat.id}>
+                    {chat.group !== chats[index - 1]?.group && (
+                      <span className="nav-chats-group">{chat.group}</span>
+                    )}
+                    <button
+                      title={chat.title}
+                      aria-current={page === 'Chat' && chat.id === chatId ? 'page' : undefined}
+                      onClick={() => {
+                        close();
+                        openChat(chat.id);
+                      }}
+                    >
+                      {chat.needsYou && <i aria-label="Needs you" />}
+                      <span>{chat.title}</span>
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="nav-chats-all"
+                  onClick={() => {
+                    close();
+                    openChat('');
+                  }}
+                >
+                  All chats
+                </button>
+              </div>
+            )}
             {projects.length > 0 && (
               <div className="nav-section-label">
                 <span className="nav-label-text">Projects</span>

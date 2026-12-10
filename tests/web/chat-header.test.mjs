@@ -104,7 +104,7 @@ test('compact Review appears for recorded tracked or untracked changes', () => {
   );
 });
 
-test('active work offers Stop instead of Review and preserves accessible status', () => {
+test('active work hides Review and keeps an accessible status; Stop lives in the composer', () => {
   const html = render({
     session: { ...session, review: { status: ' M file', diff: 'diff', truncated: false } },
     running: true,
@@ -112,9 +112,12 @@ test('active work offers Stop instead of Review and preserves accessible status'
     status: 'Approval needed',
   });
   assert.match(html, /role="status" aria-label="Approval needed"/);
-  assert.match(html, /aria-label="Stop"/);
-  assert.doesNotMatch(html, /aria-label="Review changes"/);
-  assert.match(render({ running: true, stopping: true }), /disabled="" aria-label="Stopping"/);
+  assert.doesNotMatch(html, /aria-label="Stop"|aria-label="Review changes"/);
+  // The full run bar in chat settings still offers Stop.
+  assert.match(
+    render({ compact: false, running: true, stopping: true }),
+    /disabled="" aria-label="Stopping"/,
+  );
 });
 
 test('settings retain workspace inspection even before change evidence exists', () => {

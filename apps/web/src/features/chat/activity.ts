@@ -207,7 +207,7 @@ export function toolGroupLabel(tools: ToolActivity[]) {
     return {
       text:
         active.status === 'approval'
-          ? `Waiting for you · ${label.name}`
+          ? `Needs you · ${label.name}`
           : `${label.name}${label.detail ? ` · ${label.detail}` : ''}`,
       failed: '',
     };
