@@ -162,7 +162,7 @@ function ToolCard({
     }
   }
   const status = pending
-    ? 'Waiting for you'
+    ? 'Needs you'
     : {
         queued: 'Preparing',
         running: 'Running',

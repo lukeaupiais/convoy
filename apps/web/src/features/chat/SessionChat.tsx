@@ -14,6 +14,10 @@ import {
   Undo2,
   ListChecks,
   Square,
+  Terminal,
+  Ticket,
+  FileText,
+  FileDiff,
 } from 'lucide-react';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { Select } from '../../shared/ui/Select';
@@ -69,6 +73,14 @@ function tokenCount(value?: number) {
   if (value < 1000) return String(value);
   return `${(value / 1000).toFixed(value < 10000 ? 1 : 0).replace(/\.0$/, '')}k`;
 }
+/** Ideas under a new chat's composer; each fills the box with a prompt to edit. */
+const starters = [
+  ['Fix a failing test', 'This test fails: ', Terminal],
+  ['Pick up a ticket', 'Pick up ticket CVY-', Ticket],
+  ['Explain this codebase', 'Explain how this codebase is organised and where to start.', FileText],
+  ['Review my changes', 'Review my uncommitted changes and point out anything risky.', FileDiff],
+] as const;
+
 function ChatUsage({
   usage,
   context,
@@ -209,6 +221,9 @@ export function SessionChat({
   const lastUser = [...turns].reverse().find((e) => e.type === 'user');
   const lastReplySeq = turns.at(-1)?.type === 'assistant' ? turns.at(-1)?.seq : undefined;
   const stopping = !!session?.control?.stopping;
+  // A chat with nothing sent yet opens like Claude and ChatGPT: greeting, composer, ideas.
+  const fresh =
+    !!session && !session.events.some((e) => e.type === 'user') && !session.pendingMessages?.length;
   const canMessage = session?.control?.canMessage ?? !workflowManaged;
   // Like ChatGPT and Claude: change a message you sent, or ask for a new reply, while the agent is quiet.
   const canRewrite = canMessage && !workflowManaged && !running && !stopping && !isStale;
@@ -478,7 +493,7 @@ export function SessionChat({
     </div>
   );
   return (
-    <section className="session-chat" aria-label="Current chat">
+    <section className={`session-chat${fresh ? ' is-new' : ''}`} aria-label="Current chat">
       {headerTarget ? createPortal(headerControls, headerTarget) : headerControls}
       {paneTarget &&
         session &&
@@ -628,10 +643,9 @@ export function SessionChat({
             ))}
           </details>
         )}
-        {!session?.events.some((e) => e.type === 'user') && (
+        {fresh && (
           <div className="chat-empty">
-            <AgentMark id={taskId} />
-            <h2>What’s on your mind?</h2>
+            <h2>What shall we work on?</h2>
           </div>
         )}
         {timeline.map((item) => {
@@ -1131,7 +1145,7 @@ export function SessionChat({
                     Steer now
                   </button>
                 )}
-                {running && !hasInput && !workflowManaged ? (
+                {running && (!hasInput || !canMessage) ? (
                   <button
                     type="button"
                     className="chat-send chat-stop"
@@ -1171,9 +1185,28 @@ export function SessionChat({
             </form>
           )}
         </AttachmentComposer>
-        <p className="chat-footnote">
-          {agentName(state, taskId)} can make mistakes. Check its changes before you merge.
-        </p>
+        {fresh ? (
+          <div className="chat-starters" aria-label="Ideas to start with">
+            {starters.map(([label, prompt, Icon]) => (
+              <button
+                key={label}
+                type="button"
+                disabled={isStale || !canMessage}
+                onClick={() => {
+                  setLocal((s) => ({ ...s, draft: prompt }));
+                  composerInput.current?.focus();
+                }}
+              >
+                <Icon size={15} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="chat-footnote">
+            {agentName(state, taskId)} can make mistakes. Check its changes before you merge.
+          </p>
+        )}
         {storageError && (
           <div className="chat-disclaimer" role="status">
             This browser can’t save drafts, so an unsent message is lost if you leave.

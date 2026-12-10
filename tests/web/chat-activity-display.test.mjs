@@ -177,6 +177,6 @@ test('the transcript keeps a quiet waiting line instead of a second approval car
       pending: { id: 'p', tool: 'shell', args: { command: 'npm test' } },
     },
   );
-  assert.match(html, /Waiting for you/);
+  assert.match(html, /Needs you/);
   assert.doesNotMatch(html, /Allow once|<button[^>]*>Deny/);
 });

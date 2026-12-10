@@ -124,7 +124,7 @@ test('step summaries say what the agent did in plain words, failures apart', () 
     toolGroupLabel([
       { tool: 'apply_patch', args: { path: 'src/a.ts', edits: [{}, {}] }, status: 'approval' },
     ]),
-    { text: 'Waiting for you · Patch file', failed: '' },
+    { text: 'Needs you · Patch file', failed: '' },
   );
   assert.deepEqual(
     toolGroupLabel([
@@ -183,12 +183,19 @@ test('a started helper is its own row, not a tool card, unless starting it faile
       e(3, 'helper_started', { helperSessionId: 'chat-1', title: 'Auth' }),
       e(4, 'tool_result', { tool: 'start_helper', callId: 'h1', output: { helperId: 'chat-1' } }),
       e(5, 'tool_requested', { tool: 'start_helper', callId: 'h2', args: { title: 'More' } }),
-      e(6, 'tool_result', { tool: 'start_helper', callId: 'h2', isError: true, output: { error: 'Too many' } }),
+      e(6, 'tool_result', {
+        tool: 'start_helper',
+        callId: 'h2',
+        isError: true,
+        output: { error: 'Too many' },
+      }),
     ],
     session,
   );
   assert.deepEqual(
-    items.map((item) => (item.kind === 'event' ? item.event.type : item.tools.map((t) => t.status).join())),
+    items.map((item) =>
+      item.kind === 'event' ? item.event.type : item.tools.map((t) => t.status).join(),
+    ),
     ['helper_started', 'failed'],
   );
 });
