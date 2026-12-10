@@ -180,3 +180,20 @@ test('the transcript keeps a quiet waiting line instead of a second approval car
   assert.match(html, /Needs you/);
   assert.doesNotMatch(html, /Allow once|<button[^>]*>Deny/);
 });
+
+test('an edited file shows as a chip with lines added and removed', () => {
+  const html = render([
+    {
+      ...tool('succeeded', 'tests/retry.test.ts'),
+      tool: 'apply_patch',
+      args: {
+        path: 'tests/retry.test.ts',
+        edits: [{ oldText: 'await wait(200);', newText: 'vi.useFakeTimers();\nawait vi.advanceTimersByTimeAsync(300);' }],
+      },
+    },
+  ]);
+  assert.match(html, /Edited a file/);
+  assert.match(html, /class="tool-change"/);
+  assert.match(html, /retry\.test\.ts<\/span><span class="tool-change-add">\+2<\/span><span class="tool-change-remove">−1</);
+  assert.match(html, /View changes/);
+});
