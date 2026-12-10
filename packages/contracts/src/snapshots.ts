@@ -51,12 +51,27 @@ import type {
   AutomationDecisionFailure,
 } from './model/workflows';
 export type ModelCheck = { available: boolean; checkedAt: string; message?: string };
+/** What AI apps may do with an organization's projects. */
+export type AiAppAccess = 'off' | 'read' | 'write';
+export type ConnectedApp = {
+  id: string;
+  name: string;
+  access?: 'read' | 'write';
+  connectedAt: string;
+  refreshedAt?: string;
+};
 export type RuntimeSnapshot = {
   knowledgeCollections?: import('./model/knowledge').KnowledgeCollection[];
   deployment?: Deployment;
   currentUser?: User;
   /** AI apps (Claude, ChatGPT) connected to Convoy's MCP server as the current person. */
-  connectedApps?: { id: string; name: string; connectedAt: string; refreshedAt?: string }[];
+  connectedApps?: ConnectedApp[];
+  /** For organization admins: what AI apps may do there, and every member's connected apps. */
+  aiAppAdministration?: {
+    organizationId: string;
+    access: AiAppAccess;
+    apps: (ConnectedApp & { userId: string; userName: string })[];
+  };
   /** The MCP server's address for AI apps, when this deployment publishes one. */
   connectorUrl?: string;
   activeContext?: ActiveContext;

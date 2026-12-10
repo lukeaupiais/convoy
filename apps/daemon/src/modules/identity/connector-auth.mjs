@@ -251,6 +251,11 @@ export function createConnectorAuth({
       }));
   }
 
+  /** The person who connected this app, for an admin revoking it. */
+  function grantOwner(grantId) {
+    return records.connectorGrants.find((grant) => grant.id === grantId)?.userId;
+  }
+
   async function disconnect(userId, grantId) {
     const index = records.connectorGrants.findIndex(
       (grant) => grant.id === grantId && grant.userId === userId,
@@ -268,6 +273,7 @@ export function createConnectorAuth({
     approve,
     token,
     connectedApps,
+    grantOwner,
     disconnect,
   });
 }
