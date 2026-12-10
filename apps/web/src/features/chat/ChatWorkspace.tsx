@@ -117,7 +117,8 @@ export function ChatWorkspace({
       (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
     );
   });
-  const current = selected ?? (!selectedId ? ordered.find((c) => !c.archived) : undefined);
+  // An open chat gets the whole width, like Claude and ChatGPT; with none open, this is All chats.
+  const current = selected;
   // A side question belongs to the chat it was asked in.
   useEffect(() => setAside(false), [current?.id]);
   // Cmd/Ctrl+; opens a side question, as in Claude Code's desktop app.
@@ -167,7 +168,7 @@ export function ChatWorkspace({
     ? all.find((c) => c.sessionId === current.helperOf)
     : undefined;
   return (
-    <section className="chat-workspace" aria-label="Chat">
+    <section className={`chat-workspace${current ? ' has-chat' : ''}`} aria-label="Chat">
       <div className="conversation-list">
         <div className="conversation-heading" role="tablist" aria-label="Chat lists">
           <button
@@ -303,7 +304,7 @@ export function ChatWorkspace({
           )
         ) : !current ? (
           <div className="chat-empty">
-            <h1>{selectedId ? 'Opening chat…' : 'What shall we work on?'}</h1>
+            <h1>{selectedId ? 'Opening chat…' : 'Pick a chat, or start a new one'}</h1>
             {!selectedId && (
               <>
                 <button className="secondary" onClick={create}>

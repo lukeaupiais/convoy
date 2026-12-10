@@ -410,3 +410,47 @@
     justify-content: center;
   }
 }
+/* Recent chats under Chat, like the history list in Claude and ChatGPT. */
+.app-navigation nav .nav-chats {
+  display: grid;
+  gap: 1px;
+  margin: 0 0 6px;
+}
+.app-navigation nav .nav-chats-group {
+  display: block;
+  padding: 8px 10px 3px 38px;
+  color: var(--color-text-subtle);
+  font-size: 11px;
+}
+.app-navigation nav .nav-chats button {
+  gap: 7px;
+  padding: 6px 10px 6px 38px;
+  color: var(--color-text-muted);
+  border-radius: 6px;
+}
+.app-navigation nav .nav-chats button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-navigation nav .nav-chats button[aria-current='page'] {
+  color: var(--color-text);
+  background: var(--color-surface-selected);
+}
+.app-navigation nav .nav-chats button i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: -13px;
+  background: var(--color-warning);
+  border-radius: 50%;
+}
+.app-navigation nav .nav-chats .nav-chats-all {
+  color: var(--color-text-subtle);
+}
+@media (max-width: 800px) {
+  .app-navigation nav .nav-chats button {
+    min-height: 44px;
+  }
+}

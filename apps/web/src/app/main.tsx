@@ -31,6 +31,7 @@ import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
 import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
+import { recentChats } from '../features/chat/recent-chats';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { ProductionPage, ProductionSettings } from '../features/production';
 import {
@@ -611,6 +612,10 @@ function App() {
         projectId={project?.id}
         openProject={(id, next) => void openProject(id, next)}
         newProject={liveRuntime && !runtimeStale ? () => setCreatingProject(true) : undefined}
+        chats={liveRuntime ? recentChats(liveRuntime) : []}
+        chatId={chatConversationId}
+        openChat={inspectConversation}
+        newChat={liveRuntime && !runtimeStale ? () => void newChat() : undefined}
         inboxCount={inbox.items.length}
         harbour={
           liveRuntime &&
@@ -723,16 +728,7 @@ function App() {
               )}
           </div>
           <div className="top-actions">
-            {page === 'Chat' ? (
-              <button
-                className="primary"
-                disabled={saving || runtimeStale}
-                onClick={() => void newChat()}
-              >
-                <Plus size={15} aria-hidden="true" />
-                <span className="topbar-action-label">New chat</span>
-              </button>
-            ) : page === 'Wiki' ? (
+            {page === 'Chat' ? null : page === 'Wiki' ? (
               <button
                 className="primary"
                 disabled={!project || runtimeStale}
