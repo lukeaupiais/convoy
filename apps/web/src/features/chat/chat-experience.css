@@ -533,66 +533,61 @@
   line-height: 1.5;
 }
 
-/* Execution timeline */
+/* Steps: one plain summary line; expanded, quiet rows on a thin rail */
 .app .chat-workspace .tool-group {
-  position: relative;
-  margin: 3px 0 22px 8px;
-  padding-left: 18px;
+  margin: 0 0 14px;
   min-width: 0;
-  border-left: 1px solid var(--chat-line-strong);
-}
-.app .chat-workspace .tool-group::before {
-  position: absolute;
-  top: 14px;
-  left: -4px;
-  width: 7px;
-  height: 7px;
-  content: '';
-  background: var(--chat-bg);
-  border: 1px solid var(--chat-line-strong);
-  border-radius: 0;
-}
-.app .chat-workspace .tool-group.is-live::before {
-  background: var(--chat-card);
-  border-color: var(--chat-ink);
-  box-shadow: none;
 }
 .app .chat-workspace .tool-group-toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 7px 0;
-  color: var(--chat-muted);
-  font-size: 11px;
-  font-weight: 600;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 0;
+  color: var(--color-text-subtle);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+.app .chat-workspace .tool-group-toggle:hover {
+  color: var(--color-text-muted);
+}
+.app .chat-workspace .tool-group-failed {
+  color: var(--color-danger);
+}
+.app .chat-workspace .tool-group-toggle + .tool-card {
+  margin-top: 4px;
 }
 .app .chat-workspace .tool-card {
-  margin: 5px 0;
+  margin: 0 0 0 6px;
+  padding-left: 14px;
   overflow: hidden;
-  background: var(--chat-card);
-  border: 1px solid var(--chat-line);
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--color-border);
   border-radius: 0;
   box-shadow: none;
 }
 .app .chat-workspace .tool-card.tool-approval {
+  padding: 4px 0 4px 14px;
   background: var(--color-warning-bg);
-  border-color: var(--color-warning);
-  box-shadow: none;
-}
-.app .chat-workspace .tool-card.tool-failed,
-.app .chat-workspace .tool-card.tool-denied,
-.app .chat-workspace .tool-card.tool-stopped {
-  border-color: var(--color-danger);
+  border-left: 2px solid var(--color-warning);
 }
 .app .chat-workspace .tool-card-title {
   display: flex;
   align-items: center;
   width: 100%;
   gap: 9px;
-  padding: 9px 11px;
-  color: var(--chat-ink);
+  padding: 5px 0;
+  color: var(--color-text-subtle);
   text-align: left;
+}
+.app .chat-workspace .tool-card-title:hover {
+  color: var(--color-text-muted);
+}
+.app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) .tool-card-title > svg,
+.app .chat-workspace :is(.tool-failed, .tool-denied, .tool-stopped) .tool-status {
+  color: var(--color-danger);
 }
 .app .chat-workspace .tool-card-title > span {
   display: flex;
@@ -604,23 +599,25 @@
 }
 .app .chat-workspace .tool-card-title strong {
   flex: none;
-  font-size: 11px;
-  font-weight: 700;
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  font-weight: 400;
 }
 .app .chat-workspace .tool-card-title small {
   min-width: 0;
   overflow: hidden;
-  color: var(--chat-muted);
-  font-size: 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .app .chat-workspace .tool-card-title .tool-status {
   flex: none;
-  color: var(--chat-muted);
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
+  color: var(--color-text-subtle);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 400;
 }
 .app .chat-workspace .tool-card-content {
   padding: 2px 12px 12px 35px;
@@ -942,12 +939,8 @@
   .app .chat-workspace .message-user .chat-message-body {
     max-width: 92%;
   }
-  .app .chat-workspace .tool-group {
-    margin-left: 3px;
-    padding-left: 12px;
-  }
   .app .chat-workspace .tool-card-title {
-    padding: 10px 8px;
+    padding: 10px 0;
   }
   .app .chat-workspace .tool-card-title > span {
     display: grid;
@@ -1054,8 +1047,7 @@
   letter-spacing: -0.3px;
 }
 
-.app .chat-workspace :is(.conversation-state.is-live, .is-running .run-signal),
-.app .chat-workspace .tool-group.is-live::before {
+.app .chat-workspace :is(.conversation-state.is-live, .is-running .run-signal) {
   background: var(--color-teal);
   border-color: var(--color-teal);
 }

@@ -119,26 +119,34 @@ test('write diff uses only a hash-matching read snapshot; unmatched writes have 
     { kind: 'add', text: 'new' },
   ]);
 });
-test('operation summaries foreground active approvals and compact completed work', () => {
-  assert.equal(
+test('step summaries say what the agent did in plain words, failures apart', () => {
+  assert.deepEqual(
     toolGroupLabel([
       { tool: 'apply_patch', args: { path: 'src/a.ts', edits: [{}, {}] }, status: 'approval' },
     ]),
-    'Approval needed · Patch file',
+    { text: 'Waiting for you · Patch file', failed: '' },
   );
-  assert.equal(
+  assert.deepEqual(
     toolGroupLabel([
+      { tool: 'search_files', args: { query: 'retry' }, status: 'succeeded' },
       { tool: 'read_file', args: { path: 'a' }, status: 'succeeded' },
+      { tool: 'read_file', args: { path: 'b' }, status: 'succeeded' },
       { tool: 'shell', args: { command: 'npm test' }, status: 'failed' },
     ]),
-    '2 operations · 1 needs attention',
+    { text: 'Searched the code, read 2 files, ran npm test', failed: '1 failed' },
+  );
+  assert.deepEqual(
+    toolGroupLabel([
+      { tool: 'apply_patch', args: { path: 'a' }, status: 'succeeded' },
+      { tool: 'write_file', args: { path: 'a' }, status: 'succeeded' },
+      { tool: 'shell', args: { command: 'npm test' }, status: 'denied' },
+      { tool: 'shell', args: { command: 'npm run lint' }, status: 'succeeded' },
+    ]),
+    { text: 'Edited a file, ran 2 commands', failed: '1 failed' },
   );
   assert.equal(
-    toolGroupLabel([
-      { tool: 'read_file', args: { path: 'a' }, status: 'denied' },
-      { tool: 'shell', args: { command: 'npm test' }, status: 'failed' },
-    ]),
-    '2 operations · 2 need attention',
+    toolGroupLabel([{ tool: 'web_search', args: {}, status: 'succeeded' }]).text,
+    'Searched the web',
   );
 });
 
