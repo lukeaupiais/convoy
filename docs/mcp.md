@@ -1,7 +1,8 @@
 # Use Convoy from Claude, ChatGPT and other agents (MCP)
 
 Convoy includes a [Model Context Protocol](https://modelcontextprotocol.io) server, so an AI
-assistant can find, open, create and update tickets for you. Every call runs as your own
+assistant can find, open, create and update tickets, follow workflow runs and hand tickets to
+agents for you. Every call runs as your own
 Convoy login, with your permissions.
 
 ## Tools
@@ -14,6 +15,10 @@ Convoy login, with your permissions.
 | `create_ticket` | New ticket, optionally as a sub-task, with status, priority, type and assignee |
 | `update_ticket` | Move to another status, reassign, or edit title, description, priority, type, parent or dates |
 | `add_comment` | Comment on a ticket |
+| `list_workflows` | Workflows a project can run, with their steps and the default marked |
+| `list_runs` | Workflow runs, the ones waiting on a person first; filter by project, ticket or `needsYou` |
+| `get_run` | One run: its state, current step, steps so far, and why it failed or what it is asking |
+| `hand_to_agent` | Assign a ticket to a coding agent and start its run, as assigning an agent in Convoy does |
 
 Read tools are marked read-only, so clients such as ChatGPT ask before the others run.
 
