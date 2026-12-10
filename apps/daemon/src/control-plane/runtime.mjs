@@ -2529,6 +2529,9 @@ export async function createRuntime({
               ? {
                   connectedApps: connectorAuth.connectedApps(actor.userId),
                   aiAppAdministration: await aiAppAdministration(selected),
+                  ...(selected?.organizationId
+                    ? { aiAppAccess: organizations.aiAppAccess(selected.organizationId) }
+                    : {}),
                   ...(connectorOrigin ? { connectorUrl: `${connectorOrigin}/mcp` } : {}),
                 }
               : {}),
