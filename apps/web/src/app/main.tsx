@@ -49,7 +49,7 @@ import { ProjectSettings } from '../features/projects/ProjectSettings';
 import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import { ProjectWorkTypes } from '../features/projects/ProjectWorkTypes';
 import { NewProjectDialog } from '../features/projects/NewProjectDialog';
-import { ConnectedBoards } from '../features/integrations';
+import { AiAppsSettings, ConnectedBoards } from '../features/integrations';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -1007,6 +1007,11 @@ function App() {
             view="Integrations"
             runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
           />
+        )}
+        {page === 'AI apps' && liveRuntime && (
+          <section className="runtime-page">
+            <AiAppsSettings state={liveRuntime} />
+          </section>
         )}
         {page === 'Notifications' && (
           <section className="runtime-page">
