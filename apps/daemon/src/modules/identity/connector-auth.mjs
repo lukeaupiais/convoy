@@ -5,6 +5,7 @@ const AUTHORIZATION_CODE_TTL_MS = 5 * 60 * 1000;
 const ACCESS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_CLIENTS = 200;
 const MAX_WRONG_CODES = 10;
+const METADATA_TTL_MS = 5 * 60 * 1000;
 const ACCESS_LEVELS = new Set(['read', 'write']);
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -19,6 +20,7 @@ const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function createConnectorAuth({
   state,
   identity,
+  fetchClientMetadata,
   save = async () => {},
   now = () => Date.now(),
 }) {
@@ -39,22 +41,37 @@ export function createConnectorAuth({
     return found;
   }
 
-  async function registerClient(input = {}) {
-    const redirectUris = input.redirect_uris;
-    if (!Array.isArray(redirectUris) || !redirectUris.length || redirectUris.length > 10)
-      throw oauthError('invalid_redirect_uri', 'Give one to ten redirect_uris.');
-    for (const uri of redirectUris) validRedirect(uri);
-    const name =
-      String(input.client_name ?? 'AI app')
-        .trim()
-        .slice(0, 100) || 'AI app';
-    const registered = {
-      id: `cnc_${randomUUID()}`,
-      name,
-      redirectUris: [...redirectUris],
-      createdAt: new Date(now()).toISOString(),
-    };
-    records.connectorClients.push(registered);
+  /**
+   * A registered client, or one whose client_id is the HTTPS URL of its own metadata document
+   * (Client ID Metadata Documents). The document is read again at most every few minutes, so a
+   * client that changes its redirect URIs is seen soon.
+   */
+  async function resolveClient(clientId) {
+    if (!String(clientId ?? '').startsWith('https://')) return client(clientId);
+    const cached = records.connectorClients.find((candidate) => candidate.id === clientId);
+    if (cached && Date.parse(cached.fetchedAt) > now() - METADATA_TTL_MS) return cached;
+    const url = metadataUrl(clientId);
+    if (!fetchClientMetadata) throw oauthError('invalid_client', 'Unknown client.');
+    let document;
+    try {
+      document = await fetchClientMetadata(url);
+    } catch (error) {
+      throw oauthError('invalid_client', `Could not read the client metadata: ${error.message}`);
+    }
+    if (document?.client_id !== clientId)
+      throw oauthError('invalid_client', 'The client metadata names a different client_id.');
+    if (![undefined, 'none'].includes(document.token_endpoint_auth_method))
+      throw oauthError('invalid_client', 'Only public clients (no client secret) are supported.');
+    const fields = clientFields(document);
+    const record = cached ?? { id: clientId, createdAt: new Date(now()).toISOString() };
+    Object.assign(record, fields, { fetchedAt: new Date(now()).toISOString() });
+    if (!cached) records.connectorClients.push(record);
+    trimClients();
+    await save();
+    return record;
+  }
+
+  function trimClients() {
     // Unused registrations are cheap to make, so the oldest without a grant give way first.
     while (records.connectorClients.length > MAX_CLIENTS) {
       const unused = records.connectorClients.findIndex(
@@ -62,10 +79,20 @@ export function createConnectorAuth({
       );
       records.connectorClients.splice(unused === -1 ? 0 : unused, 1);
     }
+  }
+
+  async function registerClient(input = {}) {
+    const registered = {
+      id: `cnc_${randomUUID()}`,
+      ...clientFields(input),
+      createdAt: new Date(now()).toISOString(),
+    };
+    records.connectorClients.push(registered);
+    trimClients();
     await save();
     return {
       client_id: registered.id,
-      client_name: name,
+      client_name: registered.name,
       redirect_uris: registered.redirectUris,
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
@@ -86,8 +113,8 @@ export function createConnectorAuth({
   }
 
   /** Checks an authorization request before the sign-in page is shown. */
-  function checkAuthorization(input) {
-    const registered = client(input.client_id);
+  async function checkAuthorization(input) {
+    const registered = await resolveClient(input.client_id);
     if (input.response_type !== 'code')
       throw oauthError('unsupported_response_type', 'Only response_type=code is supported.');
     if (!registered.redirectUris.includes(input.redirect_uri))
@@ -97,15 +124,15 @@ export function createConnectorAuth({
       !/^[A-Za-z0-9._~-]{43,128}$/.test(input.code_challenge ?? '')
     )
       throw oauthError('invalid_request', 'A PKCE S256 code_challenge is required.');
-    return { clientName: registered.name };
+    return { clientName: registered.name, returnHost: new URL(input.redirect_uri).host };
   }
 
   /**
    * Approves the request with a connection code and returns the redirect back to the app.
    * `access` is `read` (read-only tools) or `write` (every tool).
    */
-  function approve(input, connectionCode, access = 'write') {
-    checkAuthorization(input);
+  async function approve(input, connectionCode, access = 'write') {
+    await checkAuthorization(input);
     if (!ACCESS_LEVELS.has(access))
       throw oauthError('invalid_request', 'Choose read or write access.');
     sweep(connectionCodes);
@@ -240,6 +267,31 @@ export function createConnectorAuth({
 
 export function oauthError(code, description) {
   return Object.assign(new Error(description), { oauth: code });
+}
+
+function clientFields(input) {
+  const redirectUris = input.redirect_uris;
+  if (!Array.isArray(redirectUris) || !redirectUris.length || redirectUris.length > 10)
+    throw oauthError('invalid_redirect_uri', 'Give one to ten redirect_uris.');
+  for (const uri of redirectUris) validRedirect(uri);
+  const name =
+    String(input.client_name ?? 'AI app')
+      .trim()
+      .slice(0, 100) || 'AI app';
+  return { name, redirectUris: [...redirectUris] };
+}
+
+/** A client_id that is a metadata document URL: HTTPS with a path, nothing else. */
+function metadataUrl(clientId) {
+  let url;
+  try {
+    url = new URL(clientId);
+  } catch {
+    throw oauthError('invalid_client', 'Unknown client.');
+  }
+  if (url.username || url.password || url.hash || url.pathname === '/' || clientId.length > 500)
+    throw oauthError('invalid_client', 'The client_id is not a valid metadata document URL.');
+  return url.toString();
 }
 
 function validRedirect(uri) {

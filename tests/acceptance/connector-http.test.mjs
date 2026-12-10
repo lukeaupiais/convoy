@@ -75,6 +75,7 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
   assert.deepEqual(resource.authorization_servers, [origin]);
   const server = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
   assert.equal(server.token_endpoint, `${origin}/oauth/token`);
+  assert.equal(server.client_id_metadata_document_supported, true);
 
   const redirect = 'https://chatgpt.com/connector_platform_oauth_redirect';
   const registered = await fetch(`${base}/oauth/register`, {
