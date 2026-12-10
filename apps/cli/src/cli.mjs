@@ -160,6 +160,7 @@ if (command === 'login') {
   const server = createConvoyMcp({
     snapshot: () => api('/api/runtime?view=overview'),
     command: async (action, input) => (await api('/api/runtime', { action, client, ...input })).result,
+    session: async (id) => (await api(`/api/runtime/${id}`)).sessions?.find((s) => s.id === id),
   });
   await serveStdio(server);
 } else if (command === 'sessions') {

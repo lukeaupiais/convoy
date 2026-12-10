@@ -118,8 +118,12 @@ test('MCP answers legacy initialize and modern discovery', async () => {
     [
       'add_comment',
       'create_ticket',
+      'get_run',
       'get_ticket',
+      'hand_to_agent',
       'list_projects',
+      'list_runs',
+      'list_workflows',
       'search_tickets',
       'update_ticket',
     ],
