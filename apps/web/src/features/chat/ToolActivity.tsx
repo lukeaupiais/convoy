@@ -16,7 +16,7 @@ import type { Session } from '../../shared/api/runtime';
 import { command, owns, type RuntimeAction } from '../../shared/api/runtime';
 import { toolGroupLabel, toolLabel, type ToolActivity } from './activity';
 import { ProposedChange } from '../../shared/ui/ProposedChange';
-import { readable } from '../../shared/lib/proposed-change';
+import { lineDiff, patchPreview, readable } from '../../shared/lib/proposed-change';
 import './tool-activity.css';
 import { AccessRequest } from './AccessRequest';
 import { errorMessage } from '../../shared/lib/error';
@@ -72,6 +72,22 @@ export function ToolGroup({
           <ChevronRight size={14} className={expanded ? 'expanded' : ''} />
         </button>
       )}
+      {!expanded &&
+        changedFiles(completed).map((file) => (
+          <button
+            key={file.path}
+            type="button"
+            className="tool-change"
+            title={file.path}
+            onClick={() => setExpanded(true)}
+          >
+            <FileText size={15} aria-hidden="true" />
+            <span>{file.path.split('/').at(-1)}</span>
+            {file.added > 0 && <span className="tool-change-add">+{file.added}</span>}
+            {file.removed > 0 && <span className="tool-change-remove">−{file.removed}</span>}
+            <span className="tool-change-view">View changes</span>
+          </button>
+        ))}
       {tools
         .filter((t) => expanded || needsAttention(t))
         .map((t) => (
@@ -79,6 +95,38 @@ export function ToolGroup({
         ))}
     </section>
   );
+}
+/** Files the agent changed in these steps, with lines added and removed, like a chat's file chips. */
+export function changedFiles(tools: ToolActivity[]) {
+  const files = new Map<string, { path: string; added: number; removed: number }>();
+  for (const t of tools) {
+    if (t.status !== 'succeeded' || typeof t.args.path !== 'string') continue;
+    let added = 0;
+    let removed = 0;
+    const after =
+      t.tool === 'write_file' && typeof t.args.content === 'string'
+        ? t.args.content
+        : t.tool === 'apply_patch'
+          ? patchPreview(t.before, t.args.edits)
+          : undefined;
+    if (after !== undefined && (t.before !== undefined || t.tool === 'write_file')) {
+      for (const line of lineDiff(t.before ?? '', after))
+        if (line.kind === 'add') added++;
+        else if (line.kind === 'remove') removed++;
+    } else if (t.tool === 'apply_patch' && Array.isArray(t.args.edits)) {
+      const lines = (text: unknown) =>
+        typeof text === 'string' && text ? text.split('\n').length : 0;
+      for (const edit of t.args.edits as { oldText?: unknown; newText?: unknown }[]) {
+        added += lines(edit?.newText);
+        removed += lines(edit?.oldText);
+      }
+    } else continue;
+    const file = files.get(t.args.path) ?? { path: t.args.path, added: 0, removed: 0 };
+    file.added += added;
+    file.removed += removed;
+    files.set(t.args.path, file);
+  }
+  return [...files.values()];
 }
 function ToolIcon({ tool }: { tool: string }) {
   if (tool === 'read_file') return <FileText size={15} />;
