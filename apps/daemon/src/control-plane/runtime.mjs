@@ -3803,6 +3803,9 @@ export async function createRuntime({
       async authenticate(credential) {
         return identity.authenticateCredential(credential);
       },
+      userName(userId) {
+        return identity.activeUsers().find((user) => user.id === userId)?.displayName;
+      },
       async bootstrap(input = {}) {
         if (deploymentIsRemote && state.identity.remoteBootstrapConsumedAt)
           throw new Error('Remote deployment bootstrap has already been completed.');

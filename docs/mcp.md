@@ -87,10 +87,12 @@ there always needs a token from that sign-in, even when your local Convoy needs 
    connectors, developer mode, Create), enter `https://<that address>/mcp` and leave the OAuth
    fields empty. Both register themselves, either by dynamic client registration or with a
    client ID metadata document (an HTTPS client_id that Convoy reads from a public host).
-4. When the Convoy sign-in page asks for a connection code, make one in Convoy (Settings, AI
-   apps, Get a connection code). It works once and lasts ten minutes. Without the page, the
-   runtime command `createConnectionCode` makes one too. Choose what the app can do: read and
-   change tickets and start runs, or only read. A read-only app is offered only the read tools.
+4. On a public deployment where you're signed in to Convoy in the same browser, the sign-in
+   page shows who you are and Connect approves the app. Otherwise it asks for a connection
+   code: make one in Convoy (Settings, AI apps, Get a connection code). It works once and
+   lasts ten minutes. Without the page, the runtime command `createConnectionCode` makes one
+   too. Either way, choose what the app can do: read and change tickets and start runs, or
+   only read. A read-only app is offered only the read tools.
 
 The app then works as you, refreshed automatically. Its token works only on `/mcp`: the rest of
 the API refuses it, and the connector listener accepts no other token.

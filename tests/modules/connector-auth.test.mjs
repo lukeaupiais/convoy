@@ -39,7 +39,7 @@ async function authorize(auth, clientId, code, access) {
     code_challenge_method: 'S256',
     state: 's1',
   };
-  return auth.approve(request, code, access);
+  return auth.approve(request, { connectionCode: code }, access);
 }
 
 test('an AI app connects with a one-time connection code, PKCE and a device session', async () => {

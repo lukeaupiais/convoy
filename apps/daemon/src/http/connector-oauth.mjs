@@ -39,9 +39,11 @@ export function authorizationServerMetadata(origin) {
 
 /**
  * Serves the OAuth routes for AI-app connectors at `origin`. Returns false when the request is
- * not one of them. The sign-in page asks for a connection code made in Convoy.
+ * not one of them. Where Convoy's own web app shares the origin, `signedIn(req)` names the
+ * person signed in to it in this browser, who approves the app with one click. Otherwise the
+ * page asks for a connection code made in Convoy.
  */
-export async function serveConnectorOAuth(req, res, connectorAuth, origin, json) {
+export async function serveConnectorOAuth(req, res, connectorAuth, origin, json, signedIn) {
   const url = new URL(req.url ?? '/', origin);
   const path = url.pathname;
   if (req.method === 'GET' && /^\/\.well-known\/oauth-protected-resource(?:\/mcp)?$/.test(path))
@@ -94,20 +96,35 @@ export async function serveConnectorOAuth(req, res, connectorAuth, origin, json)
       // Never redirect to a URI that has not been checked; show the problem instead.
       return page(res, 400, errorPage(error.message));
     }
-    if (req.method === 'GET') return page(res, 200, signInPage(app, input));
+    const person = signedIn ? await signedIn(req) : undefined;
+    const view = { ...app, person, canSignIn: Boolean(signedIn), origin };
+    if (req.method === 'GET') {
+      // Convoy's login cookie is SameSite=Strict, so the browser leaves it off when another
+      // site sends the person here. One reload from this page is same-site and carries it.
+      if (signedIn && !person && !url.searchParams.has('same_site')) {
+        const again = new URL(url);
+        again.searchParams.set('same_site', '1');
+        return page(res, 200, reloadPage(again.pathname + again.search));
+      }
+      return page(res, 200, signInPage(view, input), input.redirect_uri);
+    }
     if (form.get('decision') === 'deny')
       return redirect(res, back(input, origin, { error: 'access_denied' }));
+    const bySession = form.get('approver') === 'session';
+    // A signed-in approval must come from this page, never from a form on another site.
+    if (bySession && (!person || req.headers.origin !== origin))
+      return page(res, 403, errorPage('Sign in to Convoy in this browser and try again.'));
     try {
       const target = await connectorAuth.approve(
         input,
-        form.get('connection_code'),
+        bySession ? { userId: person.userId } : { connectionCode: form.get('connection_code') },
         form.get('access') === 'read' ? 'read' : 'write',
       );
       target.searchParams.set('iss', origin);
       return redirect(res, target);
     } catch (error) {
       if (error.oauth !== 'access_denied') throw error;
-      return page(res, 400, signInPage(app, input, error.message));
+      return page(res, 400, signInPage(view, input, error.message), input.redirect_uri);
     }
   }
   return false;
@@ -137,12 +154,16 @@ function redirect(res, target) {
   return true;
 }
 
-function page(res, status, html) {
+/**
+ * Sends an HTML page. `returnTo` is the app's checked redirect URI: browsers apply form-action
+ * to the redirect that follows a form post, so its origin must be allowed too.
+ */
+function page(res, status, html, returnTo) {
+  const formAction = returnTo ? `'self' ${new URL(returnTo).origin}` : "'self'";
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Content-Security-Policy':
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action ${formAction}; frame-ancestors 'none'`,
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
   });
@@ -164,23 +185,39 @@ input[type=text]{width:100%;box-sizing:border-box;font:600 20px/1 ui-monospace,m
 button[value=allow]{background:#1d4e5f;border-color:#1d4e5f;color:#fff}.error{color:#a3261c;font-weight:600}
 fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;margin-bottom:6px;padding:0}label.choice{font-weight:400;display:flex;gap:8px;align-items:baseline}`;
 
-function signInPage({ clientName, returnHost }, input, error) {
+function signInPage({ clientName, returnHost, person, canSignIn, origin }, input, error) {
   const hidden = authorizeFields
     .filter((field) => input[field] !== undefined)
     .map((field) => `<input type="hidden" name="${field}" value="${escape(input[field])}">`)
     .join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${escape(clientName)} to Convoy</title><style>${style}</style></head><body><main>
-<h1>Connect ${escape(clientName)} to Convoy</h1>
-<p>${escape(clientName)} will act as you in Convoy. After you connect, you go back to <strong>${escape(returnHost)}</strong>; if you don't recognise it, cancel. In Convoy, open Settings, then AI apps, and choose Get a connection code.</p>
-${error ? `<p class="error">${escape(error)}</p>` : ''}
-<form method="post" action="/oauth/authorize">${hidden}
-<label for="code">Connection code</label><input id="code" type="text" name="connection_code" autocomplete="one-time-code" autofocus placeholder="ABCD-EFGH">
-<fieldset><legend>What it can do</legend>
+  const access = `<fieldset><legend>What it can do</legend>
 <label class="choice"><input type="radio" name="access" value="write" checked> Read and change tickets, and start agent runs</label>
 <label class="choice"><input type="radio" name="access" value="read"> Only read tickets and runs</label>
-</fieldset>
-<div class="row"><button type="submit" name="decision" value="allow">Connect</button><button type="submit" name="decision" value="deny">Cancel</button></div>
-</form></main></body></html>`;
+</fieldset>`;
+  const buttons = `<div class="row"><button type="submit" name="decision" value="allow">Connect</button><button type="submit" name="decision" value="deny">Cancel</button></div>`;
+  const approval = person
+    ? `<p>You're signed in to Convoy as <strong>${escape(person.name ?? 'yourself')}</strong>.</p>
+<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="approver" value="session">
+${access}
+${buttons}
+</form>`
+    : `${canSignIn ? `<p><a href="${escape(origin)}/" target="_blank" rel="noopener">Sign in to Convoy</a>, then reload this page. Or use a connection code: in Convoy, open Settings, then AI apps, and choose Get a connection code.</p>` : `<p>In Convoy, open Settings, then AI apps, and choose Get a connection code.</p>`}
+<form method="post" action="/oauth/authorize">${hidden}
+<label for="code">Connection code</label><input id="code" type="text" name="connection_code" autocomplete="one-time-code" autofocus placeholder="ABCD-EFGH">
+${access}
+${buttons}
+</form>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${escape(clientName)} to Convoy</title><style>${style}</style></head><body><main>
+<h1>Connect ${escape(clientName)} to Convoy</h1>
+<p>${escape(clientName)} will act as you in Convoy. After you connect, you go back to <strong>${escape(returnHost)}</strong>; if you don't recognise it, cancel.</p>
+${error ? `<p class="error">${escape(error)}</p>` : ''}
+${approval}
+</main></body></html>`;
+}
+
+/** Reloads the page from itself, so the browser sends Convoy's same-site login cookie. */
+function reloadPage(target) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${escape(target)}"><title>Convoy</title><style>${style}</style></head><body><main><p>Checking whether you're signed in to Convoy…</p><p><a href="${escape(target)}">Continue</a></p></main></body></html>`;
 }
 
 function errorPage(message) {
