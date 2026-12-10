@@ -14,13 +14,15 @@ const instructions =
 /**
  * The Convoy MCP server. `api.snapshot()` returns the runtime overview the caller can see;
  * `api.command(action, input)` runs one runtime command as that caller and returns its result;
- * the optional `api.session(id)` returns one run's session with its events.
+ * the optional `api.session(id)` returns one run's session with its events. With `readOnly`,
+ * only the tools marked read-only are offered, and the others cannot be called.
  */
-export function createConvoyMcp(api, { version = '0.1.0' } = {}) {
+export function createConvoyMcp(api, { version = '0.1.0', readOnly = false } = {}) {
+  const tools = [...ticketTools(api), ...workflowTools(api)];
   return createMcpServer({
     name: 'convoy',
     version,
     instructions,
-    tools: [...ticketTools(api), ...workflowTools(api)],
+    tools: readOnly ? tools.filter((tool) => tool.annotations?.readOnlyHint) : tools,
   });
 }

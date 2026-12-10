@@ -107,7 +107,7 @@ test('MCP over HTTP answers JSON-RPC statelessly', async (t) => {
 
 test('MCP over HTTP needs a login where the deployment does, and runs as that principal', async (t) => {
   const principal = { kind: 'user', userId: 'u1' };
-  const { post, calls } = await start(t, {
+  const { url, post, calls } = await start(t, {
     access: {
       host: /^127\.0\.0\.1:\d+$/,
       origin: /^http:\/\/127\.0\.0\.1:\d+$/,
@@ -115,6 +115,7 @@ test('MCP over HTTP needs a login where the deployment does, and runs as that pr
     },
     identitySessions: {
       authenticate: async (credential) => {
+        if (credential === 'app-token') return { principal, session: { scope: 'mcp:read' } };
         if (credential !== 'good-token') throw new Error('bad');
         return { principal };
       },
@@ -131,4 +132,11 @@ test('MCP over HTTP needs a login where the deployment does, and runs as that pr
   const ok = await post(message, { Authorization: 'Bearer good-token' });
   assert.equal(ok.status, 200);
   assert.deepEqual(calls[0].principal, principal);
+
+  // A token issued to an AI app works on /mcp and nowhere else.
+  assert.equal((await post(message, { Authorization: 'Bearer app-token' })).status, 200);
+  const api = await fetch(url.replace('/mcp', '/api/runtime'), {
+    headers: { Authorization: 'Bearer app-token' },
+  });
+  assert.equal(api.status, 403);
 });

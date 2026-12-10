@@ -8,8 +8,9 @@ const versions = new Set(['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26'
  * Convoy's MCP server over Streamable HTTP at `/mcp`, for agents that connect by URL. It is
  * stateless: every POST carries one JSON-RPC message and gets a JSON reply, and each tool runs
  * as the request's own principal. There is no server-to-client stream, so GET is refused.
+ * A token scoped `mcp:read` sees and runs only the read-only tools.
  */
-export async function serveMcp(req, res, runtime, principal, json) {
+export async function serveMcp(req, res, runtime, principal, json, scope) {
   if (req.method !== 'POST')
     return json(405, { error: 'Send MCP requests with POST.' }, { Allow: 'POST' });
   const version = req.headers['mcp-protocol-version'];
@@ -39,14 +40,17 @@ export async function serveMcp(req, res, runtime, principal, json) {
     });
   }
   const client = String(req.headers['x-convoy-client'] ?? CLIENT_ID);
-  const server = createConvoyMcp({
-    snapshot: () => runtime.snapshot(undefined, client, principal, { view: 'overview' }),
-    command: (action, input) => runtime.command({ ...input, action, client }, principal),
-    session: async (id) =>
-      (await runtime.snapshot(id, client, principal)).sessions?.find(
-        (session) => session.id === id,
-      ),
-  });
+  const server = createConvoyMcp(
+    {
+      snapshot: () => runtime.snapshot(undefined, client, principal, { view: 'overview' }),
+      command: (action, input) => runtime.command({ ...input, action, client }, principal),
+      session: async (id) =>
+        (await runtime.snapshot(id, client, principal)).sessions?.find(
+          (session) => session.id === id,
+        ),
+    },
+    { readOnly: scope === 'mcp:read' },
+  );
   const response = await server.handle(message);
   if (!response) {
     res.writeHead(202, { 'Cache-Control': 'no-store' });

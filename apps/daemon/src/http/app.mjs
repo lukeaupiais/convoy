@@ -77,7 +77,10 @@ export function createApp({
         return json(403, {
           error: 'A trusted origin is required for cookie-authenticated mutations.',
         });
-      if (mcpRoute) return await serveMcp(req, res, runtime, requestIdentity.principal, json);
+      const mcpScope = requestIdentity.session?.scope;
+      if (mcpRoute) return await serveMcp(req, res, runtime, requestIdentity.principal, json, mcpScope);
+      // Tokens issued to AI apps are for the MCP endpoint only.
+      if (mcpScope) return json(403, { error: 'This token works only on /mcp.' });
       const streamRoute = /^\/api\/runtime\/(\d{1,10}|chat-[a-f0-9-]{36})\/events$/.exec(
         req.url ?? '',
       );
@@ -356,6 +359,8 @@ export function createConnectorApp({ runtime, identitySessions, connector }) {
       try {
         if (req.headers.cookie) throw new Error('Cookies are not accepted here.');
         identity = await resolveRequestIdentity(req, identitySessions, true);
+        // Only tokens issued to AI apps are accepted here, never a person's own login.
+        if (!identity.session?.scope) throw new Error('A connector token is required.');
       } catch {
         return json(401, { error: 'invalid_token' }, challenge);
       }
@@ -364,7 +369,7 @@ export function createConnectorApp({ runtime, identitySessions, connector }) {
         !/^application\/json\s*(?:;\s*charset=utf-8\s*)?$/i.test(req.headers['content-type'] ?? '')
       )
         return json(415, { error: 'JSON required.' });
-      return await serveMcp(req, res, runtime, identity.principal, json);
+      return await serveMcp(req, res, runtime, identity.principal, json, identity.session.scope);
     } catch {
       if (!res.headersSent) json(500, { error: 'Local backend error.' });
       else res.end();

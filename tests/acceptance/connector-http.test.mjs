@@ -9,9 +9,9 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
   const origin = 'https://convoy.example.ts.net';
   const credentials = new Map();
   const identity = {
-    async openDeviceSession({ userId }) {
+    async openDeviceSession({ userId, scope }) {
       const credential = `dvc_${credentials.size}`;
-      credentials.set(credential, userId);
+      credentials.set(credential, { userId, scope });
       return { session: { id: credential }, credential };
     },
     async revokeDeviceSession(id) {
@@ -31,8 +31,11 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
     runtime,
     identitySessions: {
       authenticate: async (credential) => {
+        if (credential === 'dvc_own_login')
+          return { principal: { kind: 'user', userId: 'local' }, session: {} };
         if (!credentials.has(credential)) throw new Error('no');
-        return { principal: { kind: 'user', userId: credentials.get(credential) } };
+        const { userId, scope } = credentials.get(credential);
+        return { principal: { kind: 'user', userId }, session: { scope } };
       },
     },
     connector: { origin, auth },
@@ -44,20 +47,22 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
     app.close();
   });
   const base = `http://127.0.0.1:${app.address().port}`;
-  const mcp = (headers = {}) =>
+  const mcp = (headers = {}, params = { name: 'list_projects', arguments: {} }) =>
     fetch(`${base}/mcp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: 1,
-        method: 'tools/call',
-        params: { name: 'list_projects', arguments: {} },
+        method: params.name ? 'tools/call' : 'tools/list',
+        params,
       }),
     });
 
   const denied = await mcp();
   assert.equal(denied.status, 401);
+  // A person's own login is not an AI app token and is refused here.
+  assert.equal((await mcp({ Authorization: 'Bearer dvc_own_login' })).status, 401);
   assert.match(
     denied.headers.get('www-authenticate'),
     /resource_metadata="https:\/\/convoy\.example\.ts\.net\/\.well-known\/oauth-protected-resource\/mcp"/,
@@ -113,22 +118,46 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
   assert.equal(back.searchParams.get('iss'), origin);
   assert.equal(back.searchParams.get('state'), 'abc');
 
-  const tokens = await (
-    await fetch(`${base}/oauth/token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: back.searchParams.get('code'),
-        client_id,
-        redirect_uri: redirect,
-        code_verifier: verifier,
-      }),
-    })
-  ).json();
+  const exchange = async (location) =>
+    (
+      await fetch(`${base}/oauth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code: new URL(location).searchParams.get('code'),
+          client_id,
+          redirect_uri: redirect,
+          code_verifier: verifier,
+        }),
+      })
+    ).json();
+  const tokens = await exchange(allowed.headers.get('location'));
   const ok = await mcp({ Authorization: `Bearer ${tokens.access_token}` });
   assert.equal(ok.status, 200);
   assert.deepEqual(principals.at(-1), { kind: 'user', userId: 'local' });
+  const toolNames = async (token) =>
+    (await (await mcp({ Authorization: `Bearer ${token}` }, {})).json()).result.tools.map(
+      (tool) => tool.name,
+    );
+  assert.ok((await toolNames(tokens.access_token)).includes('create_ticket'));
+
+  const readOnly = await form({
+    decision: 'allow',
+    access: 'read',
+    connection_code: auth.createConnectionCode('local').code,
+  });
+  const reader = await exchange(readOnly.headers.get('location'));
+  const readTools = await toolNames(reader.access_token);
+  assert.ok(readTools.includes('search_tickets'));
+  assert.ok(!readTools.includes('create_ticket'));
+  const write = await (
+    await mcp(
+      { Authorization: `Bearer ${reader.access_token}` },
+      { name: 'create_ticket', arguments: { project: 'p', title: 't' } },
+    )
+  ).json();
+  assert.ok(write.error || write.result?.isError);
   const cancelled = await form({ decision: 'deny' });
   assert.equal(
     new URL(cancelled.headers.get('location')).searchParams.get('error'),
