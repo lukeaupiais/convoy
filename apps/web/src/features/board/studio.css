@@ -223,6 +223,222 @@
 .custom-board.compact .custom-card strong {
   font-size: 11px;
 }
+/* The Configure board panel and the board grid; the List view styles live in tickets.css. */
+.board-settings {
+  margin: -3px 0 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 17px;
+}
+.board-settings-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.board-settings-heading strong,
+.board-settings-heading span {
+  display: block;
+}
+.board-settings-heading strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+.board-settings-heading span {
+  margin-top: 4px;
+}
+.board-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.board-settings-grid input,
+.board-settings-grid select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 0 8px;
+  min-width: 0;
+}
+.board-settings-grid fieldset {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 9px;
+  margin: 0;
+}
+.board-settings-grid legend {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  padding: 0 4px;
+}
+.board-filters {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.board-settings-grid > label,
+.board-filters > label,
+.board-integrations > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.board-integrations {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+}
+.board-integrations label,
+.board-integrations details {
+  display: grid;
+  gap: 6px;
+}
+.board-integrations > button {
+  justify-self: start;
+}
+.board-integration-connection {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.board-integration-connection label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.board-integration-connection input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+}
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--column-count), minmax(178px, 1fr));
+  gap: 14px;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  grid-column: 1/-1;
+}
+.board-column-head {
+  margin-bottom: 2px;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+.board-column-head span {
+  flex: 1;
+}
+.board-column-head .is-fixed {
+  flex: 0 0 auto;
+}
+.card-field-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.card-field-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.board-column-editor {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+  color: var(--color-text-muted);
+}
+.board-column-editor input[type='text'],
+.board-column-editor input:not([type]) {
+  flex: 1;
+}
+.board-column-editor input[type='color'] {
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+}
+.board-column-editor input[type='number'] {
+  width: 62px;
+}
+.board-template-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 9px;
+  margin-top: 15px;
+}
+.board-settings-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+.board-template-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.board-template-row select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 0 8px;
+}
+.board-message {
+  margin: 13px 0 0;
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .board-columns {
+    grid-template-columns: repeat(var(--column-count), minmax(195px, 1fr));
+  }
+  .board-studio-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .board-studio-actions {
+    width: 100%;
+  }
+  .board-search {
+    flex: 1;
+  }
+}
+@media (max-width: 600px) {
+  .board-studio {
+    padding: 6px 18px 30px;
+  }
+  .board-settings-grid,
+  .board-filters {
+    grid-template-columns: 1fr;
+  }
+  .board-settings-grid fieldset,
+  .board-columns {
+    grid-column: auto;
+  }
+  .board-template-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .board-template-row label {
+    grid-column: 1/-1;
+  }
+}
 @media (max-width: 800px) {
   .runtime-page {
     padding-inline: 18px;
