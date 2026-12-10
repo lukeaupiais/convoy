@@ -84,7 +84,7 @@ export function AgentRunBar({
   const hasChanges = Boolean(session.review?.status.trim() || session.review?.diff.trim() || files);
   return (
     <section
-      className={`agent-run-bar${running ? ' is-running' : ''}${compact ? ' compact-run' : ''}`}
+      className={`agent-run-bar${running ? ' is-running' : ''}${compact ? ' compact-run' : ''}${session.pending || session.pendingQuestion ? ' is-waiting' : ''}`}
       aria-label="Agent run"
     >
       {showStatus && (
@@ -143,7 +143,7 @@ export function AgentRunBar({
             <FileDiff size={13} /> <span>Review</span>
           </button>
         )}
-        {running && (
+        {running && !compact && (
           <button
             type="button"
             onClick={onStop}
