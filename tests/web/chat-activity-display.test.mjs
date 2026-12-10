@@ -97,10 +97,11 @@ function render(tools, session = {}) {
   );
 }
 
-test('completed operations stay collapsed while failures remain visible', () => {
+test('finished steps fold into one plain summary that says what failed', () => {
   const html = render([tool('succeeded', 'successful.txt'), tool('failed', 'failed.txt')]);
-  assert.doesNotMatch(html, /successful\.txt/);
-  assert.match(html, /failed\.txt/);
+  assert.doesNotMatch(html, /successful\.txt|failed\.txt/);
+  assert.match(html, /Read 2 files/);
+  assert.match(html, /class="tool-group-failed">· 1 failed/);
   assert.match(html, /aria-expanded="false"/);
 });
 
@@ -115,13 +116,12 @@ test('approval and running operations remain visible alongside collapsed success
   assert.match(html, /running\.txt/);
 });
 
-test('lost commands remain visible even if the tool has already returned successfully', () => {
+test('lost commands count as failed even if the tool has already returned successfully', () => {
   const html = render(
     [{ ...tool('succeeded', 'lost.txt'), callId: 'command', agentSessionId: 'agent' }],
     {
       commands: [{ callId: 'command', agentSessionId: 'agent', state: 'lost' }],
     },
   );
-  assert.match(html, /lost\.txt/);
-  assert.match(html, /Failed/);
+  assert.match(html, /· 1 failed/);
 });

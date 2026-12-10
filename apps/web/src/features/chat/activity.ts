@@ -159,18 +159,59 @@ export function toolLabel(t: ToolActivity) {
     detail: typeof detail === 'string' ? detail : undefined,
   };
 }
+const failedStatuses = ['failed', 'denied', 'stopped'];
+const files = (n: number) => (n === 1 ? 'a file' : `${n} files`);
+/** What a set of steps did, in plain words: "Searched the code, read 2 files, ran a command". */
+export function stepSummary(tools: Pick<ToolActivity, 'tool' | 'args'>[]) {
+  const count = new Map<string, number>();
+  const kind = (tool: string) =>
+    ['search_files', 'list_files', 'inspect_repository'].includes(tool)
+      ? 'code'
+      : ['write_file', 'apply_patch'].includes(tool)
+        ? 'edit'
+        : tool === 'shell' || tool === 'start_command'
+          ? 'run'
+          : tool;
+  for (const t of tools) count.set(kind(t.tool), (count.get(kind(t.tool)) ?? 0) + 1);
+  const shell = tools.filter((t) => t.tool === 'shell' || t.tool === 'start_command');
+  const parts = [...count].map(([k, n]) => {
+    if (k === 'code') return 'searched the code';
+    if (k === 'read_file') return `read ${files(n)}`;
+    if (k === 'edit') {
+      const paths = new Set(tools.filter((t) => kind(t.tool) === 'edit').map((t) => t.args.path));
+      return `edited ${files(paths.size || n)}`;
+    }
+    if (k === 'run')
+      return n === 1 &&
+        typeof shell[0]?.args.command === 'string' &&
+        shell[0].args.command.length <= 24
+        ? `ran ${shell[0].args.command}`
+        : n === 1
+          ? 'ran a command'
+          : `ran ${n} commands`;
+    if (k === 'web_search') return 'searched the web';
+    if (k === 'read_page') return n === 1 ? 'read a web page' : `read ${n} web pages`;
+    const name = toolName(k).toLowerCase();
+    return n === 1 ? name : `${name} (${n})`;
+  });
+  const text = parts.join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+/** The group's summary line, with the failed part kept apart so it can be shown in red. */
 export function toolGroupLabel(tools: ToolActivity[]) {
   const active = [...tools]
     .reverse()
     .find((tool) => ['queued', 'running', 'approval', 'approved'].includes(tool.status));
   if (active) {
     const label = toolLabel(active);
-    return active.status === 'approval'
-      ? `Approval needed · ${label.name}`
-      : `${label.name}${label.detail ? ` · ${label.detail}` : ''}`;
+    return {
+      text:
+        active.status === 'approval'
+          ? `Waiting for you · ${label.name}`
+          : `${label.name}${label.detail ? ` · ${label.detail}` : ''}`,
+      failed: '',
+    };
   }
-  const failed = tools.filter((tool) =>
-    ['failed', 'denied', 'stopped'].includes(tool.status),
-  ).length;
-  return `${countLabel(tools.length, 'operation')}${failed ? ` · ${failed} ${failed === 1 ? 'needs' : 'need'} attention` : ' completed'}`;
+  const failed = tools.filter((tool) => failedStatuses.includes(tool.status)).length;
+  return { text: stepSummary(tools), failed: failed ? `${failed} failed` : '' };
 }

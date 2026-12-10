@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Check,
   ChevronRight,
   FileSearch,
   FileText,
@@ -35,22 +34,31 @@ export function ToolGroup({
   working: boolean;
   act: (action: RuntimeAction, input: object) => Promise<void>;
 }) {
+  // Only work that is still going or waiting on you stays outside the folded summary;
+  // failures fold in too, and the summary says so in red.
   const needsAttention = (t: ToolActivity) => {
     const execution = session.commands?.find(
       (c) => c.callId === t.callId && c.agentSessionId === t.agentSessionId,
     );
     return (
       (t.approvalId === session.pending?.id && !!session.pending) ||
-      ['queued', 'running', 'approval', 'approved', 'failed', 'denied', 'stopped'].includes(
-        t.status,
-      ) ||
-      (!!execution &&
-        (['running', 'stopping', 'lost'].includes(execution.state) ||
-          (execution.state === 'exited' && (execution.code !== 0 || !!execution.reason))))
+      ['queued', 'running', 'approval', 'approved'].includes(t.status) ||
+      (!!execution && ['running', 'stopping'].includes(execution.state))
     );
   };
   const completed = tools.filter((t) => !needsAttention(t));
   const [expanded, setExpanded] = useState(false);
+  const summary = toolGroupLabel(
+    completed.map((t) => {
+      const execution = session.commands?.find(
+        (c) => c.callId === t.callId && c.agentSessionId === t.agentSessionId,
+      );
+      const broke =
+        execution?.state === 'lost' ||
+        (execution?.state === 'exited' && (execution.code !== 0 || !!execution.reason));
+      return broke ? { ...t, status: 'failed' as const } : t;
+    }),
+  );
   return (
     <section className="tool-group" aria-label="Agent activity">
       {!!completed.length && (
@@ -60,8 +68,9 @@ export function ToolGroup({
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
+          <span>{summary.text}</span>
+          {summary.failed && <span className="tool-group-failed">· {summary.failed}</span>}
           <ChevronRight size={14} className={expanded ? 'expanded' : ''} />
-          {toolGroupLabel(completed)}
         </button>
       )}
       {tools
@@ -85,10 +94,11 @@ function ToolIcon({ tool }: { tool: string }) {
 
 function resultSummary(output: Record<string, unknown> | undefined) {
   if (!output) return '';
-  if (typeof output.code === 'number') return `Exit ${output.code}`;
+  if (typeof output.code === 'number') return output.code === 0 ? '' : `Exit ${output.code}`;
   if (typeof output.replacements === 'number') return countLabel(output.replacements, 'edit');
   if (Array.isArray(output.hits)) return countLabel(output.hits.length, 'match', 'matches');
-  if (typeof output.text === 'string') return countLabel(output.text.length, 'character');
+  if (typeof output.text === 'string')
+    return countLabel(output.text.replace(/\n$/, '').split('\n').length, 'line');
   if (typeof output.path === 'string') return 'Saved';
   return '';
 }
@@ -180,8 +190,6 @@ function ToolCard({
           <ShieldQuestion size={16} />
         ) : effectiveStatus === 'running' ? (
           <LoaderCircle size={16} className="tool-spinner" />
-        ) : effectiveStatus === 'succeeded' ? (
-          <Check size={15} />
         ) : ['failed', 'denied', 'stopped'].includes(effectiveStatus) ? (
           <X size={15} />
         ) : (
@@ -192,7 +200,7 @@ function ToolCard({
           {label.detail && <small title={label.detail}>{label.detail}</small>}
         </span>
         <small className="tool-status">
-          {effectiveStatus === 'succeeded' ? resultSummary(output) || status : status}
+          {effectiveStatus === 'succeeded' ? resultSummary(output) : status}
         </small>
       </button>
       {running && (
