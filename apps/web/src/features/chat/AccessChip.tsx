@@ -56,11 +56,9 @@ export function AccessChip({
         }}
       >
         <ShieldCheck size={14} aria-hidden="true" />
-        {parts.map((part, index) => (
-          <span key={part} className={index === 0 ? 'access-chip-main' : undefined}>
-            {part}
-          </span>
-        ))}
+        <span>
+          {{ ask: 'Ask before acting', auto: 'Auto-approve', never: 'Never ask' }[access.approvals]}
+        </span>
         <ChevronDown size={13} aria-hidden="true" />
       </summary>
       <div className="composer-popover-panel access-menu" role="menu">

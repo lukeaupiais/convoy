@@ -666,46 +666,54 @@
 .app .chat-workspace .chat-composer-area {
   position: relative;
   z-index: 4;
-  width: min(820px, calc(100% - 32px));
+  width: min(720px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 8px 0 14px;
+  padding: 8px 0 10px;
   flex: none;
 }
+/* The composer: one rounded box, like Claude and ChatGPT. */
 .app .chat-workspace .chat-composer {
   overflow: visible;
-  background: var(--chat-card);
-  border: 1px solid var(--chat-line-strong);
-  border-radius: 0;
-  box-shadow: none;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 24px;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 .app .chat-workspace .chat-composer:focus-within {
-  box-shadow: none;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--color-text) 12%, transparent);
 }
 .app .chat-workspace .chat-composer textarea {
   display: block;
   width: 100%;
-  min-height: 62px;
-  max-height: 180px;
-  padding: 14px 15px 4px;
+  min-height: 52px;
+  max-height: 220px;
+  padding: 15px 20px 4px;
   resize: none;
   color: var(--chat-ink);
   background: transparent;
   border: 0;
   outline: 0;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.55;
 }
 .app .chat-workspace .chat-composer textarea::placeholder {
-  color: var(--chat-muted);
+  color: var(--color-text-subtle);
 }
 .app .chat-workspace .composer-bottom {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 5px 7px 7px 10px;
-  background: var(--chat-card);
-  border-top: 1px solid var(--chat-line);
+  gap: 4px;
+  min-height: 46px;
+  padding: 4px 10px 10px;
+  background: transparent;
+  border-top: 0;
+  border-radius: 0 0 24px 24px;
+}
+.app .chat-workspace .chat-footnote {
+  margin: 8px 0 0;
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  text-align: center;
 }
 .app .chat-workspace .attachment-toolbar {
   display: flex;
@@ -724,6 +732,21 @@
   border: 0;
   border-radius: 0;
 }
+.app .chat-workspace .attachment-menu > summary {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
+}
+.app .chat-workspace .attachment-menu > summary:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
 .app .chat-workspace .attachment-toolbar button:hover {
   color: var(--chat-ink);
   background: var(--chat-card);
@@ -733,13 +756,6 @@
 }
 .app .chat-workspace .chat-usage strong {
   color: var(--chat-ink);
-}
-.app .chat-workspace .chat-model-picker {
-  margin-left: auto;
-  min-width: 0;
-  max-width: 190px;
-  color: var(--chat-muted);
-  font-size: 10px;
 }
 .app .chat-workspace .composer-bottom .interrupt-send {
   width: auto;
@@ -753,14 +769,14 @@
 }
 .app .chat-workspace .chat-send {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   flex: none;
   place-items: center;
   color: var(--chat-ink);
   background: var(--chat-accent);
-  border: 1px solid var(--chat-line);
-  border-radius: 0;
+  border: 0;
+  border-radius: 50%;
   box-shadow: none;
 }
 .app .chat-workspace .chat-run-status,
@@ -961,7 +977,6 @@
   }
   .app .chat-workspace .chat-model-picker {
     order: 3;
-    max-width: 42%;
   }
   .app .chat-workspace .interrupt-send {
     order: 3;
@@ -1015,9 +1030,8 @@
   box-shadow: none;
 }
 .app .chat-workspace .chat-send:disabled {
-  background: var(--color-surface-hover);
+  background: var(--color-surface-selected);
   color: var(--color-text-subtle);
-  border-color: var(--color-border);
 }
 .app .chat-workspace .inline-question {
   background: var(--color-warning-bg);
@@ -1029,7 +1043,7 @@
   border-color: var(--color-danger);
 }
 .app .chat-workspace .chat-composer:focus-within {
-  border-color: var(--color-teal);
+  border-color: var(--color-border-strong);
 }
 .app .chat-workspace .conversation-items > button.selected {
   background: var(--color-surface-hover);

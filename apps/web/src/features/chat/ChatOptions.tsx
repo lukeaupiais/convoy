@@ -1,9 +1,9 @@
-import { ListChecks } from 'lucide-react';
+import { Check, ChevronDown, ListChecks, X } from 'lucide-react';
 import type { Session } from '../../shared/api/runtime';
-import { Select } from '../../shared/ui/Select';
+import { Menu } from '../../shared/ui/Menu';
 
-/** Plan mode: the agent researches and proposes a plan; Build it turns plan mode off and goes ahead. */
-export function PlanToggle({
+/** Plan mode shows as a chip only while it is on, like a mode pill in Claude; the + menu turns it on. */
+export function PlanChip({
   session,
   planReady,
   disabled,
@@ -16,21 +16,22 @@ export function PlanToggle({
   onChange: (plan: boolean) => void;
   onBuild: () => void;
 }) {
-  const on = !!session.planMode;
+  if (!session.planMode) return null;
   return (
     <>
-      <button
-        type="button"
-        className={`chat-plan-toggle${on ? ' on' : ''}`}
-        aria-pressed={on}
-        disabled={disabled}
-        title={on ? 'Plan mode is on: the agent plans and changes nothing' : 'Plan first'}
-        onClick={() => onChange(!on)}
-      >
-        <ListChecks size={15} aria-hidden="true" />
-        Plan
-      </button>
-      {on && planReady && (
+      <span className="chat-plan-chip" title="The agent plans and changes nothing">
+        <ListChecks size={14} aria-hidden="true" />
+        Plan first
+        <button
+          type="button"
+          aria-label="Turn off plan first"
+          disabled={disabled}
+          onClick={() => onChange(false)}
+        >
+          <X size={12} />
+        </button>
+      </span>
+      {planReady && (
         <button type="button" className="chat-plan-build" disabled={disabled} onClick={onBuild}>
           Build it
         </button>
@@ -40,34 +41,74 @@ export function PlanToggle({
 }
 
 const efforts = [
-  ['low', 'Low effort'],
-  ['medium', 'Medium effort'],
-  ['high', 'High effort'],
+  ['low', 'Low'],
+  ['medium', 'Medium'],
+  ['high', 'High'],
 ] as const;
+type Effort = (typeof efforts)[number][0];
 
-/** How hard the model thinks, for models that offer it. */
-export function EffortPicker({
-  session,
+/** One picker for the model and, where the model offers it, how hard it thinks. */
+export function ModelPicker({
+  choices,
+  model,
+  onModel,
+  modelLocked,
+  effort,
+  onEffort,
   disabled,
-  onChange,
 }: {
-  session: Session;
+  choices: { id: string; name: string }[];
+  model: string;
+  onModel: (id: string) => void;
+  modelLocked: boolean;
+  effort?: Effort;
+  onEffort?: (effort: Effort) => void;
   disabled: boolean;
-  onChange: (effort: 'low' | 'medium' | 'high') => void;
 }) {
+  const name = choices.find((choice) => choice.id === model)?.name ?? model;
   return (
-    <Select
-      className="chat-effort-picker"
-      aria-label="Effort"
-      value={session.reasoningEffort ?? 'low'}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value as 'low' | 'medium' | 'high')}
+    <Menu
+      label="Model"
+      className="chat-model-picker"
+      trigger={
+        <span className="chat-model-trigger">
+          {name}
+          {effort && effort !== 'low' && <small>{efforts.find(([v]) => v === effort)?.[1]}</small>}
+          <ChevronDown size={13} aria-hidden="true" />
+        </span>
+      }
     >
-      {efforts.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
+      {choices.map((choice) => (
+        <button
+          key={choice.id}
+          type="button"
+          role="menuitemradio"
+          aria-checked={choice.id === model}
+          disabled={disabled || modelLocked}
+          onClick={() => onModel(choice.id)}
+        >
+          <span>{choice.name}</span>
+          {choice.id === model && <Check size={14} aria-hidden="true" />}
+        </button>
       ))}
-    </Select>
+      {effort && onEffort && (
+        <>
+          <p className="chat-model-section">Effort</p>
+          {efforts.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={value === effort}
+              disabled={disabled}
+              onClick={() => onEffort(value)}
+            >
+              <span>{label}</span>
+              {value === effort && <Check size={14} aria-hidden="true" />}
+            </button>
+          ))}
+        </>
+      )}
+    </Menu>
   );
 }

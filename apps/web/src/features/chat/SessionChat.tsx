@@ -12,6 +12,8 @@ import {
   Pencil,
   RotateCcw,
   Undo2,
+  ListChecks,
+  Square,
 } from 'lucide-react';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { Select } from '../../shared/ui/Select';
@@ -58,7 +60,7 @@ import { keptMentions } from './composer-tokens';
 import './composer-suggest.css';
 import { BackgroundTasks, HelperRow } from './HelperTasks';
 import './helper-tasks.css';
-import { EffortPicker, PlanToggle } from './ChatOptions';
+import { ModelPicker, PlanChip } from './ChatOptions';
 import './chat-options.css';
 type Note = { id: string; text: string; createdAt: string };
 function tokenCount(value?: number) {
@@ -998,6 +1000,22 @@ export function SessionChat({
           onBusy={setAttaching}
           disabled={isStale || submitting || stopping || !canMessage}
           workspace={!!session?.workspace}
+          menuItems={
+            session &&
+            ((close) => (
+              <button
+                type="button"
+                aria-pressed={!!session.planMode}
+                disabled={isStale || stopping || submitting}
+                onClick={() => {
+                  close();
+                  void control('setChatOptions', { plan: !session.planMode });
+                }}
+              >
+                <ListChecks size={16} /> Plan first
+              </button>
+            ))
+          }
         >
           {(toolbar) => (
             <form
@@ -1012,11 +1030,9 @@ export function SessionChat({
                 ref={composerInput}
                 aria-label="Message"
                 placeholder={
-                  running
-                    ? 'Add direction for the next turn…'
-                    : suggestion
-                      ? `${suggestion}   Tab ↹`
-                      : `Message ${agentName(state, taskId)}…`
+                  suggestion && !running
+                    ? `${suggestion}   Tab ↹`
+                    : `${turns.length ? 'Reply to' : 'Message'} ${agentName(state, taskId)}…`
                 }
                 value={local.draft}
                 maxLength={12000}
@@ -1058,7 +1074,7 @@ export function SessionChat({
                   />
                 )}
                 {session && (
-                  <PlanToggle
+                  <PlanChip
                     session={session}
                     planReady={planReady}
                     disabled={isStale || stopping || submitting}
@@ -1075,26 +1091,19 @@ export function SessionChat({
                       : undefined
                   }
                 />
-                {session && state && offersEffort(state, model) && (
-                  <EffortPicker
-                    session={session}
-                    disabled={isStale || stopping}
-                    onChange={(effort) => void control('setChatOptions', { effort })}
-                  />
-                )}
-                <Select
-                  className="chat-model-picker"
-                  aria-label="Chat model"
-                  value={model}
-                  disabled={isStale || running || stopping}
-                  onChange={(e) => setModel(e.target.value)}
-                >
-                  {choices.map((choice) => (
-                    <option key={choice.id} value={choice.id}>
-                      {choice.name}
-                    </option>
-                  ))}
-                </Select>
+                <ModelPicker
+                  choices={choices}
+                  model={model}
+                  onModel={setModel}
+                  modelLocked={running}
+                  effort={
+                    session && state && offersEffort(state, model)
+                      ? (session.reasoningEffort ?? 'low')
+                      : undefined
+                  }
+                  onEffort={(effort) => void control('setChatOptions', { effort })}
+                  disabled={isStale || stopping}
+                />
                 <Dictation
                   draft={local.draft}
                   onDraft={(draft) => setLocal((s) => ({ ...s, draft }))}
@@ -1111,33 +1120,49 @@ export function SessionChat({
                     Steer now
                   </button>
                 )}
-                <button
-                  type="submit"
-                  className="chat-send"
-                  disabled={
-                    !canMessage ||
-                    isStale ||
-                    !hasInput ||
-                    attaching ||
-                    stopping ||
-                    submitting ||
-                    !ready
-                  }
-                  aria-label={running ? 'Queue message' : 'Send message'}
-                  title={
-                    !canMessage
-                      ? 'Complete the pending workflow action before sending'
-                      : running
-                        ? 'Queue for the next turn'
-                        : 'Send message'
-                  }
-                >
-                  <ArrowUp size={17} />
-                </button>
+                {running && !hasInput && !workflowManaged ? (
+                  <button
+                    type="button"
+                    className="chat-send chat-stop"
+                    disabled={isStale || submitting || stopping}
+                    aria-label={stopping ? 'Stopping' : 'Stop'}
+                    title={stopping ? 'Stopping' : 'Stop'}
+                    onClick={() => void control('stop')}
+                  >
+                    <Square size={12} fill="currentColor" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className="chat-send"
+                    disabled={
+                      !canMessage ||
+                      isStale ||
+                      !hasInput ||
+                      attaching ||
+                      stopping ||
+                      submitting ||
+                      !ready
+                    }
+                    aria-label={running ? 'Queue message' : 'Send message'}
+                    title={
+                      !canMessage
+                        ? 'Complete the pending workflow action before sending'
+                        : running
+                          ? 'Queue for the next turn'
+                          : 'Send message'
+                    }
+                  >
+                    <ArrowUp size={17} />
+                  </button>
+                )}
               </div>
             </form>
           )}
         </AttachmentComposer>
+        <p className="chat-footnote">
+          {agentName(state, taskId)} can make mistakes. Check its changes before you merge.
+        </p>
         {storageError && (
           <div className="chat-disclaimer" role="status">
             This browser can’t save drafts, so an unsent message is lost if you leave.
