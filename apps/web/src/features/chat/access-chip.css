@@ -1,30 +1,21 @@
 /* The chat's Files, Internet and Approvals, next to the attach button. */
-.app .chat-workspace .access-chip {
-  margin-right: auto;
-}
 .app .chat-workspace .composer-popover.access-chip > summary {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: auto;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--chat-line-strong);
-  border-radius: 7px;
-  font-size: 12px;
+  color: var(--color-text-muted);
+  border: 0;
+  border-radius: 16px;
+  font-size: 13.5px;
   white-space: nowrap;
 }
+.app .chat-workspace .composer-popover.access-chip > summary:hover,
 .app .chat-workspace .composer-popover.access-chip[open] > summary {
-  color: var(--chat-ink);
-  border-color: var(--color-teal);
-}
-.app .chat-workspace .composer-popover.access-chip > summary > span + span::before {
-  content: '·';
-  margin-right: 7px;
-  color: var(--color-text-subtle);
-}
-.app .chat-workspace .access-chip-main {
-  color: var(--chat-ink);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
 }
 .app .chat-workspace .access-menu {
   width: 230px;
@@ -80,9 +71,6 @@
 @media (max-width: 800px) {
   .app .chat-workspace .composer-popover.access-chip > summary {
     height: 44px;
-  }
-  .app .chat-workspace .composer-popover.access-chip > summary > span:not(.access-chip-main) {
-    display: none;
   }
   .app .chat-workspace .access-menu button {
     min-height: 44px;

@@ -1,42 +1,92 @@
-/* Plan mode and effort, in the composer beside the access chip and the model. */
-.app .chat-workspace .composer-bottom .chat-plan-toggle,
-.app .chat-workspace .composer-bottom .chat-plan-build {
-  display: flex;
-  width: auto;
+/* Plan chip, the + menu's extra items and the one model picker, in the composer. */
+.app .chat-workspace .chat-plan-chip {
+  display: inline-flex;
   height: 30px;
-  gap: 5px;
-  padding: 0 9px;
+  gap: 6px;
+  padding: 0 4px 0 10px;
   align-items: center;
-  color: var(--chat-muted);
-  background: transparent;
-  border: 1px solid var(--chat-line);
-  border-radius: 6px;
-  font-size: 12px;
-}
-.app .chat-workspace .composer-bottom .chat-plan-toggle:hover {
-  color: var(--chat-ink);
-}
-.app .chat-workspace .composer-bottom .chat-plan-toggle.on {
   color: var(--color-teal);
-  border-color: var(--color-teal);
+  background: var(--color-info-bg);
+  border-radius: 15px;
+  font-size: 13px;
+}
+.app .chat-workspace .chat-plan-chip button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
 }
 .app .chat-workspace .composer-bottom .chat-plan-build {
+  height: 30px;
+  padding: 0 12px;
   color: var(--color-on-accent);
   background: var(--color-teal);
-  border-color: var(--color-teal);
+  border: 0;
+  border-radius: 15px;
+  font-size: 13px;
 }
-.app .chat-workspace .chat-effort-picker {
+.app .chat-workspace .chat-model-picker {
   margin-left: auto;
-  max-width: 130px;
-  color: var(--chat-muted);
-  font-size: 10px;
 }
-.app .chat-workspace .chat-effort-picker + .chat-model-picker {
-  margin-left: 0;
+.app .chat-workspace .chat-model-picker .ui-menu-trigger {
+  width: auto;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 16px;
+}
+.app .chat-workspace .chat-model-trigger {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.app .chat-workspace .chat-model-trigger small {
+  color: var(--color-text-subtle);
+  font-size: 12.5px;
+}
+.app .chat-workspace .chat-model-picker .ui-menu-list {
+  top: auto;
+  bottom: calc(100% + 6px);
+  min-width: 220px;
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: 10px;
+}
+.app .chat-workspace .chat-model-picker .ui-menu-list > button {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  color: var(--color-text);
+  justify-content: space-between;
+  border-radius: 6px;
+}
+.app .chat-workspace .chat-model-section {
+  margin: 6px 0 2px;
+  padding: 6px 8px 2px;
+  color: var(--color-text-subtle);
+  border-top: 1px solid var(--color-border);
+  font-size: 12px;
+}
+.app .chat-workspace .composer-menu-extra {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-border);
+}
+.app .chat-workspace .composer-menu-extra button[aria-pressed='true'] {
+  color: var(--color-teal);
 }
 @media (max-width: 800px) {
-  .app .chat-workspace .composer-bottom .chat-plan-toggle,
-  .app .chat-workspace .composer-bottom .chat-plan-build {
+  .app .chat-workspace .chat-plan-chip,
+  .app .chat-workspace .composer-bottom .chat-plan-build,
+  .app .chat-workspace .chat-model-picker .ui-menu-trigger {
     height: 44px;
   }
 }

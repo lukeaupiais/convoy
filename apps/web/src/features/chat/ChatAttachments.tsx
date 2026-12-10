@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AtSign, FileText, Paperclip, X } from 'lucide-react';
+import { AtSign, FileText, Paperclip, Plus, X } from 'lucide-react';
 import { command, type ContextFile } from '../../shared/api/runtime';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 import { WorkflowArtifactContent } from '../workflows';
@@ -177,6 +177,7 @@ export function AttachmentComposer({
   onBusy,
   disabled,
   workspace,
+  menuItems,
   children,
 }: {
   sessionId: string;
@@ -186,6 +187,8 @@ export function AttachmentComposer({
   onBusy: (busy: boolean) => void;
   disabled: boolean;
   workspace: boolean;
+  /** More composer options in the same + menu, like Claude and ChatGPT. */
+  menuItems?: (close: () => void) => ReactNode;
   children: (toolbar: ReactNode) => ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -323,14 +326,14 @@ export function AttachmentComposer({
           />
           <details className="composer-popover attachment-menu" ref={menu}>
             <summary
-              aria-label="Attach files"
-              title="Attach files"
-              aria-disabled={disabled || busy || files.length >= 4}
+              aria-label="Add files and more"
+              title="Add files and more"
+              aria-disabled={disabled}
               onClick={(e) => {
-                if (disabled || busy || files.length >= 4) e.preventDefault();
+                if (disabled) e.preventDefault();
               }}
             >
-              <Paperclip size={17} />
+              <Plus size={18} />
             </summary>
             <div className="composer-popover-panel">
               <button
@@ -341,7 +344,7 @@ export function AttachmentComposer({
                   input.current?.click();
                 }}
               >
-                <Paperclip size={16} /> Files or images
+                <Paperclip size={16} /> Add files or photos
               </button>
               {workspace && (
                 <button
@@ -354,6 +357,13 @@ export function AttachmentComposer({
                 >
                   <AtSign size={16} /> Workspace file
                 </button>
+              )}
+              {menuItems && (
+                <div className="composer-menu-extra">
+                  {menuItems(() => {
+                    if (menu.current) menu.current.open = false;
+                  })}
+                </div>
               )}
             </div>
           </details>
