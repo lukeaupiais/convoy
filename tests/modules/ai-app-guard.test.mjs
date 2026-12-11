@@ -39,9 +39,9 @@ test("AI apps see and change only what each project's organization allows", asyn
   );
   assert.deepEqual(state.users, [{ id: 'u1' }]);
 
-  await guarded.command('updateTicket', { ticketId: 1 });
+  await guarded.command('updateTicket', { taskId: 1 });
   await guarded.command('readTicketActivity', { ticketId: 2 });
-  await assert.rejects(() => guarded.command('updateTicket', { ticketId: 2 }), /only read/);
+  await assert.rejects(() => guarded.command('updateTicket', { taskId: 2 }), /only read/);
   await assert.rejects(
     () => guarded.command('readTicketActivity', { ticketId: 3 }),
     /does not let/,

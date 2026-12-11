@@ -37,9 +37,11 @@ export function guardAiApp(api, levels) {
       return run;
     }
     let projectId = input.projectId;
-    if (projectId === undefined && input.ticketId !== undefined)
+    // updateTicket names its ticket `taskId`; the other ticket commands say `ticketId`.
+    const ticketId = input.ticketId ?? input.taskId;
+    if (projectId === undefined && ticketId !== undefined)
       projectId = (await api.snapshot()).tickets?.find(
-        (ticket) => ticket.id === Number(input.ticketId),
+        (ticket) => ticket.id === Number(ticketId),
       )?.projectId;
     check(projectId, !READ_ACTIONS.has(action));
     return api.command(action, input);
