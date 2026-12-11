@@ -407,9 +407,7 @@ export function TicketDetails({
   const projectBoards = state.boards.filter(
     (board) =>
       board.projectIds.includes(ticket.projectId) &&
-      (!board.filters.origins?.length || board.filters.origins.includes('convoy')) &&
-      (!board.filters.workTypes?.length ||
-        board.filters.workTypes.includes(board.creationWorkType ?? 'task')),
+      (!board.filters.origins?.length || board.filters.origins.includes('convoy')),
   );
   const threadSources = (ticket.externalLinks ?? []).flatMap((link) => {
     const connection = state.ticketConnections?.find((source) => source.id === link.connectionId);

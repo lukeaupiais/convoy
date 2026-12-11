@@ -201,6 +201,13 @@ function groupEveryBoardByStatus(state, visible) {
   }
 }
 
+/** The type a board gives new tickets: its own, unless its work type filter would hide that type. */
+export function boardCreationType(b) {
+  const shown = b?.filters?.workTypes;
+  const own = b?.creationWorkType ?? 'task';
+  return shown?.length && !shown.includes(own) ? shown[0] : own;
+}
+
 export function createBoards({ state, save, projects, ticket, referencedColumn = () => false, referencedBoard = () => false, writeStatus }) {
   state.boards ??= [];
   state.boardTemplates ??= [];
