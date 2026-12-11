@@ -229,6 +229,15 @@ test('a board fed by one import also takes native tickets, and moving one fires 
   assert.equal(moved?.toColumnId, 'doing');
 });
 
+test('a board filtered to a work type creates tickets of that type', async () => {
+  const { catalog } = fixture({});
+  const support = await catalog.command({ action: 'saveBoard', name: 'Support', projectIds: ['alpha'], creationWorkType: 'task',
+    columns: [{ id: 'open', name: 'Open' }], filters: { workTypes: ['support'] } });
+  const made = await catalog.command({ action: 'createTicket', requestId: 'typed-1', boardId: support.id, projectId: 'alpha', title: 'Customer question' });
+  assert.equal(made.workType, 'support');
+  assert.deepEqual(catalog.boards.visibleTickets(support).map(t => t.id), [made.id]);
+});
+
 test('adding participant mappings to a linked source preserves its baseline and classifies only new messages', async () => {
   const sourceMessages = [
     { remoteId: 'legacy-1', body: 'Original procurement request', authorRole: 'procurement-contact', createdAt: '2026-09-23T12:00:00Z' },
