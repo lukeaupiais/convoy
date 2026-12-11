@@ -33,6 +33,23 @@ export function createWorkTypes({ state }) {
     for (const value of state.projects ?? []) value.workTypes ??= defaultWorkTypes();
   };
   ensure();
+  // Tickets can carry a type the project's list lacks, such as imported support tickets from
+  // before work types existed. Add those back so the tickets stay editable and filterable.
+  for (const value of state.projects ?? []) {
+    const listed = new Set(value.workTypes.map((type) => type.id));
+    for (const t of state.tickets ?? []) {
+      const id = t.workType ?? 'task';
+      if (t.projectId !== value.id || listed.has(id) || !/^[a-z][a-z0-9-]{0,39}$/.test(id))
+        continue;
+      listed.add(id);
+      value.workTypes.push({
+        id,
+        name: id[0].toUpperCase() + id.slice(1).replace(/-/g, ' '),
+        icon: 'circle',
+        color: 'grey',
+      });
+    }
+  }
   const typesOf = (projectId) => project(projectId)?.workTypes ?? defaultWorkTypes();
   const known = (projectId, id) => typesOf(projectId).some((type) => type.id === id);
   const topLevel = (projectId, id) =>

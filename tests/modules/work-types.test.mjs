@@ -85,3 +85,13 @@ test('a ticket with a parent cannot become top-level', () => {
   assert.throws(() => types.checkChange(state.tickets[1], 'epic'), /Remove the parent/);
   types.checkChange(state.tickets[2], 'milestone');
 });
+
+test('a type that tickets already use is added to the project list', () => {
+  const state = {
+    projects: [{ id: 'alpha', workTypes: defaultWorkTypes() }],
+    tickets: [{ id: 1, projectId: 'alpha', workType: 'support' }],
+  };
+  const types = createWorkTypes({ state });
+  assert.ok(types.known('alpha', 'support'));
+  assert.equal(state.projects[0].workTypes.at(-1).name, 'Support');
+});
