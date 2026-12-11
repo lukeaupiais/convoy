@@ -165,7 +165,9 @@ function page(res, status, html, returnTo) {
     'Cache-Control': 'no-store',
     'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action ${formAction}; frame-ancestors 'none'`,
     'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
+    // Not no-referrer: under it Chrome sends `Origin: null` with the page's own form posts,
+    // which the origin check refuses. same-origin still sends nothing to other sites.
+    'Referrer-Policy': 'same-origin',
   });
   res.end(html);
   return true;
