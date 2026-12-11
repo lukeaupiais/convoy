@@ -97,6 +97,8 @@ test('AI apps sign in through OAuth and reach only MCP on the connector listener
   });
   const signIn = await fetch(`${base}/oauth/authorize?${params}`);
   assert.equal(signIn.status, 200);
+  // Browsers send `Origin: null` with form posts from a no-referrer page; the posts need the origin.
+  assert.equal(signIn.headers.get('referrer-policy'), 'same-origin');
   assert.match(await signIn.text(), /Connect ChatGPT to Convoy/);
   const bad = await fetch(`${base}/oauth/authorize?${params}`.replace('chatgpt.com', 'evil.com'));
   assert.equal(bad.status, 400);
