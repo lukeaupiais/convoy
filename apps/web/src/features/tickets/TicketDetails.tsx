@@ -407,7 +407,6 @@ export function TicketDetails({
   const projectBoards = state.boards.filter(
     (board) =>
       board.projectIds.includes(ticket.projectId) &&
-      !board.filters.importBindingIds?.length &&
       (!board.filters.origins?.length || board.filters.origins.includes('convoy')) &&
       (!board.filters.workTypes?.length ||
         board.filters.workTypes.includes(board.creationWorkType ?? 'task')),
