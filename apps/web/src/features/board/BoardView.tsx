@@ -104,6 +104,7 @@ export const BoardView = memo(function BoardView({
         (!f.origins?.length || f.origins.includes(t.origin ?? 'convoy')) &&
         (!f.workTypes?.length || f.workTypes.includes(t.workType ?? 'task')) &&
         (!f.importBindingIds?.length ||
+          t.origin !== 'external' ||
           (state.ticketImportMemberships ?? []).some(
             (m) => m.ticketId === t.id && f.importBindingIds?.includes(m.bindingId),
           )) &&
@@ -288,8 +289,7 @@ export const BoardView = memo(function BoardView({
                       />
                       {runtimeAvailable &&
                         (!board.filters.origins?.length ||
-                          board.filters.origins.includes('convoy')) &&
-                        !board.filters.importBindingIds?.length && (
+                          board.filters.origins.includes('convoy')) && (
                           <button
                             className="column-add"
                             aria-label={`Add ticket to ${column.name}`}

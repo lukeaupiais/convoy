@@ -212,6 +212,23 @@ test('one project uses source membership and work type to feed separate boards',
   assert.equal(state.tickets.length, 2);
 });
 
+test('a board fed by one import also takes native tickets, and moving one fires its rules', async () => {
+  const { catalog, state } = fixture({ listIssuesPage: async () => ({ items: [{ id: 'remote-20', identifier: 'SUP-20', title: 'Imported report' }] }) });
+  const { source } = await setup(catalog);
+  const binding = await catalog.command({ action: 'saveTicketImportBinding', connectionId: source.id, projectId: 'alpha', name: 'Support queue', workType: 'support' });
+  const second = await catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'linear', name: 'Other', teamId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', credentialEnv: 'CONVOY_LINEAR_TOKEN_TEST' });
+  const other = await catalog.command({ action: 'saveTicketImportBinding', connectionId: second.id, projectId: 'alpha', name: 'Other queue', workType: 'support' });
+  const support = await catalog.command({ action: 'saveBoard', name: 'Support', projectIds: ['alpha'], creationWorkType: 'support',
+    columns: [{ id: 'todo', name: 'To do' }, { id: 'doing', name: 'In progress' }], filters: { workTypes: ['support'], importBindingIds: [binding.id] } });
+  await catalog.command({ action: 'syncTicketImportBinding', id: other.id });
+  assert.equal(catalog.boards.visibleTickets(support).length, 0, 'tickets from another import stay off the board');
+  const native = await catalog.command({ action: 'createTicket', requestId: 'native-1', boardId: support.id, projectId: 'alpha', title: 'Reported in chat', status: 'To do' });
+  assert.deepEqual(catalog.boards.visibleTickets(support).map(t => t.id), [native.id]);
+  await catalog.command({ action: 'updateTicket', taskId: native.id, revision: native.revision, patch: { status: 'In progress' } });
+  const moved = state.workFacts.find(fact => fact.event === 'ticket_moved' && fact.ticketId === native.id && fact.boardId === support.id);
+  assert.equal(moved?.toColumnId, 'doing');
+});
+
 test('adding participant mappings to a linked source preserves its baseline and classifies only new messages', async () => {
   const sourceMessages = [
     { remoteId: 'legacy-1', body: 'Original procurement request', authorRole: 'procurement-contact', createdAt: '2026-09-23T12:00:00Z' },

@@ -251,7 +251,8 @@ export function createBoards({ state, save, projects, ticket, referencedColumn =
       const f = boardValue.filters ?? {};
       if (f.origins?.length && !f.origins.includes(t.origin ?? 'convoy')) return false;
       if (f.workTypes?.length && !f.workTypes.includes(t.workType ?? 'task')) return false;
-      if (f.importBindingIds?.length && !state.ticketImportMemberships?.some(m => m.ticketId === t.id && f.importBindingIds.includes(m.bindingId))) return false;
+      // Boards are hybrid: the import filter picks which synced tickets show, and Convoy's own tickets always do.
+      if (f.importBindingIds?.length && t.origin === 'external' && !state.ticketImportMemberships?.some(m => m.ticketId === t.id && f.importBindingIds.includes(m.bindingId))) return false;
       if (f.statuses?.length && !f.statuses.includes(t.status)) return false;
       if (f.labels?.length && !f.labels.includes(t.label)) return false;
       if (f.agents?.length && !f.agents.includes(t.agent)) return false;
