@@ -125,10 +125,15 @@ export function createAgentExecution({
           throw new Error('Uploading a file from this computer needs Whole computer access. Ask with request_access (files: computer), or ask the user to share the file in the chat.');
         return browser.upload(s.id, args.ref, await localFile(args.path), { allow, local: localApp(s) });
       }
-      const shared = s.messages.some(message => message.role === 'user' &&
-        message.attachments?.some(attachment => attachment.id === args.attachmentId));
-      if (!shared) throw new Error('The user must share the file in this chat before it can be uploaded.');
-      const { meta, bytes } = await contextFiles.read(s, args.attachmentId);
+      // Long IDs are easy to mistype: a file's name works too, and a chat's only file is that file.
+      const shared = s.messages.filter(message => message.role === 'user').flatMap(message => message.attachments ?? []);
+      const file = shared.find(attachment => attachment.id === args.attachmentId) ??
+        shared.find(attachment => attachment.name === args.attachmentId) ??
+        (shared.length === 1 ? shared[0] : undefined);
+      if (!file) throw new Error(shared.length
+        ? `No shared file matches. Shared files: ${shared.map(attachment => `${attachment.name} (${attachment.id})`).join(', ')}.`
+        : 'The user must share the file in this chat before it can be uploaded.');
+      const { meta, bytes } = await contextFiles.read(s, file.id);
       return browser.upload(s.id, args.ref, { name: meta.name, mimeType: meta.mime, buffer: bytes },
         { allow, local: localApp(s) });
     },
@@ -738,7 +743,8 @@ export function createAgentExecution({
         },
       };
       const options = {
-        maxRounds: instance ? (step.maxRounds ?? 20) : 20,
+        // A chat works like a desktop agent: long forms take many steps.
+        maxRounds: instance ? (step.maxRounds ?? 20) : 60,
         finalizationRounds: instance ? (step.finalizationRounds ?? 0) : 0,
         workspace: s.workspace?.path,
         parallelTools: [
