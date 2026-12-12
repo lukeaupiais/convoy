@@ -201,3 +201,18 @@ test('stored skill catalogue exposes organization ownership without leaking priv
   assert.equal(legacy[0].organizationId,'personal');
   assert.equal(c.command({action:'exportSkill',organizationId:'north',name:'review-work',version:1}).files['SKILL.md'],north['SKILL.md']);
 });
+
+test('a pinned profile keeps a Convoy tool whose definition changed, until its version changes',()=>{
+  const {c,state}=catalog();
+  const p=c.command({action:'publishProfile',id:'search',name:'Search',tools:['convoy.web_search'],skills:[]});
+  const s={};c.pin(s,p);
+  const reason=()=>c.preview(s).tools.find(t=>t.name==='web_search').reason ?? '';
+  assert.doesNotMatch(reason(),/definition changed/);
+  const stored=state.capabilityProfiles.find(profile=>profile.id==='search');
+  stored.tools[0].hash='0'.repeat(64);
+  if (s.capabilityProfile) s.capabilityProfile.tools[0].hash='0'.repeat(64);
+  assert.doesNotMatch(reason(),/definition changed/,'a newer definition of the same tool version stays available');
+  stored.tools[0].version=0;
+  if (s.capabilityProfile) s.capabilityProfile.tools[0].version=0;
+  assert.match(reason(),/definition changed/,'another tool version needs a fresh profile');
+});
