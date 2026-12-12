@@ -141,6 +141,7 @@ test(
               }, 300));
             </script>`),
     };
+    await assert.rejects(browser.read('chat-2', gates), /Open the page again/);
     const opened = await browser.open('chat-2', 'http://localhost:3000/jobs', gates);
     assert.match(opened.text, /AI Engineer/);
     assert.deepEqual(opened.elements, [

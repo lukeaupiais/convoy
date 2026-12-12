@@ -288,7 +288,11 @@ export function createAgentBrowser({
           throw new SiteNotAllowed(target.hostname);
         await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
       }),
-    read: (key, gates) => act(key, gates, async () => {}),
+    read: (key, gates) =>
+      act(key, gates, async (page) => {
+        if (page.url() === 'about:blank')
+          throw new Error('No page is open: the browser may have restarted. Open the page again with browser_open.');
+      }),
     click: (key, ref, gates) =>
       act(key, gates, async (page) => {
         await element(page, ref).click({ timeout: 10000 });
