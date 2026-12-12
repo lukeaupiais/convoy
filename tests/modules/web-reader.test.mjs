@@ -4,6 +4,7 @@ import {
   createWebReader,
   pageText,
   searchResults,
+  bingResults,
 } from '../../apps/daemon/src/adapters/web-reader.mjs';
 
 const publicResolver = async () => [{ address: '93.184.216.34', family: 4 }];
@@ -44,6 +45,38 @@ test('search results unwrap DuckDuckGo links and skip ads', () => {
   assert.deepEqual(searchResults(html, 5), [
     { title: 'Node.js', url: 'https://nodejs.org/en', snippet: 'JavaScript runtime' },
   ]);
+});
+
+test('Bing results unwrap its tracking links and skip its own pages', () => {
+  const target = Buffer.from('https://jobs.example.com/ai-engineer').toString('base64url');
+  const html = `
+    <li class="b_algo" data-id><h2><a href="https://www.bing.com/ck/a?!&amp;&amp;p=x&amp;u=a1${target}&amp;ntb=1">AI <strong>Engineer</strong></a></h2>
+      <div class="b_caption"><p class="b_lineclamp2">Remote in <strong>Brazil</strong></p></div></li>
+    <li class="b_algo"><h2><a href="https://www.bing.com/images/search?q=x">Images</a></h2></li>`;
+  assert.deepEqual(bingResults(html, 5), [
+    { title: 'AI Engineer', url: 'https://jobs.example.com/ai-engineer', snippet: 'Remote in Brazil' },
+  ]);
+});
+
+test('search falls back to DuckDuckGo when Bing fails, and asks for a site only when nothing answers', async () => {
+  const bing = 'https://www.bing.com/search?q=ai+jobs&setlang=en';
+  const ddg = 'https://html.duckduckgo.com/html/';
+  const duck = () =>
+    page(`<div class="result"><a class="result__a" href="https://jobs.example.com/">Jobs</a></div>`);
+  const web = reader({ [bing]: () => page('blocked', { status: 403 }), [ddg]: duck });
+  assert.deepEqual((await web.search('ai jobs', { allow: everywhere })).results, [
+    { title: 'Jobs', url: 'https://jobs.example.com/', snippet: '' },
+  ]);
+  const onlyDuck = reader({ [ddg]: duck });
+  assert.equal(
+    (await onlyDuck.search('ai jobs', { allow: (host) => host === 'html.duckduckgo.com' })).results.length,
+    1,
+  );
+  const unreachable = reader({ [ddg]: () => Promise.reject(new Error('fetch failed')) });
+  await assert.rejects(
+    unreachable.search('ai jobs', { allow: (host) => host !== 'www.bing.com' }),
+    (error) => error.site === 'www.bing.com',
+  );
 });
 
 test('a page is read in parts and points at the next part', async () => {
