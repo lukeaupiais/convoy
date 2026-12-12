@@ -523,7 +523,7 @@ export const webTools = [
     parameters: object(
       {
         ref: { type: 'integer', minimum: 1, maximum: 1000 },
-        attachmentId: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+        attachmentId: { type: 'string', minLength: 1, maxLength: 300, description: 'The shared file\'s attachment ID, or its file name.' },
         path: { type: 'string', minLength: 2, maxLength: 1000, description: 'Full path of a file on this computer.' },
       },
       ['ref'],
