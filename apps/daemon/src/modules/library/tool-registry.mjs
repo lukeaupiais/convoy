@@ -662,7 +662,8 @@ export const toolRegistry = [...filesystemTools, ...conversationTools, ...harnes
                 : 'harness';
     return {
       id: 'convoy.' + tool.name,
-      version: 1,
+      // Raise a tool's version when a change should make profiles that selected it pick it again.
+      version: tool.version ?? 1,
       name: tool.name,
       description: tool.description,
       group,

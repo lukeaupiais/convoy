@@ -326,7 +326,9 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       else if (t.group === 'knowledge' && !pinned?.knowledge?.collectionIds?.length)
         reason = 'No knowledge selected';
       else if (t.group !== 'harness' && pinned && !selected) reason = 'Not selected in profile';
-      else if (selected && selected.hash !== toolHash(t))
+      // Convoy's own tools change with Convoy, and a profile keeps them until a tool's version
+      // changes. An extension tool must match its reviewed definition exactly.
+      else if (selected && selected.hash !== toolHash(t) && (t.executor === 'extension' || selected.version !== t.version))
         reason = 'Tool definition changed; publish and apply a fresh profile';
       else if (t.executor === 'extension' && step && step.permissions !== 'full')
         reason = 'Extension tools require full workflow permissions';
