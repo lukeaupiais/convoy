@@ -22,6 +22,7 @@ export function createCodexSubscriptionProvider(options = {}) {
       return structuredClone(codexSubscriptionModels);
     },
     generate,
+    webSearch: createCodexSubscriptionSearch(options),
   });
 }
 

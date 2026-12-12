@@ -261,5 +261,48 @@ export function createProviderGateway({
     await audit(auditEntry({ input, context, grant, plan, outcome: 'completed', classification: 'completed', usage: image.usage }));
     return { ...image, model: plan.offering.displayName ?? plan.offering.upstreamModelId };
   }
-  return Object.freeze({ describeModel, isLegacyModel, generate, imageRoute, generateImage });
+  /** A web search by the chat's own routed model, when its provider searches the web (ChatGPT does). */
+  async function webSearch(input) {
+    const { context, routeId, sessionId, turnId, signal } = input;
+    if (!(await authorizeContext(context, 'coding')))
+      throw new Error('Provider dispatch is no longer authorized.');
+    const grant = await routing.resolveGrant({ context, routeId, purpose: 'coding', sessionId, turnId });
+    const plan = await routing.prepareDispatch(grant.id, { policyRevision: context.policyRevision });
+    const adapter = adapters.adapterFor(plan.connection);
+    if (typeof adapter.webSearch !== 'function') {
+      await routing.recordOutcome(grant.id, { classification: 'not-sent', evidence: { message: 'This provider has no web search.' } });
+      return undefined;
+    }
+    const credential = await credentialBroker.resolve({
+      organizationId: plan.grant.organizationId,
+      providerConnectionId: plan.connection.id,
+      credentialRef: plan.connection.credentialRef,
+      purpose: 'generate',
+      actor: actor(context),
+      sessionId,
+      turnId,
+      grantId: grant.id,
+      policyRevision: context.policyRevision,
+      signal,
+    });
+    await audit(auditEntry({ input, context, grant, plan, outcome: 'started' }));
+    try {
+      const results = await adapter.webSearch({
+        model: plan.offering.upstreamModelId,
+        query: input.query,
+        limit: input.limit,
+        token: credential.value,
+        signal,
+      });
+      await routing.recordOutcome(grant.id, { classification: 'completed' });
+      await audit(auditEntry({ input, context, grant, plan, outcome: 'completed', classification: 'completed' }));
+      return results;
+    } catch (error) {
+      const classification = error.providerOutcome ?? 'uncertain';
+      await routing.recordOutcome(grant.id, { classification, evidence: { message: error.publicMessage ?? 'Provider dispatch failed.' } });
+      await audit(auditEntry({ input, context, grant, plan, outcome: classification === 'uncertain' ? 'uncertain' : 'failed', classification }));
+      throw error;
+    }
+  }
+  return Object.freeze({ describeModel, isLegacyModel, generate, imageRoute, generateImage, webSearch });
 }

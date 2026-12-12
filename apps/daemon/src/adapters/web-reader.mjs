@@ -176,7 +176,6 @@ export function braveResults(html, limit) {
  * a check.
  */
 export function createWebReader({
-  hosted,
   fetcher = fetch,
   resolver = lookup,
   dispatcherFactory = pinnedDispatcher,
@@ -298,11 +297,11 @@ export function createWebReader({
    * so a site: search keeps only that site's pages, trying the site's name as a
    * word when needed; when none turn up, the results say they come from anywhere.
    */
-  async function search(query, { allow, limit = 8, signal, via } = {}) {
+  async function search(query, { allow, limit = 8, signal, hosted } = {}) {
     // The model provider's own web search, as in the ChatGPT apps, when the chat may use the whole web.
-    if (hosted && via) {
+    if (hosted) {
       try {
-        const results = await hosted({ query, limit, signal, ...via });
+        const results = (await hosted({ query, limit, signal })) ?? [];
         if (results.length) return { query, results };
       } catch (error) {
         if (signal?.aborted) throw error;

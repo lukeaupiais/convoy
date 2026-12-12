@@ -1,6 +1,6 @@
 import { createApp, createConnectorApp } from '../http/app.mjs';
 import { createPreviews } from '../http/preview-server.mjs';
-import { models, generate, provider, hostedSearch } from '../adapters/providers/provider.mjs';
+import { models, generate, provider } from '../adapters/providers/provider.mjs';
 import { createAnthropicProvider } from '../adapters/providers/anthropic-messages.mjs';
 import { createCodexSubscriptionProvider } from '../adapters/providers/codex-subscription.mjs';
 import { createAuth } from '../adapters/auth/auth.mjs';
@@ -133,7 +133,7 @@ async function main() {
     provider,
     auth,
     previews,
-    web: createWebReader({ hosted: hostedSearch }),
+    web: createWebReader(),
     browser,
     runners: createRunners({ deployment: createWorkerDeployment({ directory: workerDirectory }) }),
     deployment,

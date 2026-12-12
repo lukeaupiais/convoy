@@ -83,18 +83,17 @@ test('the provider search answers first, and the engines step in when it fails',
   const found = [{ title: 'Jobs', url: 'https://jobs.example.com/', snippet: '' }];
   let asked;
   const hosted = async (input) => { asked = input; return found; };
-  const web = createWebReader({ hosted, resolver: publicResolver, dispatcherFactory: () => undefined, fetcher: async () => { throw new Error('no engine'); } });
-  assert.deepEqual((await web.search('ai jobs', { allow: everywhere, via: { token: 't', model: 'm' } })).results, found);
-  assert.equal(asked.model, 'm');
+  const web = createWebReader({ resolver: publicResolver, dispatcherFactory: () => undefined, fetcher: async () => { throw new Error('no engine'); } });
+  assert.deepEqual((await web.search('ai jobs', { allow: everywhere, hosted })).results, found);
+  assert.equal(asked.query, 'ai jobs');
   const failing = createWebReader({
-    hosted: async () => { throw new Error('down'); },
     resolver: publicResolver,
     dispatcherFactory: () => undefined,
     fetcher: async (url) => String(url).startsWith('https://www.bing.com/')
       ? page(`<li class="b_algo"><h2><a href="https://jobs.example.com/">Jobs</a></h2></li>`)
       : page('', { status: 503 }),
   });
-  assert.equal((await failing.search('ai jobs', { allow: everywhere, via: { token: 't', model: 'm' } })).results[0].url, 'https://jobs.example.com/');
+  assert.equal((await failing.search('ai jobs', { allow: everywhere, hosted: async () => { throw new Error('down'); } })).results[0].url, 'https://jobs.example.com/');
 });
 
 test('a site: search keeps that site\'s pages, and says so when there are none', async () => {

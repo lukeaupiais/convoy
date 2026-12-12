@@ -112,11 +112,7 @@ export function createAgentExecution({
   }
   const browserMutations = new Set(['browser_click', 'browser_click_at', 'browser_press', 'browser_type', 'browser_fill', 'browser_select', 'browser_upload']);
   const webCalls = {
-    web_search: async (s, args, allow, signal) => web.search(args.query, {
-      allow, limit: args.limit, signal,
-      ...(chatAccess.wholeWeb(s) && providerGateway.isLegacyModel(s.model)
-        ? { via: { token: await auth.token(signal), model: s.model } } : {}),
-    }),
+    web_search: (s, args, allow, signal, hosted) => web.search(args.query, { allow, limit: args.limit, signal, hosted }),
     read_page: (s, args, allow, signal) => web.read(args.url, { allow, offset: args.offset, signal }),
     browser_open: (s, args, allow) => browser.open(s.id, args.url, { allow, local: localApp(s) }),
     browser_click: (s, args, allow) => browser.click(s.id, args.ref, { allow, local: localApp(s) }),
@@ -171,7 +167,7 @@ export function createAgentExecution({
    * Web search, page reading and the browser. Each site is checked against the
    * chat's Internet setting; one it doesn't cover is asked for in the chat, once.
    */
-  async function webTool(s, call, signal) {
+  async function webTool(s, call, signal, hosted) {
     if (!(call.name.startsWith('browser_') ? browser : web))
       throw new Error('This Convoy server has no web access for agents.');
     const allow = (host) => chatAccess.reaches(s, host);
@@ -182,7 +178,7 @@ export function createAgentExecution({
         try {
           if (call.name.startsWith('browser_') && s.browser?.control === 'you')
             throw new Error('The person is using the browser. Wait until they give it back, then use browser_read.');
-          const result = await webCalls[call.name](s, call.arguments, allow, signal);
+          const result = await webCalls[call.name](s, call.arguments, allow, signal, hosted);
           if (call.name.startsWith('browser_')) showBrowser(s, result);
           return { ...result, note: UNTRUSTED };
         } catch (error) {
@@ -541,7 +537,17 @@ export function createAgentExecution({
                 s.inFlightTool = { name: call.name, callId: call.id, mutating: true };
                 await store.save();
               }
-              output = await webTool(s, call, signal);
+              // With the whole web open, the chat's own model searches, as in the ChatGPT apps.
+              const hosted = call.name === 'web_search' && routeContext && chatAccess.wholeWeb(s)
+                ? (input) => providerGateway.webSearch({
+                    ...input,
+                    context: routeContext,
+                    routeId: s.model,
+                    sessionId: s.currentAgentSessionId ?? s.id,
+                    turnId: `${providerTurnKey}:search:${call.id}`,
+                  })
+                : undefined;
+              output = await webTool(s, call, signal, hosted);
               if (call.name === 'browser_screenshot') screenshot = (await browser.markedFrame(s.id)) ?? browser.frame(s.id)?.bytes;
             } else if (call.name === 'ask_user') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
