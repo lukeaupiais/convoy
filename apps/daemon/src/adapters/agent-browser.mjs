@@ -31,7 +31,7 @@ async function findBrowser(chromium) {
  */
 function markElements() {
   const selector =
-    'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=tab],[role=menuitem],[contenteditable=""],[contenteditable=true]';
+    'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=tab],[role=menuitem],[role=option],[contenteditable=""],[contenteditable=true]';
   const lines = [];
   let ref = 0;
   for (const element of document.querySelectorAll('[data-convoy-ref]'))
@@ -104,13 +104,24 @@ function markElements() {
       }
       return '';
     })();
+    // Custom dropdowns show their choice beside the input, not in it.
+    const shown = () => {
+      if (kind !== 'combobox' || element.value) return '';
+      let node = element.parentElement;
+      for (let depth = 0; node && depth < 3; depth++, node = node.parentElement) {
+        if (node.querySelectorAll('input,select,textarea').length > 1) return '';
+        const text = node.innerText?.trim();
+        if (text && text !== label) return ` = "${text.replace(/\s+/g, ' ').slice(0, 60)}"`;
+      }
+      return '';
+    };
     const value = ['checkbox', 'radio'].includes(element.type)
       ? element.checked
         ? ' (checked)'
         : ''
       : ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
         ? ` = "${String(element.value).slice(0, 60)}"`
-        : '';
+        : shown();
     const required =
       element.required || element.getAttribute('aria-required') === 'true' ? ' (required)' : '';
     lines.push(`[${ref}] ${kind} "${label}"${group}${required}${value}`);
@@ -305,9 +316,32 @@ export function createAgentBrowser({
         await page.waitForTimeout(submit ? 600 : 100);
       }),
     select: (key, ref, label, gates) =>
-      act(key, gates, (page) => element(page, ref).selectOption({ label }, { timeout: 10000 })),
+      act(key, gates, async (page) => {
+        const field = element(page, ref);
+        if (await field.evaluate((node) => node.tagName === 'SELECT'))
+          return field.selectOption({ label }, { timeout: 10000 });
+        // A custom dropdown: open it, narrow it by typing when it takes text, and pick the option.
+        await field.click({ timeout: 10000 });
+        if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
+        const option = page.getByRole('option', { name: label, exact: true }).first();
+        // The click may have closed a list that was already open.
+        if (!(await option.isVisible())) await field.click({ timeout: 10000 });
+        await option.click({ timeout: 5000 });
+        await page.waitForTimeout(200);
+      }),
     upload: (key, ref, file, gates) =>
-      act(key, gates, (page) => element(page, ref).setInputFiles(file, { timeout: 10000 })),
+      act(key, gates, async (page) => {
+        const target = element(page, ref);
+        if (await target.evaluate((node) => node.tagName === 'INPUT' && node.type === 'file'))
+          return target.setInputFiles(file, { timeout: 10000 });
+        // An upload button opens the file picker: answer it with the file.
+        const [chooser] = await Promise.all([
+          page.waitForEvent('filechooser', { timeout: 10000 }),
+          target.click({ timeout: 10000 }),
+        ]);
+        await chooser.setFiles(file);
+        await page.waitForTimeout(500);
+      }),
     back: (key, gates) => act(key, gates, (page) => page.goBack({ timeout: 15000 })),
     /** A person's own input: x and y run 0 to 1 across the page. */
     input: (key, input, gates) =>

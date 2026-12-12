@@ -1,3 +1,5 @@
+import { readFile, stat } from 'node:fs/promises';
+import { basename, extname, isAbsolute } from 'node:path';
 import { runAgentLoop } from '../../../../packages/runner/src/index.mjs';
 import { ensureAgentSessions } from '../modules/workflows/index.mjs';
 import { CONTINUE_INPUT, recordModelUsage } from '../modules/conversations/index.mjs';
@@ -6,6 +8,18 @@ import { HELPER_REPORTS } from './chat-helpers.mjs';
 
 /** GPT Image sizes; the adapter maps them for DALL·E. */
 const IMAGE_SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' };
+
+const UPLOAD_TYPES = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.txt': 'text/plain',
+  '.md': 'text/markdown',
+  '.rtf': 'application/rtf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+};
 
 /** Owns one provider turn, including context preparation and tool dispatch. */
 /**
@@ -86,6 +100,16 @@ export function createAgentExecution({
     }
     return (request) => sessionExecution.preview(s, request);
   }
+  /** A file on the Convoy server's computer, as the browser uploads it. */
+  async function localFile(path) {
+    if (!isAbsolute(path)) throw new Error('Give the full path of the file to upload.');
+    const info = await stat(path).catch(() => undefined);
+    if (!info?.isFile()) throw new Error(`There is no file at ${path}.`);
+    if (info.size > 25 * 1024 * 1024) throw new Error('The file is larger than 25 MB.');
+    const name = basename(path);
+    const mimeType = UPLOAD_TYPES[extname(name).toLowerCase()] ?? 'application/octet-stream';
+    return { name, mimeType, buffer: await readFile(path) };
+  }
   const browserMutations = new Set(['browser_click', 'browser_type', 'browser_select', 'browser_upload']);
   const webCalls = {
     web_search: (s, args, allow, signal) => web.search(args.query, { allow, limit: args.limit, signal }),
@@ -95,6 +119,11 @@ export function createAgentExecution({
     browser_type: (s, args, allow) => browser.type(s.id, args.ref, args.text, args.submit, { allow, local: localApp(s) }),
     browser_select: (s, args, allow) => browser.select(s.id, args.ref, args.label, { allow, local: localApp(s) }),
     browser_upload: async (s, args, allow) => {
+      if (args.path) {
+        if (!chatAccess.wholeComputer(s))
+          throw new Error('Uploading a file from this computer needs Whole computer access. Ask with request_access (files: computer), or ask the user to share the file in the chat.');
+        return browser.upload(s.id, args.ref, await localFile(args.path), { allow, local: localApp(s) });
+      }
       const shared = s.messages.some(message => message.role === 'user' &&
         message.attachments?.some(attachment => attachment.id === args.attachmentId));
       if (!shared) throw new Error('The user must share the file in this chat before it can be uploaded.');

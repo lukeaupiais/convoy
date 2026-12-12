@@ -152,3 +152,42 @@ test(
     ]);
   },
 );
+
+test('custom dropdowns show their options and choice, and an upload button takes the file', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  let uploaded;
+  const gates = {
+    allow: () => false,
+    local: async (request) => {
+      if (request.path === '/receipt') {
+        uploaded = Buffer.from(request.body ?? '', 'base64').toString('utf8');
+        return page('<title>Received</title><p>Thank you for applying</p>');
+      }
+      return page(`<title>Apply</title><form action="/receipt" method="post" enctype="multipart/form-data">
+        <label id="lvl">English level</label>
+        <div><div><span id="shown"></span><input id="combo" role="combobox" aria-labelledby="lvl" autocomplete="off"></div></div>
+        <div id="menu" hidden><div role="option">Professional</div><div role="option">Native or bilingual</div></div>
+        <button type="button" id="attach">Attach résumé</button><input type="file" name="resume" id="file" style="display:none">
+        <button>Submit</button></form>
+        <script>
+          combo.onclick = () => { menu.hidden = !menu.hidden; };
+          combo.oninput = () => { menu.hidden = false; };
+          for (const option of menu.children) option.onclick = () => { shown.textContent = option.textContent; combo.value = ''; menu.hidden = true; };
+          attach.onclick = () => file.click();
+        </script>`);
+    },
+  };
+  const key = 'custom-controls';
+  const opened = await browser.open(key, 'http://localhost:3000/apply', gates);
+  assert.equal(opened.elements[0], '[1] combobox "English level"');
+  const listed = await browser.click(key, 1, gates);
+  assert.ok(listed.elements.includes('[3] option "Native or bilingual"'), 'an open list shows its options');
+  const chosen = await browser.select(key, 1, 'Native or bilingual', gates);
+  assert.equal(chosen.elements[0], '[1] combobox "English level" = "Native or bilingual"');
+  await browser.upload(key, 2, { name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF synthetic') }, gates);
+  const received = await browser.click(key, 3, gates);
+  assert.match(received.text, /Thank you for applying/);
+  assert.match(uploaded, /filename="cv.pdf"/);
+});
