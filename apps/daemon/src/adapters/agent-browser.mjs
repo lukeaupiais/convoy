@@ -31,7 +31,7 @@ async function findBrowser(chromium) {
  */
 function markElements() {
   const selector =
-    'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=tab],[role=menuitem],[contenteditable=""],[contenteditable=true]';
+    'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=tab],[role=menuitem],[role=option],[contenteditable=""],[contenteditable=true]';
   const lines = [];
   let ref = 0;
   for (const element of document.querySelectorAll('[data-convoy-ref]'))
@@ -42,6 +42,9 @@ function markElements() {
     if (!box.width || !box.height || style.visibility === 'hidden' || style.display === 'none')
       continue;
     if (element.type === 'hidden' || element.disabled) continue;
+    // Stand-ins custom dropdowns keep for form validation: invisible and out of the tab order.
+    if (element.closest('[aria-hidden="true"]') || (style.opacity === '0' && element.tabIndex < 0))
+      continue;
     element.setAttribute('data-convoy-ref', String(++ref));
     const tag = element.tagName.toLowerCase();
     const kind =
@@ -55,26 +58,108 @@ function markElements() {
             : tag === 'textarea'
               ? 'text field'
               : 'button');
+    const labelledBy = element
+      .getAttribute('aria-labelledby')
+      ?.split(/\s+/)
+      .map((id) => document.getElementById(id)?.innerText ?? '')
+      .join(' ')
+      .trim();
+    // Questions in many job forms sit in a nearby block, not a <label>.
+    const nearby = () => {
+      let node = element.parentElement;
+      for (let depth = 0; node && depth < 4; depth++, node = node.parentElement) {
+        if (node.querySelectorAll('input,select,textarea').length > 1) return '';
+        const text = node.innerText?.trim();
+        if (text) return text;
+      }
+      return '';
+    };
     const label = (
-      element.getAttribute('aria-label') ??
-      element.labels?.[0]?.innerText ??
-      element.innerText ??
-      element.getAttribute('placeholder') ??
-      element.getAttribute('title') ??
-      element.value ??
+      element.getAttribute('aria-label') ||
+      labelledBy ||
+      element.labels?.[0]?.innerText ||
+      element.innerText ||
+      element.getAttribute('placeholder') ||
+      element.getAttribute('title') ||
+      (['input', 'textarea', 'select'].includes(tag) && nearby()) ||
+      (tag === 'input' && !['checkbox', 'radio'].includes(element.type) ? '' : element.value) ||
       ''
     )
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, 80);
-    const value =
-      ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
+      .slice(0, 120);
+    // A checkbox or radio option is shown with the question its group answers.
+    const group = (() => {
+      if (!['checkbox', 'radio'].includes(element.type) || !element.name) return '';
+      const members = [...document.getElementsByName(element.name)];
+      if (members.length < 2) return '';
+      const options = new Set(members.map((member) => member.labels?.[0]?.innerText.trim()));
+      for (let node = element.parentElement, depth = 0; node && depth < 8; depth++, node = node.parentElement) {
+        if (!members.every((member) => node.contains(member))) continue;
+        const question = (node.querySelector('legend')?.innerText ?? node.innerText ?? '')
+          .split('\n')
+          .map((line) => line.trim())
+          .find((line) => line.length > 2 && !options.has(line));
+        if (question) return ` in "${question.slice(0, 120)}"`;
+      }
+      return '';
+    })();
+    // Custom dropdowns show their choice beside the input, not in it.
+    const shown = () => {
+      if (kind !== 'combobox' || element.value) return '';
+      let node = element.parentElement;
+      for (let depth = 0; node && depth < 3; depth++, node = node.parentElement) {
+        if (node.querySelectorAll('input,select,textarea').length > 1) return '';
+        const text = node.innerText?.trim();
+        if (text && text !== label) return ` = "${text.replace(/\s+/g, ' ').slice(0, 60)}"`;
+      }
+      return '';
+    };
+    const value = ['checkbox', 'radio'].includes(element.type)
+      ? element.checked
+        ? ' (checked)'
+        : ''
+      : ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
         ? ` = "${String(element.value).slice(0, 60)}"`
-        : '';
-    lines.push(`[${ref}] ${kind} "${label}"${value}`);
+        : shown();
+    const required =
+      element.required || element.getAttribute('aria-required') === 'true' ? ' (required)' : '';
+    lines.push(`[${ref}] ${kind} "${label}"${group}${required}${value}`);
     if (ref >= 150) break;
   }
   return lines;
+}
+
+const MODIFIERS = new Set(['Control', 'Shift', 'Alt', 'Meta']);
+/** A key, or a combination like Control+A or Shift+Tab. */
+const validKeys = (keys) => {
+  const parts = String(keys ?? '').split('+');
+  const last = parts.pop();
+  return (
+    parts.every((part) => MODIFIERS.has(part)) &&
+    new Set(parts).size === parts.length &&
+    (KEYS.has(last) || /^[A-Za-z0-9]$/.test(last) || /^F([1-9]|1[0-2])$/.test(last) || last === 'Space')
+  );
+};
+const pixel = (value, size) => Math.round(Math.min(Math.max(Number(value) || 0, 0), size - 1));
+
+/** Draws each numbered element's number over it. Runs in the page. */
+function drawMarks() {
+  document.getElementById('convoy-marks')?.remove();
+  const layer = document.createElement('div');
+  layer.id = 'convoy-marks';
+  layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
+  for (const element of document.querySelectorAll('[data-convoy-ref]')) {
+    const box = element.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
+    const outline = document.createElement('div');
+    outline.style.cssText = `position:fixed;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;outline:2px solid #e8590c`;
+    const badge = document.createElement('div');
+    badge.textContent = element.getAttribute('data-convoy-ref');
+    badge.style.cssText = `position:fixed;left:${Math.max(box.left - 2, 0)}px;top:${Math.max(box.top - 16, 0)}px;background:#e8590c;color:#fff;font:bold 12px/14px sans-serif;padding:0 3px;border-radius:3px`;
+    layer.append(outline, badge);
+  }
+  document.documentElement.append(layer);
 }
 
 /**
@@ -101,6 +186,7 @@ export function createAgentBrowser({
       const launched = await chromium.launch({
         executablePath,
         headless: true,
+        chromiumSandbox: true,
         args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
       });
       launched.on('disconnected', () => {
@@ -119,7 +205,12 @@ export function createAgentBrowser({
     const request = route.request();
     const url = new URL(request.url());
     if (['data:', 'blob:', 'about:'].includes(url.protocol)) return route.continue();
-    const main = request.isNavigationRequest() && request.frame() === entry.page.mainFrame();
+    let main = request.isNavigationRequest();
+    try {
+      main &&= request.frame() === entry.page.mainFrame();
+    } catch {
+      // A new tab's first navigation comes before its frame does: it is that tab's main page.
+    }
     const refuse = (site) => {
       if (main) entry.blocked = site;
       return route.abort('blockedbyclient');
@@ -169,6 +260,11 @@ export function createAgentBrowser({
       ).newContext({ viewport: VIEWPORT, serviceWorkers: 'block', acceptDownloads: false });
       entry = { key, context, page: await context.newPage(), frame: undefined, frames: 0 };
       entry.page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+      // A link that opens a new tab, like many Apply buttons, takes the agent with it.
+      context.on('page', (opened) => {
+        opened.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+        entry.page = opened;
+      });
       await context.route('**/*', (handled) => route(entry, handled));
       // WebSockets skip request routing, so none are opened.
       await context.routeWebSocket(/.*/, (socket) => socket.close());
@@ -183,8 +279,13 @@ export function createAgentBrowser({
   }
 
   /** What the agent sees after each step: title, address, text and numbered elements. */
-  async function look(entry) {
+  async function look(entry, offset = 0) {
     await entry.page.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
+    // Pages built by scripts are blank at first: wait briefly for the network to settle and text to show.
+    await entry.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+    await entry.page
+      .waitForFunction(() => Boolean(document.body?.innerText.trim()), null, { timeout: 3000 })
+      .catch(() => {});
     entry.frame = await entry.page
       .screenshot({ type: 'jpeg', quality: 70 })
       .catch(() => entry.frame);
@@ -192,16 +293,17 @@ export function createAgentBrowser({
     const elements = await entry.page.evaluate(markElements).catch(() => []);
     const html = await entry.page.content().catch(() => '');
     const { title, text } = pageText(html, entry.page.url());
+    const next = offset + MAX_TEXT < text.length ? offset + MAX_TEXT : undefined;
     return {
       url: entry.page.url(),
       title,
-      text: text.slice(0, MAX_TEXT),
-      ...(text.length > MAX_TEXT ? { truncated: true } : {}),
+      text: text.slice(offset, offset + MAX_TEXT),
+      ...(next ? { nextOffset: next } : {}),
       elements,
     };
   }
 
-  async function act(key, gates, step) {
+  async function act(key, gates, step, offset) {
     const entry = await pageFor(key, gates);
     entry.blocked = undefined;
     entry.localError = undefined;
@@ -214,7 +316,7 @@ export function createAgentBrowser({
       throw new Error(String(error.message ?? error).split('\n')[0]);
     }
     if (entry.blocked) throw new SiteNotAllowed(entry.blocked);
-    return look(entry);
+    return look(entry, offset);
   }
 
   const element = (page, ref) => page.locator(`[data-convoy-ref="${Number(ref)}"]`);
@@ -240,7 +342,55 @@ export function createAgentBrowser({
           throw new SiteNotAllowed(target.hostname);
         await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
       }),
-    read: (key, gates) => act(key, gates, async () => {}),
+    read: (key, gates, offset = 0) =>
+      act(
+        key,
+        gates,
+        async (page) => {
+          if (page.url() === 'about:blank')
+            throw new Error('No page is open: the browser may have restarted. Open the page again with browser_open.');
+        },
+        offset,
+      ),
+    /** Desktop-style control for the agent: x and y are pixels on the screenshot. */
+    clickAt: (key, x, y, gates) =>
+      act(key, gates, async (page) => {
+        await page.mouse.click(pixel(x, VIEWPORT.width), pixel(y, VIEWPORT.height));
+        await page.waitForTimeout(400);
+      }),
+    press: (key, keys, gates) =>
+      act(key, gates, async (page) => {
+        if (!validKeys(keys)) throw new Error('That key isn’t supported.');
+        await page.keyboard.press(keys.replace(/Space$/, ' '));
+        await page.waitForTimeout(300);
+      }),
+    scroll: (key, { ref, dy = 600 }, gates) =>
+      act(key, gates, async (page) => {
+        if (ref) await element(page, ref).scrollIntoViewIfNeeded({ timeout: 10000 });
+        else {
+          await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+          await page.mouse.wheel(0, Math.max(-5000, Math.min(5000, Number(dy) || 0)));
+        }
+        await page.waitForTimeout(400);
+      }),
+    hover: (key, ref, gates) =>
+      act(key, gates, async (page) => {
+        await element(page, ref).hover({ timeout: 10000 });
+        await page.waitForTimeout(300);
+      }),
+    wait: (key, seconds, gates) =>
+      act(key, gates, (page) => page.waitForTimeout(Math.min(Math.max(Number(seconds) || 1, 1), 10) * 1000)),
+    /** A screenshot with each numbered element's number drawn on it, for the agent. */
+    async markedFrame(key) {
+      const entry = pages.get(key);
+      if (!entry || entry.page.url() === 'about:blank') return undefined;
+      await entry.page.evaluate(drawMarks).catch(() => {});
+      try {
+        return await entry.page.screenshot({ type: 'jpeg', quality: 70 });
+      } finally {
+        await entry.page.evaluate(() => document.getElementById('convoy-marks')?.remove()).catch(() => {});
+      }
+    },
     click: (key, ref, gates) =>
       act(key, gates, async (page) => {
         await element(page, ref).click({ timeout: 10000 });
@@ -251,6 +401,35 @@ export function createAgentBrowser({
         await element(page, ref).fill(text, { timeout: 10000 });
         if (submit) await element(page, ref).press('Enter');
         await page.waitForTimeout(submit ? 600 : 100);
+      }),
+    select: (key, ref, label, gates) =>
+      act(key, gates, async (page) => {
+        const field = element(page, ref);
+        if (await field.evaluate((node) => node.tagName === 'SELECT'))
+          return field.selectOption({ label }, { timeout: 10000 });
+        // A custom dropdown: open it, narrow it by typing when it takes text, and pick the option.
+        await field.click({ timeout: 10000 });
+        if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
+        const listId = await field.getAttribute('aria-controls');
+        const list = listId ? page.locator(`[id=${JSON.stringify(listId)}]`) : page;
+        const option = list.getByRole('option', { name: label, exact: true }).first();
+        // The click may have closed a list that was already open.
+        if (!(await option.isVisible())) await field.click({ timeout: 10000 });
+        await option.click({ timeout: 5000 });
+        await page.waitForTimeout(200);
+      }),
+    upload: (key, ref, file, gates) =>
+      act(key, gates, async (page) => {
+        const target = element(page, ref);
+        if (await target.evaluate((node) => node.tagName === 'INPUT' && node.type === 'file'))
+          return target.setInputFiles(file, { timeout: 10000 });
+        // An upload button opens the file picker: answer it with the file.
+        const [chooser] = await Promise.all([
+          page.waitForEvent('filechooser', { timeout: 10000 }),
+          target.click({ timeout: 10000 }),
+        ]);
+        await chooser.setFiles(file);
+        await page.waitForTimeout(500);
       }),
     back: (key, gates) => act(key, gates, (page) => page.goBack({ timeout: 15000 })),
     /** A person's own input: x and y run 0 to 1 across the page. */

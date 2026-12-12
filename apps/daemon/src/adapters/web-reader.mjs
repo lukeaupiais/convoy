@@ -4,6 +4,7 @@ import { pinnedDispatcher, publicAddresses } from './public-http.mjs';
 const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 const SEARCH_URL = 'https://html.duckduckgo.com/html/';
+const BING_URL = 'https://www.bing.com/search';
 const HEADERS = {
   'user-agent': 'Mozilla/5.0 (compatible; ConvoyAgent/1.0)',
   accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5',
@@ -110,6 +111,28 @@ export function searchResults(html, limit) {
   return results;
 }
 
+/** Results from Bing's page: title, url and snippet, with its click-tracking links unwrapped. */
+export function bingResults(html, limit) {
+  const results = [];
+  for (const block of html.split(/<li class="b_algo\b/).slice(1)) {
+    const link = block.match(/<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    if (!link) continue;
+    let url = decode(link[1]);
+    try {
+      const tracked = new URL(url);
+      const target = tracked.hostname.endsWith('bing.com') && tracked.searchParams.get('u');
+      if (target?.startsWith('a1')) url = Buffer.from(target.slice(2), 'base64url').toString('utf8');
+    } catch {
+      continue;
+    }
+    if (!/^https?:\/\//.test(url) || /^https?:\/\/([^/]+\.)?bing\.com\//.test(url)) continue;
+    const snippet = strip(block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '');
+    results.push({ title: strip(link[2]), url, snippet });
+    if (results.length >= limit) break;
+  }
+  return results;
+}
+
 /**
  * Reads public web pages and searches the web for agents. Only public
  * addresses are reached, each hop is checked by `allow(host)` (the agent's
@@ -190,18 +213,45 @@ export function createWebReader({
     return { url: url.href, title: page.title, text, ...(next ? { nextOffset: next } : {}) };
   }
 
-  async function search(query, { allow, limit = 8, signal } = {}) {
-    const { response } = await get(SEARCH_URL, allow, signal, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ q: query }).toString(),
-    });
+  /** One engine's results; an error when it can't be reached or answers badly. */
+  async function searchWith(engine, query, allow, signal) {
+    const { response } =
+      engine === 'bing'
+        ? await get(`${BING_URL}?${new URLSearchParams({ q: query, setlang: 'en' })}`, allow, signal)
+        : await get(SEARCH_URL, allow, signal, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ q: query }).toString(),
+          });
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`Web search answered ${response.status}. Try again later.`);
     }
-    return { query, results: searchResults(await body(response), limit) };
+    const html = await body(response);
+    return engine === 'bing' ? bingResults(html, 50) : searchResults(html, 50);
   }
 
-  return { read, search, searchHost: new URL(SEARCH_URL).hostname };
+  /**
+   * Bing first, DuckDuckGo when Bing fails or finds nothing: either can be
+   * unreachable or rate-limited from a given network.
+   */
+  async function search(query, { allow, limit = 8, signal } = {}) {
+    const failures = [];
+    let answered = false;
+    for (const engine of ['bing', 'duckduckgo']) {
+      try {
+        const results = await searchWith(engine, query, allow, signal);
+        if (results.length) return { query, results: results.slice(0, limit) };
+        answered = true;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        failures.push(error);
+      }
+    }
+    if (answered) return { query, results: [] };
+    // When no engine could answer, ask for one the setting doesn't cover before giving up.
+    throw failures.find((error) => error instanceof SiteNotAllowed) ?? failures[0];
+  }
+
+  return { read, search };
 }

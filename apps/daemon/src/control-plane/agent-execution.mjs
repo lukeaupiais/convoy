@@ -1,3 +1,5 @@
+import { readFile, stat } from 'node:fs/promises';
+import { basename, extname, isAbsolute } from 'node:path';
 import { runAgentLoop } from '../../../../packages/runner/src/index.mjs';
 import { ensureAgentSessions } from '../modules/workflows/index.mjs';
 import { CONTINUE_INPUT, recordModelUsage } from '../modules/conversations/index.mjs';
@@ -6,6 +8,18 @@ import { HELPER_REPORTS } from './chat-helpers.mjs';
 
 /** GPT Image sizes; the adapter maps them for DALL·E. */
 const IMAGE_SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' };
+
+const UPLOAD_TYPES = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.txt': 'text/plain',
+  '.md': 'text/markdown',
+  '.rtf': 'application/rtf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+};
 
 /** Owns one provider turn, including context preparation and tool dispatch. */
 /**
@@ -86,13 +100,47 @@ export function createAgentExecution({
     }
     return (request) => sessionExecution.preview(s, request);
   }
+  /** A file on the Convoy server's computer, as the browser uploads it. */
+  async function localFile(path) {
+    if (!isAbsolute(path)) throw new Error('Give the full path of the file to upload.');
+    const info = await stat(path).catch(() => undefined);
+    if (!info?.isFile()) throw new Error(`There is no file at ${path}.`);
+    if (info.size > 25 * 1024 * 1024) throw new Error('The file is larger than 25 MB.');
+    const name = basename(path);
+    const mimeType = UPLOAD_TYPES[extname(name).toLowerCase()] ?? 'application/octet-stream';
+    return { name, mimeType, buffer: await readFile(path) };
+  }
+  const browserMutations = new Set(['browser_click', 'browser_click_at', 'browser_press', 'browser_type', 'browser_select', 'browser_upload']);
   const webCalls = {
     web_search: (s, args, allow, signal) => web.search(args.query, { allow, limit: args.limit, signal }),
     read_page: (s, args, allow, signal) => web.read(args.url, { allow, offset: args.offset, signal }),
     browser_open: (s, args, allow) => browser.open(s.id, args.url, { allow, local: localApp(s) }),
     browser_click: (s, args, allow) => browser.click(s.id, args.ref, { allow, local: localApp(s) }),
     browser_type: (s, args, allow) => browser.type(s.id, args.ref, args.text, args.submit, { allow, local: localApp(s) }),
-    browser_read: (s, args, allow) => browser.read(s.id, { allow, local: localApp(s) }),
+    browser_select: (s, args, allow) => browser.select(s.id, args.ref, args.label, { allow, local: localApp(s) }),
+    browser_upload: async (s, args, allow) => {
+      if (args.path) {
+        if (!chatAccess.wholeComputer(s))
+          throw new Error('Uploading a file from this computer needs Whole computer access. Ask with request_access (files: computer), or ask the user to share the file in the chat.');
+        return browser.upload(s.id, args.ref, await localFile(args.path), { allow, local: localApp(s) });
+      }
+      const shared = s.messages.some(message => message.role === 'user' &&
+        message.attachments?.some(attachment => attachment.id === args.attachmentId));
+      if (!shared) throw new Error('The user must share the file in this chat before it can be uploaded.');
+      const { meta, bytes } = await contextFiles.read(s, args.attachmentId);
+      return browser.upload(s.id, args.ref, { name: meta.name, mimeType: meta.mime, buffer: bytes },
+        { allow, local: localApp(s) });
+    },
+    browser_read: (s, args, allow) => browser.read(s.id, { allow, local: localApp(s) }, args.offset),
+    browser_click_at: (s, args, allow) => browser.clickAt(s.id, args.x, args.y, { allow, local: localApp(s) }),
+    browser_press: (s, args, allow) => browser.press(s.id, args.keys, { allow, local: localApp(s) }),
+    browser_scroll: (s, args, allow) => browser.scroll(s.id, args, { allow, local: localApp(s) }),
+    browser_hover: (s, args, allow) => browser.hover(s.id, args.ref, { allow, local: localApp(s) }),
+    browser_wait: (s, args, allow) => browser.wait(s.id, args.seconds, { allow, local: localApp(s) }),
+    browser_screenshot: async (s, args, allow) => {
+      const { url, title } = await browser.read(s.id, { allow, local: localApp(s) });
+      return { url, title };
+    },
     browser_back: (s, args, allow) => browser.back(s.id, { allow, local: localApp(s) }),
   };
   const webReason = (call) =>
@@ -402,6 +450,7 @@ export function createAgentExecution({
           event(s, 'tool_requested', { tool: call.name, callId: call.id, args: call.arguments });
           let output;
           let isError = false;
+          let screenshot;
           let extension;
           try {
             if (signal.aborted) throw new Error('Not executed: turn stopped.');
@@ -480,7 +529,15 @@ export function createAgentExecution({
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await rememberTool(s, call);
             } else if (Object.hasOwn(webCalls, call.name)) {
+              if (call.name === 'browser_upload' &&
+                  !(await agentTurns.authorize(s, call, toolDefinition, signal)))
+                throw new Error('User denied this upload. Do not retry without new direction.');
+              if (browserMutations.has(call.name)) {
+                s.inFlightTool = { name: call.name, callId: call.id, mutating: true };
+                await store.save();
+              }
               output = await webTool(s, call, signal);
+              if (call.name === 'browser_screenshot') screenshot = (await browser.markedFrame(s.id)) ?? browser.frame(s.id)?.bytes;
             } else if (call.name === 'ask_user') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await agentTurns.ask(s, call.arguments, signal);
@@ -619,11 +676,20 @@ export function createAgentExecution({
             ...(extension ? { extension } : {}),
           });
           delete s.inFlightTool;
+          // Only the latest screenshot stays with the model; older ones would fill the chat.
+          if (screenshot)
+            for (const message of s.messages)
+              if (message.role === 'toolResult' && message.content.some((block) => block.type === 'image'))
+                message.content = message.content.map((block) =>
+                  block.type === 'image' ? { type: 'text', text: '(An earlier screenshot, no longer shown.)' } : block);
           s.messages.push({
             role: 'toolResult',
             toolCallId: call.id,
             toolName: call.name,
-            content: [{ type: 'text', text: JSON.stringify(output) }],
+            content: [
+              { type: 'text', text: JSON.stringify(output) },
+              ...(screenshot ? [{ type: 'image', mimeType: 'image/jpeg', data: screenshot.toString('base64') }] : []),
+            ],
             isError,
             timestamp: Date.now(),
           });

@@ -385,7 +385,11 @@ export function createCatalog({ state, save, execution, externalTickets, context
         ...(command.workflowRunId ? { causation: { runId: command.workflowRunId, instance: command.workflowInstance } } : {}), status:'pending' });
     }
   }
+  // A repeated create returns the ticket it made before. Its creation was already announced, and
+  // announcing it again with the ticket's current status conflicts with the first and blocks every later event.
+  const replayedCreations = new WeakSet();
   async function recordWorkflowCommandEvent(command, result) {
+    if (replayedCreations.has(command)) return;
     let eventNames = [];
     if (command.action === 'createTicket' || command.action === 'createRelatedTicket') eventNames = ['ticket_created'];
     else if (command.action === 'updateTicket') eventNames = ['ticket_updated'];
@@ -852,6 +856,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
           const existing = ticket(state.ticketRequests[request]);
           if (!existing || existing.projectId !== c.projectId)
             throw new Error('Request ID belongs to a ticket outside this project.');
+          replayedCreations.add(c);
           return existing;
         }
         const owner = project(c.projectId); const values = fields(c);
@@ -886,6 +891,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         if (existingId) {
           const existing = ticket(existingId);
           if (!existing || !state.ticketRelations.some(value => value.sourceTicketId === c.sourceTicketId && value.targetTicketId === existing.id && value.kind === kind)) throw new Error('Request ID belongs to a different ticket.');
+          replayedCreations.add(c);
           return existing;
         }
         const source = sourceTicket(c.sourceTicketId, c.sourceRevision);

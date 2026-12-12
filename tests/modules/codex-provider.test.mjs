@@ -125,6 +125,22 @@ test('native adapter replays assistant, reasoning and tool results without a har
   assert.deepEqual(encoded[3], { type: 'function_call_output', call_id: 'call_1', output: '{"code":0}' });
 });
 
+test('a screenshot from a tool reaches the model as an image after the tool output', () => {
+  const encoded = encodeMessages([
+    { role: 'toolResult', toolCallId: 'call_2|fc_2', toolName: 'browser_screenshot', content: [
+      { type: 'text', text: '{"url":"https://example.com/"}' },
+      { type: 'image', mimeType: 'image/jpeg', data: 'AAAA' },
+    ] },
+  ]);
+  assert.deepEqual(encoded, [
+    { type: 'function_call_output', call_id: 'call_2', output: '{"url":"https://example.com/"}' },
+    { role: 'user', content: [
+      { type: 'input_text', text: 'Image from browser_screenshot:' },
+      { type: 'input_image', detail: 'auto', image_url: 'data:image/jpeg;base64,AAAA' },
+    ] },
+  ]);
+});
+
 test('native adapter maps provider failures to safe user-facing errors', async () => {
   const generate = createCodexSubscriptionGenerate({ fetch: async () => new Response('unauthorized', { status: 401 }) });
   await assert.rejects(async () => {

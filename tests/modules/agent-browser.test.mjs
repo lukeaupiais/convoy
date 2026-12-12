@@ -73,3 +73,153 @@ test(
     );
   },
 );
+
+test('a signed-in browser session selects an option, uploads exact bytes, and reads the receipt', { skip: !chromium }, async t => {
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  let signedIn = false;
+  let submissions = 0;
+  const gates = {
+    allow: () => false,
+    local: async request => {
+      if (request.path === '/login') return page(`<title>Sign in</title><form action="/apply" method="post">
+        <label for="pass">Passcode</label><input id="pass" name="pass" type="password" required>
+        <button>Sign in</button></form>`);
+      const body = Buffer.from(request.body ?? '', 'base64').toString('utf8');
+      if (request.path === '/apply' && body === 'pass=fixture-only') {
+        signedIn = true;
+        return page(`<title>Apply</title><form action="/receipt" method="post" enctype="multipart/form-data">
+          <label for="location">Location</label><select id="location" name="location"><option value="">Choose</option><option>Brazil</option></select>
+          <label for="resume">Resume</label><input id="resume" name="resume" type="file" required>
+          <button>Submit</button></form>`);
+      }
+      assert.equal(request.path, '/receipt');
+      assert.equal(signedIn, true);
+      assert.match(body, /Brazil/);
+      assert.match(body, /filename="fixture.txt"/);
+      assert.match(body, /Synthetic upload content/);
+      submissions++;
+      return page('<title>Application received</title><p>Receipt TEST-001</p>');
+    },
+  };
+  const key = 'signed-in-application';
+  const login = await browser.open(key, 'http://localhost:3000/login', gates);
+  assert.match(login.elements[0], /password field/);
+  await browser.input(key, { kind: 'key', key: 'Tab' }, gates);
+  const typed = await browser.input(key, { kind: 'type', text: 'fixture-only' }, gates);
+  assert.doesNotMatch(JSON.stringify(typed), /fixture-only/);
+  const application = await browser.input(key, { kind: 'key', key: 'Enter' }, gates);
+  assert.equal(application.title, 'Apply');
+  await browser.select(key, 1, 'Brazil', gates);
+  await browser.upload(key, 2, { name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('Synthetic upload content') }, gates);
+  const received = await browser.click(key, 3, gates);
+  assert.match(received.text, /Receipt TEST-001/);
+  assert.equal(submissions, 1);
+});
+
+test(
+  'a page that builds itself with scripts is read once it renders, with its form questions labelled',
+  { skip: !chromium },
+  async (t) => {
+    process.env.CONVOY_BROWSER_PATH = chromium;
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    const gates = {
+      allow: () => false,
+      local: async (request) =>
+        request.path === '/jobs.json'
+          ? { ...page('[]'), headers: [['content-type', 'application/json']] }
+          : page(`<title>Jobs</title><div id="root"></div><script>
+              fetch('/jobs.json').then(() => setTimeout(() => {
+                document.getElementById('root').innerHTML = '<h1>AI Engineer</h1>' +
+                  '<span id="q">English level</span><input aria-labelledby="q" aria-required="true">' +
+                  '<input required tabindex="-1" style="opacity:0">' +
+                  '<div><div>Where are you based?</div><div><textarea required></textarea></div></div>' +
+                  '<div><div>Which have you built?</div><ul>' +
+                  '<li><label><input type="checkbox" name="built" value="a" checked>RAG</label></li>' +
+                  '<li><label><input type="checkbox" name="built" value="b">Evals</label></li></ul></div>';
+              }, 300));
+            </script>`),
+    };
+    await assert.rejects(browser.read('chat-2', gates), /Open the page again/);
+    const opened = await browser.open('chat-2', 'http://localhost:3000/jobs', gates);
+    assert.match(opened.text, /AI Engineer/);
+    assert.deepEqual(opened.elements, [
+      '[1] text field "English level" (required)',
+      '[2] text field "Where are you based?" (required)',
+      '[3] checkbox field "RAG" in "Which have you built?" (checked)',
+      '[4] checkbox field "Evals" in "Which have you built?"',
+    ]);
+  },
+);
+
+test('custom dropdowns show their options and choice, and an upload button takes the file', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  let uploaded;
+  const gates = {
+    allow: () => false,
+    local: async (request) => {
+      if (request.path === '/receipt') {
+        uploaded = Buffer.from(request.body ?? '', 'base64').toString('utf8');
+        return page('<title>Received</title><p>Thank you for applying</p>');
+      }
+      return page(`<title>Apply</title><form action="/receipt" method="post" enctype="multipart/form-data">
+        <label id="lvl">English level</label>
+        <div><div><span id="shown"></span><input id="combo" role="combobox" aria-labelledby="lvl" autocomplete="off"></div></div>
+        <div id="menu" hidden><div role="option">Professional</div><div role="option">Native or bilingual</div></div>
+        <button type="button" id="attach">Attach résumé</button><input type="file" name="resume" id="file" style="display:none">
+        <button>Submit</button></form>
+        <script>
+          combo.onclick = () => { menu.hidden = !menu.hidden; };
+          combo.oninput = () => { menu.hidden = false; };
+          for (const option of menu.children) option.onclick = () => { shown.textContent = option.textContent; combo.value = ''; menu.hidden = true; };
+          attach.onclick = () => file.click();
+        </script>`);
+    },
+  };
+  const key = 'custom-controls';
+  const opened = await browser.open(key, 'http://localhost:3000/apply', gates);
+  assert.equal(opened.elements[0], '[1] combobox "English level"');
+  const listed = await browser.click(key, 1, gates);
+  assert.ok(listed.elements.includes('[3] option "Native or bilingual"'), 'an open list shows its options');
+  const chosen = await browser.select(key, 1, 'Native or bilingual', gates);
+  assert.equal(chosen.elements[0], '[1] combobox "English level" = "Native or bilingual"');
+  await browser.upload(key, 2, { name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF synthetic') }, gates);
+  const received = await browser.click(key, 3, gates);
+  assert.match(received.text, /Thank you for applying/);
+  assert.match(uploaded, /filename="cv.pdf"/);
+});
+
+test('the agent clicks points, presses keys, scrolls, follows new tabs and sees numbered screenshots', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = {
+    allow: () => false,
+    local: async (request) =>
+      page(
+        request.path === '/apply'
+          ? '<title>Application</title><p>Application form</p>'
+          : `<title>Job</title><div id="spot" style="position:absolute;left:600px;top:300px;width:80px;height:40px"
+              onclick="this.textContent='spot hit'"></div>
+            <input id="name" aria-label="Name" onkeydown="if (event.key === 'Escape') this.value = 'escaped'">
+            <div style="height:3000px"></div><p id="end">Bottom of page</p>
+            <a href="/apply" target="_blank">Apply</a>`,
+      ),
+  };
+  const key = 'desktop-style';
+  await browser.open(key, 'http://localhost:3000/job', gates);
+  const clicked = await browser.clickAt(key, 620, 310, gates);
+  assert.match(clicked.text, /spot hit/);
+  await browser.click(key, 1, gates);
+  const pressed = await browser.press(key, 'Escape', gates);
+  assert.equal(pressed.elements[0], '[1] text field "Name" = "escaped"');
+  await assert.rejects(browser.press(key, 'Control+Hyper', gates), /isn’t supported/);
+  await browser.scroll(key, { dy: 2500 }, gates);
+  const marked = await browser.markedFrame(key);
+  assert.ok(marked.length > 1000, 'a numbered screenshot is made for the agent');
+  const applied = await browser.click(key, 2, gates);
+  assert.equal(applied.title, 'Application', 'a link to a new tab takes the agent there');
+});
