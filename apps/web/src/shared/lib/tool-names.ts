@@ -32,6 +32,8 @@ const toolNames: Record<string, string> = {
   read_page: 'Read web page',
   browser_open: 'Open page',
   browser_click: 'Click',
+  browser_select: 'Select an option',
+  browser_upload: 'Upload an attachment',
   browser_type: 'Type',
   browser_read: 'Look at page',
   browser_back: 'Go back',

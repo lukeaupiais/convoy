@@ -258,6 +258,7 @@ export function createContextFiles(directory) {
           const { meta, bytes } = await read(s, attachment.id);
           const label = JSON.stringify({
             file: meta.name,
+            attachmentId: meta.id,
             sha256: meta.hash,
             source: meta.source ?? 'uploaded file',
           });

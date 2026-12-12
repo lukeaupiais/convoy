@@ -484,6 +484,24 @@ export const webTools = [
     ),
   },
   {
+    name: 'browser_select',
+    approval: 'none',
+    description: 'Select an option by its exact visible label in a numbered dropdown.',
+    parameters: object(
+      { ref: { type: 'integer', minimum: 1, maximum: 1000 }, label: { type: 'string', minLength: 1, maxLength: 400 } },
+      ['ref', 'label'],
+    ),
+  },
+  {
+    name: 'browser_upload',
+    approval: 'ask',
+    description: 'Attach a file the user shared in this chat to a numbered file field on the current site. Use the attachment ID from the selected file reference. This can share the file with the website.',
+    parameters: object(
+      { ref: { type: 'integer', minimum: 1, maximum: 1000 }, attachmentId: { type: 'string', pattern: '^[a-f0-9]{64}$' } },
+      ['ref', 'attachmentId'],
+    ),
+  },
+  {
     name: 'browser_read',
     approval: 'none',
     description: 'Look at the browser page again, after it has changed on its own.',

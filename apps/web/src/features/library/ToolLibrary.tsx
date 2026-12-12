@@ -32,6 +32,8 @@ const briefs: Record<string, string> = {
   read_page: 'Read a web page as text.',
   browser_open: 'Open a page in a browser you can watch.',
   browser_click: 'Click something on the browser page.',
+  browser_select: 'Select an option in a browser dropdown.',
+  browser_upload: 'Upload a file shared in the chat.',
   browser_type: 'Type into a field on the browser page.',
   browser_read: 'Look at the browser page again.',
   browser_back: 'Go back a page in the browser.',

@@ -86,12 +86,22 @@ export function createAgentExecution({
     }
     return (request) => sessionExecution.preview(s, request);
   }
+  const browserMutations = new Set(['browser_click', 'browser_type', 'browser_select', 'browser_upload']);
   const webCalls = {
     web_search: (s, args, allow, signal) => web.search(args.query, { allow, limit: args.limit, signal }),
     read_page: (s, args, allow, signal) => web.read(args.url, { allow, offset: args.offset, signal }),
     browser_open: (s, args, allow) => browser.open(s.id, args.url, { allow, local: localApp(s) }),
     browser_click: (s, args, allow) => browser.click(s.id, args.ref, { allow, local: localApp(s) }),
     browser_type: (s, args, allow) => browser.type(s.id, args.ref, args.text, args.submit, { allow, local: localApp(s) }),
+    browser_select: (s, args, allow) => browser.select(s.id, args.ref, args.label, { allow, local: localApp(s) }),
+    browser_upload: async (s, args, allow) => {
+      const shared = s.messages.some(message => message.role === 'user' &&
+        message.attachments?.some(attachment => attachment.id === args.attachmentId));
+      if (!shared) throw new Error('The user must share the file in this chat before it can be uploaded.');
+      const { meta, bytes } = await contextFiles.read(s, args.attachmentId);
+      return browser.upload(s.id, args.ref, { name: meta.name, mimeType: meta.mime, buffer: bytes },
+        { allow, local: localApp(s) });
+    },
     browser_read: (s, args, allow) => browser.read(s.id, { allow, local: localApp(s) }),
     browser_back: (s, args, allow) => browser.back(s.id, { allow, local: localApp(s) }),
   };
@@ -480,6 +490,13 @@ export function createAgentExecution({
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await rememberTool(s, call);
             } else if (Object.hasOwn(webCalls, call.name)) {
+              if (call.name === 'browser_upload' &&
+                  !(await agentTurns.authorize(s, call, toolDefinition, signal)))
+                throw new Error('User denied this upload. Do not retry without new direction.');
+              if (browserMutations.has(call.name)) {
+                s.inFlightTool = { name: call.name, callId: call.id, mutating: true };
+                await store.save();
+              }
               output = await webTool(s, call, signal);
             } else if (call.name === 'ask_user') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });

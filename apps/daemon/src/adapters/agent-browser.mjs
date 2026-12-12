@@ -101,6 +101,7 @@ export function createAgentBrowser({
       const launched = await chromium.launch({
         executablePath,
         headless: true,
+        chromiumSandbox: true,
         args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
       });
       launched.on('disconnected', () => {
@@ -252,6 +253,10 @@ export function createAgentBrowser({
         if (submit) await element(page, ref).press('Enter');
         await page.waitForTimeout(submit ? 600 : 100);
       }),
+    select: (key, ref, label, gates) =>
+      act(key, gates, (page) => element(page, ref).selectOption({ label }, { timeout: 10000 })),
+    upload: (key, ref, file, gates) =>
+      act(key, gates, (page) => element(page, ref).setInputFiles(file, { timeout: 10000 })),
     back: (key, gates) => act(key, gates, (page) => page.goBack({ timeout: 15000 })),
     /** A person's own input: x and y run 0 to 1 across the page. */
     input: (key, input, gates) =>

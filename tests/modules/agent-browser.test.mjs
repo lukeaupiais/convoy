@@ -73,3 +73,46 @@ test(
     );
   },
 );
+
+test('a signed-in browser session selects an option, uploads exact bytes, and reads the receipt', { skip: !chromium }, async t => {
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  let signedIn = false;
+  let submissions = 0;
+  const gates = {
+    allow: () => false,
+    local: async request => {
+      if (request.path === '/login') return page(`<title>Sign in</title><form action="/apply" method="post">
+        <label for="pass">Passcode</label><input id="pass" name="pass" type="password" required>
+        <button>Sign in</button></form>`);
+      const body = Buffer.from(request.body ?? '', 'base64').toString('utf8');
+      if (request.path === '/apply' && body === 'pass=fixture-only') {
+        signedIn = true;
+        return page(`<title>Apply</title><form action="/receipt" method="post" enctype="multipart/form-data">
+          <label for="location">Location</label><select id="location" name="location"><option value="">Choose</option><option>Brazil</option></select>
+          <label for="resume">Resume</label><input id="resume" name="resume" type="file" required>
+          <button>Submit</button></form>`);
+      }
+      assert.equal(request.path, '/receipt');
+      assert.equal(signedIn, true);
+      assert.match(body, /Brazil/);
+      assert.match(body, /filename="fixture.txt"/);
+      assert.match(body, /Synthetic upload content/);
+      submissions++;
+      return page('<title>Application received</title><p>Receipt TEST-001</p>');
+    },
+  };
+  const key = 'signed-in-application';
+  const login = await browser.open(key, 'http://localhost:3000/login', gates);
+  assert.match(login.elements[0], /password field/);
+  await browser.input(key, { kind: 'key', key: 'Tab' }, gates);
+  const typed = await browser.input(key, { kind: 'type', text: 'fixture-only' }, gates);
+  assert.doesNotMatch(JSON.stringify(typed), /fixture-only/);
+  const application = await browser.input(key, { kind: 'key', key: 'Enter' }, gates);
+  assert.equal(application.title, 'Apply');
+  await browser.select(key, 1, 'Brazil', gates);
+  await browser.upload(key, 2, { name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('Synthetic upload content') }, gates);
+  const received = await browser.click(key, 3, gates);
+  assert.match(received.text, /Receipt TEST-001/);
+  assert.equal(submissions, 1);
+});
