@@ -223,3 +223,61 @@ test('the agent clicks points, presses keys, scrolls, follows new tabs and sees 
   const applied = await browser.click(key, 2, gates);
   assert.equal(applied.title, 'Application', 'a link to a new tab takes the agent there');
 });
+
+test('a form is filled in one step, typing key by key, and its errors and suggestions show in the text', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = {
+    allow: () => false,
+    local: async () =>
+      page(`<title>Apply</title><form onsubmit="event.preventDefault(); error.textContent = 'Please choose a location from the list'">
+        <label for="name">Name</label><input id="name">
+        <label for="loc">Location</label><input id="loc" onkeyup="hints.textContent = this.value ? 'São Paulo, BRA' : ''">
+        <div id="hints"></div>
+        <label for="level">Level</label><select id="level"><option>Junior</option><option>Senior</option></select>
+        <label><input type="checkbox" id="agree">I agree</label>
+        <div role="alert" id="error"></div><button>Submit</button></form>`),
+  };
+  const key = 'one-step-form';
+  await browser.open(key, 'http://localhost:3000/apply', gates);
+  const filled = await browser.fill(key, [
+    { ref: 1, text: 'Luke' },
+    { ref: 2, text: 'Sao' },
+    { ref: 3, option: 'Senior' },
+    { ref: 4, checked: true },
+  ], gates);
+  assert.match(filled.text, /São Paulo, BRA/, 'suggestions that need real key presses appear');
+  assert.deepEqual(filled.elements.slice(0, 4), [
+    '[1] text field "Name" = "Luke"',
+    '[2] text field "Location" = "Sao"',
+    '[3] select "Level" = "Senior"',
+    '[4] checkbox field "I agree" (checked)',
+  ]);
+  const submitted = await browser.click(key, 5, gates);
+  assert.match(submitted.text, /Please choose a location from the list/, 'a form error inside the form is seen');
+  await assert.rejects(browser.fill(key, [{ ref: 99, text: 'x' }], gates), /Field 1 \(ref 99\)/);
+});
+
+test('plain clickable suggestions get numbers the agent can click', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = {
+    allow: () => false,
+    local: async () =>
+      page(`<title>Apply</title><label for="loc">Location</label><input id="loc" onkeyup="hints.hidden = !this.value">
+        <div id="hints" hidden style="cursor:pointer"><div onclick="loc.value = this.textContent; hints.hidden = true">São Paulo, BRA</div></div>
+        <label><input type="checkbox"><span style="cursor:pointer">Remote</span></label>`),
+  };
+  const key = 'suggestions';
+  await browser.open(key, 'http://localhost:3000/apply', gates);
+  const typed = await browser.type(key, 1, 'Sao', false, gates);
+  assert.deepEqual(typed.elements, [
+    '[1] text field "Location" = "Sao"',
+    '[2] checkbox field "Remote"',
+    '[3] clickable "São Paulo, BRA"',
+  ]);
+  const picked = await browser.click(key, 3, gates);
+  assert.equal(picked.elements[0], '[1] text field "Location" = "São Paulo, BRA"');
+});

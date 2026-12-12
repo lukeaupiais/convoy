@@ -110,13 +110,14 @@ export function createAgentExecution({
     const mimeType = UPLOAD_TYPES[extname(name).toLowerCase()] ?? 'application/octet-stream';
     return { name, mimeType, buffer: await readFile(path) };
   }
-  const browserMutations = new Set(['browser_click', 'browser_click_at', 'browser_press', 'browser_type', 'browser_select', 'browser_upload']);
+  const browserMutations = new Set(['browser_click', 'browser_click_at', 'browser_press', 'browser_type', 'browser_fill', 'browser_select', 'browser_upload']);
   const webCalls = {
     web_search: (s, args, allow, signal) => web.search(args.query, { allow, limit: args.limit, signal }),
     read_page: (s, args, allow, signal) => web.read(args.url, { allow, offset: args.offset, signal }),
     browser_open: (s, args, allow) => browser.open(s.id, args.url, { allow, local: localApp(s) }),
     browser_click: (s, args, allow) => browser.click(s.id, args.ref, { allow, local: localApp(s) }),
     browser_type: (s, args, allow) => browser.type(s.id, args.ref, args.text, args.submit, { allow, local: localApp(s) }),
+    browser_fill: (s, args, allow) => browser.fill(s.id, args.fields, { allow, local: localApp(s) }),
     browser_select: (s, args, allow) => browser.select(s.id, args.ref, args.label, { allow, local: localApp(s) }),
     browser_upload: async (s, args, allow) => {
       if (args.path) {
