@@ -112,7 +112,11 @@ export function createAgentExecution({
   }
   const browserMutations = new Set(['browser_click', 'browser_click_at', 'browser_press', 'browser_type', 'browser_fill', 'browser_select', 'browser_upload']);
   const webCalls = {
-    web_search: (s, args, allow, signal) => web.search(args.query, { allow, limit: args.limit, signal }),
+    web_search: async (s, args, allow, signal) => web.search(args.query, {
+      allow, limit: args.limit, signal,
+      ...(chatAccess.wholeWeb(s) && providerGateway.isLegacyModel(s.model)
+        ? { via: { token: await auth.token(signal), model: s.model } } : {}),
+    }),
     read_page: (s, args, allow, signal) => web.read(args.url, { allow, offset: args.offset, signal }),
     browser_open: (s, args, allow) => browser.open(s.id, args.url, { allow, local: localApp(s) }),
     browser_click: (s, args, allow) => browser.click(s.id, args.ref, { allow, local: localApp(s) }),

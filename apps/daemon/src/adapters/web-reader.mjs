@@ -5,6 +5,7 @@ const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 const SEARCH_URL = 'https://html.duckduckgo.com/html/';
 const BING_URL = 'https://www.bing.com/search';
+const BRAVE_URL = 'https://search.brave.com/search';
 const HEADERS = {
   'user-agent': 'Mozilla/5.0 (compatible; ConvoyAgent/1.0)',
   accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5',
@@ -121,13 +122,48 @@ export function bingResults(html, limit) {
     try {
       const tracked = new URL(url);
       const target = tracked.hostname.endsWith('bing.com') && tracked.searchParams.get('u');
-      if (target?.startsWith('a1')) url = Buffer.from(target.slice(2), 'base64url').toString('utf8');
+      if (target && target.startsWith('a1')) url = Buffer.from(target.slice(2), 'base64url').toString('utf8');
     } catch {
       continue;
     }
     if (!/^https?:\/\//.test(url) || /^https?:\/\/([^/]+\.)?bing\.com\//.test(url)) continue;
     const snippet = strip(block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '');
     results.push({ title: strip(link[2]), url, snippet });
+    if (results.length >= limit) break;
+  }
+  return results;
+}
+
+/** A JavaScript string literal's text. */
+const jsString = (text) => {
+  try {
+    return JSON.parse(`"${text}"`);
+  } catch {
+    return text;
+  }
+};
+
+/**
+ * Results from Brave Search's page, read from the data it embeds. Its result
+ * links go through Brave, so the address is rebuilt from the site and path it
+ * shows; a shortened path (…) is skipped.
+ */
+export function braveResults(html, limit) {
+  const results = [];
+  const starts = [...html.matchAll(/\{title:"((?:[^"\\]|\\.)*)",url:"((?:[^"\\]|\\.)*)"/g)];
+  for (const [index, start] of starts.entries()) {
+    const block = html.slice(start.index, starts[index + 1]?.index ?? start.index + 6000);
+    let url = jsString(start[2]);
+    if (!/^https?:\/\//.test(url)) {
+      const meta = block.match(/meta_url:\{scheme:"(https?)",netloc:"([^"]+)"[^}]*?path:"((?:[^"\\]|\\.)*)"/);
+      const path = meta && jsString(meta[3]);
+      if (!meta || path.includes('…')) continue;
+      const parts = path.split('›').map((part) => part.trim()).filter(Boolean);
+      url = `${meta[1]}://${meta[2]}/${parts.join('/')}`;
+    }
+    if (/^https?:\/\/([^/]+\.)?brave\.com\//.test(url) || results.some((result) => result.url === url)) continue;
+    const description = block.match(/description:"((?:[^"\\]|\\.)*)"/)?.[1];
+    results.push({ title: strip(jsString(start[1])), url, snippet: strip(jsString(description ?? '')) });
     if (results.length >= limit) break;
   }
   return results;
@@ -140,6 +176,7 @@ export function bingResults(html, limit) {
  * a check.
  */
 export function createWebReader({
+  hosted,
   fetcher = fetch,
   resolver = lookup,
   dispatcherFactory = pinnedDispatcher,
@@ -216,7 +253,9 @@ export function createWebReader({
   /** One engine's results; an error when it can't be reached or answers badly. */
   async function searchWith(engine, query, allow, signal) {
     const { response } =
-      engine === 'bing'
+      engine === 'brave'
+        ? await get(`${BRAVE_URL}?${new URLSearchParams({ q: query, source: 'web' })}`, allow, signal)
+        : engine === 'bing'
         ? await get(`${BING_URL}?${new URLSearchParams({ q: query, setlang: 'en' })}`, allow, signal)
         : await get(SEARCH_URL, allow, signal, {
             method: 'POST',
@@ -228,29 +267,75 @@ export function createWebReader({
       throw new Error(`Web search answered ${response.status}. Try again later.`);
     }
     const html = await body(response);
-    return engine === 'bing' ? bingResults(html, 50) : searchResults(html, 50);
+    return engine === 'brave' ? braveResults(html, 50) : engine === 'bing' ? bingResults(html, 50) : searchResults(html, 50);
   }
 
   /**
    * Bing first, DuckDuckGo when Bing fails or finds nothing: either can be
    * unreachable or rate-limited from a given network.
    */
-  async function search(query, { allow, limit = 8, signal } = {}) {
+  async function anyEngine(query, allow, signal) {
     const failures = [];
     let answered = false;
-    for (const engine of ['bing', 'duckduckgo']) {
+    for (const engine of ['brave', 'bing', 'duckduckgo']) {
       try {
         const results = await searchWith(engine, query, allow, signal);
-        if (results.length) return { query, results: results.slice(0, limit) };
+        if (results.length) return results;
         answered = true;
       } catch (error) {
         if (signal?.aborted) throw error;
         failures.push(error);
       }
     }
-    if (answered) return { query, results: [] };
+    if (answered) return [];
     // When no engine could answer, ask for one the setting doesn't cover before giving up.
     throw failures.find((error) => error instanceof SiteNotAllowed) ?? failures[0];
+  }
+
+  /**
+   * Searches the web: the provider's own search when given, otherwise Brave, then Bing, then DuckDuckGo, as each can be blocked
+   * or rate-limited from a network. Bing ignores site: for automated requests,
+   * so a site: search keeps only that site's pages, trying the site's name as a
+   * word when needed; when none turn up, the results say they come from anywhere.
+   */
+  async function search(query, { allow, limit = 8, signal, via } = {}) {
+    // The model provider's own web search, as in the ChatGPT apps, when the chat may use the whole web.
+    if (hosted && via) {
+      try {
+        const results = await hosted({ query, limit, signal, ...via });
+        if (results.length) return { query, results };
+      } catch (error) {
+        if (signal?.aborted) throw error;
+      }
+    }
+    const sites = [...query.matchAll(/(?:^|\s)-?site:(\S+)/gi)]
+      .filter(([match]) => !match.trim().startsWith('-'))
+      .map(([, site]) => site.toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, ''));
+    if (!sites.length) return { query, results: (await anyEngine(query, allow, signal)).slice(0, limit) };
+    const onSite = (result) => {
+      const url = new URL(result.url);
+      const at = `${url.hostname}${url.pathname}`.toLowerCase();
+      return sites.some((site) => {
+        const [host, ...path] = site.split('/');
+        return (url.hostname === host || url.hostname.endsWith(`.${host}`)) &&
+          (!path.length || at.startsWith(`${url.hostname}/${path.join('/')}`));
+      });
+    };
+    const words = query.replace(/(?:^|\s)site:\S+/gi, ' ').trim();
+    const names = [...new Set(sites.map((site) => site.split('/')[0].split('.').at(-2)))].join(' ');
+    const seen = new Map();
+    for (const attempt of [query, `${words} ${names}`]) {
+      for (const result of await anyEngine(attempt, allow, signal)) seen.set(result.url, result);
+      const matching = [...seen.values()].filter(onSite);
+      if (matching.length >= limit) break;
+    }
+    const matching = [...seen.values()].filter(onSite);
+    if (matching.length) return { query, results: matching.slice(0, limit) };
+    return {
+      query,
+      results: [...seen.values()].slice(0, limit),
+      warning: `No results were found on ${sites.join(', ')}; these come from anywhere.`,
+    };
   }
 
   return { read, search };

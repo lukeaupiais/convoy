@@ -141,6 +141,8 @@ export function createChatAccess({ state, catalog, policy, agentTurns, event, sa
   /** Whether the agent may reach a site now; if not, asks you for it as `request_access` would. */
   /** Whether the chat may use any file on this computer (Files: Whole computer). */
   const wholeComputer = (s) => policy.access(s).files === 'computer';
+  /** Whether the chat may reach the whole web (Internet: On). */
+  const wholeWeb = (s) => policy.access(s).internet === 'on';
 
   /** Whether the chat's Internet setting reaches a site. */
   function reaches(s, site) {
@@ -168,5 +170,5 @@ export function createChatAccess({ state, catalog, policy, agentTurns, event, sa
     await save();
   }
 
-  return { set, request, reaches, wholeComputer, allowSite, afterCommand, projectFor };
+  return { set, request, reaches, wholeComputer, wholeWeb, allowSite, afterCommand, projectFor };
 }
