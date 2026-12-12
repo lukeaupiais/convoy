@@ -1,6 +1,6 @@
 import { createApp, createConnectorApp } from '../http/app.mjs';
 import { createPreviews } from '../http/preview-server.mjs';
-import { models, generate, provider } from '../adapters/providers/provider.mjs';
+import { models, generate, provider, webSearch } from '../adapters/providers/provider.mjs';
 import { createAnthropicProvider } from '../adapters/providers/anthropic-messages.mjs';
 import { createCodexSubscriptionProvider } from '../adapters/providers/codex-subscription.mjs';
 import { createAuth } from '../adapters/auth/auth.mjs';
@@ -130,6 +130,7 @@ async function main() {
     },
     models,
     generate,
+    webSearch,
     provider,
     auth,
     previews,

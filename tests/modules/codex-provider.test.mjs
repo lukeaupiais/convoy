@@ -4,6 +4,7 @@ import {
   accountId,
   createCodexSubscriptionGenerate,
   encodeMessages,
+  createCodexSubscriptionSearch,
 } from '../../apps/daemon/src/adapters/providers/codex-subscription.mjs';
 
 const jwt = claims => `test.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.test`;
@@ -219,4 +220,22 @@ test('Luna results expose the subscription catalog default context window', asyn
   for await (const item of generate({ model: 'gpt-6-luna', token, messages: [] })) items.push(item);
   assert.equal(items.at(-1).contextWindow, 272000);
   assert.equal(items.at(-1).usage.inputTokens, 42670);
+});
+
+test('ChatGPT web search returns the pages it lists and cites', async () => {
+  const item = { type: 'message', content: [{ type: 'output_text',
+    text: '1. AI Engineer @ Acme | https://jobs.ashbyhq.com/acme/123 | Remote in Brazil\n2. Not a page\n',
+    annotations: [{ type: 'url_citation', url: 'https://boards.greenhouse.io/beta/jobs/9?utm_source=chatgpt.com', title: 'Beta jobs' }] }] };
+  const stream = [
+    { type: 'response.output_item.done', item },
+    { type: 'response.completed', response: {} },
+  ].map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+  let sent;
+  const search = createCodexSubscriptionSearch({ fetch: async (url, init) => { sent = JSON.parse(init.body); return new Response(stream); } });
+  const results = await search({ query: 'AI engineer Brazil', token, model: 'gpt-5.6-sol', limit: 5 });
+  assert.deepEqual(sent.tools, [{ type: 'web_search' }]);
+  assert.deepEqual(results, [
+    { title: 'AI Engineer @ Acme', url: 'https://jobs.ashbyhq.com/acme/123', snippet: 'Remote in Brazil' },
+    { title: 'Beta jobs', url: 'https://boards.greenhouse.io/beta/jobs/9', snippet: '' },
+  ]);
 });

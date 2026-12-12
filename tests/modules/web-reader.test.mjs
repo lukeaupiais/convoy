@@ -79,6 +79,38 @@ test('search falls back to DuckDuckGo when Bing fails, and asks for a site only 
   );
 });
 
+test('the provider search answers first, and the engines step in when it fails', async () => {
+  const found = [{ title: 'Jobs', url: 'https://jobs.example.com/', snippet: '' }];
+  let asked;
+  const hosted = async (input) => { asked = input; return found; };
+  const web = createWebReader({ resolver: publicResolver, dispatcherFactory: () => undefined, fetcher: async () => { throw new Error('no engine'); } });
+  assert.deepEqual((await web.search('ai jobs', { allow: everywhere, hosted })).results, found);
+  assert.equal(asked.query, 'ai jobs');
+  const failing = createWebReader({
+    resolver: publicResolver,
+    dispatcherFactory: () => undefined,
+    fetcher: async (url) => String(url).startsWith('https://www.bing.com/')
+      ? page(`<li class="b_algo"><h2><a href="https://jobs.example.com/">Jobs</a></h2></li>`)
+      : page('', { status: 503 }),
+  });
+  assert.equal((await failing.search('ai jobs', { allow: everywhere, hosted: async () => { throw new Error('down'); } })).results[0].url, 'https://jobs.example.com/');
+});
+
+test('a site: search keeps that site\'s pages, and says so when there are none', async () => {
+  const bing = () => page(`<li class="b_algo"><h2><a href="https://other.example/a">Other</a></h2></li>
+    <li class="b_algo"><h2><a href="https://jobs.lever.co/acme/1">Acme</a></h2></li>`);
+  const web = createWebReader({
+    resolver: publicResolver,
+    dispatcherFactory: () => undefined,
+    fetcher: async (url) => (String(url).startsWith('https://www.bing.com/') ? bing() : page('', { status: 503 })),
+  });
+  const kept = await web.search('site:jobs.lever.co AI engineer', { allow: everywhere });
+  assert.deepEqual(kept.results.map((result) => result.url), ['https://jobs.lever.co/acme/1']);
+  const none = await web.search('site:jobs.ashbyhq.com AI engineer', { allow: everywhere });
+  assert.match(none.warning, /No results were found on jobs.ashbyhq.com/);
+  assert.equal(none.results.length, 2);
+});
+
 test('a page is read in parts and points at the next part', async () => {
   const web = reader({ 'https://example.com/': () => page(`<p>${'a'.repeat(30)}</p>`) });
   const first = await web.read('https://example.com/', { allow: everywhere, limit: 20 });
