@@ -42,6 +42,9 @@ function markElements() {
     if (!box.width || !box.height || style.visibility === 'hidden' || style.display === 'none')
       continue;
     if (element.type === 'hidden' || element.disabled) continue;
+    // Stand-ins custom dropdowns keep for form validation: invisible and out of the tab order.
+    if (element.closest('[aria-hidden="true"]') || (style.opacity === '0' && element.tabIndex < 0))
+      continue;
     element.setAttribute('data-convoy-ref', String(++ref));
     const tag = element.tagName.toLowerCase();
     const kind =
@@ -55,8 +58,15 @@ function markElements() {
             : tag === 'textarea'
               ? 'text field'
               : 'button');
+    const labelledBy = element
+      .getAttribute('aria-labelledby')
+      ?.split(/\s+/)
+      .map((id) => document.getElementById(id)?.innerText ?? '')
+      .join(' ')
+      .trim();
     const label = (
       element.getAttribute('aria-label') ??
+      (labelledBy || null) ??
       element.labels?.[0]?.innerText ??
       element.innerText ??
       element.getAttribute('placeholder') ??
@@ -71,7 +81,9 @@ function markElements() {
       ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
         ? ` = "${String(element.value).slice(0, 60)}"`
         : '';
-    lines.push(`[${ref}] ${kind} "${label}"${value}`);
+    const required =
+      element.required || element.getAttribute('aria-required') === 'true' ? ' (required)' : '';
+    lines.push(`[${ref}] ${kind} "${label}"${required}${value}`);
     if (ref >= 150) break;
   }
   return lines;
@@ -186,6 +198,11 @@ export function createAgentBrowser({
   /** What the agent sees after each step: title, address, text and numbered elements. */
   async function look(entry) {
     await entry.page.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
+    // Pages built by scripts are blank at first: wait briefly for the network to settle and text to show.
+    await entry.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+    await entry.page
+      .waitForFunction(() => Boolean(document.body?.innerText.trim()), null, { timeout: 3000 })
+      .catch(() => {});
     entry.frame = await entry.page
       .screenshot({ type: 'jpeg', quality: 70 })
       .catch(() => entry.frame);

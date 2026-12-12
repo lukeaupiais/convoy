@@ -116,3 +116,29 @@ test('a signed-in browser session selects an option, uploads exact bytes, and re
   assert.match(received.text, /Receipt TEST-001/);
   assert.equal(submissions, 1);
 });
+
+test(
+  'a page that builds itself with scripts is read once it renders, with its form fields labelled',
+  { skip: !chromium },
+  async (t) => {
+    process.env.CONVOY_BROWSER_PATH = chromium;
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    const gates = {
+      allow: () => false,
+      local: async (request) =>
+        request.path === '/jobs.json'
+          ? { ...page('[]'), headers: [['content-type', 'application/json']] }
+          : page(`<title>Jobs</title><div id="root"></div><script>
+              fetch('/jobs.json').then(() => setTimeout(() => {
+                document.getElementById('root').innerHTML = '<h1>AI Engineer</h1>' +
+                  '<span id="q">English level</span><input aria-labelledby="q" aria-required="true">' +
+                  '<input required tabindex="-1" style="opacity:0">';
+              }, 300));
+            </script>`),
+    };
+    const opened = await browser.open('chat-2', 'http://localhost:3000/jobs', gates);
+    assert.match(opened.text, /AI Engineer/);
+    assert.deepEqual(opened.elements, ['[1] text field "English level" (required)']);
+  },
+);
