@@ -23,15 +23,24 @@ test('a durable schedule reaches the built-in browser with the project’s appro
       directory, browser, clock: () => time, models: [{ id: 'fixture' }],
       auth: { token: async () => 'fixture', status: async () => ({ connected: true }) },
       generate: async function* (input) {
-        const call = ++calls === 1
-          ? { name: 'browser_open', arguments: { url: url.href } }
-          : { name: 'submit_step', arguments: { summary: 'Public page opened', artifacts: [], outcome: 'success' } };
+        const call = [
+          { name: 'browser_open', arguments: { url: url.href } },
+          { name: 'browser_screenshot', arguments: {} },
+          { name: 'submit_step', arguments: { summary: 'Public page opened', artifacts: [], outcome: 'success' } },
+        ][++calls - 1];
         assert.ok(input.tools.some(tool => tool.name === call.name));
         if (calls === 2) {
           const result = input.prompt.messages.findLast(message => message.role === 'toolResult');
           const payload = JSON.parse(result.content[0].text);
           assert.equal(result.isError, false);
           assert.ok(payload.title && payload.url.startsWith(url.origin));
+        }
+        if (calls === 3) {
+          const result = input.prompt.messages.findLast(message => message.role === 'toolResult');
+          assert.equal(result.toolName, 'browser_screenshot');
+          const image = result.content.find(block => block.type === 'image');
+          assert.equal(image.mimeType, 'image/jpeg');
+          assert.ok(Buffer.from(image.data, 'base64').length > 1000, 'the model sees the page');
         }
         yield {
           type: 'result',
@@ -53,7 +62,7 @@ test('a durable schedule reaches the built-in browser with the project’s appro
   project = await act('addApprovedSite', { projectId: project.id, revision: project.revision, site: url.hostname });
   await act('setExecutionProfile', { projectId: project.id, revision: project.revision, profile: 'read/sites/ask' });
   const profile = await act('publishProfile', {
-    id: 'website-observer', name: 'Website observer', tools: ['convoy.browser_open'], skills: [],
+    id: 'website-observer', name: 'Website observer', tools: ['convoy.browser_open', 'convoy.browser_screenshot'], skills: [],
   });
   const workflow = await act('saveWorkflow', { projectId: context.projectId, workflow: {
     id: 'observe-website', name: 'Observe website', capabilityProfile: { id: profile.id, version: profile.version },
@@ -80,7 +89,7 @@ test('a durable schedule reaches the built-in browser with the project’s appro
     status: run?.status,
     events: final.sessions[0]?.events?.slice(-5),
   }));
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
   const sessionId = run.sessionId;
   await act('claimWorkflowRun', { workflowRunId: run.id });
   await act('claim', { sessionId });
@@ -99,5 +108,5 @@ test('a durable schedule reaches the built-in browser with the project’s appro
   await act('selectActiveContext', { context });
   await runtime.tickWorkflowEvents();
   assert.equal((await runtime.snapshot(undefined, client)).workflowRuns.length, 1);
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
 });

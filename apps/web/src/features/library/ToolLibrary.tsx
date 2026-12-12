@@ -36,6 +36,7 @@ const briefs: Record<string, string> = {
   browser_upload: 'Upload a file shared in the chat.',
   browser_type: 'Type into a field on the browser page.',
   browser_read: 'Look at the browser page again.',
+  browser_screenshot: 'See a screenshot of the browser page.',
   browser_back: 'Go back a page in the browser.',
   create_artifact: 'Make a document, page or code file shown beside the chat.',
   remember: 'Save a lasting fact about the project for later chats.',

@@ -36,6 +36,7 @@ const toolNames: Record<string, string> = {
   browser_upload: 'Upload an attachment',
   browser_type: 'Type',
   browser_read: 'Look at page',
+  browser_screenshot: 'Screenshot page',
   browser_back: 'Go back',
   create_artifact: 'Make artifact',
   remember: 'Remember',

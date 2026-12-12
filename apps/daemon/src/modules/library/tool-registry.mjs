@@ -508,6 +508,12 @@ export const webTools = [
     parameters: object({}, []),
   },
   {
+    name: 'browser_screenshot',
+    approval: 'none',
+    description: 'See a screenshot of the browser page, for layout, images, error banners or anything the page text and numbered elements miss.',
+    parameters: object({}, []),
+  },
+  {
     name: 'browser_back',
     approval: 'none',
     description: 'Go back to the previous browser page.',

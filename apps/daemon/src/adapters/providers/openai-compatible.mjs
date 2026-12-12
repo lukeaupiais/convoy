@@ -89,7 +89,18 @@ function messages(input, systemPrompt) {
   const output = systemPrompt ? [{ role: 'system', content: systemPrompt }] : [];
   for (const message of input ?? []) {
     if (message.role === 'toolResult') {
-      output.push({ role: 'tool', tool_call_id: message.toolCallId.split('|')[0], content: content(message) });
+      const blocks = Array.isArray(message.content) ? message.content : [];
+      const images = blocks.filter((block) => block.type === 'image');
+      const text = images.length
+        ? blocks.filter((block) => block.type === 'text').map((block) => block.text).join('\n')
+        : content(message);
+      output.push({ role: 'tool', tool_call_id: message.toolCallId.split('|')[0], content: text });
+      // Tool messages take text only; a tool's images, such as a screenshot, follow as the user's.
+      if (images.length)
+        output.push({
+          role: 'user',
+          content: content({ content: [{ type: 'text', text: `Image from ${message.toolName ?? 'the tool'}:` }, ...images] }),
+        });
       continue;
     }
     if (message.role === 'assistant') {

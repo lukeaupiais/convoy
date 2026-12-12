@@ -88,8 +88,13 @@ export function encodeMessages(messages) {
       return;
     }
     if (message.role === 'toolResult') {
-      const output = inputContent(message.content).filter(item => item.type === 'input_text').map(item => item.text).join('\n') || '(no tool output)';
+      const content = inputContent(message.content);
+      const output = content.filter(item => item.type === 'input_text').map(item => item.text).join('\n') || '(no tool output)';
       input.push({ type: 'function_call_output', call_id: message.toolCallId.split('|')[0], output });
+      // A tool's images, such as a browser screenshot, follow its output as something the model sees.
+      const images = content.filter(item => item.type === 'input_image');
+      if (images.length)
+        input.push({ role: 'user', content: [{ type: 'input_text', text: `Image from ${message.toolName ?? 'the tool'}:` }, ...images] });
       return;
     }
     if (message.role !== 'assistant') return;

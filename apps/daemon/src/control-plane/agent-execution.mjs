@@ -103,6 +103,10 @@ export function createAgentExecution({
         { allow, local: localApp(s) });
     },
     browser_read: (s, args, allow) => browser.read(s.id, { allow, local: localApp(s) }),
+    browser_screenshot: async (s, args, allow) => {
+      const { url, title } = await browser.read(s.id, { allow, local: localApp(s) });
+      return { url, title };
+    },
     browser_back: (s, args, allow) => browser.back(s.id, { allow, local: localApp(s) }),
   };
   const webReason = (call) =>
@@ -412,6 +416,7 @@ export function createAgentExecution({
           event(s, 'tool_requested', { tool: call.name, callId: call.id, args: call.arguments });
           let output;
           let isError = false;
+          let screenshot;
           let extension;
           try {
             if (signal.aborted) throw new Error('Not executed: turn stopped.');
@@ -498,6 +503,7 @@ export function createAgentExecution({
                 await store.save();
               }
               output = await webTool(s, call, signal);
+              if (call.name === 'browser_screenshot') screenshot = browser.frame(s.id)?.bytes;
             } else if (call.name === 'ask_user') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await agentTurns.ask(s, call.arguments, signal);
@@ -636,11 +642,20 @@ export function createAgentExecution({
             ...(extension ? { extension } : {}),
           });
           delete s.inFlightTool;
+          // Only the latest screenshot stays with the model; older ones would fill the chat.
+          if (screenshot)
+            for (const message of s.messages)
+              if (message.role === 'toolResult' && message.content.some((block) => block.type === 'image'))
+                message.content = message.content.map((block) =>
+                  block.type === 'image' ? { type: 'text', text: '(An earlier screenshot, no longer shown.)' } : block);
           s.messages.push({
             role: 'toolResult',
             toolCallId: call.id,
             toolName: call.name,
-            content: [{ type: 'text', text: JSON.stringify(output) }],
+            content: [
+              { type: 'text', text: JSON.stringify(output) },
+              ...(screenshot ? [{ type: 'image', mimeType: 'image/jpeg', data: screenshot.toString('base64') }] : []),
+            ],
             isError,
             timestamp: Date.now(),
           });
