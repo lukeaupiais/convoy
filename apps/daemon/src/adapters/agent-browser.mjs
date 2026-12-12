@@ -147,6 +147,15 @@ function markElements() {
 
 const MODIFIERS = new Set(['Control', 'Shift', 'Alt', 'Meta']);
 /** A key, or a combination like Control+A or Shift+Tab. */
+const KEY_NAMES = new Map(
+  [...KEYS, ...MODIFIERS, 'Space'].map((name) => [name.toLowerCase(), name]).concat([['ctrl', 'Control'], ['cmd', 'Meta'], ['esc', 'Escape'], ['return', 'Enter']]),
+);
+/** Key names as people write them: END, ctrl+a, Esc. */
+const keyName = (keys) =>
+  String(keys ?? '')
+    .split('+')
+    .map((part) => KEY_NAMES.get(part.trim().toLowerCase()) ?? part.trim())
+    .join('+');
 const validKeys = (keys) => {
   const parts = String(keys ?? '').split('+');
   const last = parts.pop();
@@ -346,7 +355,11 @@ export function createAgentBrowser({
       if (error instanceof SiteNotAllowed) throw error;
       if (entry.blocked) throw new SiteNotAllowed(entry.blocked);
       if (entry.localError) throw new Error(entry.localError);
-      throw new Error(String(error.message ?? error).split('\n')[0]);
+      const message = String(error.message ?? error);
+      const cover = message.match(/- (<[^\n]*?) (?:from [^\n]*? )?intercepts pointer events/)?.[1];
+      if (cover)
+        throw new Error(`Something covers that element, such as a cookie banner or dialog: ${cover.slice(0, 160)}. Close or accept it first, then try again.`);
+      throw new Error(message.split('\n')[0]);
     }
     if (entry.blocked) throw new SiteNotAllowed(entry.blocked);
     return look(entry, offset);
@@ -418,8 +431,9 @@ export function createAgentBrowser({
       }),
     press: (key, keys, gates) =>
       act(key, gates, async (page) => {
-        if (!validKeys(keys)) throw new Error('That key isn’t supported.');
-        await page.keyboard.press(keys.replace(/Space$/, ' '));
+        const named = keyName(keys);
+        if (!validKeys(named)) throw new Error('That key isn’t supported.');
+        await page.keyboard.press(named.replace(/Space$/, ' '));
         await page.waitForTimeout(300);
       }),
     scroll: (key, { ref, dy = 600 }, gates) =>

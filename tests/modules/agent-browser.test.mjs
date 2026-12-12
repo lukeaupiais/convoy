@@ -281,3 +281,21 @@ test('plain clickable suggestions get numbers the agent can click', { skip: !chr
   const picked = await browser.click(key, 3, gates);
   assert.equal(picked.elements[0], '[1] text field "Location" = "São Paulo, BRA"');
 });
+
+test('a click under a cookie banner says what covers it, and keys can be written in any case', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = {
+    allow: () => false,
+    local: async () =>
+      page(`<title>Apply</title><input aria-label="Name"><div style="height:2000px"></div><button>Submit</button>
+        <div id="cookie-banner" style="position:fixed;inset:0;background:#fff8">We use cookies <button onclick="this.parentNode.remove()">Accept</button></div>`),
+  };
+  const key = 'covered';
+  const opened = await browser.open(key, 'http://localhost:3000/apply', gates);
+  const submit = opened.elements.find((line) => line.includes('"Submit"')).match(/\[(\d+)\]/)[1];
+  await assert.rejects(browser.click(key, Number(submit), gates), /Something covers that element, such as a cookie banner or dialog: <div id="cookie-banner"/);
+  await browser.press(key, 'END', gates);
+  await browser.press(key, 'ctrl+a', gates);
+});
