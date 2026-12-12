@@ -240,7 +240,9 @@ export function createAgentBrowser({
         return route.abort('connectionrefused');
       }
     }
-    if (!entry.allow(url.hostname)) return refuse(url.hostname);
+    // The setting decides which sites the agent visits. Like any browser, an approved page
+    // loads its own scripts, styles and frames from wherever it keeps them.
+    if (!entry.allow(url.hostname) && (main || !pageAllowed(entry))) return refuse(url.hostname);
     const host = url.hostname.replace(/^\[|\]$/g, '');
     try {
       const addresses = isIP(host) ? [{ address: host }] : await resolver(host, { all: true });
@@ -250,6 +252,15 @@ export function createAgentBrowser({
       return route.abort('namenotresolved');
     }
     return route.continue();
+  }
+
+  function pageAllowed(entry) {
+    try {
+      const page = new URL(entry.page.url());
+      return ['http:', 'https:'].includes(page.protocol) && entry.allow(page.hostname);
+    } catch {
+      return false;
+    }
   }
 
   async function pageFor(key, { allow, local }) {
