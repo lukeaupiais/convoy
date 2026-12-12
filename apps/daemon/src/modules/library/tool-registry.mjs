@@ -508,13 +508,49 @@ export const webTools = [
   {
     name: 'browser_read',
     approval: 'none',
-    description: 'Look at the browser page again, after it has changed on its own.',
-    parameters: object({}, []),
+    description: 'Look at the browser page again, after it has changed on its own. For a long page, continue its text with nextOffset.',
+    parameters: object({ offset: { type: 'integer', minimum: 0, maximum: 2000000 } }, []),
+  },
+  {
+    name: 'browser_click_at',
+    approval: 'none',
+    description: 'Click a point on the page, in pixels on the 1280×800 browser screenshot. Use it for things without a number, after browser_screenshot.',
+    parameters: object(
+      { x: { type: 'integer', minimum: 0, maximum: 1279 }, y: { type: 'integer', minimum: 0, maximum: 799 } },
+      ['x', 'y'],
+    ),
+  },
+  {
+    name: 'browser_press',
+    approval: 'none',
+    description: 'Press a key or combination on the focused element, such as Enter, Escape, Tab, ArrowDown, Space or Control+A.',
+    parameters: object({ keys: { type: 'string', minLength: 1, maxLength: 40 } }, ['keys']),
+  },
+  {
+    name: 'browser_scroll',
+    approval: 'none',
+    description: 'Scroll the page by dy pixels (negative scrolls up; default 600), or bring a numbered element into view. Use it to load more of a page.',
+    parameters: object(
+      { dy: { type: 'integer', minimum: -5000, maximum: 5000 }, ref: { type: 'integer', minimum: 1, maximum: 1000 } },
+      [],
+    ),
+  },
+  {
+    name: 'browser_hover',
+    approval: 'none',
+    description: 'Move the pointer over a numbered element, to show its menu or tooltip.',
+    parameters: object({ ref: { type: 'integer', minimum: 1, maximum: 1000 } }, ['ref']),
+  },
+  {
+    name: 'browser_wait',
+    approval: 'none',
+    description: 'Wait 1 to 10 seconds for the page to finish loading or change, then look again.',
+    parameters: object({ seconds: { type: 'integer', minimum: 1, maximum: 10 } }, ['seconds']),
   },
   {
     name: 'browser_screenshot',
     approval: 'none',
-    description: 'See a screenshot of the browser page, for layout, images, error banners or anything the page text and numbered elements miss.',
+    description: 'See a screenshot of the browser page, with each numbered element outlined and labelled, for layout, images, error banners or anything the page text misses.',
     parameters: object({}, []),
   },
   {

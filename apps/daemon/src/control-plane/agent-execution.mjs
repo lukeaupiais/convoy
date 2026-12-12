@@ -110,7 +110,7 @@ export function createAgentExecution({
     const mimeType = UPLOAD_TYPES[extname(name).toLowerCase()] ?? 'application/octet-stream';
     return { name, mimeType, buffer: await readFile(path) };
   }
-  const browserMutations = new Set(['browser_click', 'browser_type', 'browser_select', 'browser_upload']);
+  const browserMutations = new Set(['browser_click', 'browser_click_at', 'browser_press', 'browser_type', 'browser_select', 'browser_upload']);
   const webCalls = {
     web_search: (s, args, allow, signal) => web.search(args.query, { allow, limit: args.limit, signal }),
     read_page: (s, args, allow, signal) => web.read(args.url, { allow, offset: args.offset, signal }),
@@ -131,7 +131,12 @@ export function createAgentExecution({
       return browser.upload(s.id, args.ref, { name: meta.name, mimeType: meta.mime, buffer: bytes },
         { allow, local: localApp(s) });
     },
-    browser_read: (s, args, allow) => browser.read(s.id, { allow, local: localApp(s) }),
+    browser_read: (s, args, allow) => browser.read(s.id, { allow, local: localApp(s) }, args.offset),
+    browser_click_at: (s, args, allow) => browser.clickAt(s.id, args.x, args.y, { allow, local: localApp(s) }),
+    browser_press: (s, args, allow) => browser.press(s.id, args.keys, { allow, local: localApp(s) }),
+    browser_scroll: (s, args, allow) => browser.scroll(s.id, args, { allow, local: localApp(s) }),
+    browser_hover: (s, args, allow) => browser.hover(s.id, args.ref, { allow, local: localApp(s) }),
+    browser_wait: (s, args, allow) => browser.wait(s.id, args.seconds, { allow, local: localApp(s) }),
     browser_screenshot: async (s, args, allow) => {
       const { url, title } = await browser.read(s.id, { allow, local: localApp(s) });
       return { url, title };
@@ -532,7 +537,7 @@ export function createAgentExecution({
                 await store.save();
               }
               output = await webTool(s, call, signal);
-              if (call.name === 'browser_screenshot') screenshot = browser.frame(s.id)?.bytes;
+              if (call.name === 'browser_screenshot') screenshot = (await browser.markedFrame(s.id)) ?? browser.frame(s.id)?.bytes;
             } else if (call.name === 'ask_user') {
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await agentTurns.ask(s, call.arguments, signal);

@@ -130,6 +130,38 @@ function markElements() {
   return lines;
 }
 
+const MODIFIERS = new Set(['Control', 'Shift', 'Alt', 'Meta']);
+/** A key, or a combination like Control+A or Shift+Tab. */
+const validKeys = (keys) => {
+  const parts = String(keys ?? '').split('+');
+  const last = parts.pop();
+  return (
+    parts.every((part) => MODIFIERS.has(part)) &&
+    new Set(parts).size === parts.length &&
+    (KEYS.has(last) || /^[A-Za-z0-9]$/.test(last) || /^F([1-9]|1[0-2])$/.test(last) || last === 'Space')
+  );
+};
+const pixel = (value, size) => Math.round(Math.min(Math.max(Number(value) || 0, 0), size - 1));
+
+/** Draws each numbered element's number over it. Runs in the page. */
+function drawMarks() {
+  document.getElementById('convoy-marks')?.remove();
+  const layer = document.createElement('div');
+  layer.id = 'convoy-marks';
+  layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
+  for (const element of document.querySelectorAll('[data-convoy-ref]')) {
+    const box = element.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
+    const outline = document.createElement('div');
+    outline.style.cssText = `position:fixed;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;outline:2px solid #e8590c`;
+    const badge = document.createElement('div');
+    badge.textContent = element.getAttribute('data-convoy-ref');
+    badge.style.cssText = `position:fixed;left:${Math.max(box.left - 2, 0)}px;top:${Math.max(box.top - 16, 0)}px;background:#e8590c;color:#fff;font:bold 12px/14px sans-serif;padding:0 3px;border-radius:3px`;
+    layer.append(outline, badge);
+  }
+  document.documentElement.append(layer);
+}
+
 /**
  * A headless Chromium the agent drives, one page per chat. Every request is
  * checked: `allow(host)` (the chat's Internet setting) for the web, never a
@@ -173,7 +205,12 @@ export function createAgentBrowser({
     const request = route.request();
     const url = new URL(request.url());
     if (['data:', 'blob:', 'about:'].includes(url.protocol)) return route.continue();
-    const main = request.isNavigationRequest() && request.frame() === entry.page.mainFrame();
+    let main = request.isNavigationRequest();
+    try {
+      main &&= request.frame() === entry.page.mainFrame();
+    } catch {
+      // A new tab's first navigation comes before its frame does: it is that tab's main page.
+    }
     const refuse = (site) => {
       if (main) entry.blocked = site;
       return route.abort('blockedbyclient');
@@ -223,6 +260,11 @@ export function createAgentBrowser({
       ).newContext({ viewport: VIEWPORT, serviceWorkers: 'block', acceptDownloads: false });
       entry = { key, context, page: await context.newPage(), frame: undefined, frames: 0 };
       entry.page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+      // A link that opens a new tab, like many Apply buttons, takes the agent with it.
+      context.on('page', (opened) => {
+        opened.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+        entry.page = opened;
+      });
       await context.route('**/*', (handled) => route(entry, handled));
       // WebSockets skip request routing, so none are opened.
       await context.routeWebSocket(/.*/, (socket) => socket.close());
@@ -237,7 +279,7 @@ export function createAgentBrowser({
   }
 
   /** What the agent sees after each step: title, address, text and numbered elements. */
-  async function look(entry) {
+  async function look(entry, offset = 0) {
     await entry.page.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
     // Pages built by scripts are blank at first: wait briefly for the network to settle and text to show.
     await entry.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
@@ -251,16 +293,17 @@ export function createAgentBrowser({
     const elements = await entry.page.evaluate(markElements).catch(() => []);
     const html = await entry.page.content().catch(() => '');
     const { title, text } = pageText(html, entry.page.url());
+    const next = offset + MAX_TEXT < text.length ? offset + MAX_TEXT : undefined;
     return {
       url: entry.page.url(),
       title,
-      text: text.slice(0, MAX_TEXT),
-      ...(text.length > MAX_TEXT ? { truncated: true } : {}),
+      text: text.slice(offset, offset + MAX_TEXT),
+      ...(next ? { nextOffset: next } : {}),
       elements,
     };
   }
 
-  async function act(key, gates, step) {
+  async function act(key, gates, step, offset) {
     const entry = await pageFor(key, gates);
     entry.blocked = undefined;
     entry.localError = undefined;
@@ -273,7 +316,7 @@ export function createAgentBrowser({
       throw new Error(String(error.message ?? error).split('\n')[0]);
     }
     if (entry.blocked) throw new SiteNotAllowed(entry.blocked);
-    return look(entry);
+    return look(entry, offset);
   }
 
   const element = (page, ref) => page.locator(`[data-convoy-ref="${Number(ref)}"]`);
@@ -299,11 +342,55 @@ export function createAgentBrowser({
           throw new SiteNotAllowed(target.hostname);
         await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
       }),
-    read: (key, gates) =>
+    read: (key, gates, offset = 0) =>
+      act(
+        key,
+        gates,
+        async (page) => {
+          if (page.url() === 'about:blank')
+            throw new Error('No page is open: the browser may have restarted. Open the page again with browser_open.');
+        },
+        offset,
+      ),
+    /** Desktop-style control for the agent: x and y are pixels on the screenshot. */
+    clickAt: (key, x, y, gates) =>
       act(key, gates, async (page) => {
-        if (page.url() === 'about:blank')
-          throw new Error('No page is open: the browser may have restarted. Open the page again with browser_open.');
+        await page.mouse.click(pixel(x, VIEWPORT.width), pixel(y, VIEWPORT.height));
+        await page.waitForTimeout(400);
       }),
+    press: (key, keys, gates) =>
+      act(key, gates, async (page) => {
+        if (!validKeys(keys)) throw new Error('That key isn’t supported.');
+        await page.keyboard.press(keys.replace(/Space$/, ' '));
+        await page.waitForTimeout(300);
+      }),
+    scroll: (key, { ref, dy = 600 }, gates) =>
+      act(key, gates, async (page) => {
+        if (ref) await element(page, ref).scrollIntoViewIfNeeded({ timeout: 10000 });
+        else {
+          await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+          await page.mouse.wheel(0, Math.max(-5000, Math.min(5000, Number(dy) || 0)));
+        }
+        await page.waitForTimeout(400);
+      }),
+    hover: (key, ref, gates) =>
+      act(key, gates, async (page) => {
+        await element(page, ref).hover({ timeout: 10000 });
+        await page.waitForTimeout(300);
+      }),
+    wait: (key, seconds, gates) =>
+      act(key, gates, (page) => page.waitForTimeout(Math.min(Math.max(Number(seconds) || 1, 1), 10) * 1000)),
+    /** A screenshot with each numbered element's number drawn on it, for the agent. */
+    async markedFrame(key) {
+      const entry = pages.get(key);
+      if (!entry || entry.page.url() === 'about:blank') return undefined;
+      await entry.page.evaluate(drawMarks).catch(() => {});
+      try {
+        return await entry.page.screenshot({ type: 'jpeg', quality: 70 });
+      } finally {
+        await entry.page.evaluate(() => document.getElementById('convoy-marks')?.remove()).catch(() => {});
+      }
+    },
     click: (key, ref, gates) =>
       act(key, gates, async (page) => {
         await element(page, ref).click({ timeout: 10000 });

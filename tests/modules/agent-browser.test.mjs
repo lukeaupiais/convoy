@@ -191,3 +191,35 @@ test('custom dropdowns show their options and choice, and an upload button takes
   assert.match(received.text, /Thank you for applying/);
   assert.match(uploaded, /filename="cv.pdf"/);
 });
+
+test('the agent clicks points, presses keys, scrolls, follows new tabs and sees numbered screenshots', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = {
+    allow: () => false,
+    local: async (request) =>
+      page(
+        request.path === '/apply'
+          ? '<title>Application</title><p>Application form</p>'
+          : `<title>Job</title><div id="spot" style="position:absolute;left:600px;top:300px;width:80px;height:40px"
+              onclick="this.textContent='spot hit'"></div>
+            <input id="name" aria-label="Name" onkeydown="if (event.key === 'Escape') this.value = 'escaped'">
+            <div style="height:3000px"></div><p id="end">Bottom of page</p>
+            <a href="/apply" target="_blank">Apply</a>`,
+      ),
+  };
+  const key = 'desktop-style';
+  await browser.open(key, 'http://localhost:3000/job', gates);
+  const clicked = await browser.clickAt(key, 620, 310, gates);
+  assert.match(clicked.text, /spot hit/);
+  await browser.click(key, 1, gates);
+  const pressed = await browser.press(key, 'Escape', gates);
+  assert.equal(pressed.elements[0], '[1] text field "Name" = "escaped"');
+  await assert.rejects(browser.press(key, 'Control+Hyper', gates), /isn’t supported/);
+  await browser.scroll(key, { dy: 2500 }, gates);
+  const marked = await browser.markedFrame(key);
+  assert.ok(marked.length > 1000, 'a numbered screenshot is made for the agent');
+  const applied = await browser.click(key, 2, gates);
+  assert.equal(applied.title, 'Application', 'a link to a new tab takes the agent there');
+});
