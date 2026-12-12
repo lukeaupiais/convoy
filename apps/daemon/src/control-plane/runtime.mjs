@@ -175,6 +175,7 @@ const orchestrationCommands = [
 export async function createRuntime({
   persistence,
   generate,
+  webSearch,
   models,
   provider = { id: 'injected-provider', name: 'Injected provider', capabilities: [] },
   auth,
@@ -482,6 +483,7 @@ export async function createRuntime({
             return structuredClone(models);
           },
           generate,
+          ...(webSearch ? { webSearch } : {}),
         };
       }
       return providerAdapters.adapterFor(connection);

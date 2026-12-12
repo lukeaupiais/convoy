@@ -305,6 +305,7 @@ export function createWebReader({
         if (results.length) return { query, results };
       } catch (error) {
         if (signal?.aborted) throw error;
+        console.warn(`Provider web search failed, using the search engines: ${String(error.publicMessage ?? error.message).slice(0, 300)}`);
       }
     }
     const sites = [...query.matchAll(/(?:^|\s)-?site:(\S+)/gi)]
