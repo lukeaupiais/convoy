@@ -410,7 +410,9 @@ export function createAgentBrowser({
         // A custom dropdown: open it, narrow it by typing when it takes text, and pick the option.
         await field.click({ timeout: 10000 });
         if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
-        const option = page.getByRole('option', { name: label, exact: true }).first();
+        const listId = await field.getAttribute('aria-controls');
+        const list = listId ? page.locator(`[id=${JSON.stringify(listId)}]`) : page;
+        const option = list.getByRole('option', { name: label, exact: true }).first();
         // The click may have closed a list that was already open.
         if (!(await option.isVisible())) await field.click({ timeout: 10000 });
         await option.click({ timeout: 5000 });
