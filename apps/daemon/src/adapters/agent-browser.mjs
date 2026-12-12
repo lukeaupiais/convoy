@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { addressIsPrivate } from './public-http.mjs';
-import { pageText, SiteNotAllowed } from './web-reader.mjs';
+import { SiteNotAllowed } from './web-reader.mjs';
 
 const VIEWPORT = { width: 1280, height: 800 };
 const IDLE_MS = 15 * 60_000;
@@ -127,6 +127,21 @@ function markElements() {
     lines.push(`[${ref}] ${kind} "${label}"${group}${required}${value}`);
     if (ref >= 150) break;
   }
+  // Suggestion lists and other clickable text built from plain elements, such as a
+  // location field's matches: short visible text under a pointer, outside anything numbered.
+  for (const element of document.body?.querySelectorAll('div,span,li,p,td') ?? []) {
+    if (ref >= 150) break;
+    if (element.childElementCount || element.closest('[data-convoy-ref]')) continue;
+    // The text of a checkbox or radio's own label is that option, already numbered.
+    if (element.closest('label')?.querySelector('[data-convoy-ref][type=checkbox],[data-convoy-ref][type=radio]')) continue;
+    const style = getComputedStyle(element);
+    if (style.cursor !== 'pointer' || style.visibility === 'hidden' || style.pointerEvents === 'none') continue;
+    const box = element.getBoundingClientRect();
+    const text = element.innerText?.replace(/\s+/g, ' ').trim();
+    if (!box.width || !box.height || !text || text.length > 100) continue;
+    element.setAttribute('data-convoy-ref', String(++ref));
+    lines.push(`[${ref}] clickable "${text}"`);
+  }
   return lines;
 }
 
@@ -141,6 +156,12 @@ const validKeys = (keys) => {
     (KEYS.has(last) || /^[A-Za-z0-9]$/.test(last) || /^F([1-9]|1[0-2])$/.test(last) || last === 'Space')
   );
 };
+const clean = (text) =>
+  String(text)
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 const pixel = (value, size) => Math.round(Math.min(Math.max(Number(value) || 0, 0), size - 1));
 
 /** Draws each numbered element's number over it. Runs in the page. */
@@ -302,8 +323,9 @@ export function createAgentBrowser({
       .catch(() => entry.frame);
     entry.frames++;
     const elements = await entry.page.evaluate(markElements).catch(() => []);
-    const html = await entry.page.content().catch(() => '');
-    const { title, text } = pageText(html, entry.page.url());
+    const title = await entry.page.title().catch(() => '');
+    // The text a person sees, form questions, errors and suggestions included.
+    const text = clean(await entry.page.evaluate(() => document.body?.innerText ?? '').catch(() => ''));
     const next = offset + MAX_TEXT < text.length ? offset + MAX_TEXT : undefined;
     return {
       url: entry.page.url(),
@@ -331,6 +353,31 @@ export function createAgentBrowser({
   }
 
   const element = (page, ref) => page.locator(`[data-convoy-ref="${Number(ref)}"]`);
+
+  /** Types like a person, key by key, so search boxes and suggestions respond. Long text is pasted in. */
+  async function typeInto(page, ref, text) {
+    const field = element(page, ref);
+    await field.fill('', { timeout: 10000 });
+    if (text.length > 200) await field.fill(text, { timeout: 10000 });
+    else await field.pressSequentially(text, { delay: 10, timeout: 10000 });
+  }
+
+  /** Picks an option by its label, in a native dropdown or a custom one. */
+  async function choose(page, ref, label) {
+    const field = element(page, ref);
+    if (await field.evaluate((node) => node.tagName === 'SELECT'))
+      return field.selectOption({ label }, { timeout: 10000 });
+    // A custom dropdown: open it, narrow it by typing when it takes text, and pick the option.
+    await field.click({ timeout: 10000 });
+    if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
+    const listId = await field.getAttribute('aria-controls');
+    const list = listId ? page.locator(`[id=${JSON.stringify(listId)}]`) : page;
+    const option = list.getByRole('option', { name: label, exact: true }).first();
+    // The click may have closed a list that was already open.
+    if (!(await option.isVisible())) await field.click({ timeout: 10000 });
+    await option.click({ timeout: 5000 });
+    await page.waitForTimeout(200);
+  }
 
   async function close(key) {
     const entry = pages.get(key);
@@ -409,26 +456,27 @@ export function createAgentBrowser({
       }),
     type: (key, ref, text, submit, gates) =>
       act(key, gates, async (page) => {
-        await element(page, ref).fill(text, { timeout: 10000 });
+        await typeInto(page, ref, text);
         if (submit) await element(page, ref).press('Enter');
-        await page.waitForTimeout(submit ? 600 : 100);
+        await page.waitForTimeout(submit ? 600 : 300);
       }),
-    select: (key, ref, label, gates) =>
+    /** Several fields in one step: text typed, an option chosen or a box checked. */
+    fill: (key, fields, gates) =>
       act(key, gates, async (page) => {
-        const field = element(page, ref);
-        if (await field.evaluate((node) => node.tagName === 'SELECT'))
-          return field.selectOption({ label }, { timeout: 10000 });
-        // A custom dropdown: open it, narrow it by typing when it takes text, and pick the option.
-        await field.click({ timeout: 10000 });
-        if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
-        const listId = await field.getAttribute('aria-controls');
-        const list = listId ? page.locator(`[id=${JSON.stringify(listId)}]`) : page;
-        const option = list.getByRole('option', { name: label, exact: true }).first();
-        // The click may have closed a list that was already open.
-        if (!(await option.isVisible())) await field.click({ timeout: 10000 });
-        await option.click({ timeout: 5000 });
-        await page.waitForTimeout(200);
+        for (const [index, field] of fields.entries()) {
+          try {
+            if (!(await element(page, field.ref).count()))
+              throw new Error('No element has that number. Look at the page again.');
+            if (field.option !== undefined) await choose(page, field.ref, field.option);
+            else if (field.checked !== undefined) await element(page, field.ref).setChecked(Boolean(field.checked), { timeout: 10000 });
+            else await typeInto(page, field.ref, String(field.text ?? ''));
+          } catch (error) {
+            throw new Error(`Field ${index + 1} (ref ${field.ref}): ${String(error.message ?? error).split('\n')[0]}`);
+          }
+        }
+        await page.waitForTimeout(300);
       }),
+    select: (key, ref, label, gates) => act(key, gates, (page) => choose(page, ref, label)),
     upload: (key, ref, file, gates) =>
       act(key, gates, async (page) => {
         const target = element(page, ref);

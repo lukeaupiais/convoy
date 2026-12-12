@@ -477,10 +477,34 @@ export const webTools = [
   {
     name: 'browser_type',
     approval: 'none',
-    description: 'Replace the text in a numbered field from the last browser result, optionally pressing Enter.',
+    description: 'Type into a numbered field from the last browser result, replacing its text, key by key so suggestions appear; optionally press Enter.',
     parameters: object(
       { ref: { type: 'integer', minimum: 1, maximum: 1000 }, text: { type: 'string', maxLength: 4000 }, submit: { type: 'boolean' } },
       ['ref', 'text'],
+    ),
+  },
+  {
+    name: 'browser_fill',
+    approval: 'none',
+    description: 'Fill several numbered fields from the last browser result in one step, in order: text to type, an option to choose in a dropdown, or checked true/false for a checkbox or radio. Use it for forms instead of one browser_type per field.',
+    parameters: object(
+      {
+        fields: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 40,
+          items: object(
+            {
+              ref: { type: 'integer', minimum: 1, maximum: 1000 },
+              text: { type: 'string', maxLength: 4000 },
+              option: { type: 'string', minLength: 1, maxLength: 400 },
+              checked: { type: 'boolean' },
+            },
+            ['ref'],
+          ),
+        },
+      },
+      ['fields'],
     ),
   },
   {

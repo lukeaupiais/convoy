@@ -33,6 +33,7 @@ const toolNames: Record<string, string> = {
   browser_open: 'Open page',
   browser_click: 'Click',
   browser_select: 'Select an option',
+  browser_fill: 'Fill form',
   browser_upload: 'Upload an attachment',
   browser_type: 'Type',
   browser_read: 'Look at page',
