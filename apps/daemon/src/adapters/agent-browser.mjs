@@ -64,26 +64,56 @@ function markElements() {
       .map((id) => document.getElementById(id)?.innerText ?? '')
       .join(' ')
       .trim();
+    // Questions in many job forms sit in a nearby block, not a <label>.
+    const nearby = () => {
+      let node = element.parentElement;
+      for (let depth = 0; node && depth < 4; depth++, node = node.parentElement) {
+        if (node.querySelectorAll('input,select,textarea').length > 1) return '';
+        const text = node.innerText?.trim();
+        if (text) return text;
+      }
+      return '';
+    };
     const label = (
-      element.getAttribute('aria-label') ??
-      (labelledBy || null) ??
-      element.labels?.[0]?.innerText ??
-      element.innerText ??
-      element.getAttribute('placeholder') ??
-      element.getAttribute('title') ??
-      element.value ??
+      element.getAttribute('aria-label') ||
+      labelledBy ||
+      element.labels?.[0]?.innerText ||
+      element.innerText ||
+      element.getAttribute('placeholder') ||
+      element.getAttribute('title') ||
+      (['input', 'textarea', 'select'].includes(tag) && nearby()) ||
+      (tag === 'input' && !['checkbox', 'radio'].includes(element.type) ? '' : element.value) ||
       ''
     )
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, 80);
-    const value =
-      ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
+      .slice(0, 120);
+    // A checkbox or radio option is shown with the question its group answers.
+    const group = (() => {
+      if (!['checkbox', 'radio'].includes(element.type) || !element.name) return '';
+      const members = [...document.getElementsByName(element.name)];
+      if (members.length < 2) return '';
+      const options = new Set(members.map((member) => member.labels?.[0]?.innerText.trim()));
+      for (let node = element.parentElement, depth = 0; node && depth < 8; depth++, node = node.parentElement) {
+        if (!members.every((member) => node.contains(member))) continue;
+        const question = (node.querySelector('legend')?.innerText ?? node.innerText ?? '')
+          .split('\n')
+          .map((line) => line.trim())
+          .find((line) => line.length > 2 && !options.has(line));
+        if (question) return ` in "${question.slice(0, 120)}"`;
+      }
+      return '';
+    })();
+    const value = ['checkbox', 'radio'].includes(element.type)
+      ? element.checked
+        ? ' (checked)'
+        : ''
+      : ['input', 'textarea', 'select'].includes(tag) && element.type !== 'password' && element.value
         ? ` = "${String(element.value).slice(0, 60)}"`
         : '';
     const required =
       element.required || element.getAttribute('aria-required') === 'true' ? ' (required)' : '';
-    lines.push(`[${ref}] ${kind} "${label}"${required}${value}`);
+    lines.push(`[${ref}] ${kind} "${label}"${group}${required}${value}`);
     if (ref >= 150) break;
   }
   return lines;

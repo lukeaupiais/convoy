@@ -118,7 +118,7 @@ test('a signed-in browser session selects an option, uploads exact bytes, and re
 });
 
 test(
-  'a page that builds itself with scripts is read once it renders, with its form fields labelled',
+  'a page that builds itself with scripts is read once it renders, with its form questions labelled',
   { skip: !chromium },
   async (t) => {
     process.env.CONVOY_BROWSER_PATH = chromium;
@@ -133,12 +133,21 @@ test(
               fetch('/jobs.json').then(() => setTimeout(() => {
                 document.getElementById('root').innerHTML = '<h1>AI Engineer</h1>' +
                   '<span id="q">English level</span><input aria-labelledby="q" aria-required="true">' +
-                  '<input required tabindex="-1" style="opacity:0">';
+                  '<input required tabindex="-1" style="opacity:0">' +
+                  '<div><div>Where are you based?</div><div><textarea required></textarea></div></div>' +
+                  '<div><div>Which have you built?</div><ul>' +
+                  '<li><label><input type="checkbox" name="built" value="a" checked>RAG</label></li>' +
+                  '<li><label><input type="checkbox" name="built" value="b">Evals</label></li></ul></div>';
               }, 300));
             </script>`),
     };
     const opened = await browser.open('chat-2', 'http://localhost:3000/jobs', gates);
     assert.match(opened.text, /AI Engineer/);
-    assert.deepEqual(opened.elements, ['[1] text field "English level" (required)']);
+    assert.deepEqual(opened.elements, [
+      '[1] text field "English level" (required)',
+      '[2] text field "Where are you based?" (required)',
+      '[3] checkbox field "RAG" in "Which have you built?" (checked)',
+      '[4] checkbox field "Evals" in "Which have you built?"',
+    ]);
   },
 );
