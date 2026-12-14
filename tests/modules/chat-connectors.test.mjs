@@ -2,41 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCapabilities } from '../../apps/daemon/src/modules/library/capabilities.mjs';
 
-const manifest = (revision) => ({
-  id: 'review-mcp',
-  kind: 'mcp',
-  revision,
-  execution: { location: 'runner', adapter: 'mcp-stdio' },
-  tools: [
-    {
-      id: 'review.read',
-      name: 'review_read',
-      description: 'Read a document.',
-      approval: 'ask',
-      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    },
-  ],
-});
-
-test('a connector turned on in a chat exposes its tools there, pinned to the latest revision', () => {
-  const runner = { id: 'runner', capabilities: { tools: [], extensionAdapters: ['mcp-stdio'] } };
-  const state = { sessions: {}, projects: [{ id: 'p' }], runners: [runner] };
+test("a plugin's tools are on in every chat until the chat turns them off", () => {
+  const runner = { id: 'runner', capabilities: { tools: [] } };
+  const plugin = {
+    id: 'pl1',
+    name: 'review',
+    organizationId: 'personal',
+    runnerId: 'runner',
+    enabled: true,
+    digest: 'd'.repeat(64),
+    mcpTools: { review: { tools: [{ name: 'read', inputSchema: { type: 'object' } }] } },
+  };
+  const state = { sessions: {}, projects: [{ id: 'p' }], runners: [runner], plugins: [plugin] };
   const capabilities = createCapabilities({ state });
-  capabilities.command({ action: 'publishExtension', manifest: manifest('one'), trusted: true });
-  const latest = capabilities.command({
-    action: 'publishExtension',
-    manifest: manifest('two'),
-    trusted: true,
-  });
   const chat = { id: 'chat', projectId: 'p', runnerId: 'runner', workspace: { path: '/w' } };
-  const tool = () => capabilities.preview(chat).tools.find((entry) => entry.name === 'review_read');
+  const tool = () => capabilities.preview(chat).tools.find((entry) => entry.name === 'review__read');
 
-  assert.equal(tool(), undefined, 'off until turned on');
-  capabilities.setConnector(chat, 'review-mcp', true);
-  assert.deepEqual(chat.connectors, [{ id: 'review-mcp', revision: 'two', hash: latest.hash }]);
-  assert.equal(tool().available, true);
-
-  capabilities.setConnector(chat, 'review-mcp', false);
+  assert.equal(tool().available, true, 'on by default');
+  assert.deepEqual(capabilities.setConnector(chat, 'pl1', false), { pluginsOff: ['pl1'] });
   assert.equal(tool(), undefined);
-  assert.throws(() => capabilities.setConnector(chat, 'missing', true), /isn’t added/);
+  capabilities.setConnector(chat, 'pl1', true);
+  assert.deepEqual(chat.pluginsOff, []);
+  assert.equal(tool().available, true);
+  assert.throws(() => capabilities.setConnector(chat, 'missing', false), /isn’t added/);
 });

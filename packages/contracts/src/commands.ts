@@ -619,7 +619,7 @@ export type RuntimeCommandInputMap = {
   setChatAccess: SessionTarget & { access: import('./model/execution').AgentAccess };
   closeBrowser: SessionTarget;
   /** Turns an added plugin or MCP server on or off for this chat. */
-  setChatConnector: SessionTarget & { extensionId: string; on: boolean };
+  setChatConnector: SessionTarget & { pluginId: string; on: boolean };
   setChatOptions: SessionTarget & { effort?: 'low' | 'medium' | 'high' | null; plan?: boolean };
   /** You take the browser from the agent, or give it back. */
   controlBrowser: SessionTarget & { take: boolean };
@@ -1367,7 +1367,7 @@ type RuntimeCommandKnownResults = {
   setChatAccess: { access: import('./model/execution').AgentAccess };
   closeBrowser: undefined;
   setChatOptions: { effort: 'low' | 'medium' | 'high' | null; plan: boolean };
-  setChatConnector: { connectors: Array<{ id: string; revision: string; hash: string }> };
+  setChatConnector: { pluginsOff: string[] };
   controlBrowser: undefined;
   browserInput: undefined;
   addApprovedSite: Project;

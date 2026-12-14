@@ -32,7 +32,7 @@ export function createAgentModule({ state, changeMemory, setOptions, askAside, s
     sessionCommand(session, command, context) {
       if (command.action === 'setChatAccess') return chatAccess.set(session, command);
       if (command.action === 'closeBrowser') return closeBrowser(session);
-      if (command.action === 'setChatConnector') return setConnector(session, command.extensionId, command.on);
+      if (command.action === 'setChatConnector') return setConnector(session, command.pluginId, command.on);
       if (command.action === 'controlBrowser') return controlBrowser(session, command.take);
       if (command.action === 'browserInput') return browserInput(session, command);
       if (command.action === 'setChatOptions') return setOptions(session, command);

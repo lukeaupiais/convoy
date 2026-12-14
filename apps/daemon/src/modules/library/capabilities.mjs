@@ -192,23 +192,14 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
     if (!s || (ref.hash && s.hash !== ref.hash)) throw new Error('Skill revision not found.');
     return s;
   }
-  /**
-   * Turns a connector (an added plugin or MCP server) on or off for one chat.
-   * On pins its latest published revision, so a later one needs turning on again.
-   */
-  function setConnector(session, extensionId, on) {
+  /** Turns an enabled plugin's tools off or back on for one chat; plugins are on by default. */
+  function setConnector(session, pluginId, on) {
     const organizationId = organizationForSession(session);
-    const others = (session.connectors ?? []).filter((ref) => ref.id !== extensionId);
-    if (!on) {
-      session.connectors = others;
-      return { connectors: session.connectors };
-    }
-    const latest = state.extensions
-      .filter((value) => value.id === extensionId && (value.organizationId ?? 'personal') === organizationId)
-      .at(-1);
-    if (!latest) throw new Error('That connector isn’t added in this workspace.');
-    session.connectors = [...others, { id: latest.id, revision: latest.revision, hash: latest.hash }];
-    return { connectors: session.connectors };
+    if (!(state.plugins ?? []).some((plugin) => plugin.id === pluginId && plugin.organizationId === organizationId))
+      throw new Error('That plugin isn’t added in this workspace.');
+    const off = (session.pluginsOff ?? []).filter((id) => id !== pluginId);
+    session.pluginsOff = on ? off : [...off, pluginId];
+    return { pluginsOff: session.pluginsOff };
   }
   function extension(ref, organizationId = 'personal') {
     const value = state.extensions.find(
@@ -228,7 +219,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
   function pluginTools(session) {
     const organizationId = organizationForSession(session);
     return (state.plugins ?? [])
-      .filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId)
+      .filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId && !session.pluginsOff?.includes(plugin.id))
       .flatMap((plugin) =>
         Object.entries(plugin.mcpTools ?? {}).flatMap(([server, entry]) =>
           (entry.tools ?? []).map((tool) => {
@@ -247,15 +238,10 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         ),
       );
   }
-  /** Extensions from the chat's profile, then the connectors turned on in the chat. */
+  /** Runner adapters pinned in the chat's profile, then the tools of its plugins. */
   function extensionTools(session) {
     const organizationId = organizationForSession(session);
-    const fromProfile = selection(session)?.extensions ?? [];
-    const refs = [
-      ...fromProfile,
-      ...(session.connectors ?? []).filter((ref) => !fromProfile.some((other) => other.id === ref.id)),
-    ];
-    return refs.flatMap((ref) => {
+    return (selection(session)?.extensions ?? []).flatMap((ref) => {
       const value = extension(ref, organizationId);
       return value.tools.map((tool) => ({
         ...tool,
@@ -315,7 +301,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         pinned?.tools.find((r) => r.id === t.id) ??
         (t.extension?.adapter === 'plugin-mcp' ? { hash: toolHash(t) } : undefined) ??
         (t.executor === 'extension' &&
-        [...(pinned?.extensions ?? []), ...(s.connectors ?? [])].some(
+        (pinned?.extensions ?? []).some(
           (ref) =>
             ref.id === t.extension.id &&
             ref.revision === t.extension.revision &&
