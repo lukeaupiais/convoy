@@ -70,7 +70,7 @@ export function createChatHelpers({ state, conversations, startAssigned, busy, l
       ...(parent.executionPrincipal ? { executionPrincipal: structuredClone(parent.executionPrincipal) } : {}),
       ...(parent.planMode ? { planMode: true } : {}),
       ...(parent.reasoningEffort ? { reasoningEffort: parent.reasoningEffort } : {}),
-      ...(parent.connectors ? { connectors: structuredClone(parent.connectors) } : {}),
+      ...(parent.pluginsOff ? { pluginsOff: [...parent.pluginsOff] } : {}),
     });
     helpers.push({ sessionId: s.id, conversationId: created.id, title: created.title, callId, startedAt: now() });
     event(parent, 'helper_started', { helperSessionId: s.id, conversationId: created.id, title: created.title });

@@ -233,7 +233,7 @@ export const runtimeCommandContracts = {
   decide: session(['approvalId'], ['allow', 'decision', 'breadth']),
   setChatAccess: session(['access']),
   closeBrowser: session(),
-  setChatConnector: session(['extensionId', 'on']),
+  setChatConnector: session(['pluginId', 'on']),
   setChatOptions: session([], ['effort', 'plan']),
   askAside: session(['question'], ['model']),
   suggestNext: session(),

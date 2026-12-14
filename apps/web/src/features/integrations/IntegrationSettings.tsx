@@ -6,7 +6,6 @@ import {
   type TicketSourceManifest,
 } from '../../shared/api/runtime';
 import './integrations.css';
-import { ExtensionSettings } from './ExtensionSettings';
 import { GithubSettings } from './GithubSettings';
 import { Select } from '../../shared/ui/Select';
 import { formatDateTime } from '../../shared/lib/time';
@@ -444,15 +443,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
         >
           GitHub
         </button>
-        <button
-          type="button"
-          aria-pressed={section === 'extensions'}
-          onClick={() => setSection('extensions')}
-        >
-          MCP servers
-        </button>
       </nav>
-      {section === 'extensions' && <ExtensionSettings state={state} />}
       {section === 'github' && <GithubSettings state={state} organizationId={organizationId} />}
 
       <div className="integration-workspace" hidden={section !== 'connections'}>

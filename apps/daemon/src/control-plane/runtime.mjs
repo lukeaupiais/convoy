@@ -1382,8 +1382,8 @@ export async function createRuntime({
       await store.save();
       return { effort: session.reasoningEffort ?? null, plan: !!session.planMode };
     },
-    async setConnector(session, extensionId, on) {
-      const result = capabilities.setConnector(session, extensionId, on);
+    async setConnector(session, pluginId, on) {
+      const result = capabilities.setConnector(session, pluginId, on);
       session.streamVersion = (session.streamVersion ?? 0) + 1;
       await store.save();
       return result;

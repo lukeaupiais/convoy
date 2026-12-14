@@ -282,8 +282,8 @@ export type Session = {
     size?: string;
     versions: Array<{ version: number; fileId: string; size: number; at: string }>;
   }>;
-  /** Plugins and MCP servers turned on in this chat, pinned to a revision. */
-  connectors?: Array<{ id: string; revision: string; hash: string }>;
+  /** Plugins whose tools are turned off in this chat. */
+  pluginsOff?: string[];
   /** Effort the chat asks of models that offer it. */
   reasoningEffort?: 'low' | 'medium' | 'high';
   /** Plan mode: the agent researches and proposes a plan, changing nothing. */

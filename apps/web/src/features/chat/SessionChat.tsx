@@ -1083,11 +1083,9 @@ export function SessionChat({
                 {session && (
                   <ConnectorsMenu
                     session={session}
-                    extensions={state?.capabilities?.extensions ?? []}
+                    plugins={state?.capabilities?.plugins ?? []}
                     disabled={isStale || stopping}
-                    onChange={(extensionId, on) =>
-                      void control('setChatConnector', { extensionId, on })
-                    }
+                    onChange={(pluginId, on) => void control('setChatConnector', { pluginId, on })}
                   />
                 )}
                 {session && (

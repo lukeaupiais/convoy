@@ -676,7 +676,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
               </details>
               <details className="disclosure profile-section">
                 <summary>
-                  Plugins and MCP servers <span>{extensions.length} selected</span>
+                  Runner extensions <span>{extensions.length} selected</span>
                 </summary>
                 <div>
                   {data.extensions.length > 0 && (
@@ -686,8 +686,8 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                         className="secondary"
                         aria-label={
                           browsing.extensions
-                            ? 'Done adding plugins or MCP servers'
-                            : 'Add plugins or MCP servers'
+                            ? 'Done adding runner extensions'
+                            : 'Add runner extensions'
                         }
                         aria-expanded={browsing.extensions}
                         onClick={() =>

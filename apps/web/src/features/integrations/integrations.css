@@ -228,58 +228,6 @@
 .runtime-page .integration-settings :is(label, summary, h3, strong) {
   color: var(--color-text);
 }
-.extension-settings {
-  display: grid;
-  gap: 16px;
-}
-.extension-settings > p {
-  margin: 0;
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
-.extension-settings pre {
-  overflow: auto;
-  max-height: 300px;
-}
-.extension-editor {
-  display: grid;
-  gap: 16px;
-  padding: 20px;
-  max-width: 760px;
-}
-.extension-editor label {
-  display: grid;
-  gap: 8px;
-}
-.extension-editor textarea {
-  width: 100%;
-  padding: 12px;
-}
-.extension-editor .extension-trust {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.extension-editor input[type='checkbox'] {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-}
-.extension-editor > button {
-  justify-self: start;
-}
-.runtime-page .integration-settings .extension-editor .extension-trust {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.runtime-page .integration-settings .extension-editor .extension-trust input[type='checkbox'] {
-  width: 17px;
-  height: 17px;
-  min-height: 17px;
-  flex-shrink: 0;
-  margin: 0;
-}
 @media (max-width: 800px) {
   .runtime-page .integration-settings .integration-sections button {
     min-height: 44px;

@@ -1,4 +1,4 @@
-/* Plugins and MCP servers for this chat, beside the attach button. */
+/* Plugins with tools, turned on or off for this chat, beside the attach button. */
 .app .chat-workspace .composer-popover.connectors-menu > summary {
   position: relative;
   border-radius: 6px;
