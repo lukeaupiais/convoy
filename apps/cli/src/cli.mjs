@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { sshArgs } from '../../../packages/runner/src/index.mjs';
+import { readPluginPackage, sshArgs } from '../../../packages/runner/src/index.mjs';
 import { createClientProfiles, normalizeDeploymentOrigin } from './client-profiles.mjs';
 import { createDeploymentClient } from './deployment-client.mjs';
 import { createConversationRepl } from './conversation-repl.mjs';
@@ -94,6 +94,22 @@ if (command === 'login') {
   await deploymentClient.logout();
   await profiles.clearCredentials(savedProfile.name);
   console.log(safe(`Logged out of ${savedProfile.displayName}.`));
+} else if (command === 'plugin' && argument === 'validate') {
+  // Checks a Claude, Codex or portable plugin folder the way Convoy will load it.
+  if (!flags[0]) throw new Error('Usage: convoy plugin validate DIRECTORY');
+  const plugin = await readPluginPackage(flags[0]);
+  const parts = [
+    ['skills', plugin.skills.length],
+    ['commands', plugin.commands.length],
+    ['agents', plugin.agents.length],
+    ['MCP servers', Object.keys(plugin.mcpServers).length],
+    ['hook files', plugin.hooks.length],
+  ].filter(([, count]) => count);
+  console.log(safe(`${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} (${plugin.format} format)`));
+  console.log(safe(parts.length ? parts.map(([label, count]) => `${count} ${count === 1 ? label.slice(0, -1) : label}`).join(', ') : 'No components.'));
+  if (plugin.skipped.length) console.log(safe(`Not supported yet, skipped: ${plugin.skipped.join(', ')}`));
+  for (const item of plugin.diagnostics) console.log(safe(`${item.level}: ${item.message}`));
+  if (plugin.diagnostics.some((item) => item.level === 'error')) process.exitCode = 1;
 } else if (command === 'context' && argument === 'list') {
   const state = await api('/api/runtime', undefined, { validateContext: false });
   for (const context of state.availableContexts ?? []) {
@@ -478,7 +494,7 @@ if (command === 'login') {
   } });
 } else {
   console.log(
-    'Convoy native client\n  convoy connect URL [--name NAME]\n  convoy profiles\n  convoy profile use NAME\n  convoy login\n  convoy logout\n  convoy context list|show\n  convoy context use ORG[/TEAM]/PROJECT\n  npm run chat -- [TITLE] [--project PROJECT_ID]\n  npm run sessions\n  npm run attach -- CVY-16 [--read-only]\n  npm run terminal -- CVY-16\n  convoy mcp   (MCP server on stdio for Claude, ChatGPT and other agents)\nRemote deployments require HTTPS; loopback may use HTTP. CONVOY_URL remains a per-invocation override.',
+    'Convoy native client\n  convoy connect URL [--name NAME]\n  convoy profiles\n  convoy profile use NAME\n  convoy login\n  convoy logout\n  convoy context list|show\n  convoy context use ORG[/TEAM]/PROJECT\n  npm run chat -- [TITLE] [--project PROJECT_ID]\n  npm run sessions\n  npm run attach -- CVY-16 [--read-only]\n  npm run terminal -- CVY-16\n  convoy mcp   (MCP server on stdio for Claude, ChatGPT and other agents)\n  convoy plugin validate DIRECTORY\nRemote deployments require HTTPS; loopback may use HTTP. CONVOY_URL remains a per-invocation override.',
   );
 }
 

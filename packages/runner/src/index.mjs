@@ -12,3 +12,4 @@ export { runNetworkBridge } from './network-sandbox.mjs';
 export { probeVerificationRuntime, prepareVerificationRuntime, runtimeCommand, runtimeTool, runtimeLifecycle } from './verification-runtime.mjs';
 
 export { skillFiles, skillPackageDigest, watchSkillRoots } from './skill-files.mjs';
+export { readPluginPackage } from './plugin-package.mjs';
