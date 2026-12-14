@@ -33,6 +33,8 @@ const commands = [
   'updateTicket',
   'attachTicketFile',
   'removeTicketFile',
+  'attachProjectFile',
+  'removeProjectFile',
   'importTickets',
   'saveBoard',
   'deleteBoard',

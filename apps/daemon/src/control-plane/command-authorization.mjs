@@ -10,6 +10,8 @@ const localOnly = new Set([
 ]);
 
 const projectWrite = new Set([
+  'attachProjectFile',
+  'removeProjectFile',
   'attachTicketFile',
   'createTicket',
   'importTickets',
