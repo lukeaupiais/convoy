@@ -10,6 +10,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { Select } from '../../shared/ui/Select';
+import { PluginCatalogs } from './PluginCatalogs';
 import './plugin-settings.css';
 
 const FORMAT = { claude: 'from Claude', codex: 'from Codex', portable: '' } as const;
@@ -32,7 +33,8 @@ export function PluginSettings({ state }: { state: RuntimeState }) {
   const plugins = state.capabilities?.plugins ?? [];
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<false | { source?: PluginSource; runnerId?: string }>(false);
+  const [tab, setTab] = useState<'installed' | 'browse'>('installed');
   const [error, setError] = useState('');
   const shown = plugins.filter((plugin) =>
     `${plugin.name} ${plugin.displayName ?? ''} ${plugin.description ?? ''}`
@@ -50,15 +52,49 @@ export function PluginSettings({ state }: { state: RuntimeState }) {
   }
   const toggle = (plugin: InstalledPlugin) =>
     run(() => command('setPluginEnabled', { pluginId: plugin.id, enabled: !plugin.enabled }));
+  const tabs = (
+    <header className="plugin-tabs">
+      <div role="tablist" aria-label="Plugins">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'installed'}
+          onClick={() => setTab('installed')}
+        >
+          Installed{plugins.length ? ` · ${plugins.length}` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'browse'}
+          onClick={() => setTab('browse')}
+        >
+          Browse
+        </button>
+      </div>
+      <button type="button" className="primary" onClick={() => setAdding({})}>
+        Add plugin
+      </button>
+    </header>
+  );
+  const dialog = adding && (
+    <AddPluginDialog state={state} initial={adding} onClose={() => setAdding(false)} />
+  );
+  if (tab === 'browse')
+    return (
+      <section className="plugin-settings browse" aria-label="Plugins">
+        {tabs}
+        <PluginCatalogs
+          state={state}
+          onInstall={(source, runnerId) => setAdding({ source, runnerId })}
+        />
+        {dialog}
+      </section>
+    );
   return (
     <section className="plugin-settings" aria-label="Plugins">
       <div className="plugin-list">
-        <header>
-          <h2>Installed</h2>
-          <button type="button" className="primary" onClick={() => setAdding(true)}>
-            Add plugin
-          </button>
-        </header>
+        {tabs}
         {plugins.length > 0 && (
           <input
             type="search"
@@ -113,7 +149,7 @@ export function PluginSettings({ state }: { state: RuntimeState }) {
           onRun={run}
         />
       )}
-      {adding && <AddPluginDialog state={state} onClose={() => setAdding(false)} />}
+      {dialog}
     </section>
   );
 }
@@ -243,22 +279,41 @@ function PluginDetail({
   );
 }
 
-function AddPluginDialog({ state, onClose }: { state: RuntimeState; onClose: () => void }) {
+function AddPluginDialog({
+  state,
+  initial,
+  onClose,
+}: {
+  state: RuntimeState;
+  /** Set when installing from a catalog: its source is checked right away. */
+  initial: { source?: PluginSource; runnerId?: string };
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [kind, setKind] = useState<PluginSource['kind']>('git');
-  const [location, setLocation] = useState('');
-  const [subdirectory, setSubdirectory] = useState('');
-  const [runnerId, setRunnerId] = useState(state.runners[0]?.id ?? '');
+  const [kind, setKind] = useState<PluginSource['kind']>(initial.source?.kind ?? 'git');
+  const [location, setLocation] = useState(
+    initial.source?.kind === 'git' ? initial.source.url : (initial.source?.path ?? ''),
+  );
+  const [subdirectory, setSubdirectory] = useState(initial.source?.subdirectory ?? '');
+  const [runnerId, setRunnerId] = useState(initial.runnerId ?? state.runners[0]?.id ?? '');
+  // A catalog's git ref has no field here; it holds until the person edits the source.
+  const [ref, setRef] = useState(initial.source?.kind === 'git' ? initial.source.ref : undefined);
   const [found, setFound] = useState<PluginContents>();
   const [trusted, setTrusted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => dialog.current?.showModal(), []);
+  useEffect(() => {
+    dialog.current?.showModal();
+    if (initial.source) void step();
+    // Only on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const source = (): PluginSource =>
     kind === 'git'
       ? {
           kind,
           url: location.trim(),
+          ...(ref ? { ref } : {}),
           ...(subdirectory.trim() ? { subdirectory: subdirectory.trim() } : {}),
         }
       : {
@@ -282,6 +337,7 @@ function AddPluginDialog({ state, onClose }: { state: RuntimeState; onClose: () 
     }
   }
   const edited = () => {
+    setRef(undefined);
     setFound(undefined);
     setTrusted(false);
   };
