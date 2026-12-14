@@ -83,6 +83,7 @@ import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
 import { createPluginCoordinator, pluginCommands, pluginSurfaceCommands } from './plugins.mjs';
 import { createPluginCatalogs, pluginCatalogCommands } from './plugin-catalogs.mjs';
+import { createPluginAuth, pluginAuthCommands } from './plugin-auth.mjs';
 import { stepMessage } from './step-message.mjs';
 import { createPresence } from './presence.mjs';
 import { createFixCi } from './fix-ci.mjs';
@@ -108,6 +109,7 @@ const orchestrationCommands = [
   ...pluginCommands,
   ...pluginCatalogCommands,
   ...pluginSurfaceCommands,
+  ...pluginAuthCommands,
   'setPresence',
   'createConnectionCode',
   'disconnectConnectedApp',
@@ -234,6 +236,21 @@ export async function createRuntime({
     readLegacyConversation = async () => null,
   } = persistence;
   const state = store.data;
+  // Calls to a plugin's remote MCP server carry the signed-in person's token: callers say who (`as`), this adds it.
+  let pluginAuth;
+  if (runners) {
+    const base = runners;
+    runners = Object.create(base, {
+      pluginStore: {
+        value: async (runner, request, signal) => {
+          if (!request?.as) return base.pluginStore(runner, request, signal);
+          const { as, ...rest } = request;
+          const token = await pluginAuth?.token(as.pluginId, rest.server, as.principal ?? { kind: 'user', userId: 'local' });
+          return base.pluginStore(runner, token ? { ...rest, token } : rest, signal);
+        },
+      },
+    });
+  }
   const eventNow = () => new Date(clock()).toISOString();
   const datasets = createDatasets({ state, now: eventNow, save: () => store.save(),
     validateSchema: validateActivitySchema, validateValue: validateActivityValue, digest: activityDigest });
@@ -696,6 +713,7 @@ export async function createRuntime({
       const step = workflow.nodes?.find((node) => node.id === run.flow?.nodeId);
       return {
         place: 'run',
+        principal: actor,
         organizationId: organizationOf(run.projectId),
         args: { run: { id: run.id, projectId: run.projectId, workflow: workflow.name ?? '', status: run.flow?.status ?? '', step: step ? { id: step.id, name: step.name ?? '', kind: step.kind ?? '' } : null } },
       };
@@ -705,6 +723,7 @@ export async function createRuntime({
     if (!ticket) throw new Error('Ticket not found.');
     return {
       place: 'ticket',
+      principal: actor,
       organizationId: organizationOf(ticket.projectId),
       args: { ticket: { id: ticket.id, title: ticket.title, status: ticket.status, priority: ticket.priority, projectId: ticket.projectId, description: ticket.description ?? '' } },
     };
@@ -985,9 +1004,28 @@ export async function createRuntime({
     save: () => store.save(),
     audit: pluginAudit,
   });
+  async function authorizePluginMember(command, actor) {
+    await identity.assertPrincipalActive(actor);
+    const selected = contextFor(command.client, actor);
+    if (!selected?.organizationId) throw new Error('Not authorized.');
+    await organizations.requireOrganizationPermission(actor, selected.organizationId, 'organization.read');
+    return { organizationId: selected.organizationId };
+  }
+  pluginAuth = createPluginAuth({
+    state,
+    sealer: secretSealer,
+    principalKey,
+    authorizeMember: authorizePluginMember,
+    authorizeAdmin: authorizePluginCommand,
+    audit: pluginAudit,
+    save: () => store.save(),
+    refreshTools: (plugin, server, token) => plugins.refreshTools(plugin, server, token),
+  });
   const plugins = createPluginCoordinator({
     state,
     runners,
+    discoverSignIn: (url) => pluginAuth.discover(url),
+    forgetSignIns: (plugin) => pluginAuth.forget(plugin),
     allows: pluginCatalogs.allows,
     authorize: authorizePluginCommand,
     save: () => store.save(),
@@ -2638,6 +2676,11 @@ export async function createRuntime({
             ...(actor?.kind === 'user'
               ? {
                   connectedApps: connectorAuth.connectedApps(actor.userId),
+                  pluginSignIns: Object.fromEntries(
+                    (state.plugins ?? [])
+                      .filter((plugin) => plugin.remoteServers && plugin.organizationId === selected?.organizationId)
+                      .map((plugin) => [plugin.id, pluginAuth.status(plugin, actor)]),
+                  ),
                   aiAppAdministration: await aiAppAdministration(selected),
                   ...(selected?.organizationId
                     ? { aiAppAccess: organizations.aiAppAccess(selected.organizationId) }
@@ -4071,6 +4114,7 @@ export async function createRuntime({
       // Not queued: cloning a plugin can take a minute, and its state change is one synchronous step.
       if (pluginCommands.includes(command.action)) return plugins.command(command, authenticatedPrincipal);
       if (pluginCatalogCommands.includes(command.action)) return pluginCatalogs.command(command, authenticatedPrincipal);
+      if (pluginAuthCommands.includes(command.action)) return pluginAuth.command(command, authenticatedPrincipal);
       // A plugin's ticket or run panel: whoever may work on the ticket or run may open it.
       if (pluginSurfaceCommands.includes(command.action))
         return pluginSurfaceTarget(command, authenticatedPrincipal).then((target) =>

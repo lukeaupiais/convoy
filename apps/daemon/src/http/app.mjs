@@ -273,6 +273,11 @@ export function createApp({
         }
         try {
           if (req.url === '/api/runtime') {
+            // A plugin sign-in returns to the page that started it; the browser's Origin (already checked) says which.
+            if (value?.action === 'startPluginSignIn') {
+              if (req.headers.origin) value.origin = req.headers.origin;
+              else delete value.origin;
+            }
             if (
               !['attachContext', 'attachTicketFile', 'attachProjectFile', 'createSkillSource', 'saveSkillSource'].includes(value.action) &&
               Buffer.byteLength(body) > 250000

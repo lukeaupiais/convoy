@@ -495,6 +495,17 @@ export type RuntimeCommandInputMap = {
     arguments?: Record<string, unknown>;
     confirmed?: boolean;
   };
+  /** Signs the person in to a plugin's remote server; the result is the address to open. */
+  startPluginSignIn: { pluginId: string; server: string; origin?: string };
+  finishPluginSignIn: { state: string; code?: string; error?: string };
+  disconnectPluginSignIn: { pluginId: string; server: string };
+  /** The app identity people sign in with; an empty clientId removes it. */
+  setPluginSignInClient: {
+    pluginId: string;
+    server: string;
+    clientId?: string;
+    clientSecret?: string;
+  };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -1250,6 +1261,10 @@ type RuntimeCommandKnownResults = {
   removePluginCatalog: { removed: boolean };
   setPluginPolicy: { onlyCatalogs: boolean };
   openPluginSurface: PluginWidget;
+  startPluginSignIn: { url: string };
+  finishPluginSignIn: { pluginId: string; server: string; connected: boolean };
+  disconnectPluginSignIn: { pluginId: string; server: string; connected: boolean };
+  setPluginSignInClient: { pluginId: string; server: string; clientConfigured: boolean };
   callPluginSurfaceTool: Record<string, unknown>;
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };

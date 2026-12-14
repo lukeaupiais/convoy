@@ -54,7 +54,23 @@ function summary(record) {
  * each revision immutable; the daemon keeps which revision is pinned, where,
  * and whether it is on. Plugins belong to an organization, like extensions.
  */
-export function createPluginCoordinator({ state, runners, authorize, audit, save, skills, allows = () => true }) {
+/** Remote servers that offer a sign-in, with the app identity the plugin ships (often a placeholder to fill in). */
+async function remoteServers(servers, discover) {
+  const remote = {};
+  const oauth = {};
+  for (const [name, server] of Object.entries(servers ?? {})) {
+    if (typeof server?.url !== 'string' || !/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(server.url) || server.url.includes('${')) continue;
+    if (!(await discover(server.url).catch(() => undefined))) continue;
+    const scopes = Array.isArray(server.scopes) ? server.scopes.filter((value) => typeof value === 'string').slice(0, 50) : undefined;
+    remote[name] = { url: server.url, ...(scopes?.length ? { scopes } : {}) };
+    const own = server.oauth ?? {};
+    const clientId = own.client_id ?? own.clientId;
+    if (typeof clientId === 'string') oauth[name] = { clientId, ...(typeof (own.client_secret ?? own.clientSecret) === 'string' ? { clientSecret: own.client_secret ?? own.clientSecret } : {}) };
+  }
+  return { remote, oauth };
+}
+
+export function createPluginCoordinator({ state, runners, authorize, audit, save, skills, allows = () => true, discoverSignIn = async () => undefined, forgetSignIns = () => {} }) {
   state.plugins ??= [];
   function runnerFor(id, organizationId) {
     const runner = state.runners.find((value) => value.id === id && value.organizationId === organizationId);
@@ -102,8 +118,8 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
   }
   const MAX_WIDGET = 5 * 1024 * 1024;
   /** Reads a widget's page (MCP Apps) from the plugin's server and packs what the host needs to start it. */
-  async function widgetPage({ plugin, runner, server, uri, tool, args, result, isError }) {
-    const read = await runners.pluginStore(runner, { operation: 'resource', name: plugin.name, digest: plugin.digest, server, uri });
+  async function widgetPage({ plugin, runner, server, uri, tool, args, result, isError, principal }) {
+    const read = await runners.pluginStore(runner, { operation: 'resource', name: plugin.name, digest: plugin.digest, server, uri, as: { pluginId: plugin.id, principal } });
     const content = read?.contents?.find((item) => item.uri === uri) ?? read?.contents?.[0];
     if (!content || !String(content.mimeType ?? '').startsWith('text/html')) throw new Error('The plugin didn’t return a page for this widget.');
     const html = typeof content.text === 'string' ? content.text : Buffer.from(String(content.blob ?? ''), 'base64').toString('utf8');
@@ -125,13 +141,13 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
   async function openWidget(session, callId) {
     const { result, extension, plugin, runner } = widgetSource(session, callId);
     const requested = session.events.findLast((item) => item.type === 'tool_requested' && item.callId === callId);
-    return widgetPage({ plugin, runner, server: extension.server, uri: extension.widget, tool: extension.tool, args: requested?.args ?? {}, result: result.output, isError: result.isError === true });
+    return widgetPage({ plugin, runner, server: extension.server, uri: extension.widget, tool: extension.tool, args: requested?.args ?? {}, result: result.output, isError: result.isError === true, principal: session.executionPrincipal });
   }
   /**
    * A widget calling its own server's tools. Read-only tools run; anything else
    * needs the person's confirmation from the page around the widget.
    */
-  function callFromWidget({ plugin, runner, server, command, workingDirectory }) {
+  function callFromWidget({ plugin, runner, server, command, workingDirectory, principal }) {
     const tool = plugin.mcpTools?.[server]?.tools?.find((item) => item.name === command.name);
     if (!tool) throw new Error('This widget asked for a tool its plugin doesn’t have.');
     if (!(widgetMeta(tool).visibility ?? ['model', 'app']).includes('app')) throw new Error('This tool isn’t available to widgets.');
@@ -140,16 +156,17 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     return runners.pluginStore(runner, {
       operation: 'call', name: plugin.name, digest: plugin.digest, server, tool: tool.name, args: command.arguments ?? {},
       ...(workingDirectory ? { workingDirectory } : {}),
+      as: { pluginId: plugin.id, principal },
     });
   }
   async function widgetCall(session, command) {
     const { extension, plugin, runner } = widgetSource(session, command.callId);
     const here = session.runnerId === runner.id && session.workspace?.path;
-    return callFromWidget({ plugin, runner, server: extension.server, command, workingDirectory: here ? posix.resolve(session.workspace.path, session.workingDirectory ?? '.') : undefined });
+    return callFromWidget({ plugin, runner, server: extension.server, command, principal: session.executionPrincipal, workingDirectory: here ? posix.resolve(session.workspace.path, session.workingDirectory ?? '.') : undefined });
   }
   /**
    * Convoy-only: a plugin can put a panel on tickets and workflow runs (extensions.dev.convoy.surfaces).
-   * The caller has checked access and names the place: { place, organizationId, args }.
+   * The caller has checked access and names the place and person: { place, organizationId, args, principal }.
    * Convoy calls the plugin's tool with args and shows the tool's widget there.
    */
   function surfaceSource(command, target) {
@@ -165,12 +182,13 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     const uri = widgetMeta(plugin.mcpTools?.[surface.server]?.tools?.find((item) => item.name === surface.tool)).resourceUri;
     if (typeof uri !== 'string' || !uri.startsWith('ui://')) throw new Error(`This plugin’s ${target.place} panel has no page.`);
     const { args } = target;
-    const result = await runners.pluginStore(runner, { operation: 'call', name: plugin.name, digest: plugin.digest, server: surface.server, tool: surface.tool, args });
-    return widgetPage({ plugin, runner, server: surface.server, uri, tool: surface.tool, args, result, isError: result?.isError === true });
+    const as = { pluginId: plugin.id, principal: target.principal };
+    const result = await runners.pluginStore(runner, { operation: 'call', name: plugin.name, digest: plugin.digest, server: surface.server, tool: surface.tool, args, as });
+    return widgetPage({ plugin, runner, server: surface.server, uri, tool: surface.tool, args, result, isError: result?.isError === true, principal: target.principal });
   }
   async function surfaceCall(command, target) {
     const { plugin, surface, runner } = surfaceSource(command, target);
-    return callFromWidget({ plugin, runner, server: surface.server, command });
+    return callFromWidget({ plugin, runner, server: surface.server, command, principal: target.principal });
   }
   async function command(command, actor) {
     const { organizationId } = await authorize(command, actor);
@@ -203,6 +221,11 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       // A new revision lives in a new folder, so its skills are a new skill folder too.
       if (existing?.skillRootIds?.length) await detach(existing, command, actor);
       record.mcpTools = await listTools(runner, record);
+      const signIn = await remoteServers(result.record.mcpServers, discoverSignIn);
+      if (Object.keys(signIn.remote).length) {
+        record.remoteServers = signIn.remote;
+        record.remoteOAuth = signIn.oauth;
+      }
       record.skillRootIds = record.enabled ? await skills.attach(record, result.record, command, actor) : [];
       if (existing) {
         Object.keys(existing).forEach((key) => delete existing[key]);
@@ -211,7 +234,8 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       await save();
       await audit(command, actor, existing ? 'plugin.update' : 'plugin.install', record.id);
       if (replaced) await runners.pluginStore(runner, { operation: 'remove', ...replaced }).catch(() => {});
-      return structuredClone(record);
+      const { remoteOAuth: _hidden, ...shown } = structuredClone(record);
+      return shown;
     }
     const value = plugin(command.pluginId, organizationId);
     if (command.action === 'setPluginEnabled') {
@@ -231,6 +255,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     if (command.action === 'removePlugin') {
       await detach(value, command, actor);
       state.plugins = state.plugins.filter((item) => item !== value);
+      forgetSignIns(value);
       await save();
       await audit(command, actor, 'plugin.remove', value.id);
       // The files go last and best-effort: a runner that is offline keeps an unused folder.
@@ -240,5 +265,15 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     }
     throw new Error('Unknown plugin command.');
   }
-  return { command, sessionSkillRoots, openWidget, widgetCall, openSurface, surfaceCall };
+  /** After someone signs in, a server that hid its tools from anonymous callers lists them. */
+  async function refreshTools(plugin, server, token) {
+    const runner = state.runners.find((item) => item.id === plugin.runnerId);
+    if (!runner) return;
+    const result = await runners.pluginStore(runner, { operation: 'tools', name: plugin.name, digest: plugin.digest, tokens: { [server]: token } });
+    if (result?.servers?.[server]?.tools) {
+      plugin.mcpTools = { ...plugin.mcpTools, [server]: result.servers[server] };
+      await save();
+    }
+  }
+  return { command, sessionSkillRoots, openWidget, widgetCall, openSurface, surfaceCall, refreshTools };
 }

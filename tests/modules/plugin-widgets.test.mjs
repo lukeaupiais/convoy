@@ -39,7 +39,7 @@ test("a widget opens with its page, CSP, arguments and result from the plugin's 
   assert.deepEqual(widget.arguments, { team: 'ENG' });
   assert.equal(widget.plugin, 'Linear');
   assert.equal(widget.prefersBorder, true);
-  assert.deepEqual(calls[0], { operation: 'resource', name: 'linear', digest: 'd'.repeat(64), server: 'linear', uri: 'ui://linear/list' });
+  assert.deepEqual(calls[0], { operation: 'resource', name: 'linear', digest: 'd'.repeat(64), server: 'linear', uri: 'ui://linear/list', as: { pluginId: 'pl1', principal: undefined } });
   await assert.rejects(coordinator.openWidget(session, 'c2'), /no widget/);
 });
 
@@ -63,7 +63,7 @@ test("a plugin's ticket panel runs its tool with the ticket and opens the tool's
   plugin.surfaces = { ticket: { server: 'linear', tool: 'list_issues', title: 'Linear' } };
   const target = { place: 'ticket', organizationId: 'personal', args: ticketArgs };
   const widget = await coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }, target);
-  assert.deepEqual(calls[0], { operation: 'call', name: 'linear', digest: 'd'.repeat(64), server: 'linear', tool: 'list_issues', args: ticketArgs });
+  assert.deepEqual(calls[0], { operation: 'call', name: 'linear', digest: 'd'.repeat(64), server: 'linear', tool: 'list_issues', args: ticketArgs, as: { pluginId: 'pl1', principal: undefined } });
   assert.equal(calls[1].operation, 'resource');
   assert.equal(widget.html, '<p>list</p>');
   await assert.rejects(coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign' }, target), /Confirm/);
