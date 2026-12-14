@@ -10,7 +10,7 @@ import { createSecretSealer } from '../../apps/daemon/src/adapters/auth/secret-s
 import { pluginStore } from '../../packages/runner/src/index.mjs';
 
 /** A remote MCP server that, like Gmail's, lists tools to anyone but answers calls only when signed in. */
-async function mailServer(t) {
+async function mailServer(t, { registration = true } = {}) {
   const seen = { challenge: undefined, registered: 0, tokens: [] };
   const server = createServer(async (request, response) => {
     let body = '';
@@ -18,7 +18,7 @@ async function mailServer(t) {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const send = (status, value) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value));
     if (request.url === '/.well-known/oauth-protected-resource/mcp') return send(200, { resource: `${origin}/mcp`, authorization_servers: [origin] });
-    if (request.url === '/.well-known/oauth-authorization-server') return send(200, { issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`, registration_endpoint: `${origin}/register` });
+    if (request.url === '/.well-known/oauth-authorization-server') return send(200, { issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`, ...(registration ? { registration_endpoint: `${origin}/register` } : {}) });
     if (request.url === '/register') { seen.registered++; return send(201, { client_id: 'registered-client' }); }
     if (request.url === '/token') {
       const form = new URLSearchParams(body);
@@ -49,11 +49,10 @@ async function mailServer(t) {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
-  return { url: `http://127.0.0.1:${server.address().port}/mcp`, seen };
+  return { url: `http://127.0.0.1:${server.address().port}/mcp`, origin: `http://127.0.0.1:${server.address().port}`, seen };
 }
 
-test('each person signs in to a plugin’s remote server, and Convoy sends and refreshes their token', async (t) => {
-  const mail = await mailServer(t);
+async function setup(t, mail, extra = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'convoy-plugin-sign-in-'));
   const repository = join(directory, 'repository'), store = join(directory, 'store'), plugin = join(directory, 'mail');
   await mkdir(repository);
@@ -75,7 +74,7 @@ test('each person signs in to a plugin’s remote server, and Convoy sends and r
       throw new Error(`Unexpected execution ${request.action}`);
     },
   };
-  const runtime = await createRuntime({ directory: join(directory, 'state'), runners, secretSealer: await createSecretSealer(join(directory, 'credentials')), models: [{ id: 'test-model' }], auth: { token: async () => 'token', status: async () => ({ connected: true }) }, generate: async function* () {} });
+  const runtime = await createRuntime({ directory: join(directory, 'state'), runners, secretSealer: await createSecretSealer(join(directory, 'credentials')), models: [{ id: 'test-model' }], auth: { token: async () => 'token', status: async () => ({ connected: true }) }, generate: async function* () {}, ...extra });
   t.after(async () => { await runtime.close(); await rm(directory, { recursive: true, force: true }); });
   const act = (action, args = {}) => runtime.command({ action, client: 'sign-in-test-client', ...args });
   await act('registerRunner', { name: 'Plugin host', repository, kind: 'local' });
@@ -83,10 +82,16 @@ test('each person signs in to a plugin’s remote server, and Convoy sends and r
   const runner = (await snapshot()).runners[0];
   const project = (await snapshot()).projects[0];
 
+  return { act, snapshot, runner, project, plugin };
+}
+
+test('each person signs in to a plugin’s remote server, and Convoy sends and refreshes their token', async (t) => {
+  const mail = await mailServer(t);
+  const { act, snapshot, runner, project, plugin } = await setup(t, mail);
   const installed = await act('installPlugin', { runnerId: runner.id, source: { kind: 'path', path: plugin }, trusted: true });
   assert.deepEqual(installed.remoteServers, { mail: { url: mail.url, scopes: ['mail.read'] } });
   assert.equal(installed.remoteOAuth, undefined, 'the shipped app identity stays on the daemon');
-  assert.deepEqual((await snapshot()).pluginSignIns[installed.id], { mail: { connected: false, clientConfigured: false } });
+  assert.deepEqual((await snapshot()).pluginSignIns[installed.id], { mail: { connected: false, clientConfigured: false, sharedSignIn: false } });
   const ticket = await act('createTicket', { requestId: 'mail', projectId: project.id, title: 'Reply to Ada', status: 'New' });
   await assert.rejects(act('openPluginSurface', { pluginId: installed.id, ticketId: ticket.id }), /Connect mail first/);
 
@@ -120,4 +125,49 @@ test('each person signs in to a plugin’s remote server, and Convoy sends and r
   await act('disconnectPluginSignIn', { pluginId: installed.id, server: 'mail' });
   assert.equal((await snapshot()).pluginSignIns[installed.id].mail.connected, false);
   await assert.rejects(act('openPluginSurface', { pluginId: installed.id, ticketId: ticket.id }), /Connect mail first/);
+});
+
+/** Convoy's shared sign-in relay, faked: it serves the mail server's issuer and adds a secret on the way. */
+async function relayServer(t, mail) {
+  const seen = { tokens: [] };
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    if (request.url === '/providers')
+      return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ providers: [{ issuer: mail.origin, authorization_endpoint: `${origin}/mail/authorize`, token_endpoint: `${origin}/mail/token` }] }));
+    if (request.url === '/mail/token') {
+      seen.tokens.push(Object.fromEntries(new URLSearchParams(body)));
+      const forwarded = await fetch(`${mail.origin}/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `${body}&client_secret=shared` });
+      return response.writeHead(forwarded.status, { 'content-type': 'application/json' }).end(await forwarded.text());
+    }
+    response.writeHead(404).end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  return { origin: `http://127.0.0.1:${server.address().port}`, seen };
+}
+
+test('a server that lets no app register signs in through the shared relay, with no workspace setup', async (t) => {
+  const mail = await mailServer(t, { registration: false });
+  const relay = await relayServer(t, mail);
+  const { act, snapshot, runner, plugin } = await setup(t, mail, { signInRelay: `${relay.origin}/` });
+  const installed = await act('installPlugin', { runnerId: runner.id, source: { kind: 'path', path: plugin }, trusted: true });
+
+  const started = new URL((await act('startPluginSignIn', { pluginId: installed.id, server: 'mail', origin: 'http://127.0.0.1:5173' })).url);
+  assert.equal(started.origin + started.pathname, `${relay.origin}/mail/authorize`);
+  assert.equal(started.searchParams.get('client_id'), 'convoy');
+  assert.equal(started.searchParams.get('redirect_uri'), 'http://127.0.0.1:5173/');
+  assert.equal(mail.seen.registered, 0);
+  mail.seen.challenge = started.searchParams.get('code_challenge');
+  await act('finishPluginSignIn', { state: started.searchParams.get('state'), code: 'good-code' });
+  assert.equal(relay.seen.tokens[0].grant_type, 'authorization_code');
+  assert.equal(mail.seen.tokens[0].client_secret, 'shared', 'the relay, not Convoy, holds the secret');
+  assert.deepEqual((await snapshot()).pluginSignIns[installed.id].mail, { connected: true, connectedAt: (await snapshot()).pluginSignIns[installed.id].mail.connectedAt, clientConfigured: false, sharedSignIn: true });
+
+  // Refreshing goes through the relay too.
+  const ticket = await act('createTicket', { requestId: 'relay-mail', projectId: (await snapshot()).projects[0].id, title: 'Reply to Grace', status: 'New' });
+  const widget = await act('openPluginSurface', { pluginId: installed.id, ticketId: ticket.id });
+  assert.equal(widget.result.content[0].text, 'Bearer second');
+  assert.equal(relay.seen.tokens.at(-1).grant_type, 'refresh_token');
 });
