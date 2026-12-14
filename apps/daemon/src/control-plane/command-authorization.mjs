@@ -25,6 +25,7 @@ const projectWrite = new Set([
 export function createCommandAuthorization({
   state,
   knowledgeAccess,
+  datasetAccess,
   contextFor,
   requireProjectPermission,
   requireOrganizationPermission,
@@ -100,9 +101,9 @@ export function createCommandAuthorization({
   }
 
   async function authorize(command, actor) {
-    const knowledge = knowledgeAccess?.(command);
-    if (knowledge) {
-      await projectId(knowledge.projectId, knowledge.permission, command, actor);
+    const projectResource = knowledgeAccess?.(command) ?? datasetAccess?.(command);
+    if (projectResource) {
+      await projectId(projectResource.projectId, projectResource.permission, command, actor);
       return;
     }
     if (command.action === 'validateSkill') return;

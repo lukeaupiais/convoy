@@ -19,6 +19,8 @@ import {
   builtinActivityDescriptors,
   legacyActivityRef,
   activityDigest,
+  validateActivitySchema,
+  validateActivityValue,
   workflowEventPath,
 } from '../modules/workflows/index.mjs';
 import { createWork } from '../modules/work/index.mjs';
@@ -40,6 +42,8 @@ import {
   canMessage,
   messageBinding,
 } from '../modules/conversations/index.mjs';
+import { createDatasets } from '../modules/datasets/index.mjs';
+import { datasetActivities } from './dataset-activities.mjs';
 import { createKnowledge } from '../modules/knowledge/index.mjs';
 import { createLibrary } from '../modules/library/index.mjs';
 import { createConnectorAuth, createIdentity } from '../modules/identity/index.mjs';
@@ -225,9 +229,12 @@ export async function createRuntime({
   } = persistence;
   const state = store.data;
   const eventNow = () => new Date(clock()).toISOString();
+  const datasets = createDatasets({ state, now: eventNow, save: () => store.save(),
+    validateSchema: validateActivitySchema, validateValue: validateActivityValue, digest: activityDigest });
+  const registeredActivities = [...datasetActivities(datasets), ...workflowActivities];
   const activityCatalog = createActivityCatalog([
     ...builtinActivityDescriptors,
-    ...workflowActivities.map((registration) => registration?.descriptor),
+    ...registeredActivities.map((registration) => registration?.descriptor),
   ]);
   const workflowEventDescriptors = [
     ...workWorkflowEventDescriptors,
@@ -813,6 +820,7 @@ export async function createRuntime({
   }
   const commandAuthorization = createCommandAuthorization({
     knowledgeAccess: command => knowledge.accessForCommand(command),
+    datasetAccess: command => datasets.accessForCommand(command),
     state,
     contextFor,
     requireProjectPermission,
@@ -1494,12 +1502,16 @@ export async function createRuntime({
       capabilities.pinDefault(session);
     },
     activityCatalog,
-    injectedActivities: workflowActivities,
+    injectedActivities: registeredActivities,
     getWorkflowOwner: () => workflows,
     authorizeActivity: async (run, descriptor, node, approvalReservation = null, { phase = 'dispatch' } = {}) => {
       if (!run?.principal || !run.projectId) throw new Error('Workflow activity has no governed project identity.');
       await identity.assertPrincipalActive(run.principal);
       await requireProjectPermission(run.projectId, 'project.execute', run.principal);
+      if (descriptor.ref.id.startsWith('datasets.')) {
+        const permission = descriptor.ref.id === 'datasets.put-record' ? 'project.write' : 'project.read';
+        await requireProjectPermission(run.projectId, permission, run.principal);
+      }
       if (phase === 'dispatch' && run.parentComposition) {
         const blocked = workflows?.compositionDispatchBlock(run);
         if (blocked) {
@@ -2456,7 +2468,7 @@ export async function createRuntime({
     library,
   ]);
   const moduleCommands = createModuleCommandRegistry(
-    [library, knowledge, work, execution, workflows, conversationModule, agentModule, scheduledTasks],
+    [library, knowledge, datasets, work, execution, workflows, conversationModule, agentModule, scheduledTasks],
     {
       expectedActions: Object.keys(runtimeCommandContracts),
       orchestrationActions: orchestrationCommands,

@@ -27,6 +27,11 @@ export const runtimeCommandContracts = {
   saveStoredSkillToFolder: contract(['name', 'version', 'rootId', 'relativeDirectory', 'trusted'], ['requestId']),
   inspectSkillMutation: contract([], ['sourceId', 'rootId', 'relativeDirectory', 'runnerId', 'workspaceId']),
   reconcileSkillMutation: contract(['requestId', 'expectedDigest'], ['sourceId', 'rootId', 'relativeDirectory', 'runnerId', 'workspaceId']),
+  createProjectDataset: contract(['projectId', 'dataset', 'schema']),
+  listProjectDatasets: contract(['projectId']),
+  getDatasetRecord: contract(['projectId', 'dataset', 'key']),
+  listDatasetRecords: contract(['projectId', 'dataset'], ['afterKey', 'dueBefore', 'limit']),
+  putDatasetRecord: contract(['projectId', 'dataset', 'key', 'value', 'expectedRevision'], ['nextCheckAt', 'requestId']),
   updateKnowledgeCollection: contract(['collectionId', 'expectedRevision', 'name', 'description', 'startPageIds', 'pageOrder']),
   createKnowledgeCollection: contract(['projectId', 'name']),
   setKnowledgeCollectionState: contract(['collectionId', 'expectedRevision', 'state']),
@@ -588,6 +593,11 @@ const primitiveShapes = {
   y: 'number',
   dy: 'number',
   key: 'string',
+  dataset: 'string',
+  afterKey: 'string',
+  dueBefore: 'string',
+  nextCheckAt: 'string',
+  schema: 'object',
   site: 'string',
 };
 

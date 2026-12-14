@@ -8,6 +8,7 @@ Sibling modules import that surface, never private implementation files.
 | `agents`        | prompt/context composition and model-facing policy      |
 | `audit`         | append-only tenant security evidence and bounded export |
 | `conversations` | durable discussion, steering, context files, recovery   |
+| `datasets`     | project-scoped data schemas, keyed records, write receipts |
 | `execution`     | placement, runner eligibility, and command evidence     |
 | `knowledge`     | wiki collections, drafts, revisions and retrieval     |
 | `library`       | tools, skills, profiles, and instruction revisions      |

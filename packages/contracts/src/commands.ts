@@ -74,7 +74,25 @@ import type {
   WorkflowDefinition,
   AutomationRule,
   WorkflowCompositionLimits,
+  WorkflowJsonSchema,
 } from './model/workflows';
+
+type ProjectDataset = {
+  id: string;
+  projectId: string;
+  dataset: string;
+  schema: WorkflowJsonSchema;
+  createdAt: string;
+};
+
+type DatasetRecord = {
+  key: string;
+  value: Record<string, unknown>;
+  revision: number;
+  nextCheckAt: string | null;
+  updatedAt: string;
+  writer: { principal: unknown; workflowRunId?: string };
+};
 
 type SessionTarget = { sessionId?: string; taskId?: string | number };
 type RequestIdentity = { requestId: string };
@@ -123,6 +141,25 @@ export type RuntimeCommandInputMap = {
     description: string;
     startPageIds: string[];
     pageOrder: string[];
+  };
+  createProjectDataset: { projectId: string; dataset: string; schema: WorkflowJsonSchema };
+  listProjectDatasets: { projectId: string };
+  getDatasetRecord: { projectId: string; dataset: string; key: string };
+  listDatasetRecords: {
+    projectId: string;
+    dataset: string;
+    afterKey?: string;
+    dueBefore?: string;
+    limit?: number;
+  };
+  putDatasetRecord: {
+    projectId: string;
+    dataset: string;
+    key: string;
+    value: Record<string, unknown>;
+    expectedRevision: number;
+    nextCheckAt?: string;
+    requestId?: string;
   };
   createKnowledgeCollection: { projectId: string; name: string };
   setKnowledgeCollectionState: {
@@ -1099,6 +1136,15 @@ type RuntimeCommandKnownResults = {
   getWorkflowRun: import('./model/workflows').WorkflowRun;
   getWorkflowRunResult: { result: Record<string, unknown>; resultDigest: string };
   updateKnowledgeCollection: import('./model/knowledge').KnowledgeCollection;
+  createProjectDataset: ProjectDataset;
+  listProjectDatasets: ProjectDataset[];
+  getDatasetRecord: { found: true; record: DatasetRecord } | { found: false };
+  listDatasetRecords: { records: DatasetRecord[]; afterKey?: string };
+  putDatasetRecord: {
+    key: string;
+    revision: number;
+    outcome: 'written' | 'unchanged' | 'conflict';
+  };
   createKnowledgeCollection: import('./model/knowledge').KnowledgeCollection;
   setKnowledgeCollectionState: import('./model/knowledge').KnowledgeCollection;
   saveKnowledgeDraft: import('./model/knowledge').KnowledgePage;
