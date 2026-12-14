@@ -31,7 +31,7 @@ import { PullRequestReview, ReviewPage } from '../features/review';
 import { CodePage } from '../features/code';
 import { DataPage, newDataQueryEvent } from '../features/data';
 import { startChat } from '../features/chat/start-chat';
-import { recentChats } from '../features/chat/recent-chats';
+import { chatsNeedingYou, recentChats } from '../features/chat/recent-chats';
 import { linkTicketToChat, ticketDraftFromMessage } from '../features/chat/ticket-from-message';
 import { ProductionPage, ProductionSettings } from '../features/production';
 import {
@@ -456,12 +456,14 @@ function App() {
     setSelected(null);
     setMobile(false);
   }
-  async function openProject(id: string, next: string) {
+  async function openProject(id: string, next: string, chatId = '') {
     const choice =
       liveRuntime && projectContexts(liveRuntime).find((value) => value.project.id === id);
     if (choice && id !== project?.id) await selectContext(choice.context, false);
     // The wiki's address names its project; the hash change opens the page.
     if (next === 'Production') setProductionView('');
+    // A project's Chats opens its list of chats.
+    if (next === 'Chat') setChatConversationId(chatId);
     if (next === 'Wiki') window.location.hash = wikiHref({ projectId: id });
     else navigate(next);
   }
@@ -489,7 +491,10 @@ function App() {
   }
   function inspectConversation(id: string) {
     setChatConversationId(id);
-    navigate('Chat');
+    // A chat opens in its own project, so the sidebar and Chats list match it.
+    const chatProject = liveRuntime?.conversations?.find((c) => c.id === id)?.projectId;
+    if (chatProject && chatProject !== project?.id) void openProject(chatProject, 'Chat', id);
+    else navigate('Chat');
   }
   function openReview(id: string) {
     setSelected(null);
@@ -624,7 +629,8 @@ function App() {
         projectId={project?.id}
         openProject={(id, next) => void openProject(id, next)}
         newProject={liveRuntime && !runtimeStale ? () => setCreatingProject(true) : undefined}
-        chats={liveRuntime ? recentChats(liveRuntime) : []}
+        chats={liveRuntime ? recentChats(liveRuntime, project?.id) : []}
+        chatsNeedingYou={liveRuntime ? chatsNeedingYou(liveRuntime) : {}}
         chatId={chatConversationId}
         openChat={inspectConversation}
         newChat={liveRuntime && !runtimeStale ? () => void newChat() : undefined}

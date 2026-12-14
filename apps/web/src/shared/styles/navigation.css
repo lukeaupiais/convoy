@@ -410,21 +410,15 @@
     justify-content: center;
   }
 }
-/* Recent chats under Chat, like the history list in Claude and ChatGPT. */
+/* A project's recent chats under its Chats, like a project in ChatGPT and Claude. */
 .app-navigation nav .nav-chats {
   display: grid;
   gap: 1px;
-  margin: 0 0 6px;
-}
-.app-navigation nav .nav-chats-group {
-  display: block;
-  padding: 8px 10px 3px 38px;
-  color: var(--color-text-subtle);
-  font-size: 11px;
+  margin: 0 0 4px;
 }
 .app-navigation nav .nav-chats button {
   gap: 7px;
-  padding: 6px 10px 6px 38px;
+  padding: 5px 10px 5px 58px;
   color: var(--color-text-muted);
   border-radius: 6px;
 }
@@ -445,9 +439,6 @@
   margin-left: -13px;
   background: var(--color-warning);
   border-radius: 50%;
-}
-.app-navigation nav .nav-chats .nav-chats-all {
-  color: var(--color-text-subtle);
 }
 @media (max-width: 800px) {
   .app-navigation nav .nav-chats button {
