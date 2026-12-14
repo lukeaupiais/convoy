@@ -11,8 +11,10 @@ dialogue and agent sessions.
 A run pins a published workflow revision and can execute without a ticket,
 conversation, repository, provider, or runner. Resources are acquired when the
 active activity needs them. Agent nodes create or attach their session at that
-boundary; later nodes do not reserve capacity early. Session flow state is a
-compatibility projection of the workflow-owned run.
+boundary; later nodes do not reserve capacity early. An agent node can opt into
+declared top-level run inputs through `runInputFields`. Only the selected
+fields present in that run are added as JSON data to the agent's step message.
+Session flow state is a compatibility projection of the workflow-owned run.
 
 Registered activities have versioned descriptors with input/output schemas,
 resource requirements, effect policy, approval policy, and lifecycle capabilities.

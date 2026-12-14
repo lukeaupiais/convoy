@@ -1736,6 +1736,8 @@ export async function createRuntime({
         s,
         stepMessage({
           prompt: step.prompt,
+          runInputFields: step.runInputFields,
+          runInput: step.runInputFields?.length ? workflows?.run(s.workflowRunId ?? s.flow.id)?.runInput : undefined,
           ticket: s.activeTicketId == null ? null : catalog.ticket(s.activeTicketId),
           previous: s.flow.lastSubmission,
           feedback: s.flow.feedback,

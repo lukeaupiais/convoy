@@ -462,6 +462,15 @@ export function normalizeWorkflow(input, { publishing = false } = {}) {
   // Names are declared globally so a graph may reuse a session on any reachable path.
   for (const name of declaredNewSessions) sessions.add(name);
   value.nodes = sourceNodes.map((node, index) => normalizeNode(node, index, ids, sessions, seenNewSessions));
+  for (const node of value.nodes) {
+    const fields = node.runInputFields;
+    if (fields === undefined) continue;
+    if (node.kind !== 'agent' || !Array.isArray(fields) || fields.length > 32 ||
+        fields.some(field => typeof field !== 'string' || !Object.hasOwn(value.runInputSchema.properties, field)) ||
+        new Set(fields).size !== fields.length)
+      throw new Error(`${node.name}: select unique, declared workflow run input fields for the agent.`);
+    node.runInputFields = [...fields];
+  }
   if (!value.entryNode) value.entryNode = value.nodes[0].id;
   if (!ids.has(value.entryNode)) throw new Error('Workflow entryNode must reference a node.');
   if (input.runtime !== undefined) { value.runtime = normalizeRuntimeSelection(input.runtime);

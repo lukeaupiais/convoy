@@ -318,6 +318,8 @@ export type WorkflowStep = {
   name: string;
   kind: WorkflowNodeKind;
   prompt?: string;
+  /** Declared top-level run input fields provided to this agent as JSON data. */
+  runInputFields?: string[];
   advance: WorkflowAdvance;
   /** Optional human-facing labels for canonical decision outcomes; no route or authority effect. */
   decisionLabels?: WorkflowDecisionLabels;
