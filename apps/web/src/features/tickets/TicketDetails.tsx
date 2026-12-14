@@ -812,7 +812,11 @@ export function TicketDetails({
               />
               <TicketChats state={state} ticket={ticket} openConversation={onOpenConversation} />
               <TicketProductionLinks state={state} ticket={ticket} />
-              <PluginPanels state={state} projectId={ticket.projectId} place={{ ticketId: ticket.id }} />
+              <PluginPanels
+                state={state}
+                projectId={ticket.projectId}
+                place={{ ticketId: ticket.id }}
+              />
               <TicketTimeline
                 state={state}
                 ticket={ticket}
