@@ -248,7 +248,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
               approval: tool.annotations?.readOnlyHint === true ? 'none' : 'ask',
               group: 'workspace',
               executor: 'extension',
-              extension: { id: plugin.name, revision: plugin.digest, hash: plugin.digest, adapter: 'plugin-mcp', server, tool: tool.name, pluginId: plugin.id, ...(typeof widget === 'string' && widget.startsWith('ui://') ? { widget } : {}) },
+              extension: { id: plugin.name, revision: plugin.digest, hash: plugin.digest, adapter: 'plugin-mcp', server, tool: tool.name, pluginId: plugin.id, ...(plugin.remoteServers?.[server] ? { remote: true } : {}), ...(typeof widget === 'string' && widget.startsWith('ui://') ? { widget } : {}) },
             };
           }),
         ),
@@ -359,11 +359,14 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       // changes. An extension tool must match its reviewed definition exactly.
       else if (selected && selected.hash !== toolHash(t) && (t.executor === 'extension' || selected.version !== t.version))
         reason = 'Tool definition changed; publish and apply a fresh profile';
-      else if (t.executor === 'extension' && step && step.permissions !== 'full')
+      // A remote sign-in server (Gmail) touches no files: a read-write step may use it, and a
+      // read step its read-only tools, without a folder or full permissions.
+      else if (t.executor === 'extension' && step && step.permissions !== 'full' &&
+        !(t.extension.remote && (step.permissions === 'read-write' || (step.permissions === 'read' && t.approval === 'none'))))
         reason = 'Extension tools require full workflow permissions';
       else if (t.executor !== 'extension' && t.group === 'workspace' && !policy.includes(t.name))
         reason = 'Blocked by workflow permissions';
-      else if (t.group === 'workspace' && !s.workspace) reason = 'No workspace assigned';
+      else if (t.group === 'workspace' && !s.workspace && !t.extension?.remote) reason = 'No workspace assigned';
       else if (
         t.executor === 'extension' &&
         t.extension.adapter !== 'plugin-mcp' &&

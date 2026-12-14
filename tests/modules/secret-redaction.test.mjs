@@ -54,3 +54,20 @@ test('errors are masked', async () => {
   });
   await assert.rejects(execution.tool(session, 'shell', { command: 'x' }), { message: 'failed with ***' });
 });
+
+test('a remote sign-in server is called through the plugin’s runner, with no runner or folder of the session’s own', async () => {
+  let called;
+  const execution = createSessionExecution({
+    commandLogs: {},
+    runners: { execute: async () => assert.fail('no runner command'), pluginStore: async (runner, request) => { called = { runner: runner.id, request }; return { content: [] }; } },
+    runnerFor: () => { throw new Error('Select a registered runner.'); },
+    pluginRunner: () => ({ id: 'host' }),
+    extensionTool: () => ({ extension: { adapter: 'plugin-mcp', id: 'gmail', revision: 'r', server: 'gmail', tool: 'search_threads', pluginId: 'pg', remote: true } }),
+    placement: {}, event: () => {}, save: async () => {}, isClosing: () => false, executionPolicy: {},
+  });
+  const principal = { kind: 'user', userId: 'local' };
+  await execution.tool({ id: 's', executionPrincipal: principal, commands: [] }, 'gmail__search_threads', { query: 'code' });
+  assert.equal(called.runner, 'host');
+  assert.equal('workingDirectory' in called.request, false);
+  assert.deepEqual(called.request.as, { pluginId: 'pg', principal });
+});
