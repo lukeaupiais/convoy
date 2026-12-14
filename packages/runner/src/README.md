@@ -15,5 +15,8 @@ without leaking into every consumer.
   hooks. It lists components; it never runs them.
 - `plugin-store` installs plugin packages from a runner folder or an HTTPS git
   URL into an immutable store, one folder per content digest.
+- `plugin-mcp` is the MCP client for a pinned plugin's servers (stdio or
+  HTTP). The command or URL always comes from the files on disk, never from
+  the daemon's request; each call is one short-lived connection.
 
 Do not add ticket, board, workflow, or provider-account rules here.
