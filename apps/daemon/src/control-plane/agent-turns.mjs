@@ -261,12 +261,12 @@ export function createAgentTurns({
     return allowed;
   }
 
-  async function ask(session, args, signal) {
+  async function ask(session, args, signal, { handover = false } = {}) {
     const question = requireText(args.question, 4000);
     const id = randomUUID();
     const waiting = waitForInput(questions, id, signal);
     try {
-      session.pendingQuestion = { id, question };
+      session.pendingQuestion = { id, question, ...(handover ? { handover: true } : {}) };
       session.status = 'waiting_question';
       event(session, 'question_requested', { question: session.pendingQuestion });
       await save();

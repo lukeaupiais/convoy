@@ -1478,6 +1478,9 @@ export async function createRuntime({
       session.browser.control = take ? 'you' : 'agent';
       session.streamVersion = (session.streamVersion ?? 0) + 1;
       await store.save();
+      // Giving the browser back ends a hand-over the agent is waiting on.
+      if (!take && session.pendingQuestion?.handover)
+        await agentTurns.answer(session, { questionId: session.pendingQuestion.id, answer: 'I gave the browser back.' });
     },
     async browserInput(session, command) {
       await agentExecution.browserInput(session, command);
@@ -2577,6 +2580,7 @@ export async function createRuntime({
       return {
         busy: Boolean(run?.sessionId && jobs.has(run.sessionId)),
         uncertain: session?.assignment?.state === 'uncertain' || session?.interruption?.needsReview === true,
+        withPerson: session?.pendingQuestion?.handover === true,
       };
     },
     now: eventNow,

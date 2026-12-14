@@ -353,6 +353,19 @@ export function InlineQuestion({
   useEffect(() => setAnswer(''), [session.pendingQuestion?.id]);
   const question = session.pendingQuestion;
   if (!question) return null;
+  if (question.handover)
+    return (
+      <div className="inline-question">
+        <p>{question.question}</p>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => void act('controlBrowser', { take: false })}
+        >
+          Give back
+        </button>
+      </div>
+    );
   return (
     <form
       className="inline-question"

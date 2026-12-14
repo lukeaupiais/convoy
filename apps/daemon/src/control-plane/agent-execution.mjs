@@ -168,6 +168,18 @@ export function createAgentExecution({
       return { url, title };
     },
     browser_back: (s, args, allow) => browser.back(s.id, { allow, local: localApp(s) }),
+    // Like the desktop agents: the person takes over for a human-only step while the run waits.
+    browser_hand_over: async (s, args, allow, signal) => {
+      if (!s.browser) throw new Error('The browser is closed. Open the page first.');
+      s.browser.control = 'you';
+      s.streamVersion = (s.streamVersion ?? 0) + 1;
+      try {
+        await agentTurns.ask(s, { question: `${args.reason} Take control of the browser, do it, then press Give back.` }, signal, { handover: true });
+      } finally {
+        if (s.browser) s.browser.control = 'agent';
+      }
+      return browser.read(s.id, { allow, local: localApp(s) });
+    },
   };
   const webReason = (call) =>
     call.name === 'web_search'
