@@ -508,6 +508,18 @@ export const webTools = [
     ),
   },
   {
+    name: 'browser_submit_form',
+    approval: 'ask',
+    description: 'Click the numbered final submit button once and wait for visible confirmation or an error. Give its exact label and literal evidence phrases. The browser returns one compact result. An unconfirmed outcome needs reconciliation and must never be resubmitted in this chat.',
+    parameters: object({
+      ref: { type: 'integer', minimum: 1, maximum: 1000 },
+      label: { type: 'string', minLength: 1, maxLength: 160 },
+      confirmationTexts: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'string', minLength: 12, maxLength: 160 } },
+      errorTexts: { type: 'array', maxItems: 8, items: { type: 'string', minLength: 8, maxLength: 160 } },
+      timeoutSeconds: { type: 'integer', minimum: 1, maximum: 30 },
+    }, ['ref', 'label', 'confirmationTexts']),
+  },
+  {
     name: 'browser_select',
     approval: 'none',
     description: 'Select an option by its exact visible label in a numbered dropdown or combobox.',

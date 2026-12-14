@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 import { addressIsPrivate } from './public-http.mjs';
 import { SiteNotAllowed } from './web-reader.mjs';
 
@@ -198,6 +199,27 @@ function drawMarks() {
  * private address, and the agent's own app on localhost only through `local`,
  * which reaches the runner. The page's latest screenshot is kept for the chat.
  */
+// Inspect rendered text only. Match literal phrases and return a short verbatim
+// excerpt rather than another complete page snapshot.
+function submissionEvidence({ confirmationTexts, errorTexts }) {
+  const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim();
+  const lower = text.toLowerCase();
+  function excerpt(phrases) {
+    for (const phrase of phrases) {
+      const needle = phrase.replace(/\s+/g, ' ').trim();
+      const start = lower.indexOf(needle.toLowerCase());
+      if (needle && start >= 0) return text.slice(start, start + Math.max(needle.length, 160));
+    }
+    return '';
+  }
+  const active = document.activeElement;
+  return {
+    confirmation: excerpt(confirmationTexts),
+    error: excerpt(errorTexts),
+    validation: active?.matches(':invalid') ? String(active.validationMessage ?? '').slice(0, 160) : '',
+  };
+}
+
 export function createAgentBrowser({
   load = () => import('playwright-core'),
   resolver = lookup,
@@ -367,6 +389,58 @@ export function createAgentBrowser({
 
   const element = (page, ref) => page.locator(`[data-convoy-ref="${Number(ref)}"]`);
 
+  async function submitForm(key, args, gates, { beforeClick, signal }) {
+    const entry = pages.get(key);
+    if (!entry?.page || entry.page.url() === 'about:blank') throw new Error('Read the application form first.');
+    const page = entry.page;
+    const host = new URL(page.url()).hostname;
+    if (LOCAL_HOSTS.has(host) ? !gates.local : !gates.allow(host)) throw new SiteNotAllowed(host);
+    entry.allow = gates.allow;
+    entry.local = gates.local;
+    entry.blocked = undefined;
+    entry.localError = undefined;
+    const confirmationTexts = args.confirmationTexts.map(phrase => phrase.replace(/\s+/g, ' ').trim());
+    if (confirmationTexts.some(phrase => phrase.length < 12)) throw new Error('Use literal confirmation phrases of at least 12 characters.');
+    const evidence = { confirmationTexts, errorTexts: args.errorTexts ?? [] };
+    const button = element(page, args.ref).and(page.getByRole('button', { name: args.label, exact: true }));
+    const startingUrl = page.url();
+    const initial = await page.evaluate(submissionEvidence, evidence);
+    if (initial.confirmation || initial.error) {
+      return { status: 'blocked', url: startingUrl, title: await page.title(),
+        text: initial.error || 'Confirmation text was already visible before clicking. Reconcile the form first.' };
+    }
+    await button.click({ trial: true, timeout: 3000 });
+    if (entry.page !== page || startingUrl !== page.url() || entry.blocked)
+      throw new Error('The form changed before submission. Read it again.');
+    if (signal?.aborted) throw new Error('Submission stopped before clicking.');
+    await beforeClick();
+    let result = { status: 'unconfirmed', text: 'No receipt was verified. Check the employer site before any retry.' };
+    try {
+      if (!signal?.aborted && entry.page === page && startingUrl === page.url()) {
+        await button.click({ timeout: 5000, noWaitAfter: true });
+        const expires = Date.now() + (args.timeoutSeconds ?? 20) * 1000;
+        while (!signal?.aborted && !entry.blocked && !entry.localError && Date.now() < expires) {
+          const visible = await entry.page.evaluate(submissionEvidence, evidence).catch(() => null);
+          if (visible?.error || visible?.validation) {
+            result = { status: 'blocked', text: visible.error || visible.validation };
+            break;
+          }
+          if (visible?.confirmation) {
+            result = { status: 'confirmed', text: visible.confirmation };
+            break;
+          }
+          await delay(200, undefined, { signal });
+        }
+      }
+    } catch {
+      // A click failure or interrupted navigation can occur after the site
+      // received the request. Never replay the click to find out.
+    }
+    entry.frame = await entry.page.screenshot({ type: 'jpeg', quality: 70, timeout: 2000 }).catch(() => entry.frame);
+    entry.frames++;
+    return { ...result, url: entry.page.url(), title: await entry.page.title().catch(() => '') };
+  }
+
   /** Types like a person, key by key, so search boxes and suggestions respond. Long text is pasted in. */
   async function typeInto(page, ref, text) {
     const field = element(page, ref);
@@ -468,6 +542,7 @@ export function createAgentBrowser({
         await element(page, ref).click({ timeout: 10000 });
         await page.waitForTimeout(400);
       }),
+    submitForm,
     type: (key, ref, text, submit, gates) =>
       act(key, gates, async (page) => {
         await typeInto(page, ref, text);
