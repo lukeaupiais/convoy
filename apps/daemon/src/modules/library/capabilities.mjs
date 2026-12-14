@@ -409,6 +409,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         extensions: state.extensions.filter(
           organizationVisible,
         ),
+        plugins: (state.plugins ?? []).filter(organizationVisible),
         projectProfiles: Object.fromEntries(
           Object.entries(state.projectProfiles).filter(
             ([projectId]) =>

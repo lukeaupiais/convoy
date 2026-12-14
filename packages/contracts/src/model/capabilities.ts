@@ -46,6 +46,44 @@ export type ExtensionManifest = {
   audit?: { publishedBy: string; correlationId: string };
 };
 
+/** Where a plugin was installed from: a git repository or a folder on the runner. */
+export type PluginSource =
+  | { kind: 'git'; url: string; ref?: string; subdirectory?: string }
+  | { kind: 'path'; path: string; subdirectory?: string };
+
+/** What a Claude, Codex or Convoy plugin package contains, by name. */
+export type PluginContents = {
+  name: string;
+  format: 'portable' | 'claude' | 'codex';
+  version?: string;
+  description?: string;
+  displayName?: string;
+  skills: string[];
+  commands: string[];
+  agents: string[];
+  mcpServers: string[];
+  /** Hook events it listens to, such as PreToolUse. */
+  hooks: string[];
+  /** Parts Convoy doesn't run yet, such as LSP servers or themes. */
+  skipped: string[];
+  settings: string[];
+  hasExecutables: boolean;
+  diagnostics: { level: 'error' | 'warning'; message: string }[];
+};
+
+/** A plugin installed on one runner, pinned to the exact files it was installed with. */
+export type InstalledPlugin = PluginContents & {
+  id: string;
+  organizationId: string;
+  runnerId: string;
+  source: PluginSource;
+  digest: string;
+  path: string;
+  enabled: boolean;
+  installedAt: string;
+  installedBy: string;
+};
+
 export type CapabilityProfile = ProfileRef & {
   skillSelections?: SkillSelection[];
   knowledge?: import('./knowledge').KnowledgeSelection;
@@ -63,6 +101,7 @@ export type CapabilityState = {
   tools: CapabilityTool[];
   skills: SkillRevision[];
   extensions: ExtensionManifest[];
+  plugins?: InstalledPlugin[];
   profiles: CapabilityProfile[];
   projectProfiles: Record<string, ProfileRef | null>;
   disabledTools: string[];

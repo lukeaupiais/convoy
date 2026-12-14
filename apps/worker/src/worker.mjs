@@ -10,6 +10,7 @@ import {
   executeRunner,
   runAgentLoop,
   skillFiles,
+  pluginStore,
 } from '../../../packages/runner/src/index.mjs';
 
 if (process.argv.includes('--inspection-probe')) {
@@ -58,6 +59,7 @@ const rpc = createRpc(
         'session-commands-v1',
         'atomic-patch-v1',
         'skill-files-v1',
+        'plugin-store-v1',
         ...((await terminals.available()) ? ['native-terminal-v1'] : []),
       ],
       executionIdentity: { uid: userInfo().uid, username: userInfo().username },
@@ -71,6 +73,12 @@ const rpc = createRpc(
       if (!/^[a-f0-9-]{36}$/.test(request.operationId ?? '')) throw new Error('Invalid operation ID.');
       const operation = new AbortController(); operations.set(request.operationId, operation);
       try { return await skillFiles(request, operation.signal); }
+      finally { operations.delete(request.operationId); }
+    },
+    plugin_store: async (request) => {
+      if (!/^[a-f0-9-]{36}$/.test(request.operationId ?? '')) throw new Error('Invalid operation ID.');
+      const operation = new AbortController(); operations.set(request.operationId, operation);
+      try { return await pluginStore(request, operation.signal); }
       finally { operations.delete(request.operationId); }
     },
     execute: async (request) => {
