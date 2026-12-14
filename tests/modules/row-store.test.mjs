@@ -230,3 +230,18 @@ test('a slow full save is followed by a pause as long as it took, so requests st
   assert.deepEqual(waits, [3000], 'no wait once that time has passed');
   assert.equal(commits, 3);
 });
+
+test('a quick save is followed at once', async () => {
+  let clock = 0;
+  const waits = [];
+  const store = await createRowStore({
+    load: async () => [{ bucket: '$meta', key: 'sessions', position: 0, payload: JSON.stringify({ kind: 'map' }) }],
+    commit: async () => { clock += 20; },
+    close: async () => {},
+  }, { sessions: {} }, undefined, () => {}, { now: () => clock, wait: async (ms) => { waits.push(ms); } });
+  store.data.sessions.a = { id: 'a' };
+  await store.save();
+  store.data.sessions.b = { id: 'b' };
+  await store.save();
+  assert.deepEqual(waits, []);
+});

@@ -117,7 +117,9 @@ function inflate(rows, fallback) {
 // A full save serializes the whole state on the main thread, which can take seconds once the
 // state is large. After one, the next waits as long as that one took (at most this long), so
 // saving never takes more than about half of the main thread's time and requests still get answered.
+// A quick save is followed at once, as before.
 const MAX_SAVE_GAP_MS = 5000;
+const SLOW_SAVE_MS = 100;
 
 export async function createRowStore(driver, fallback, legacyState, onFatal = () => {}, { now = () => performance.now(), wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
   const stored = await driver.load();
@@ -181,7 +183,8 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
           if (failure) throw failure;
           const started = now();
           await commit(flatten(data), append());
-          nextSaveAt = now() + Math.min(now() - started, MAX_SAVE_GAP_MS);
+          const took = now() - started;
+          nextSaveAt = took >= SLOW_SAVE_MS ? now() + Math.min(took, MAX_SAVE_GAP_MS) : 0;
         })
         .catch((error) => { fail(error); throw error; });
       pending = next;
