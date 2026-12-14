@@ -427,7 +427,8 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         extensions: state.extensions.filter(
           organizationVisible,
         ),
-        plugins: (state.plugins ?? []).filter(organizationVisible),
+        // The app identity a plugin ships stays on the daemon.
+        plugins: (state.plugins ?? []).filter(organizationVisible).map(({ remoteOAuth, ...plugin }) => plugin),
         pluginCatalogs: (state.pluginCatalogs ?? []).filter(organizationVisible),
         pluginPolicy: state.pluginPolicies?.[organizationId] ?? { onlyCatalogs: false },
         projectProfiles: Object.fromEntries(

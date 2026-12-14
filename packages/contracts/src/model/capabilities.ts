@@ -87,7 +87,11 @@ export type InstalledPlugin = PluginContents & {
   mcpTools?: Record<string, { tools?: PluginMcpTool[]; error?: string }>;
   /** Convoy-only panels: a ticket panel drawn by one of its tools' widgets. */
   surfaces?: Partial<Record<'ticket' | 'run', { server: string; tool: string; title: string }>>;
+  /** Remote MCP servers each person signs in to themselves. */
+  remoteServers?: Record<string, { url: string; scopes?: string[] }>;
 };
+
+export type PluginSignIn = { connected: boolean; connectedAt?: string; clientConfigured: boolean };
 
 export type PluginMcpTool = {
   name: string;

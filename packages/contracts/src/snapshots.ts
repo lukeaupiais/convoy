@@ -1,5 +1,5 @@
 import type { AutomationCapabilities } from './model/automations';
-import type { CapabilityState } from './model/capabilities';
+import type { CapabilityState, PluginSignIn } from './model/capabilities';
 import type {
   Environment,
   EnvironmentAccessBinding,
@@ -66,6 +66,8 @@ export type RuntimeSnapshot = {
   currentUser?: User;
   /** AI apps (Claude, ChatGPT) connected to Convoy's MCP server as the current person. */
   connectedApps?: ConnectedApp[];
+  /** Per plugin, per remote server: whether this person is signed in, and whether the workspace set a sign-in app. */
+  pluginSignIns?: Record<string, Record<string, PluginSignIn>>;
   /** What AI apps may do with the active organization's projects. */
   aiAppAccess?: AiAppAccess;
   /** For organization admins: what AI apps may do there, and every member's connected apps. */

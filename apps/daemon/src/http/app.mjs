@@ -273,6 +273,14 @@ export function createApp({
         }
         try {
           if (req.url === '/api/runtime') {
+            // A plugin sign-in returns to the page that started it. The dev proxy passes the browser's
+            // origin along; only an allowed origin or this computer's own (loopback) is used.
+            if (value?.action === 'startPluginSignIn') {
+              const web = req.headers['x-convoy-web-origin'] ?? req.headers.origin;
+              const trusted = typeof web === 'string' && (matches(access.origin, web) || /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(web));
+              if (trusted) value.origin = web;
+              else delete value.origin;
+            }
             if (
               !['attachContext', 'attachTicketFile', 'attachProjectFile', 'createSkillSource', 'saveSkillSource'].includes(value.action) &&
               Buffer.byteLength(body) > 250000

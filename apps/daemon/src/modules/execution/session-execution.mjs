@@ -298,6 +298,8 @@ export function createSessionExecution({
             tool: extension.extension.tool,
             args,
             workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.'),
+            // The chat's person signs in to remote plugin servers; their token is added on the way out.
+            as: { pluginId: extension.extension.pluginId, principal: session.executionPrincipal },
           })
         : await execute(
         runnerFor(session),
