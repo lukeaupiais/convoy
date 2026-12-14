@@ -23,7 +23,7 @@ import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
 import { ScheduledTaskList, ScheduledTaskView } from './ScheduledTasks';
 import { ScheduledTaskDialog } from './ScheduledTaskDialog';
-import { runSessionIds } from './recent-chats';
+import { inProject, runSessionIds } from './recent-chats';
 import { SideQuestion } from './SideQuestion';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
@@ -86,15 +86,18 @@ export function ChatWorkspace({
       setTaskId(selectedTaskId);
     } else if (selectedRun) setList('runs');
   }, [selectedId, selectedRun, selectedTaskId]);
-  const tasks = state.scheduledTasks ?? [];
+  const tasks = (state.scheduledTasks ?? []).filter(
+    (t) => !projectId || t.projectId === projectId || t.id === selectedTaskId,
+  );
   const task = tasks.find((t) => t.id === taskId) ?? tasks[0];
   const showTask = list === 'scheduled' && !selectedTaskId;
   const showList = (next: typeof list) => {
     setList(next);
     if (selectedTaskId) select('');
   };
-  // Helper agents open from their chat's background tasks, not from the list.
-  const own = all.filter((c) => !c.helperOf);
+  // Helper agents open from their chat's background tasks, not from the list. Chats lists the
+  // project's own chats, as a project does in ChatGPT and Claude.
+  const own = all.filter((c) => !c.helperOf && (inProject(c, projectId) || c.id === selectedId));
   const runCount = own.filter(isRun).length;
   const listed = own.filter((c) => !c.scheduledTaskId && isRun(c) === runsShown);
   const archivedCount = listed.filter((c) => c.archived).length;
@@ -252,12 +255,11 @@ export function ChatWorkspace({
                     const conversationSession = state.sessions.find(
                       (session) => session.id === c.sessionId,
                     );
-                    // A run's state in the word every screen uses; a quiet chat says where it is.
+                    // A run's state in the word every screen uses; a quiet chat says when it
+                    // last moved. The list is already the project's, so it doesn't name it.
                     const word = conversationSession && sessionRunWord(conversationSession);
                     if (word && !['Done', 'Paused', 'Cancelled'].includes(word)) return word;
-                    const place =
-                      state.projects.find((p) => p.id === c.projectId)?.name ?? 'Personal chat';
-                    return c.updatedAt ? `${place} · ${formatDateTime(c.updatedAt)}` : place;
+                    return c.updatedAt ? formatDateTime(c.updatedAt) : '';
                   })()}
                 </small>
               </button>

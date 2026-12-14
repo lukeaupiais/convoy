@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   Code2,
@@ -38,7 +38,14 @@ type Props = {
   openProject: (
     id: string,
     page:
-      'Project board' | 'Workflows' | 'Wiki' | 'Code' | 'Data' | 'Production' | 'Project settings',
+      | 'Project board'
+      | 'Chat'
+      | 'Workflows'
+      | 'Wiki'
+      | 'Code'
+      | 'Data'
+      | 'Production'
+      | 'Project settings',
   ) => void;
   inboxCount: number;
   search: ReactNode;
@@ -46,8 +53,10 @@ type Props = {
   harbour?: ReactNode;
   /** Opens the New project dialog; left out while Convoy can't take changes. */
   newProject?: () => void;
-  /** Recent chats under Chat, like the history list in Claude and ChatGPT. */
-  chats?: { id: string; title: string; group: string; needsYou: boolean }[];
+  /** The current project's recent chats under its Chats, like a project in ChatGPT and Claude. */
+  chats?: { id: string; title: string; needsYou: boolean }[];
+  /** Chats waiting for you in each project, shown on a closed project. */
+  chatsNeedingYou?: Record<string, number>;
   chatId?: string;
   openChat?: (id: string) => void;
   newChat?: () => void;
@@ -70,6 +79,7 @@ export function Sidebar({
   harbour,
   newProject,
   chats = [],
+  chatsNeedingYou = {},
   chatId,
   openChat,
   newChat,
@@ -116,6 +126,7 @@ export function Sidebar({
     (
       [
         ['Project board', 'Board', LayoutGrid],
+        ['Chat', 'Chats', MessageSquare],
         ['Workflows', 'Workflows', Workflow],
         ['Code', 'Code', Code2],
         ['Data', 'Data', Database],
@@ -205,38 +216,6 @@ export function Sidebar({
               {!!inboxCount && <span className="sidebar-attention-count">{inboxCount}</span>}
             </button>
             {navButton('My work', 'My work', CircleUser)}
-            {navButton('Chat', 'Chat', MessageSquare)}
-            {openChat && chats.length > 0 && !collapsed && (
-              <div className="nav-chats" aria-label="Recent chats" role="group">
-                {chats.map((chat, index) => (
-                  <div key={chat.id}>
-                    {chat.group !== chats[index - 1]?.group && (
-                      <span className="nav-chats-group">{chat.group}</span>
-                    )}
-                    <button
-                      title={chat.title}
-                      aria-current={page === 'Chat' && chat.id === chatId ? 'page' : undefined}
-                      onClick={() => {
-                        close();
-                        openChat(chat.id);
-                      }}
-                    >
-                      {chat.needsYou && <i aria-label="Needs you" />}
-                      <span>{chat.title}</span>
-                    </button>
-                  </div>
-                ))}
-                <button
-                  className="nav-chats-all"
-                  onClick={() => {
-                    close();
-                    openChat('');
-                  }}
-                >
-                  All chats
-                </button>
-              </div>
-            )}
             {projects.length > 0 && (
               <div className="nav-section-label">
                 <span className="nav-label-text">Projects</span>
@@ -268,20 +247,71 @@ export function Sidebar({
                 >
                   {isExpanded(project.id) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                   <span className="nav-label-text">{project.name}</span>
+                  {!isExpanded(project.id) && !!chatsNeedingYou[project.id] && (
+                    <span
+                      className="sidebar-attention-count"
+                      aria-label={`${countLabel(chatsNeedingYou[project.id], 'chat')} need you`}
+                    >
+                      {chatsNeedingYou[project.id]}
+                    </span>
+                  )}
                 </button>
                 {isExpanded(project.id) &&
                   projectViews(project).map(([view, label, Icon]) => (
-                    <button
-                      key={view}
-                      className="nav-project-view"
-                      title={`${project.name} · ${label}`}
-                      aria-label={`${project.name} ${label}`}
-                      aria-current={page === view && project.id === projectId ? 'page' : undefined}
-                      onClick={() => openProject(project.id, view)}
-                    >
-                      <Icon size={16} />
-                      <span className="nav-label-text">{label}</span>
-                    </button>
+                    <Fragment key={view}>
+                      <button
+                        className="nav-project-view"
+                        title={`${project.name} · ${label}`}
+                        aria-label={`${project.name} ${label}`}
+                        aria-current={
+                          page === view && project.id === projectId && !(view === 'Chat' && chatId)
+                            ? 'page'
+                            : undefined
+                        }
+                        onClick={() => openProject(project.id, view)}
+                      >
+                        <Icon size={16} />
+                        <span className="nav-label-text">{label}</span>
+                        {view === 'Chat' &&
+                          project.id !== projectId &&
+                          !!chatsNeedingYou[project.id] && (
+                            <span
+                              className="sidebar-attention-count"
+                              aria-label={`${countLabel(chatsNeedingYou[project.id], 'chat')} need you`}
+                            >
+                              {chatsNeedingYou[project.id]}
+                            </span>
+                          )}
+                      </button>
+                      {view === 'Chat' &&
+                        project.id === projectId &&
+                        openChat &&
+                        chats.length > 0 &&
+                        !collapsed && (
+                          <div
+                            className="nav-chats"
+                            aria-label={`Recent ${project.name} chats`}
+                            role="group"
+                          >
+                            {chats.map((chat) => (
+                              <button
+                                key={chat.id}
+                                title={chat.title}
+                                aria-current={
+                                  page === 'Chat' && chat.id === chatId ? 'page' : undefined
+                                }
+                                onClick={() => {
+                                  close();
+                                  openChat(chat.id);
+                                }}
+                              >
+                                {chat.needsYou && <i aria-label="Needs you" />}
+                                <span>{chat.title}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                    </Fragment>
                   ))}
               </div>
             ))}
