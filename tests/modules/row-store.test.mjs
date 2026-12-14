@@ -207,3 +207,41 @@ test('an audit-only save writes just the new records, with the collection’s ma
   assert.deepEqual(commits.at(-1), ['sessions:chat']);
   assert.deepEqual((await createRowStore(driver, { sessions: {} })).data, store.data);
 });
+
+test('a slow full save is followed by a pause as long as it took, so requests still get answered', async () => {
+  let clock = 0;
+  const waits = [];
+  let commits = 0;
+  const store = await createRowStore({
+    load: async () => [{ bucket: '$meta', key: 'sessions', position: 0, payload: JSON.stringify({ kind: 'map' }) }],
+    // Each write "takes" 3 seconds of main-thread time.
+    commit: async () => { commits++; clock += 3000; },
+    close: async () => {},
+  }, { sessions: {} }, undefined, () => {}, { now: () => clock, wait: async (ms) => { waits.push(ms); clock += ms; } });
+  store.data.sessions.a = { id: 'a' };
+  await store.save();
+  assert.deepEqual(waits, [], 'the first save starts at once');
+  store.data.sessions.b = { id: 'b' };
+  await store.save();
+  assert.deepEqual(waits, [3000], 'the next one waits as long as the last took');
+  store.data.sessions.c = { id: 'c', big: 'x' };
+  clock += 10000;
+  await store.save();
+  assert.deepEqual(waits, [3000], 'no wait once that time has passed');
+  assert.equal(commits, 3);
+});
+
+test('a quick save is followed at once', async () => {
+  let clock = 0;
+  const waits = [];
+  const store = await createRowStore({
+    load: async () => [{ bucket: '$meta', key: 'sessions', position: 0, payload: JSON.stringify({ kind: 'map' }) }],
+    commit: async () => { clock += 20; },
+    close: async () => {},
+  }, { sessions: {} }, undefined, () => {}, { now: () => clock, wait: async (ms) => { waits.push(ms); } });
+  store.data.sessions.a = { id: 'a' };
+  await store.save();
+  store.data.sessions.b = { id: 'b' };
+  await store.save();
+  assert.deepEqual(waits, []);
+});
