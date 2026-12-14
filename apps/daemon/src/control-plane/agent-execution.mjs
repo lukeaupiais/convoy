@@ -118,6 +118,25 @@ export function createAgentExecution({
     browser_click: (s, args, allow) => browser.click(s.id, args.ref, { allow, local: localApp(s) }),
     browser_type: (s, args, allow) => browser.type(s.id, args.ref, args.text, args.submit, { allow, local: localApp(s) }),
     browser_fill: (s, args, allow) => browser.fill(s.id, args.fields, { allow, local: localApp(s) }),
+    browser_submit_form: async (s, args, allow, signal, _hosted, callId) => {
+      if (s.browserFormSubmission) {
+        const existing = s.browserFormSubmission.result;
+        return { ...(existing ?? { status: 'unconfirmed', url: s.browser?.url, title: s.browser?.title,
+          text: 'A submission may have reached the site. Reconcile before trying again.' }), alreadyAttempted: true };
+      }
+      const result = await browser.submitForm(s.id, args, { allow, local: localApp(s) }, {
+        signal,
+        async beforeClick() {
+          if (signal?.aborted || s.browser?.control === 'you' || s.browserFormSubmission)
+            throw new Error('Submission is no longer available. Inspect the browser before continuing.');
+          s.browserFormSubmission = { at: now() };
+          s.inFlightTool = { name: 'browser_submit_form', callId, mutating: true };
+          await store.save();
+        },
+      });
+      if (s.browserFormSubmission) s.browserFormSubmission.result = result;
+      return result;
+    },
     browser_select: (s, args, allow) => browser.select(s.id, args.ref, args.label, { allow, local: localApp(s) }),
     browser_upload: async (s, args, allow) => {
       if (args.path) {
@@ -183,13 +202,13 @@ export function createAgentExecution({
         try {
           if (call.name.startsWith('browser_') && s.browser?.control === 'you')
             throw new Error('The person is using the browser. Wait until they give it back, then use browser_read.');
-          const result = await webCalls[call.name](s, call.arguments, allow, signal, hosted);
-          if (call.name.startsWith('browser_')) showBrowser(s, result);
+          const result = await webCalls[call.name](s, call.arguments, allow, signal, hosted, call.id);
+          if (call.name.startsWith('browser_') && !result.alreadyAttempted) showBrowser(s, result);
           return { ...result, note: UNTRUSTED };
         } catch (error) {
           if (error.site && LOCAL.has(error.site))
             throw new Error('Opening localhost needs Whole computer access. Ask with request_access (files: computer).');
-          if (!error.site || asked.has(error.site)) throw error;
+          if (call.name === 'browser_submit_form' || !error.site || asked.has(error.site)) throw error;
           asked.add(error.site);
           if (!(await chatAccess.allowSite(s, call, error.site, webReason(call), signal)))
             throw new Error(`No access to ${error.site}. Do not retry without new direction.`);
@@ -529,9 +548,11 @@ export function createAgentExecution({
               event(s, 'tool_started', { tool: call.name, callId: call.id });
               output = await rememberTool(s, call);
             } else if (Object.hasOwn(webCalls, call.name)) {
-              if (call.name === 'browser_upload' &&
+              if (browserMutations.has(call.name) && s.browserFormSubmission)
+                throw new Error('A form submission was attempted. Inspect the outcome before any further browser changes.');
+              if ((call.name === 'browser_upload' || call.name === 'browser_submit_form' && !s.browserFormSubmission) &&
                   !(await agentTurns.authorize(s, call, toolDefinition, signal)))
-                throw new Error('User denied this upload. Do not retry without new direction.');
+                throw new Error('User denied the browser action. Do not retry without new direction.');
               if (browserMutations.has(call.name)) {
                 s.inFlightTool = { name: call.name, callId: call.id, mutating: true };
                 await store.save();

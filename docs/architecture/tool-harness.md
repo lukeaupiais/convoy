@@ -115,3 +115,21 @@ outcomes, acceptance criteria and requester wording belong in versioned workflow
 prompts or skills. See the [generic configuration example](../investigation-workflow-example.json).
 Publishing a revision does not change an already pinned run. Human review remains
 necessary for evidence quality and any external effect.
+
+## Browser form submission
+
+`browser_fill` batches independent fields on a numbered browser form. It stops
+at the first unsuccessful field. Earlier fields may already have changed. Read the
+form again when a selection reveals or replaces controls.
+
+`browser_submit_form` is an approval-controlled final action. It checks the
+current button's numbered reference and exact label, persists a submission intent
+for the chat, and attempts one click. While waiting, the browser checks for
+configured visible confirmation or error phrases and native form validation.
+The tool returns one short result with the visible evidence when available.
+
+A missing receipt, interrupted click, or navigation failure leaves the outcome
+unconfirmed. The durable intent prevents another agent submit through this tool
+even after a daemon restart. Other agent browser mutations are held for that chat
+after the intent. An operator can inspect the outcome using the browser. A page
+that already shows a confirmation phrase before dispatch needs reconciliation.

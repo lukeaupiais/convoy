@@ -299,3 +299,89 @@ test('a click under a cookie banner says what covers it, and keys can be written
   await browser.press(key, 'END', gates);
   await browser.press(key, 'ctrl+a', gates);
 });
+
+test('fills a stable application form in one batch and watches one click for a delayed receipt',
+  { skip: !chromium }, async t => {
+    process.env.CONVOY_BROWSER_PATH = chromium;
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    let submitted = 0;
+    let prepared = 0;
+    const gates = { allow: () => false, local: async request => {
+      if (request.path === '/apply') return page(`<form action="/receipt" method="post">
+        <label>Full name <input name="name" required></label>
+        <label>Location <select name="location" onchange="document.getElementById('city').hidden=false">
+          <option>Choose</option><option>Brazil</option></select></label>
+        <label id="city" hidden>City <input name="city" required></label>
+        <button>Submit application</button></form>`);
+      assert.equal(request.method, 'POST');
+      assert.equal(request.path, '/receipt');
+      assert.equal(prepared, 1, 'submit intent was persisted before the click');
+      assert.equal(Buffer.from(request.body, 'base64').toString(), 'name=Fixture+Applicant&location=Brazil&city=Sao+Paulo');
+      submitted++;
+      return page(`<p>Checking your submission</p><script>
+        setTimeout(() => document.body.textContent = 'Thank you for applying. Receipt TEST-42.', 350);
+      </script>`);
+    } };
+    const key = 'batched-application';
+    await browser.open(key, 'http://localhost:3000/apply', gates);
+    const filled = await browser.fill(key, [{ ref: 1, text: 'Fixture Applicant' }, { ref: 2, option: 'Brazil' }], gates);
+    assert.match(filled.elements[0], /Fixture Applicant/);
+    assert.match(filled.elements[1], /Brazil/);
+    assert.match(filled.elements[2], /City.*required/);
+    const complete = await browser.fill(key, [{ ref: 3, text: 'Sao Paulo' }], gates);
+    assert.match(complete.elements[0], /Fixture Applicant/);
+    const receipt = await browser.submitForm(key, {
+      ref: 4, label: 'Submit application', confirmationTexts: ['Thank you for applying'],
+      timeoutSeconds: 3,
+    }, gates, { beforeClick: async () => { prepared++; } });
+    assert.equal(receipt.status, 'confirmed');
+    assert.equal(receipt.text, 'Thank you for applying. Receipt TEST-42.');
+    assert.equal(receipt.elements, undefined, 'the result does not include another full page snapshot');
+    assert.equal(submitted, 1);
+  });
+
+test('a stale submit label never dispatches and a cleared form without a receipt is unconfirmed',
+  { skip: !chromium }, async t => {
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    let submitted = 0;
+    let prepared = 0;
+    const gates = { allow: () => false, local: async request => {
+      if (request.path === '/form') return page('<form method="post" action="/silent"><button>Submit application</button></form>');
+      assert.equal(request.path, '/silent');
+      submitted++;
+      return page('<p>Back to careers</p>');
+    } };
+    const key = 'ambiguous-application';
+    const opts = { ref: 1, label: 'Submit application', confirmationTexts: ['Thank you for applying'], timeoutSeconds: 1 };
+    const checkpoint = { beforeClick: async () => { prepared++; } };
+    await browser.open(key, 'http://localhost:3000/form', gates);
+    await assert.rejects(browser.submitForm(key, { ...opts, label: 'Submit another form' }, gates, checkpoint));
+    assert.equal(prepared, 0);
+    assert.equal(submitted, 0);
+    const result = await browser.submitForm(key, opts, gates, checkpoint);
+    assert.equal(result.status, 'unconfirmed');
+    assert.match(result.text, /No receipt was verified/);
+    assert.equal(prepared, 1);
+    assert.equal(submitted, 1);
+  });
+
+test('the browser returns a required-field validation error from the submit attempt',
+  { skip: !chromium }, async t => {
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    const gates = {
+      allow: () => false,
+      local: async request => {
+        assert.equal(request.method, 'GET', 'native form validation should prevent network submission');
+        return page('<form method="post"><label>Email <input type="email" required></label><button>Submit</button></form>');
+      },
+    };
+    await browser.open('validation', 'http://localhost:3000/form', gates);
+    const result = await browser.submitForm('validation', {
+      ref: 2, label: 'Submit', confirmationTexts: ['Thank you for applying'], timeoutSeconds: 1,
+    }, gates, { beforeClick: async () => {} });
+    assert.equal(result.status, 'blocked');
+    assert.ok(result.text.length > 0);
+  });
