@@ -8,6 +8,8 @@ import { SiteNotAllowed } from './web-reader.mjs';
 const VIEWPORT = { width: 1280, height: 800 };
 const IDLE_MS = 15 * 60_000;
 const MAX_TEXT = 12000;
+// A busy computer can take a while to make an element ready to click or type into.
+const ACTION_MS = 30000;
 const KEYS = new Set(['Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0']);
 const KNOWN_PATHS = [
@@ -89,8 +91,31 @@ function markElements() {
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 120);
+    // Short answer buttons, like Yes / No, sit together in a block that asks the question.
+    const choiceQuestion = () => {
+      let answers;
+      for (let node = element.parentElement, depth = 0; node && depth < 4; depth++, node = node.parentElement) {
+        const buttons = [...node.querySelectorAll('button,[role=button],[role=radio]')];
+        if (buttons.length > 6 || node.querySelectorAll('input,select,textarea').length > 1) return '';
+        if (buttons.length < 2) continue;
+        const words = buttons.map((button) => button.innerText.trim()).filter(Boolean);
+        const lines = (node.innerText ?? '')
+          .split('\n')
+          .map((line) => words.reduce((rest, word) => rest.replace(word, ''), line).trim())
+          .filter((line) => line.length > 2);
+        // The buttons' own block holds nothing but the answers.
+        if (!answers) {
+          if (lines.length) return '';
+          answers = words;
+          continue;
+        }
+        if (lines.length) return ` in "${lines[0].slice(0, 120)}"`;
+      }
+      return '';
+    };
     // A checkbox or radio option is shown with the question its group answers.
     const group = (() => {
+      if (kind === 'button' && label.length <= 20) return choiceQuestion();
       if (!['checkbox', 'radio'].includes(element.type) || !element.name) return '';
       const members = [...document.getElementsByName(element.name)];
       if (members.length < 2) return '';
@@ -444,24 +469,24 @@ export function createAgentBrowser({
   /** Types like a person, key by key, so search boxes and suggestions respond. Long text is pasted in. */
   async function typeInto(page, ref, text) {
     const field = element(page, ref);
-    await field.fill('', { timeout: 10000 });
-    if (text.length > 200) await field.fill(text, { timeout: 10000 });
-    else await field.pressSequentially(text, { delay: 10, timeout: 10000 });
+    await field.fill('', { timeout: ACTION_MS });
+    if (text.length > 200) await field.fill(text, { timeout: ACTION_MS });
+    else await field.pressSequentially(text, { delay: 10, timeout: ACTION_MS });
   }
 
   /** Picks an option by its label, in a native dropdown or a custom one. */
   async function choose(page, ref, label) {
     const field = element(page, ref);
     if (await field.evaluate((node) => node.tagName === 'SELECT'))
-      return field.selectOption({ label }, { timeout: 10000 });
+      return field.selectOption({ label }, { timeout: ACTION_MS });
     // A custom dropdown: open it, narrow it by typing when it takes text, and pick the option.
-    await field.click({ timeout: 10000 });
+    await field.click({ timeout: ACTION_MS });
     if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
     const listId = await field.getAttribute('aria-controls');
     const list = listId ? page.locator(`[id=${JSON.stringify(listId)}]`) : page;
     const option = list.getByRole('option', { name: label, exact: true }).first();
     // The click may have closed a list that was already open.
-    if (!(await option.isVisible())) await field.click({ timeout: 10000 });
+    if (!(await option.isVisible())) await field.click({ timeout: ACTION_MS });
     await option.click({ timeout: 5000 });
     await page.waitForTimeout(200);
   }
@@ -512,7 +537,7 @@ export function createAgentBrowser({
       }),
     scroll: (key, { ref, dy = 600 }, gates) =>
       act(key, gates, async (page) => {
-        if (ref) await element(page, ref).scrollIntoViewIfNeeded({ timeout: 10000 });
+        if (ref) await element(page, ref).scrollIntoViewIfNeeded({ timeout: ACTION_MS });
         else {
           await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
           await page.mouse.wheel(0, Math.max(-5000, Math.min(5000, Number(dy) || 0)));
@@ -521,7 +546,7 @@ export function createAgentBrowser({
       }),
     hover: (key, ref, gates) =>
       act(key, gates, async (page) => {
-        await element(page, ref).hover({ timeout: 10000 });
+        await element(page, ref).hover({ timeout: ACTION_MS });
         await page.waitForTimeout(300);
       }),
     wait: (key, seconds, gates) =>
@@ -539,7 +564,7 @@ export function createAgentBrowser({
     },
     click: (key, ref, gates) =>
       act(key, gates, async (page) => {
-        await element(page, ref).click({ timeout: 10000 });
+        await element(page, ref).click({ timeout: ACTION_MS });
         await page.waitForTimeout(400);
       }),
     submitForm,
@@ -557,7 +582,7 @@ export function createAgentBrowser({
             if (!(await element(page, field.ref).count()))
               throw new Error('No element has that number. Look at the page again.');
             if (field.option !== undefined) await choose(page, field.ref, field.option);
-            else if (field.checked !== undefined) await element(page, field.ref).setChecked(Boolean(field.checked), { timeout: 10000 });
+            else if (field.checked !== undefined) await element(page, field.ref).setChecked(Boolean(field.checked), { timeout: ACTION_MS });
             else await typeInto(page, field.ref, String(field.text ?? ''));
           } catch (error) {
             throw new Error(`Field ${index + 1} (ref ${field.ref}): ${String(error.message ?? error).split('\n')[0]}`);
@@ -570,11 +595,11 @@ export function createAgentBrowser({
       act(key, gates, async (page) => {
         const target = element(page, ref);
         if (await target.evaluate((node) => node.tagName === 'INPUT' && node.type === 'file'))
-          return target.setInputFiles(file, { timeout: 10000 });
+          return target.setInputFiles(file, { timeout: ACTION_MS });
         // An upload button opens the file picker: answer it with the file.
         const [chooser] = await Promise.all([
-          page.waitForEvent('filechooser', { timeout: 10000 }),
-          target.click({ timeout: 10000 }),
+          page.waitForEvent('filechooser', { timeout: ACTION_MS }),
+          target.click({ timeout: ACTION_MS }),
         ]);
         await chooser.setFiles(file);
         await page.waitForTimeout(500);
