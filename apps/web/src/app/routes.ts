@@ -17,6 +17,7 @@ export type AppPage =
   | 'Project boards'
   | 'Project production'
   | 'Integrations'
+  | 'Plugins'
   | 'AI apps'
   | 'Notifications'
   | 'Providers'
@@ -58,6 +59,7 @@ const pagePaths: [AppPage, string][] = [
   ['Project boards', 'settings/project/boards'],
   ['Project production', 'settings/project/production'],
   ['Integrations', 'settings/integrations'],
+  ['Plugins', 'settings/plugins'],
   ['AI apps', 'settings/ai-apps'],
   ['Notifications', 'settings/notifications'],
   ['Providers', 'settings/providers'],

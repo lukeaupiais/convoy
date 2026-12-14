@@ -50,7 +50,7 @@ import { ProjectSettings } from '../features/projects/ProjectSettings';
 import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import { ProjectWorkTypes } from '../features/projects/ProjectWorkTypes';
 import { NewProjectDialog } from '../features/projects/NewProjectDialog';
-import { AiAppsSettings, ConnectedBoards } from '../features/integrations';
+import { AiAppsSettings, ConnectedBoards, PluginSettings } from '../features/integrations';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -1003,6 +1003,11 @@ function App() {
             view="Integrations"
             runtime={{ state: liveRuntime, error: runtimeError, isStale: runtimeStale }}
           />
+        )}
+        {page === 'Plugins' && liveRuntime && (
+          <section className="runtime-page">
+            <PluginSettings state={liveRuntime} />
+          </section>
         )}
         {page === 'AI apps' && liveRuntime && (
           <section className="runtime-page">

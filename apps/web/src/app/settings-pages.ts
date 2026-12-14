@@ -21,6 +21,7 @@ export const settingsGroups: readonly (readonly [
       ['Providers', 'Providers'],
       ['Environments', 'Environments'],
       ['Integrations', 'Integrations'],
+      ['Plugins', 'Plugins'],
       ['AI apps', 'AI apps'],
       ['Notifications', 'Notifications'],
     ],

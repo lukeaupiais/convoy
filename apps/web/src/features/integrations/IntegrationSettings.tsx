@@ -449,7 +449,7 @@ export function IntegrationSettings({ state }: { state: RuntimeState }) {
           aria-pressed={section === 'extensions'}
           onClick={() => setSection('extensions')}
         >
-          Plugins & MCP
+          MCP servers
         </button>
       </nav>
       {section === 'extensions' && <ExtensionSettings state={state} />}
