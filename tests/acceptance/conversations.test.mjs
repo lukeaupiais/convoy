@@ -437,3 +437,27 @@ test('after a reply the chat suggests one next message, once per reply', async t
   const s = await f.session();
   assert.equal(s.suggestion.seq, s.events.findLast(e => e.type === 'assistant').seq);
 });
+
+test('a project chat lists only its project\'s work and creates cards in its first column when there is no Backlog', async t => {
+  let projectId;
+  const f = await fixture(t, (_input, n) => n === 1
+    ? call('list_work', {})
+    : n === 2
+      ? call('create_ticket', { requestKey: 'role-1', projectId, title: 'AI Engineer at Example', description: 'Posting: https://jobs.example.com/1' })
+      : reply('Recorded the role.'));
+  const other = await f.ticket('Other-project-secret');
+  const project = await f.act('saveProject', { name: 'Job Search' });
+  projectId = project.id;
+  const board = (await f.runtime.snapshot()).boards.find(value => value.projectIds?.includes(projectId));
+  await f.act('saveBoard', { id: board.id, revision: board.revision, name: 'Applications', projectIds: [projectId],
+    columns: [{ id: 'ready', name: 'Ready', value: 'Ready' }, { id: 'applied', name: 'Applied', value: 'Applied' }] });
+  const c = await f.act('createConversation', { requestId: 'job-chat', projectId });
+  await f.act('claim', { sessionId: c.sessionId, label: 'Web' });
+  await f.act('setChatAccess', { sessionId: c.sessionId, access: { files: 'read', internet: 'off', approvals: 'never' } });
+  await f.act('start', { sessionId: c.sessionId, text: 'Record the role.', model: 'test', requestId: 'record-role' });
+  const created = await until(async () => (await f.runtime.snapshot()).tickets.find(value => value.title === 'AI Engineer at Example'));
+  assert.equal(created.status, 'Ready', 'a new card starts in the first column');
+  const listed = JSON.parse(f.prompts[1].messages.find(message => message.role === 'toolResult').content[0].text);
+  assert.deepEqual(listed.projects.map(value => value.id), [projectId]);
+  assert.ok(!listed.tickets.some(value => value.id === other.id), 'other projects\' tickets stay out');
+});
