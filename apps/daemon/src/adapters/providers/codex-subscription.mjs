@@ -1,4 +1,7 @@
 const ENDPOINT = 'https://chatgpt.com/backend-api/codex/responses';
+// How long a reply may go without a byte, and how long it may take in all.
+const QUIET_MS = 90_000;
+const MAX_REPLY_MS = 600_000;
 const AUTH_CLAIM = 'https://api.openai.com/auth';
 const DEFAULT_SYSTEM_PROMPT = 'You are Convoy, a project planning assistant. This is a text-only conversation. You have no tools, filesystem access, terminal, or ability to execute work. Never claim to have performed actions. Project instructions and task contents have not been loaded.';
 
@@ -276,8 +279,16 @@ export function createCodexSubscriptionGenerate({ fetch: request = globalThis.fe
       error.providerOutcome = 'not-sent';
       throw error;
     }
-    const timeout = AbortSignal.timeout(60_000);
-    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    // A long reply streams for minutes, so give up only when the stream goes quiet.
+    const quiet = new AbortController();
+    let quietTimer;
+    const heard = () => {
+      clearTimeout(quietTimer);
+      quietTimer = setTimeout(() => quiet.abort(new Error('Provider stopped responding.')), QUIET_MS);
+      quietTimer.unref?.();
+    };
+    heard();
+    const combined = AbortSignal.any([quiet.signal, AbortSignal.timeout(MAX_REPLY_MS), ...(signal ? [signal] : [])]);
     const headers = {
       Authorization: `Bearer ${token}`,
       'chatgpt-account-id': accountId(token),
@@ -303,6 +314,7 @@ export function createCodexSubscriptionGenerate({ fetch: request = globalThis.fe
     const state = { content: [], items: new Map(), stopReason: 'stop', terminal: false };
     try {
       for await (const event of events(response.body, combined)) {
+        heard();
         if (event.type === 'error' || event.type === 'response.failed') {
           const failure = event.error ?? event.response?.error;
           throw providerError(failure?.message ?? JSON.stringify(failure ?? event), 0);
@@ -328,6 +340,7 @@ export function createCodexSubscriptionGenerate({ fetch: request = globalThis.fe
       if (caught.publicMessage) throw caught;
       throw providerError(caught instanceof Error ? caught.message : String(caught), 0);
     }
+    clearTimeout(quietTimer);
     if (!state.terminal) throw providerError('Provider stream ended before completion.', 0);
     yield {
       type: 'result',

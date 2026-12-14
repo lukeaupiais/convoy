@@ -239,3 +239,22 @@ test('ChatGPT web search returns the pages it lists and cites', async () => {
     { title: 'Beta jobs', url: 'https://boards.greenhouse.io/beta/jobs/9', snippet: '' },
   ]);
 });
+
+test('a reply that keeps streaming is not cut off after a minute', async () => {
+  const { setTimeout: wait } = await import('node:timers/promises');
+  const generate = createCodexSubscriptionGenerate({
+    fetch: async (_url, init) => new Response(new ReadableStream({
+      async start(controller) {
+        const send = (event) => controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+        send({ type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: 'msg_1', content: [] } });
+        for (let i = 0; i < 3; i++) { await wait(20); send({ type: 'response.output_text.delta', output_index: 0, delta: 'x' }); }
+        if (init.signal.aborted) return controller.error(init.signal.reason);
+        send({ type: 'response.completed', response: {} });
+        controller.close();
+      },
+    })),
+  });
+  const items = [];
+  for await (const item of generate({ model: 'gpt-5.6-sol', token, messages: [], tools: [] })) items.push(item.type);
+  assert.equal(items.at(-1), 'result');
+});
