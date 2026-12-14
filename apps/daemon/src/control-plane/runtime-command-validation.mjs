@@ -183,6 +183,8 @@ export const runtimeCommandContracts = {
   refreshPluginCatalog: contract(['catalogId']),
   removePluginCatalog: contract(['catalogId']),
   setPluginPolicy: contract(['onlyCatalogs']),
+  openPluginSurface: contract(['pluginId', 'ticketId']),
+  callPluginSurfaceTool: contract(['pluginId', 'ticketId', 'name'], ['arguments', 'confirmed']),
   saveProjectSecret: contract([], ['id', 'revision', 'projectId', 'name', 'value', 'environmentIds']),
   deleteProjectSecret: contract(['id']),
   saveSprint: contract([], ['id', 'projectId', 'name', 'goal', 'startDate', 'endDate']),

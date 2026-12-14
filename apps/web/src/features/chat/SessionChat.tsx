@@ -28,6 +28,7 @@ import {
   useRuntime,
   type ChatMention,
   type ContextFile,
+  type PluginWidget as PluginWidgetPage,
   type RuntimeAction,
   type Session,
 } from '../../shared/api/runtime';
@@ -57,7 +58,7 @@ import { BrowserPane } from './BrowserPane';
 import { ArtifactCard, ArtifactPane, artifactImage } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
-import { PluginWidget } from './PluginWidget';
+import { PluginWidget } from '../integrations';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
 import { Dictation } from './Dictation';
@@ -654,9 +655,21 @@ export function SessionChat({
             return session ? (
               <PluginWidget
                 key={item.key}
-                session={session}
-                callId={item.callId}
-                send={sendBrowser}
+                id={`${session.id}:${item.callId}`}
+                load={async () =>
+                  (await sendBrowser('openPluginWidget', { callId: item.callId }))
+                    .result as PluginWidgetPage
+                }
+                call={async (name, args, confirmed) =>
+                  (
+                    await sendBrowser('callPluginWidgetTool', {
+                      callId: item.callId,
+                      name,
+                      arguments: args,
+                      confirmed,
+                    })
+                  ).result
+                }
                 onMessage={(text) => setLocal((s) => ({ ...s, draft: text }))}
               />
             ) : null;

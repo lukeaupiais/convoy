@@ -485,6 +485,14 @@ export type RuntimeCommandInputMap = {
   refreshPluginCatalog: { catalogId: string };
   removePluginCatalog: { catalogId: string };
   setPluginPolicy: { onlyCatalogs: boolean };
+  openPluginSurface: { pluginId: string; ticketId: number };
+  callPluginSurfaceTool: {
+    pluginId: string;
+    ticketId: number;
+    name: string;
+    arguments?: Record<string, unknown>;
+    confirmed?: boolean;
+  };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -1237,6 +1245,8 @@ type RuntimeCommandKnownResults = {
   refreshPluginCatalog: PluginCatalog;
   removePluginCatalog: { removed: boolean };
   setPluginPolicy: { onlyCatalogs: boolean };
+  openPluginSurface: PluginWidget;
+  callPluginSurfaceTool: Record<string, unknown>;
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;

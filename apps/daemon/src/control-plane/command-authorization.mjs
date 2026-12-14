@@ -192,7 +192,7 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.write', command, actor);
       return;
     }
-    if (command.action === 'addTicketComment' || command.action === 'readTicketActivity') {
+    if (['addTicketComment', 'readTicketActivity', 'openPluginSurface', 'callPluginSurfaceTool'].includes(command.action)) {
       await ticketId(command.ticketId, 'project.write', command, actor);
       return;
     }
