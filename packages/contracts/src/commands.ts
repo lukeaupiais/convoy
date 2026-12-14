@@ -3,6 +3,7 @@ import type {
   ExtensionManifest,
   InstalledPlugin,
   PluginWidget,
+  PluginCatalog,
   PluginContents,
   PluginSource,
   ProfileRef,
@@ -472,6 +473,10 @@ export type RuntimeCommandInputMap = {
   installPlugin: { runnerId: string; source: PluginSource; trusted: boolean };
   removePlugin: { pluginId: string };
   setPluginEnabled: { pluginId: string; enabled: boolean };
+  addPluginCatalog: { runnerId: string; source: PluginSource };
+  refreshPluginCatalog: { catalogId: string };
+  removePluginCatalog: { catalogId: string };
+  setPluginPolicy: { onlyCatalogs: boolean };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -1218,6 +1223,10 @@ type RuntimeCommandKnownResults = {
   installPlugin: InstalledPlugin;
   removePlugin: { removed: boolean };
   setPluginEnabled: InstalledPlugin;
+  addPluginCatalog: PluginCatalog;
+  refreshPluginCatalog: PluginCatalog;
+  removePluginCatalog: { removed: boolean };
+  setPluginPolicy: { onlyCatalogs: boolean };
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;

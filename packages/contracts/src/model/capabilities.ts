@@ -113,6 +113,8 @@ export type CapabilityState = {
   skills: SkillRevision[];
   extensions: ExtensionManifest[];
   plugins?: InstalledPlugin[];
+  pluginCatalogs?: PluginCatalog[];
+  pluginPolicy?: { onlyCatalogs: boolean };
   profiles: CapabilityProfile[];
   projectProfiles: Record<string, ProfileRef | null>;
   disabledTools: string[];
@@ -231,4 +233,24 @@ export type PluginWidget = {
   arguments: Record<string, unknown>;
   result: unknown;
   isError: boolean;
+};
+
+/** A marketplace an organization browses for plugins (Claude Code or Codex format). */
+export type PluginCatalog = {
+  id: string;
+  organizationId: string;
+  runnerId: string;
+  source: PluginSource;
+  name: string;
+  displayName?: string;
+  refreshedAt: string;
+  plugins: Array<{
+    name: string;
+    displayName?: string;
+    description?: string;
+    version?: string;
+    category?: string;
+    source?: PluginSource;
+    unavailable?: string;
+  }>;
 };

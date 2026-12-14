@@ -5,6 +5,7 @@ import { readPluginPackage } from './plugin-package.mjs';
 import { processRun } from './runner-agent.mjs';
 import { pluginDataPath, pluginMcp } from './plugin-mcp.mjs';
 import { runHooks } from './plugin-hooks.mjs';
+import { readCatalog } from './plugin-catalog.mjs';
 
 /**
  * Installs plugin packages into an immutable, content-addressed store on the
@@ -76,6 +77,25 @@ async function install(request, store, signal) {
   }
 }
 
+/** Reads the marketplace.json of a catalog in a runner folder or a git repository. */
+async function catalog(request, signal) {
+  const source = request.source ?? {};
+  const scratch = await mkdtemp(join(tmpdir(), 'convoy-catalog-'));
+  try {
+    let folder;
+    if (source.kind === 'path') {
+      if (typeof source.path !== 'string' || !isAbsolute(source.path)) throw new Error('A catalog folder must be an absolute path on the runner.');
+      folder = join(source.path, subdirectory(source.subdirectory));
+    } else if (source.kind === 'git') {
+      await clone(source, join(scratch, 'repo'), signal);
+      folder = join(scratch, 'repo', subdirectory(source.subdirectory));
+    } else throw new Error('A catalog is a runner folder or a git URL.');
+    return { status: 'read', catalog: await readCatalog(folder, source) };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
 async function exists(path) {
   try { await stat(path); return true; } catch (error) { if (error.code === 'ENOENT') return false; throw error; }
 }
@@ -112,7 +132,7 @@ async function mcpRequest(request, store, signal) {
   return pluginMcp({ ...base, operation: 'call', tool: request.tool, args: request.args, cwd: request.workingDirectory }, signal);
 }
 
-/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools, call and resource (its MCP servers), hook. */
+/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools, call and resource (its MCP servers), hook, catalog. */
 export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   if (request?.operation === 'install' || request?.operation === 'inspect') return install(request, store, signal);
   if (request?.operation === 'read') {
@@ -123,6 +143,7 @@ export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   }
   if (request?.operation === 'tools') return mcpTools(request, store, signal);
   if (request?.operation === 'call' || request?.operation === 'resource') return mcpRequest(request, store, signal);
+  if (request?.operation === 'catalog') return catalog(request, signal);
   if (request?.operation === 'hook') {
     const path = revisionPath(request, store);
     const record = await readPluginPackage(path);
