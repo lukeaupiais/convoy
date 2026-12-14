@@ -3,6 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { readPluginPackage } from './plugin-package.mjs';
 import { processRun } from './runner-agent.mjs';
+import { pluginDataPath, pluginMcp } from './plugin-mcp.mjs';
 
 /**
  * Installs plugin packages into an immutable, content-addressed store on the
@@ -83,7 +84,28 @@ function revisionPath(request, store) {
   return join(store, request.name, request.digest);
 }
 
-/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove. */
+/** Lists the tools of every MCP server in a pinned revision; a server that fails is reported, not fatal. */
+async function mcpTools(request, store, signal) {
+  const path = revisionPath(request, store);
+  const record = await readPluginPackage(path);
+  if (record.digest !== request.digest) return { status: 'changed' };
+  const servers = {};
+  for (const [id, server] of Object.entries(record.mcpServers)) {
+    try { servers[id] = { tools: await pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'tools' }, signal) }; }
+    catch (error) { servers[id] = { error: error.message }; }
+  }
+  return { status: 'listed', servers };
+}
+
+async function mcpCall(request, store, signal) {
+  const path = revisionPath(request, store);
+  const record = await readPluginPackage(path);
+  if (record.digest !== request.digest) throw new Error('The pinned plugin changed on this runner; add it again.');
+  const server = Object.hasOwn(record.mcpServers, request.server) ? record.mcpServers[request.server] : undefined;
+  return pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'call', tool: request.tool, args: request.args, cwd: request.workingDirectory }, signal);
+}
+
+/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools and call (its MCP servers). */
 export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   if (request?.operation === 'install' || request?.operation === 'inspect') return install(request, store, signal);
   if (request?.operation === 'read') {
@@ -92,6 +114,8 @@ export async function pluginStore(request, signal, store = pluginStoreRoot()) {
     const record = await readPluginPackage(path);
     return record.digest === request.digest ? { status: 'current', record, path } : { status: 'changed', record, path };
   }
+  if (request?.operation === 'tools') return mcpTools(request, store, signal);
+  if (request?.operation === 'call') return mcpCall(request, store, signal);
   if (request?.operation === 'remove') {
     await rm(revisionPath(request, store), { recursive: true, force: true });
     return { status: 'removed' };
