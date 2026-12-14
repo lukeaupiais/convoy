@@ -485,10 +485,12 @@ export type RuntimeCommandInputMap = {
   refreshPluginCatalog: { catalogId: string };
   removePluginCatalog: { catalogId: string };
   setPluginPolicy: { onlyCatalogs: boolean };
-  openPluginSurface: { pluginId: string; ticketId: number };
+  /** A plugin's panel on a ticket or a workflow run: name exactly one. */
+  openPluginSurface: { pluginId: string; ticketId?: number; workflowRunId?: string };
   callPluginSurfaceTool: {
     pluginId: string;
-    ticketId: number;
+    ticketId?: number;
+    workflowRunId?: string;
     name: string;
     arguments?: Record<string, unknown>;
     confirmed?: boolean;

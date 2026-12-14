@@ -4,4 +4,4 @@ export { writableTicketStatuses } from './status-editing';
 export { AiAppsSettings } from './AiAppsSettings';
 export { PluginSettings } from './PluginSettings';
 export { PluginWidget } from './PluginWidget';
-export { TicketPluginPanels } from './TicketPluginPanels';
+export { PluginPanels } from './PluginPanels';

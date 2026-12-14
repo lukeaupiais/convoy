@@ -29,6 +29,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { humanize } from '../../shared/lib/humanize';
 import { confirmCancelRun } from './cancel-run';
 import { RunWord } from '../../shared/ui/RunWord';
+import { PluginPanels } from '../integrations';
 
 type LoadedWorkflowResult = {
   contextKey: string;
@@ -932,6 +933,11 @@ export function WorkflowRuns({
             {control?.controlledElsewhere && currentDetail.lease && (
               <p role="status">Open in another window</p>
             )}
+            <PluginPanels
+              state={state}
+              projectId={currentDetail.projectId}
+              place={{ workflowRunId: currentDetail.id }}
+            />
             <WorkflowRunResultPanel
               run={currentDetail}
               canRead={

@@ -15,13 +15,17 @@ export function pluginSource(value) {
   throw new Error('Choose a git URL or a runner folder.');
 }
 
-/** Panels a plugin adds to Convoy's own pages, from extensions.dev.convoy.surfaces. */
+/** Panels a plugin adds to Convoy's own pages, from extensions.dev.convoy.surfaces (ticket, run). */
 function surfaces(record) {
-  const ticket = record.convoy?.surfaces?.ticket;
-  if (!ticket || typeof ticket.tool !== 'string') return {};
-  const server = typeof ticket.server === 'string' ? ticket.server : Object.keys(record.mcpServers)[0];
-  if (!server || !Object.hasOwn(record.mcpServers, server)) return {};
-  return { ticket: { server, tool: ticket.tool, title: text(ticket.title, 80) ?? record.displayName ?? record.name } };
+  const result = {};
+  for (const place of ['ticket', 'run']) {
+    const surface = record.convoy?.surfaces?.[place];
+    if (!surface || typeof surface.tool !== 'string') continue;
+    const server = typeof surface.server === 'string' ? surface.server : Object.keys(record.mcpServers)[0];
+    if (!server || !Object.hasOwn(record.mcpServers, server)) continue;
+    result[place] = { server, tool: surface.tool, title: text(surface.title, 80) ?? record.displayName ?? record.name };
+  }
+  return result;
 }
 
 /** What the plugin page shows: the parts, not the code. */
@@ -144,30 +148,28 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     return callFromWidget({ plugin, runner, server: extension.server, command, workingDirectory: here ? posix.resolve(session.workspace.path, session.workingDirectory ?? '.') : undefined });
   }
   /**
-   * Convoy-only: a plugin can put a panel on tickets (extensions.dev.convoy.surfaces.ticket).
-   * Convoy calls its tool with the ticket and shows the tool's widget in the ticket.
+   * Convoy-only: a plugin can put a panel on tickets and workflow runs (extensions.dev.convoy.surfaces).
+   * The caller has checked access and names the place: { place, organizationId, args }.
+   * Convoy calls the plugin's tool with args and shows the tool's widget there.
    */
-  function surfaceSource(command) {
-    const ticket = state.tickets?.find((item) => item.id === command.ticketId);
-    if (!ticket) throw new Error('Ticket not found.');
-    const organizationId = state.projects?.find((project) => project.id === ticket.projectId)?.organizationId ?? 'personal';
-    const plugin = state.plugins.find((item) => item.id === command.pluginId && item.organizationId === organizationId);
-    const surface = plugin?.surfaces?.ticket;
-    if (!plugin?.enabled || !surface) throw new Error('This plugin has no ticket panel.');
+  function surfaceSource(command, target) {
+    const plugin = state.plugins.find((item) => item.id === command.pluginId && item.organizationId === target.organizationId);
+    const surface = plugin?.surfaces?.[target.place];
+    if (!plugin?.enabled || !surface) throw new Error(`This plugin has no ${target.place} panel.`);
     const runner = state.runners.find((item) => item.id === plugin.runnerId);
     if (!runner) throw new Error('The runner with this plugin is gone.');
-    return { ticket, plugin, surface, runner };
+    return { plugin, surface, runner };
   }
-  async function openSurface(command) {
-    const { ticket, plugin, surface, runner } = surfaceSource(command);
+  async function openSurface(command, target) {
+    const { plugin, surface, runner } = surfaceSource(command, target);
     const uri = widgetMeta(plugin.mcpTools?.[surface.server]?.tools?.find((item) => item.name === surface.tool)).resourceUri;
-    if (typeof uri !== 'string' || !uri.startsWith('ui://')) throw new Error('This plugin’s ticket panel has no page.');
-    const args = { ticket: { id: ticket.id, title: ticket.title, status: ticket.status, priority: ticket.priority, projectId: ticket.projectId, description: ticket.description ?? '' } };
+    if (typeof uri !== 'string' || !uri.startsWith('ui://')) throw new Error(`This plugin’s ${target.place} panel has no page.`);
+    const { args } = target;
     const result = await runners.pluginStore(runner, { operation: 'call', name: plugin.name, digest: plugin.digest, server: surface.server, tool: surface.tool, args });
     return widgetPage({ plugin, runner, server: surface.server, uri, tool: surface.tool, args, result, isError: result?.isError === true });
   }
-  async function surfaceCall(command) {
-    const { plugin, surface, runner } = surfaceSource(command);
+  async function surfaceCall(command, target) {
+    const { plugin, surface, runner } = surfaceSource(command, target);
     return callFromWidget({ plugin, runner, server: surface.server, command });
   }
   async function command(command, actor) {
