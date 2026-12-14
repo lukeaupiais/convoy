@@ -267,8 +267,8 @@ test('a schedule that runs one at a time lets firings pass while its run is stil
   assert.ok(Object.values(f.state.workflowScheduleFirings).some(fire => fire.status === 'skipped' &&
     /still going/.test(fire.message ?? '')), 'a firing during the run is skipped');
   assert.equal(f.workflows.pendingEventDecisions().length, 0);
-  f.state.workflowRuns[run.id].flow.status = 'completed';
+  f.state.workflowRuns[run.id].flow.status = 'interrupted';
   current = '2026-01-01T00:03:30.000Z';
   await f.workflows.processDueSchedules(current);
-  assert.equal(f.workflows.pendingEventDecisions().length, 1, 'the next firing after the run starts again');
+  assert.equal(f.workflows.pendingEventDecisions().length, 1, 'a run a restart interrupted does not hold the schedule');
 });

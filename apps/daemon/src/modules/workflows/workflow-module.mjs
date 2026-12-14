@@ -473,7 +473,7 @@ export function createWorkflows({
       if (existing) { decisions.push(triggerKey); continue; }
       const concurrency = rule.concurrency ?? { policy: 'hold', maxActiveRuns: 1 };
       const activeRuns = Object.values(state.workflowRuns ?? {}).filter(run => run.provenance?.subscriptionId === rule.id &&
-        childActive(run)).length;
+        holdsSlot(run)).length;
       const pendingReservations = Object.values(state.automationDecisionLedger).filter(decision =>
         decision.subscriptionId === rule.id && decision.subscriptionRevision === rule.revision &&
         ['reserved', 'started'].includes(decision.status) && !state.workflowRuns?.[decision.runId]).length;
@@ -684,7 +684,7 @@ export function createWorkflows({
     if (!schedule) { fire.status = 'held'; fire.message = 'Pinned schedule revision is unavailable.'; await save(); return; }
     // A schedule that runs one at a time lets the firing pass while its last run is still going.
     if (schedule.skipWhileRunning && Object.values(state.workflowRuns ?? {}).some(run =>
-      run.provenance?.subscriptionId === schedule.id && childActive(run))) {
+      run.provenance?.subscriptionId === schedule.id && holdsSlot(run))) {
       fire.status = 'skipped'; fire.message = 'A run this schedule started was still going.'; fire.decidedAt = now();
       await save(); return;
     }
@@ -927,6 +927,11 @@ export function createWorkflows({
   function childHasUnresolvedExecution(child) {
     const execution = linkedExecutionState(child);
     return childHasUncertainExecution(child) || Boolean(execution?.busy || execution?.uncertain);
+  }
+  // A run a daemon restart interrupted isn't going until someone resumes it, so it doesn't
+  // take one of its automation's or schedule's run slots.
+  function holdsSlot(run) {
+    return childActive(run) && (run.flow?.status ?? run.status) !== 'interrupted';
   }
   function childActive(child) {
     return !['completed', 'failed', 'cancelled'].includes(child?.flow?.status ?? child?.status) || childHasUnresolvedExecution(child);
@@ -1847,7 +1852,7 @@ export function createWorkflows({
           continue;
         }
         const active = Object.values(state.workflowRuns ?? {}).filter(run =>
-          run.provenance?.subscriptionId === decision.subscriptionId && childActive(run)).length;
+          run.provenance?.subscriptionId === decision.subscriptionId && holdsSlot(run)).length;
         const waiting = entries.filter(([, other]) => other.subscriptionId === decision.subscriptionId &&
           other.subscriptionRevision === decision.subscriptionRevision &&
           ['reserved', 'started'].includes(other.status) && !state.workflowRuns?.[other.runId]).length;
@@ -1909,7 +1914,7 @@ export function createWorkflows({
         throw new Error('The decision’s pinned workflow revision is unavailable or changed.');
       const runInput = pinnedDecisionRunInput(decision);
       const activeRuns = Object.values(state.workflowRuns ?? {}).filter(run => run.provenance?.subscriptionId === decision.subscriptionId &&
-        childActive(run)).length;
+        holdsSlot(run)).length;
       const waiting = Object.entries(state.automationDecisionLedger).filter(([key, value]) => key !== triggerKey &&
         value.subscriptionId === decision.subscriptionId && value.subscriptionRevision === decision.subscriptionRevision &&
         ['reserved', 'started'].includes(value.status) && !state.workflowRuns?.[value.runId]);
@@ -1961,7 +1966,7 @@ export function createWorkflows({
         return structuredClone(existing);
       }
       const active = Object.values(state.workflowRuns ?? {}).filter(run => run.provenance?.subscriptionId === decision.subscriptionId &&
-        childActive(run)).length;
+        holdsSlot(run)).length;
       const pending = Object.values(state.automationDecisionLedger).filter(value => value !== decision &&
         value.subscriptionId === decision.subscriptionId && value.subscriptionRevision === decision.subscriptionRevision &&
         ['reserved', 'started'].includes(value.status) && !state.workflowRuns?.[value.runId]).length;
