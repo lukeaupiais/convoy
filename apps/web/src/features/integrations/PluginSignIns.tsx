@@ -91,9 +91,7 @@ export function PluginSignIns({
                   </form>
                 ) : (
                   <>
-                    <span>
-                      {status.clientConfigured ? 'Set by this workspace' : 'From the plugin'}
-                    </span>
+                    <span>{status.clientConfigured ? 'Set by this workspace' : 'Not set'}</span>
                     <button
                       type="button"
                       className="secondary"
