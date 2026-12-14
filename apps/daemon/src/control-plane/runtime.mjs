@@ -82,6 +82,7 @@ import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
 import { createPluginCoordinator, pluginCommands } from './plugins.mjs';
+import { createPluginCatalogs, pluginCatalogCommands } from './plugin-catalogs.mjs';
 import { stepMessage } from './step-message.mjs';
 import { createPresence } from './presence.mjs';
 import { createFixCi } from './fix-ci.mjs';
@@ -105,6 +106,7 @@ const now = () => new Date().toISOString();
 const orchestrationCommands = [
   ...skillSourceCommands,
   ...pluginCommands,
+  ...pluginCatalogCommands,
   'setPresence',
   'createConnectionCode',
   'disconnectConnectedApp',
@@ -946,9 +948,21 @@ export async function createRuntime({
     runners,
     organizationOf: (session) => state.projects.find((project) => project.id === session.projectId)?.organizationId ?? 'personal',
   });
+  async function pluginAudit(command, actor, action, id) {
+    const evidence = auditEnvelope(command, actor);
+    if (evidence) await securityAudit.record({ ...evidence, action, resource: { kind: 'plugin', id }, decision: 'allow', outcome: 'completed' });
+  }
+  const pluginCatalogs = createPluginCatalogs({
+    state,
+    runners,
+    authorize: authorizePluginCommand,
+    save: () => store.save(),
+    audit: pluginAudit,
+  });
   const plugins = createPluginCoordinator({
     state,
     runners,
+    allows: pluginCatalogs.allows,
     authorize: authorizePluginCommand,
     save: () => store.save(),
     // A plugin's skill folders become read-only organization skill roots, so the Library and agents see them.
@@ -970,10 +984,7 @@ export async function createRuntime({
         if (root) await skillSources.command({ action: 'unregisterSkillRoot', client: command.client, rootId, expectedRevision: root.revision }, actor);
       },
     },
-    audit: async (command, actor, action, id) => {
-      const evidence = auditEnvelope(command, actor);
-      if (evidence) await securityAudit.record({ ...evidence, action, resource: { kind: 'plugin', id }, decision: 'allow', outcome: 'completed' });
-    },
+    audit: pluginAudit,
   });
   const steering = createSteering(event);
   /**
@@ -4033,6 +4044,7 @@ export async function createRuntime({
         return connectedAppCommand(command, authenticatedPrincipal);
       // Not queued: cloning a plugin can take a minute, and its state change is one synchronous step.
       if (pluginCommands.includes(command.action)) return plugins.command(command, authenticatedPrincipal);
+      if (pluginCatalogCommands.includes(command.action)) return pluginCatalogs.command(command, authenticatedPrincipal);
       if (
         [
           'stop',

@@ -6,7 +6,7 @@ export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin',
 const text = (value, max) => typeof value === 'string' && value.length <= max ? value : undefined;
 
 /** The source a person typed: a git URL or a folder on the runner, with an optional subfolder. */
-function pluginSource(value) {
+export function pluginSource(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Choose a git URL or a runner folder.');
   const subdirectory = value.subdirectory ? text(value.subdirectory, 500) : undefined;
   if (value.kind === 'git' && text(value.url, 2000)) return { kind: 'git', url: value.url.trim(), ...(text(value.ref, 200) ? { ref: value.ref } : {}), ...(subdirectory ? { subdirectory } : {}) };
@@ -39,7 +39,7 @@ function summary(record) {
  * each revision immutable; the daemon keeps which revision is pinned, where,
  * and whether it is on. Plugins belong to an organization, like extensions.
  */
-export function createPluginCoordinator({ state, runners, authorize, audit, save, skills }) {
+export function createPluginCoordinator({ state, runners, authorize, audit, save, skills, allows = () => true }) {
   state.plugins ??= [];
   function runnerFor(id, organizationId) {
     const runner = state.runners.find((value) => value.id === id && value.organizationId === organizationId);
@@ -135,6 +135,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
         return summary(result.record);
       }
       if (command.trusted !== true) throw new Error("Confirm you trust this plugin's author before adding it.");
+      if (!allows(organizationId, source)) throw new Error('This workspace only adds plugins from its catalogs.');
       const result = await runners.pluginStore(runner, { operation: 'install', source });
       if (result.status === 'invalid')
         throw new Error(`This plugin has problems: ${result.record.diagnostics.filter((item) => item.level === 'error').map((item) => item.message).join(' ')}`);

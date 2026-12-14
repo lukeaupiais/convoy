@@ -99,3 +99,20 @@ test("an enabled plugin's skills reach agents; turning it off takes them away", 
   const without = await chat('without-plugin');
   assert.equal(without.events.find((e) => e.type === 'tool_result' && e.tool === 'load_skill').isError, true);
 });
+
+test('a catalog lists installable plugins, and the policy limits adding to its entries', async (t) => {
+  const f = await fixture(t);
+  const root = dirname(f.plugin);
+  await mkdir(join(root, '.claude-plugin'), { recursive: true });
+  await writeFile(join(root, '.claude-plugin/marketplace.json'), JSON.stringify({ name: 'local', plugins: [{ name: 'hookify', source: './hookify', category: 'Development' }, { name: 'remote', source: { source: 'npm', package: 'x' } }] }));
+  const catalog = await f.act('addPluginCatalog', { runnerId: f.runner.id, source: { kind: 'path', path: root } });
+  assert.deepEqual(catalog.plugins.map((p) => [p.name, p.unavailable ?? p.source.subdirectory]), [['hookify', 'hookify'], ['remote', 'npm packages aren’t supported yet.']]);
+  await assert.rejects(f.act('addPluginCatalog', { runnerId: f.runner.id, source: { kind: 'path', path: root } }), /already added/);
+  await f.act('setPluginPolicy', { onlyCatalogs: true });
+  assert.deepEqual((await f.snapshot()).capabilities.pluginPolicy, { onlyCatalogs: true });
+  await assert.rejects(f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: f.plugin }, trusted: true }), /only adds plugins from its catalogs/);
+  const installed = await f.act('installPlugin', { runnerId: f.runner.id, source: catalog.plugins[0].source, trusted: true });
+  assert.equal(installed.name, 'hookify');
+  assert.deepEqual(await f.act('removePluginCatalog', { catalogId: catalog.id }), { removed: true });
+  assert.deepEqual((await f.snapshot()).capabilities.pluginCatalogs, []);
+});
