@@ -220,3 +220,30 @@ test('a failed triggered run is recorded in a way the database can store', async
   }
   assert.deepEqual(store.data.automationFailures.map(value => value.triggerKey), ['first', 'second']);
 });
+
+test('queued decisions start in order by themselves once a slot frees, and skip cards that moved on', async () => {
+  const f = fixture();
+  f.rule.concurrency = { policy: 'queue', maxActiveRuns: 1 };
+  f.state.tickets = [{ id: 7, status: 'Ready' }, { id: 8, status: 'Ready' }];
+  async function accept(id, payload = {}) {
+    const accepted = await f.workflows.acceptEvent({ descriptor: { id: event.id, revision: 1 },
+      source: { id: 'inventory.source-a', eventId: id }, organizationId: 'org-a', projectId: 'project-a',
+      payload: { requestId: id, ...payload }, correlation: { key: 'requestId', value: id } });
+    return Object.entries(f.state.automationDecisionLedger).find(([, value]) => value.eventId === accepted.event.id);
+  }
+  const [firstKey] = await accept('first');
+  const first = await f.workflows.ensureRunForDecision(firstKey);
+  const [, moved] = await accept('moved');
+  const [, waiting] = await accept('waiting');
+  Object.assign(moved, { ticketId: 7, sourceEvent: { ...moved.sourceEvent, payload: { status: 'Ready' } } });
+  Object.assign(waiting, { ticketId: 8, sourceEvent: { ...waiting.sourceEvent, payload: { status: 'Ready' } } });
+  assert.equal(moved.status, 'held');
+  assert.equal(waiting.status, 'held');
+  assert.equal(await f.workflows.releaseHeldDecisions(), false, 'nothing starts while the slot is taken');
+  f.state.tickets[0].status = 'Done';
+  f.state.workflowRuns[first.id].flow.status = 'completed';
+  await f.workflows.releaseHeldDecisions();
+  assert.equal(moved.status, 'conflict', 'a card that moved on is not started');
+  assert.equal(waiting.status, 'reserved');
+  assert.deepEqual(f.workflows.pendingEventDecisions().map(row => row.runId), [waiting.runId]);
+});

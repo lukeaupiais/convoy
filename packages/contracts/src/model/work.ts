@@ -33,6 +33,8 @@ export type Project = {
   queries?: import('./data').SavedDataQuery[];
   /** The kinds of work the project's tickets can be (Epic, Story, Bug...). */
   workTypes?: WorkType[];
+  /** Files every agent run in the project gets, such as a CV to upload. */
+  files?: import('./files').ContextFile[];
 };
 export type ProjectMemoryItem = { id: string; text: string; at: string; source?: string };
 /** A kind of work, as in Jira. Top-level types never sit under another ticket. */

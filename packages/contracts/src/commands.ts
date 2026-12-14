@@ -229,6 +229,14 @@ export type RuntimeCommandInputMap = {
     activityReservationDigest?: string;
   };
   attachContext: SessionTarget & ({ path: string } | { name: string; mime: string; data: string });
+  attachProjectFile: {
+    projectId: string;
+    revision: number;
+    name: string;
+    mime: string;
+    data: string;
+  };
+  removeProjectFile: { projectId: string; revision: number; attachmentId: string };
   attachTicketFile: {
     taskId: number;
     revision: number;
@@ -1178,6 +1186,8 @@ type RuntimeCommandKnownResults = {
   acceptInvitation: Membership;
   attachContext: ContextFile;
   attachTicketFile: Ticket;
+  attachProjectFile: Project;
+  removeProjectFile: Project;
   connectRemote: { runnerId: string; existing?: boolean };
   createInvitation: { invitation: OrganizationInvitation; token: string };
   createTeam: Team;

@@ -58,6 +58,8 @@ export const runtimeCommandContracts = {
   approveGate: session(['instance'], ['activityReservationId', 'activityReservationDigest']),
   attachContext: session([], ['path', 'name', 'mime', 'data']),
   attachTicketFile: contract(['taskId', 'revision', 'name', 'mime', 'data']),
+  attachProjectFile: contract(['projectId', 'revision', 'name', 'mime', 'data']),
+  removeProjectFile: contract(['projectId', 'revision', 'attachmentId']),
   cancelWorkflow: session(),
   claim: session([], ['label']),
   selectActiveContext: contract(['context']),

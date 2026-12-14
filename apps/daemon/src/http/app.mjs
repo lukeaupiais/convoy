@@ -274,7 +274,7 @@ export function createApp({
         try {
           if (req.url === '/api/runtime') {
             if (
-              !['attachContext', 'attachTicketFile', 'createSkillSource', 'saveSkillSource'].includes(value.action) &&
+              !['attachContext', 'attachTicketFile', 'attachProjectFile', 'createSkillSource', 'saveSkillSource'].includes(value.action) &&
               Buffer.byteLength(body) > 250000
             )
               return json(413, { error: 'Request too large.' });

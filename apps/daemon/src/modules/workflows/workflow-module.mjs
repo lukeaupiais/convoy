@@ -1819,6 +1819,40 @@ export function createWorkflows({
         projectId: active.projectId, payload, ...(correlationValue !== undefined ? { correlation: { key: correlationPath, value: String(correlationValue) } } : {}),
         origin: { kind: 'service-principal', id: active.servicePrincipalId } });
     },
+    /**
+     * Decisions an automation queued (policy "queue") start in order once it is under
+     * its active-run limit again; "hold" still waits for someone to retry. A queued
+     * decision whose card has since changed status is dropped rather than started.
+     */
+    async releaseHeldDecisions() {
+      const entries = Object.entries(state.automationDecisionLedger);
+      let changed = false;
+      for (const [, decision] of entries) {
+        const queued = decision.concurrencyPolicy === 'queue' || decision.overflowPolicy === 'queue';
+        if (decision.status !== 'held' || !queued || decision.kind === 'schedule' || state.workflowRuns?.[decision.runId]) continue;
+        const ticket = decision.ticketId !== undefined ? state.tickets?.find(value => value.id === decision.ticketId) : undefined;
+        const heldStatus = decision.sourceEvent?.payload?.status;
+        if (ticket && heldStatus !== undefined && ticket.status !== heldStatus) {
+          decision.status = 'conflict';
+          decision.message = 'The card changed status while this run waited for a free slot, so it was not started.';
+          decision.updatedAt = now();
+          changed = true;
+          continue;
+        }
+        const active = Object.values(state.workflowRuns ?? {}).filter(run =>
+          run.provenance?.subscriptionId === decision.subscriptionId && childActive(run)).length;
+        const waiting = entries.filter(([, other]) => other.subscriptionId === decision.subscriptionId &&
+          other.subscriptionRevision === decision.subscriptionRevision &&
+          ['reserved', 'started'].includes(other.status) && !state.workflowRuns?.[other.runId]).length;
+        if (active + waiting >= (decision.maxActiveRuns ?? 1)) continue;
+        decision.status = 'reserved';
+        delete decision.message;
+        decision.updatedAt = now();
+        changed = true;
+      }
+      if (changed) await save();
+      return changed;
+    },
     pendingEventDecisions({ limit = 100 } = {}) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('Invalid workflow decision page size.');
       return Object.entries(state.automationDecisionLedger).filter(([, decision]) => ['reserved', 'started'].includes(decision.status) &&

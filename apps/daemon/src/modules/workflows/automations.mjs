@@ -125,10 +125,10 @@ export function createAutomations({ state, save, capabilities, eventDescriptors 
       if (!board || !board.projectIds.includes(rule.projectId) || columnId && !board.columns.some(value => value.id === columnId))
         throw new Error('Automation board binding is unavailable.');
     }
-    if (rule.concurrency && (!['reject', 'hold', 'independent'].includes(rule.concurrency.policy) ||
+    if (rule.concurrency && (!['reject', 'hold', 'queue', 'independent'].includes(rule.concurrency.policy) ||
         !Number.isInteger(rule.concurrency.maxActiveRuns ?? 1) || (rule.concurrency.maxActiveRuns ?? 1) < 1 ||
         (rule.concurrency.maxActiveRuns ?? 1) > 100 || rule.concurrency.overflowPolicy !== undefined &&
-        (rule.concurrency.policy !== 'independent' || !['reject', 'hold'].includes(rule.concurrency.overflowPolicy))))
+        (rule.concurrency.policy !== 'independent' || !['reject', 'hold', 'queue'].includes(rule.concurrency.overflowPolicy))))
       throw new Error('Invalid automation concurrency policy.');
   }
   return {

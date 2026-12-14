@@ -1199,6 +1199,17 @@ export function createCatalog({ state, save, execution, externalTickets, context
         t.revision++;
         execution.syncTicket(t); await save(); return t;
       }
+      if (c.action === 'attachProjectFile' || c.action === 'removeProjectFile') {
+        const value = project(c.projectId);
+        if (c.revision !== value.revision) throw new Error('Project changed somewhere else. Reload before saving.');
+        const owner = { id: `project-${value.id}`, contextFiles: Object.fromEntries((value.files ?? []).map(file => [file.id, file])) };
+        if (c.action === 'attachProjectFile') await contextFiles.add(owner, c);
+        else if (!owner.contextFiles[c.attachmentId]) throw new Error('File not found.');
+        else delete owner.contextFiles[c.attachmentId];
+        value.files = Object.values(owner.contextFiles);
+        value.revision++;
+        await save(); return value;
+      }
       if (c.action === 'removeTicketFile') {
         const t = ticket(c.taskId); if (!t) throw new Error('Ticket not found.');
         if (c.revision !== t.revision) throw new Error('Ticket changed somewhere else. Reload before saving.');
