@@ -114,7 +114,12 @@ function inflate(rows, fallback) {
   return data;
 }
 
-export async function createRowStore(driver, fallback, legacyState, onFatal = () => {}) {
+// A full save serializes the whole state on the main thread, which can take seconds once the
+// state is large. After one, the next waits as long as that one took (at most this long), so
+// saving never takes more than about half of the main thread's time and requests still get answered.
+const MAX_SAVE_GAP_MS = 5000;
+
+export async function createRowStore(driver, fallback, legacyState, onFatal = () => {}, { now = () => performance.now(), wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
   const stored = await driver.load();
   const data = stored.length ? inflate(stored, fallback) : legacyState ?? structuredClone(fallback);
   const isAppended = (row) => appendOnly.has(row.bucket);
@@ -127,6 +132,8 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
   }
   let queue = Promise.resolve();
   let pending;
+  // When the last full save may be followed by the next one.
+  let nextSaveAt = 0;
   let pendingAppend;
   let failure;
   const fail = (error) => {
@@ -167,10 +174,14 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
       if (failure) return Promise.reject(failure);
       if (pending) return pending;
       const next = queue
-        .then(() => {
+        .then(async () => {
+          const gap = nextSaveAt - now();
+          if (gap > 0) await wait(gap);
           pending = undefined;
           if (failure) throw failure;
-          return commit(flatten(data), append());
+          const started = now();
+          await commit(flatten(data), append());
+          nextSaveAt = now() + Math.min(now() - started, MAX_SAVE_GAP_MS);
         })
         .catch((error) => { fail(error); throw error; });
       pending = next;
