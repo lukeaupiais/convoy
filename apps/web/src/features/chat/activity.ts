@@ -16,7 +16,9 @@ export type ToolActivity = {
   before?: string;
 };
 export type TimelineItem =
-  { kind: 'event'; event: ActivityEvent } | { kind: 'tools'; key: string; tools: ToolActivity[] };
+  | { kind: 'event'; event: ActivityEvent }
+  | { kind: 'tools'; key: string; tools: ToolActivity[] }
+  | { kind: 'widget'; key: string; callId: string; event: ActivityEvent };
 export function buildTimeline(events: ActivityEvent[], session: Session): TimelineItem[] {
   const items: TimelineItem[] = [];
   const calls = new Map<string, ToolActivity>();
@@ -89,6 +91,9 @@ export function buildTimeline(events: ActivityEvent[], session: Session): Timeli
       const output = e.output as { text?: string; sha256?: string } | undefined;
       if (t.tool === 'read_file' && typeof output?.text === 'string' && output.sha256)
         reads.set(`${e.agentSessionId}:${t.args.path}`, { text: output.text, hash: output.sha256 });
+      // A plugin tool with a page shows it in the transcript, after the steps that made it.
+      if (e.extension?.widget && e.callId && !e.isError)
+        items.push({ kind: 'widget', key: `widget-${e.seq}`, callId: e.callId, event: e });
     } else if (
       [
         'user',

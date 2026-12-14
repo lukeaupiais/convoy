@@ -108,8 +108,8 @@ function httpSession(server, vars, signal) {
   };
 }
 
-/** Runs one request against a plugin's MCP server. `operation` is `tools` (list) or `call`. */
-export async function pluginMcp({ path, data, server, operation, tool, args, cwd }, signal, timeout = 90000) {
+/** Runs one request against a plugin's MCP server. `operation` is `tools` (list), `call`, or `resource` (read a ui:// widget). */
+export async function pluginMcp({ path, data, server, operation, tool, args, uri, cwd }, signal, timeout = 90000) {
   if (!server?.command && !server?.url) throw new Error('This plugin has no such MCP server.');
   await mkdir(data, { recursive: true });
   const vars = { ...process.env, PLUGIN_ROOT: path, PLUGIN_DATA: data, CLAUDE_PLUGIN_ROOT: path, CLAUDE_PLUGIN_DATA: data };
@@ -134,6 +134,7 @@ export async function pluginMcp({ path, data, server, operation, tool, args, cwd
         return tools.slice(0, 200).map(({ name, title, description, inputSchema, annotations, _meta }) => ({ name, title, description, inputSchema, annotations, _meta }));
       }
       if (operation === 'call') return session.request('tools/call', { name: tool, arguments: args ?? {} });
+      if (operation === 'resource') return session.request('resources/read', { uri });
       throw new Error('Unknown MCP operation.');
     };
     return await Promise.race([run(), aborted]);

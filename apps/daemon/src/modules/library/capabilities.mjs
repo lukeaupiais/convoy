@@ -217,13 +217,16 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
    * where the plugin's files are. A tool that says it only reads runs without asking.
    */
   function pluginTools(session) {
+    const widgetMeta = (tool) => ({ ...(tool._meta?.['ui/resourceUri'] ? { resourceUri: tool._meta['ui/resourceUri'] } : {}), ...(tool._meta?.ui ?? {}) });
     const organizationId = organizationForSession(session);
     return (state.plugins ?? [])
       .filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId && !session.pluginsOff?.includes(plugin.id))
       .flatMap((plugin) =>
         Object.entries(plugin.mcpTools ?? {}).flatMap(([server, entry]) =>
-          (entry.tools ?? []).map((tool) => {
+          // A tool only for the plugin's own widget (visibility ["app"]) is not the agent's.
+          (entry.tools ?? []).filter((tool) => widgetMeta(tool).visibility?.includes('model') ?? true).map((tool) => {
             const { $schema: ignored, ...inputSchema } = tool.inputSchema ?? { type: 'object' };
+            const widget = widgetMeta(tool).resourceUri;
             return {
               id: `plugin.${plugin.id}.${server}.${tool.name}`,
               name: `${plugin.name}__${tool.name}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64),
@@ -232,7 +235,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
               approval: tool.annotations?.readOnlyHint === true ? 'none' : 'ask',
               group: 'workspace',
               executor: 'extension',
-              extension: { id: plugin.name, revision: plugin.digest, hash: plugin.digest, adapter: 'plugin-mcp', server, tool: tool.name },
+              extension: { id: plugin.name, revision: plugin.digest, hash: plugin.digest, adapter: 'plugin-mcp', server, tool: tool.name, pluginId: plugin.id, ...(typeof widget === 'string' && widget.startsWith('ui://') ? { widget } : {}) },
             };
           }),
         ),

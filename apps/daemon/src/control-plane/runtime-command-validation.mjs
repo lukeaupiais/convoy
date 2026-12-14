@@ -234,6 +234,8 @@ export const runtimeCommandContracts = {
   setChatAccess: session(['access']),
   closeBrowser: session(),
   setChatConnector: session(['pluginId', 'on']),
+  openPluginWidget: session(['callId']),
+  callPluginWidgetTool: session(['callId', 'name'], ['arguments', 'confirmed']),
   setChatOptions: session([], ['effort', 'plan']),
   askAside: session(['question'], ['model']),
   suggestNext: session(),

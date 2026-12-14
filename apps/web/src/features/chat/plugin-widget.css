@@ -1,0 +1,60 @@
+/* A plugin's MCP Apps page in the transcript. */
+.plugin-widget {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+.plugin-widget.loading {
+  height: 120px;
+  background: var(--color-surface);
+}
+.plugin-widget.failed {
+  padding: 10px 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.plugin-widget > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+.plugin-widget > header strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.plugin-widget > header button {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.plugin-widget iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--color-web-page);
+}
+.plugin-widget > footer {
+  padding: 6px 12px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 11.5px;
+  color: var(--color-text-subtle);
+}
+.plugin-widget.fullscreen {
+  position: fixed;
+  inset: 24px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 100vmax var(--color-scrim);
+}
+.plugin-widget.fullscreen iframe {
+  flex: 1;
+}

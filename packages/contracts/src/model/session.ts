@@ -98,6 +98,14 @@ export type SessionEvent = {
   callId?: string;
   args?: Record<string, unknown>;
   isError?: boolean;
+  /** Set on a tool result from a plugin's MCP server; `widget` is its MCP Apps page. */
+  extension?: {
+    adapter: string;
+    pluginId?: string;
+    server?: string;
+    tool?: string;
+    widget?: string;
+  };
   approval?: { id: string; callId?: string; tool: string; args: Record<string, unknown> };
   approvalId?: string;
   allow?: boolean;

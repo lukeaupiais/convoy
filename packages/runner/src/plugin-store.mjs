@@ -97,15 +97,21 @@ async function mcpTools(request, store, signal) {
   return { status: 'listed', servers };
 }
 
-async function mcpCall(request, store, signal) {
+async function mcpRequest(request, store, signal) {
   const path = revisionPath(request, store);
   const record = await readPluginPackage(path);
   if (record.digest !== request.digest) throw new Error('The pinned plugin changed on this runner; add it again.');
   const server = Object.hasOwn(record.mcpServers, request.server) ? record.mcpServers[request.server] : undefined;
-  return pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'call', tool: request.tool, args: request.args, cwd: request.workingDirectory }, signal);
+  const base = { path, data: pluginDataPath(store, request.name), server };
+  if (request.operation === 'resource') {
+    // Only widgets: a plugin's pages, never its other resources.
+    if (typeof request.uri !== 'string' || !request.uri.startsWith('ui://') || request.uri.length > 2000) throw new Error('Widgets use ui:// addresses.');
+    return pluginMcp({ ...base, operation: 'resource', uri: request.uri }, signal);
+  }
+  return pluginMcp({ ...base, operation: 'call', tool: request.tool, args: request.args, cwd: request.workingDirectory }, signal);
 }
 
-/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools and call (its MCP servers). */
+/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools, call and resource (its MCP servers). */
 export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   if (request?.operation === 'install' || request?.operation === 'inspect') return install(request, store, signal);
   if (request?.operation === 'read') {
@@ -115,7 +121,7 @@ export async function pluginStore(request, signal, store = pluginStoreRoot()) {
     return record.digest === request.digest ? { status: 'current', record, path } : { status: 'changed', record, path };
   }
   if (request?.operation === 'tools') return mcpTools(request, store, signal);
-  if (request?.operation === 'call') return mcpCall(request, store, signal);
+  if (request?.operation === 'call' || request?.operation === 'resource') return mcpRequest(request, store, signal);
   if (request?.operation === 'remove') {
     await rm(revisionPath(request, store), { recursive: true, force: true });
     // Data outlives updates; it goes only when the plugin itself is removed.

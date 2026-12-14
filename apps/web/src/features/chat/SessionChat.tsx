@@ -57,6 +57,7 @@ import { BrowserPane } from './BrowserPane';
 import { ArtifactCard, ArtifactPane, artifactImage } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
+import { PluginWidget } from './PluginWidget';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
 import { Dictation } from './Dictation';
@@ -649,6 +650,16 @@ export function SessionChat({
           </div>
         )}
         {timeline.map((item) => {
+          if (item.kind === 'widget')
+            return session ? (
+              <PluginWidget
+                key={item.key}
+                session={session}
+                callId={item.callId}
+                send={sendBrowser}
+                onMessage={(text) => setLocal((s) => ({ ...s, draft: text }))}
+              />
+            ) : null;
           if (item.kind === 'tools')
             return (
               <ToolGroup

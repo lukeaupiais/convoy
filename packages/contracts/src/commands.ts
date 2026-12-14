@@ -2,6 +2,7 @@ import type {
   CapabilityProfile,
   ExtensionManifest,
   InstalledPlugin,
+  PluginWidget,
   PluginContents,
   PluginSource,
   ProfileRef,
@@ -620,6 +621,13 @@ export type RuntimeCommandInputMap = {
   closeBrowser: SessionTarget;
   /** Turns an added plugin or MCP server on or off for this chat. */
   setChatConnector: SessionTarget & { pluginId: string; on: boolean };
+  openPluginWidget: SessionTarget & { callId: string };
+  callPluginWidgetTool: SessionTarget & {
+    callId: string;
+    name: string;
+    arguments?: Record<string, unknown>;
+    confirmed?: boolean;
+  };
   setChatOptions: SessionTarget & { effort?: 'low' | 'medium' | 'high' | null; plan?: boolean };
   /** You take the browser from the agent, or give it back. */
   controlBrowser: SessionTarget & { take: boolean };
@@ -1368,6 +1376,8 @@ type RuntimeCommandKnownResults = {
   closeBrowser: undefined;
   setChatOptions: { effort: 'low' | 'medium' | 'high' | null; plan: boolean };
   setChatConnector: { pluginsOff: string[] };
+  openPluginWidget: PluginWidget;
+  callPluginWidgetTool: Record<string, unknown>;
   controlBrowser: undefined;
   browserInput: undefined;
   addApprovedSite: Project;
