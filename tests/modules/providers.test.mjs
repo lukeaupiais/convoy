@@ -472,3 +472,25 @@ test('compatibility context limits fill missing metadata and preserve discovered
   await providers.administration.ensureSubscriptionCompatibility(input);
   assert.equal(state.modelOfferings[0].verifiedCapabilities.contextWindow, 128000);
 });
+
+test('the snapshot carries only the latest provider outcomes', async () => {
+  const state = {};
+  const providers = createProviders({ state });
+  await providers.administration.ensureSubscriptionCompatibility({
+    organizationId: 'personal',
+    userId: 'local',
+    providerId: 'openai-codex-subscription',
+    displayName: 'ChatGPT subscription',
+    credentialRef: { kind: 'subscription', reference: 'chatgpt-oauth', version: '1' },
+    models: [{ id: 'model', name: 'Model', input: ['text'] }],
+  });
+  const routeId = state.modelRoutes[0].id;
+  for (let index = 0; index < 150; index++) {
+    state.providerGrants.push({ id: `grant-${index}`, organizationId: 'personal', routeId, userId: 'local' });
+    state.providerOutcomes.push({ id: `outcome-${index}`, organizationId: 'personal', grantId: `grant-${index}` });
+  }
+  const outcomes = providers.snapshot('personal').providerOutcomes;
+  assert.equal(outcomes.length, 100);
+  assert.equal(outcomes.at(-1).id, 'outcome-149');
+  assert.equal(state.providerOutcomes.length, 150);
+});

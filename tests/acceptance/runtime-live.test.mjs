@@ -46,6 +46,20 @@ test('one connection carries several views, each patched on its own',async t=>{
   await until(()=>stream.frames.some(frame=>frame.type==='patch'&&frame.data.view==='overview'&&frame.data.set.tickets));
 });
 
+test('tabs showing the same view share one read per change',async t=>{
+  const f=await fixture(t);
+  const snapshot=f.runtime.snapshot;let reads=0;
+  f.runtime.snapshot=(...args)=>{reads++;return snapshot(...args);};
+  const tabs=[await f.open('?client=live-test-client&view=overview'),await f.open('?client=live-test-client&view=overview')];
+  for(const tab of tabs)t.after(tab.close);
+  await until(()=>tabs.every(tab=>tab.frames.some(frame=>frame.type==='snapshot')));
+  assert.equal(reads,1);
+  const project=tabs[0].frames[0].data.state.projects[0].id;
+  await f.command('createTicket',{projectId:project,title:'Shared',requestId:'live-shared'});
+  await until(()=>tabs.every(tab=>tab.frames.some(frame=>frame.type==='patch'&&frame.data.set.tickets?.length)));
+  assert.equal(reads,2);
+});
+
 test('a view that cannot be read is reported without closing the others',async t=>{
   const f=await fixture(t);
   const stream=await f.open('?client=live-test-client&view=full&view=session:99');t.after(stream.close);
