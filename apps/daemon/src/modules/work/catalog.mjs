@@ -598,10 +598,11 @@ export function createCatalog({ state, save, execution, externalTickets, context
   }
   // Diagnostics come only from the source's detail read, so they are fetched
   // once per remote version rather than on every list page. A read without
-  // them is not recorded, so tickets pick them up once the source serves them.
+  // them is not recorded, so tickets pick them up once the source serves them,
+  // including links an earlier version marked as read with nothing stored.
   async function syncDiagnostics(t, source) {
     const link = t.externalLinks?.find(value => value.connectionId === source.id);
-    if (!link || !source.manifest?.mapping?.diagnostics || link.diagnosticsVersion === link.remoteVersion) return;
+    if (!link || !source.manifest?.mapping?.diagnostics || link.diagnostics && link.diagnosticsVersion === link.remoteVersion) return;
     const remote = await externalTickets.getIssue(source, link.remoteId);
     if (remote?.remoteId !== link.remoteId) throw new Error('Ticket source returned a different ticket.');
     if (!remote.diagnostics) return;

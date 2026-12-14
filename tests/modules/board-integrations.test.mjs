@@ -620,6 +620,8 @@ test('tickets read before the source served diagnostics pick them up later', asy
   await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
   await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
   assert.equal(details, 2);
+  // Links an earlier version marked as read without storing anything are read again.
+  state.tickets[0].externalLinks[0].diagnosticsVersion = '1';
   served = true;
   await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
   await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
