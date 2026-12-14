@@ -274,6 +274,21 @@ export function createSessionExecution({
     let secrets = {};
     try {
       const extension = extensionTool?.(session, name);
+      // A remote server installed on another runner, or any remote sign-in server, is reached
+      // through the plugin's runner with no folder, so the session needs neither.
+      const elsewhere = extension?.extension.adapter === 'plugin-mcp' ? pluginRunner(extension.extension.pluginId) : undefined;
+      const pluginHost = elsewhere && (extension.extension.remote || elsewhere.id !== session.runnerId) ? elsewhere : undefined;
+      if (pluginHost)
+        return await runners.pluginStore(pluginHost, {
+          operation: 'call',
+          name: extension.extension.id,
+          digest: extension.extension.revision,
+          server: extension.extension.server,
+          tool: extension.extension.tool,
+          args,
+          // The chat's person signs in to remote plugin servers; their token is added on the way out.
+          as: { pluginId: extension.extension.pluginId, principal: session.executionPrincipal },
+        });
       const access = executionAccess(session);
       const restriction = executionPolicy.toolRestriction(session, name);
       if (restriction) throw new Error(restriction);
@@ -289,19 +304,16 @@ export function createSessionExecution({
         !extension && ['shell', 'start_command'].includes(name) && Object.keys(secrets).length
           ? { secretEnv: secrets }
           : {};
-      // A plugin's MCP server is started from the plugin's pinned files on the runner, in the session's folder.
-      // A remote server installed on another runner is reached through that runner, with no folder.
-      const elsewhere = extension?.extension.adapter === 'plugin-mcp' ? pluginRunner(extension.extension.pluginId) : undefined;
-      const pluginHost = elsewhere && elsewhere.id !== session.runnerId ? elsewhere : undefined;
+      // A plugin's own MCP server is started from its pinned files on the runner, in the session's folder.
       const result = extension?.extension.adapter === 'plugin-mcp'
-        ? await runners.pluginStore(pluginHost ?? runnerFor(session), {
+        ? await runners.pluginStore(runnerFor(session), {
             operation: 'call',
             name: extension.extension.id,
             digest: extension.extension.revision,
             server: extension.extension.server,
             tool: extension.extension.tool,
             args,
-            ...(pluginHost ? {} : { workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.') }),
+            workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.'),
             // The chat's person signs in to remote plugin servers; their token is added on the way out.
             as: { pluginId: extension.extension.pluginId, principal: session.executionPrincipal },
           })

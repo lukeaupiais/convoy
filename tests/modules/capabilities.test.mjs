@@ -120,6 +120,18 @@ test("a plugin's remote sign-in server reaches sessions on every runner; its loc
   assert.deepEqual(c.preview({workspace:{path:'/w'},runnerId:'other'}).tools.filter(t=>t.name==='gmail__search').map(t=>t.extension.pluginId),['pg2']);
 });
 
+test("a workflow agent with no folder reads a remote sign-in server; writing needs a read-write step",()=>{
+  const {c,state}=catalog();
+  state.runners.push({id:'host',capabilities:{tools:[],extensionAdapters:[]}});
+  state.plugins=[{id:'pg',name:'gmail',organizationId:'personal',runnerId:'host',enabled:true,digest:'e'.repeat(64),
+    remoteServers:{gmail:{url:'https://gmailmcp.googleapis.com/mcp/v1'}},
+    mcpTools:{gmail:{tools:[{name:'search_threads',inputSchema:{type:'object'},annotations:{readOnlyHint:true}},{name:'send_message',inputSchema:{type:'object'}}]}}}];
+  const tools=(permissions)=>Object.fromEntries(c.preview({},{permissions}).tools.filter(t=>t.name.startsWith('gmail__')).map(t=>[t.name,t.available]));
+  assert.deepEqual(tools('read'),{gmail__search_threads:true,gmail__send_message:false});
+  assert.deepEqual(tools('read-write'),{gmail__search_threads:true,gmail__send_message:true});
+  assert.deepEqual(tools('none'),{gmail__search_threads:false,gmail__send_message:false});
+});
+
 const reply=text=>({role:'assistant',content:[{type:'text',text}],stopReason:'stop',timestamp:Date.now()});
 const call=(name,args)=>({role:'assistant',content:[{type:'toolCall',id:name,name,arguments:args}],stopReason:'toolUse',timestamp:Date.now()});
 async function until(fn){for(let i=0;i<300;i++){const r=await fn();if(r)return r;await new Promise(r=>setTimeout(r,10));}throw new Error('Timed out');}
