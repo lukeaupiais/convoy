@@ -48,12 +48,12 @@ test("lists and calls a plugin's stdio MCP server from the pinned files", async 
   await assert.rejects(pluginStore({ operation: 'resource', name: 'echo', digest: record.digest, server: 'echo', uri: 'file:///etc/passwd' }, undefined, store), /ui:\/\//);
 });
 
-test('talks to an HTTP MCP server and explains a sign-in it cannot do', async (t) => {
+test('talks to an HTTP MCP server, sends a person\'s sign-in, and says when one is needed', async (t) => {
   const http = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
     const message = JSON.parse(body);
-    if (request.url === '/locked') return response.writeHead(401).end();
+    if (request.url === '/locked' && request.headers.authorization !== 'Bearer good') return response.writeHead(401).end();
     if (message.id === undefined) return response.writeHead(202).end();
     const result = message.method === 'tools/list' ? { tools: [{ name: 'ping', inputSchema: { type: 'object' } }] } : { protocolVersion: '2025-06-18', capabilities: {} };
     response.writeHead(200, { 'content-type': 'text/event-stream', 'mcp-session-id': 's1' });
@@ -66,7 +66,10 @@ test('talks to an HTTP MCP server and explains a sign-in it cannot do', async (t
   t.after(() => rm(data, { recursive: true, force: true }));
   const tools = await pluginMcp({ path: data, data, server: { url: `${url}/mcp` }, operation: 'tools' });
   assert.deepEqual(tools.map((tool) => tool.name), ['ping']);
-  await assert.rejects(pluginMcp({ path: data, data, server: { url: `${url}/locked` }, operation: 'tools' }), /sign-in/);
+  await assert.rejects(pluginMcp({ path: data, data, server: { url: `${url}/locked` }, operation: 'tools' }), /Connect this plugin first/);
+  await assert.rejects(pluginMcp({ path: data, data, server: { url: `${url}/locked` }, operation: 'tools', token: 'stale' }), /expired or was revoked/);
+  const signedIn = await pluginMcp({ path: data, data, server: { url: `${url}/locked`, headers: { authorization: 'Bearer plugin' } }, operation: 'tools', token: 'good' });
+  assert.deepEqual(signedIn.map((tool) => tool.name), ['ping']);
 });
 
 test('expands plugin variables and refuses unset ones', () => {

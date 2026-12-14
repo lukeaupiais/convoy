@@ -74,10 +74,11 @@ function stdioSession(server, vars, cwd, signal) {
   };
 }
 
-function httpSession(server, vars, signal) {
+function httpSession(server, vars, signal, token) {
   const url = expand(server.url, vars);
   if (!/^https?:\/\//.test(url)) throw new Error('MCP server URLs must be http(s).');
-  const headers = expand(server.headers ?? {}, vars);
+  // A person's sign-in, from Convoy, wins over any Authorization header the plugin set.
+  const headers = { ...expand(server.headers ?? {}, vars), ...(token ? { authorization: `Bearer ${token}` } : {}) };
   let sessionId;
   let id = 0;
   async function post(body) {
@@ -87,7 +88,7 @@ function httpSession(server, vars, signal) {
       headers: { ...headers, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': PROTOCOL, ...(sessionId ? { 'mcp-session-id': sessionId } : {}) },
       body: JSON.stringify(body),
     });
-    if (response.status === 401) throw new Error('This MCP server needs a sign-in, which Convoy does not support for plugins yet.');
+    if (response.status === 401) throw Object.assign(new Error(token ? 'The sign-in to this plugin expired or was revoked. Connect it again.' : 'Connect this plugin first: it needs you to sign in.'), { code: 'PLUGIN_SIGN_IN' });
     if (!response.ok) throw new Error(`MCP server answered ${response.status}.`);
     sessionId = response.headers.get('mcp-session-id') ?? sessionId;
     if (body.id === undefined) return undefined;
@@ -109,7 +110,7 @@ function httpSession(server, vars, signal) {
 }
 
 /** Runs one request against a plugin's MCP server. `operation` is `tools` (list), `call`, or `resource` (read a ui:// widget). */
-export async function pluginMcp({ path, data, server, operation, tool, args, uri, cwd }, signal, timeout = 90000) {
+export async function pluginMcp({ path, data, server, operation, tool, args, uri, cwd, token }, signal, timeout = 90000) {
   if (!server?.command && !server?.url) throw new Error('This plugin has no such MCP server.');
   await mkdir(data, { recursive: true });
   const vars = { ...process.env, PLUGIN_ROOT: path, PLUGIN_DATA: data, CLAUDE_PLUGIN_ROOT: path, CLAUDE_PLUGIN_DATA: data };
@@ -117,7 +118,7 @@ export async function pluginMcp({ path, data, server, operation, tool, args, uri
   const timer = setTimeout(() => controller.abort(new Error('MCP server timed out.')), timeout);
   const stop = () => controller.abort(signal.reason);
   signal?.addEventListener('abort', stop, { once: true });
-  const session = server.command ? stdioSession(server, vars, cwd ?? path ?? tmpdir(), controller.signal) : httpSession(server, vars, controller.signal);
+  const session = server.command ? stdioSession(server, vars, cwd ?? path ?? tmpdir(), controller.signal) : httpSession(server, vars, controller.signal, token);
   try {
     const aborted = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason ?? new Error('Stopped')), { once: true }));
     const run = async () => {

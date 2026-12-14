@@ -112,7 +112,7 @@ async function mcpTools(request, store, signal) {
   if (record.digest !== request.digest) return { status: 'changed' };
   const servers = {};
   for (const [id, server] of Object.entries(record.mcpServers)) {
-    try { servers[id] = { tools: await pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'tools' }, signal) }; }
+    try { servers[id] = { tools: await pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'tools', token: request.tokens?.[id] }, signal) }; }
     catch (error) { servers[id] = { error: error.message }; }
   }
   return { status: 'listed', servers };
@@ -123,7 +123,7 @@ async function mcpRequest(request, store, signal) {
   const record = await readPluginPackage(path);
   if (record.digest !== request.digest) throw new Error('The pinned plugin changed on this runner; add it again.');
   const server = Object.hasOwn(record.mcpServers, request.server) ? record.mcpServers[request.server] : undefined;
-  const base = { path, data: pluginDataPath(store, request.name), server };
+  const base = { path, data: pluginDataPath(store, request.name), server, token: request.token };
   if (request.operation === 'resource') {
     // Only widgets: a plugin's pages, never its other resources.
     if (typeof request.uri !== 'string' || !request.uri.startsWith('ui://') || request.uri.length > 2000) throw new Error('Widgets use ui:// addresses.');
