@@ -50,7 +50,12 @@ import { ProjectSettings } from '../features/projects/ProjectSettings';
 import { ProjectSecrets } from '../features/projects/ProjectSecrets';
 import { ProjectWorkTypes } from '../features/projects/ProjectWorkTypes';
 import { NewProjectDialog } from '../features/projects/NewProjectDialog';
-import { AiAppsSettings, ConnectedBoards, PluginSettings } from '../features/integrations';
+import {
+  AiAppsSettings,
+  ConnectedBoards,
+  PluginSettings,
+  finishPluginSignIn,
+} from '../features/integrations';
 import '../shared/styles/mobile.css';
 import { Sidebar } from './Sidebar';
 import { SidebarSearch } from './SidebarSearch';
@@ -266,6 +271,13 @@ function App() {
   // A short message at the foot of the page; a failure shows as an alert, not a tick.
   const [toast, setToastValue] = useState<{ text: string; error: boolean } | null>(null);
   const setToast = (text: string, error = false) => setToastValue(text ? { text, error } : null);
+  // A plugin sign-in comes back to Convoy's address; finish it before anything else.
+  useEffect(() => {
+    void finishPluginSignIn().then(
+      (message) =>
+        message && setToastValue({ text: message, error: !message.startsWith('Connected') }),
+    );
+  }, []);
   async function selectContext(context: ContextRef, followWiki = true) {
     if (runtimeStale) return;
     if (!canLeaveAgents()) return;

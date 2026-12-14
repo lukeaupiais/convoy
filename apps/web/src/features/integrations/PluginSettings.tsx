@@ -3,6 +3,7 @@ import {
   command,
   type InstalledPlugin,
   type PluginContents,
+  type PluginSignIn,
   type PluginSource,
   type RuntimeState,
 } from '../../shared/api/runtime';
@@ -11,6 +12,7 @@ import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { Select } from '../../shared/ui/Select';
 import { PluginCatalogs } from './PluginCatalogs';
+import { PluginSignIns } from './PluginSignIns';
 import './plugin-settings.css';
 
 const FORMAT = { claude: 'from Claude', codex: 'from Codex', portable: '' } as const;
@@ -144,6 +146,7 @@ export function PluginSettings({ state }: { state: RuntimeState }) {
         <PluginDetail
           key={selected.id}
           plugin={selected}
+          signIns={state.pluginSignIns?.[selected.id] ?? {}}
           runnerName={state.runners.find((runner) => runner.id === selected.runnerId)?.name}
           onToggle={() => void toggle(selected)}
           onRun={run}
@@ -169,11 +172,13 @@ function PluginSwitch({ plugin, onToggle }: { plugin: InstalledPlugin; onToggle:
 
 function PluginDetail({
   plugin,
+  signIns,
   runnerName,
   onToggle,
   onRun,
 }: {
   plugin: InstalledPlugin;
+  signIns: Record<string, PluginSignIn>;
   runnerName?: string;
   onToggle: () => void;
   onRun: (work: () => Promise<unknown>) => Promise<void>;
@@ -224,6 +229,7 @@ function PluginDetail({
             </div>
           ))}
       </dl>
+      <PluginSignIns plugin={plugin} signIns={signIns} onRun={onRun} />
       <h3>Installed from</h3>
       <dl>
         <div>

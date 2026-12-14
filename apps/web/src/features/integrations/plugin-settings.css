@@ -397,3 +397,21 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
 }
+.plugin-detail .plugin-sign-ins dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.plugin-detail .plugin-sign-ins dd > span {
+  flex: 1;
+}
+.plugin-sign-in-client {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+.plugin-sign-in-client input {
+  flex: 1 1 180px;
+}

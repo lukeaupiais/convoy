@@ -1,5 +1,5 @@
 import { Plug, Settings } from 'lucide-react';
-import type { InstalledPlugin, Session } from '../../shared/api/runtime';
+import type { InstalledPlugin, PluginSignIn, Session } from '../../shared/api/runtime';
 import { countLabel } from '../../shared/lib/number';
 import { useDetailsPopover } from '../../shared/ui/useDetailsPopover';
 
@@ -13,13 +13,18 @@ const toolCount = (plugin: InstalledPlugin) =>
 export function ConnectorsMenu({
   session,
   plugins,
+  signIns,
   disabled,
   onChange,
+  onConnect,
 }: {
   session: Session;
   plugins: InstalledPlugin[];
+  /** Per plugin, the remote servers this person signs in to and whether they have. */
+  signIns: Record<string, Record<string, PluginSignIn>>;
   disabled?: boolean;
   onChange: (pluginId: string, on: boolean) => void;
+  onConnect: (pluginId: string, server: string) => void;
 }) {
   const menu = useDetailsPopover();
   const withTools = plugins.filter((plugin) => plugin.enabled && toolCount(plugin) > 0);
@@ -47,23 +52,38 @@ export function ConnectorsMenu({
           // A plugin's tools run where its files are, so a chat on another runner can't use them.
           const elsewhere = plugin.runnerId !== session.runnerId;
           const checked = !off.has(plugin.id);
+          const signIn = Object.entries(signIns[plugin.id] ?? {}).find(
+            ([, value]) => !value.connected,
+          )?.[0];
           return (
-            <button
-              key={plugin.id}
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={checked && !elsewhere}
-              disabled={elsewhere}
-              title={elsewhere ? 'Installed on another runner' : undefined}
-              onClick={() => onChange(plugin.id, !checked)}
-            >
-              <span className="connectors-menu-name">{plugin.displayName ?? plugin.name}</span>
-              <small>{countLabel(toolCount(plugin), 'tool')}</small>
-              <span
-                className={`connectors-menu-switch${checked && !elsewhere ? ' on' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
+            <div key={plugin.id} className="connectors-menu-row">
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={checked && !elsewhere}
+                disabled={elsewhere}
+                title={elsewhere ? 'Installed on another runner' : undefined}
+                onClick={() => onChange(plugin.id, !checked)}
+              >
+                <span className="connectors-menu-name">{plugin.displayName ?? plugin.name}</span>
+                <small>{countLabel(toolCount(plugin), 'tool')}</small>
+                <span
+                  className={`connectors-menu-switch${checked && !elsewhere ? ' on' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {signIn && !elsewhere && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="connectors-menu-connect"
+                  onClick={() => onConnect(plugin.id, signIn)}
+                >
+                  Connect {plugin.displayName ?? plugin.name}
+                  <small>Sign in to use its tools</small>
+                </button>
+              )}
+            </div>
           );
         })}
         <a className="connectors-menu-manage" href="#/settings/plugins">
