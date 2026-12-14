@@ -86,7 +86,7 @@ export type InstalledPlugin = PluginContents & {
   /** Tools each MCP server listed at install, or why it couldn't. */
   mcpTools?: Record<string, { tools?: PluginMcpTool[]; error?: string }>;
   /** Convoy-only panels: a ticket panel drawn by one of its tools' widgets. */
-  surfaces?: { ticket?: { server: string; tool: string; title: string } };
+  surfaces?: Partial<Record<'ticket' | 'run', { server: string; tool: string; title: string }>>;
 };
 
 export type PluginMcpTool = {

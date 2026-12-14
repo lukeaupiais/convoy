@@ -684,6 +684,31 @@ export async function createRuntime({
     if (decision.effect !== 'allow') throw new Error('Not authorized.');
     return context;
   }
+  /** Where a plugin panel opens, after checking the person may work there; args are what the plugin's tool gets. */
+  async function pluginSurfaceTarget(command, actor) {
+    const organizationOf = (projectId) => state.projects?.find((project) => project.id === projectId)?.organizationId ?? 'personal';
+    if ((command.ticketId === undefined) === (command.workflowRunId === undefined)) throw new Error('Name a ticket or a workflow run.');
+    if (command.workflowRunId !== undefined) {
+      const run = workflows.run(command.workflowRunId);
+      if (!run?.projectId) throw new Error('Workflow run does not exist.');
+      await requireProjectPermission(run.projectId, 'project.write', actor);
+      const workflow = normalizeWorkflow(run.workflow);
+      const step = workflow.nodes?.find((node) => node.id === run.flow?.nodeId);
+      return {
+        place: 'run',
+        organizationId: organizationOf(run.projectId),
+        args: { run: { id: run.id, projectId: run.projectId, workflow: workflow.name ?? '', status: run.flow?.status ?? '', step: step ? { id: step.id, name: step.name ?? '', kind: step.kind ?? '' } : null } },
+      };
+    }
+    await commandAuthorization.authorize(command, actor);
+    const ticket = state.tickets?.find((item) => item.id === command.ticketId);
+    if (!ticket) throw new Error('Ticket not found.');
+    return {
+      place: 'ticket',
+      organizationId: organizationOf(ticket.projectId),
+      args: { ticket: { id: ticket.id, title: ticket.title, status: ticket.status, priority: ticket.priority, projectId: ticket.projectId, description: ticket.description ?? '' } },
+    };
+  }
   async function requireProjectPermission(projectId, permission, actor) {
     const project = state.projects.find((candidate) => candidate.id === projectId);
     if (!project) throw new Error('Not authorized.');
@@ -4046,11 +4071,10 @@ export async function createRuntime({
       // Not queued: cloning a plugin can take a minute, and its state change is one synchronous step.
       if (pluginCommands.includes(command.action)) return plugins.command(command, authenticatedPrincipal);
       if (pluginCatalogCommands.includes(command.action)) return pluginCatalogs.command(command, authenticatedPrincipal);
-      // A plugin's ticket panel: whoever may work on the ticket may open it.
+      // A plugin's ticket or run panel: whoever may work on the ticket or run may open it.
       if (pluginSurfaceCommands.includes(command.action))
-        return commandAuthorization
-          .authorize(command, authenticatedPrincipal)
-          .then(() => (command.action === 'openPluginSurface' ? plugins.openSurface(command) : plugins.surfaceCall(command)));
+        return pluginSurfaceTarget(command, authenticatedPrincipal).then((target) =>
+          command.action === 'openPluginSurface' ? plugins.openSurface(command, target) : plugins.surfaceCall(command, target));
       if (
         [
           'stop',
