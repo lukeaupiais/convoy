@@ -183,8 +183,10 @@ export function createSkillSourceCoordinator({ state, sources, capabilities, run
     }
     throw new Error('Unknown skill source command.');
   }
-  async function captureSession(session, actor, signal) {
-    const selections = session.capabilityProfile?.skillSelections ?? [];
+  /** Plugin skill roots add their current skills to whatever the session's profile selects. */
+  async function captureSession(session, actor, signal, pluginRootIds = []) {
+    const pluginSources = state.skillSources.filter(value => (value.registrations ?? [{rootId:value.rootId}]).some(location => pluginRootIds.includes(location.rootId)));
+    const selections = [...(session.capabilityProfile?.skillSelections ?? []), ...pluginSources.map(value => ({mode:'source-current',sourceId:value.id}))];
     if (!selections.length) return;
     const scope = await authorize({action:'captureSkillSelections',projectId:session.projectId,runnerId:session.runnerId,workspaceId:session.workspace?.path ? session.id : undefined,workingDirectory:session.workingDirectory,execution:true},actor);
     if (session.skillSnapshots) {
@@ -192,7 +194,7 @@ export function createSkillSourceCoordinator({ state, sources, capabilities, run
       return;
     }
     const workflowRefs = session.workflow?.skillSnapshots;
-    const snapshots = workflowRefs && session.workflow?.capabilityProfile?.id === session.capabilityProfile.id && session.workflow.capabilityProfile.version === session.capabilityProfile.version
+    const snapshots = workflowRefs && !pluginSources.length && session.workflow?.capabilityProfile?.id === session.capabilityProfile?.id && session.workflow.capabilityProfile.version === session.capabilityProfile.version
       ? workflowRefs.map(ref=>sources.snapshot(ref,scope)) : await captureSelections(selections,scope,signal);
     assertDeclaredSkills(session.workflow,session.capabilityProfile,snapshots);
     session.skillSnapshots=snapshots.map(value=>({snapshotId:value.id,digest:value.digest}));

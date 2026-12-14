@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createRuntime } from '../../apps/daemon/src/bootstrap/runtime-factory.mjs';
-import { pluginStore } from '../../packages/runner/src/index.mjs';
+import { pluginStore, skillFiles, watchSkillRoots } from '../../packages/runner/src/index.mjs';
 
-async function fixture(t) {
+async function fixture(t, generate = async function* () {}) {
   const directory = await mkdtemp(join(tmpdir(), 'convoy-plugins-'));
   const repository = join(directory, 'repository'), store = join(directory, 'store'), plugin = join(directory, 'hookify');
   await mkdir(repository);
@@ -23,18 +23,23 @@ async function fixture(t) {
   }
   const runners = {
     pluginStore: async (_runner, request, signal) => pluginStore(request, signal, store),
+    executionIdentity: async () => `uid:${userInfo().uid}`,
+    skillFiles: async (_runner, request, signal) => skillFiles(request, signal),
+    watchSkillRoots: (_runner, roots, callback) => watchSkillRoots(roots, callback),
     close: async () => {},
     execute: async (_runner, request) => {
-      if (request.action === 'probe') return { repository, tools: ['read_file'], shell: false };
+      if (request.action === 'probe') return { repository, tools: ['read_file'], shell: false, executionIdentity: `uid:${userInfo().uid}` };
+      if (request.action === 'diff') return { digest: 'unchanged' };
       throw new Error(`Unexpected execution ${request.action}`);
     },
   };
-  const runtime = await createRuntime({ directory: join(directory, 'state'), runners, models: [{ id: 'test-model' }], auth: { token: async () => 'token', status: async () => ({ connected: true }) }, generate: async function* () {} });
+  const runtime = await createRuntime({ directory: join(directory, 'state'), runners, models: [{ id: 'test-model' }], auth: { token: async () => 'token', status: async () => ({ connected: true }) }, generate });
   t.after(async () => { await runtime.close(); await rm(directory, { recursive: true, force: true }); });
   const act = (action, args = {}) => runtime.command({ action, client: 'plugins-test-client', ...args });
   await act('registerRunner', { name: 'Plugin host', repository, kind: 'local' });
   const runner = (await runtime.snapshot()).runners[0];
-  return { act, runner, plugin, store, snapshot: () => runtime.snapshot() };
+  const project = (await runtime.snapshot()).projects[0];
+  return { act, runner, project, plugin, store, runtime, snapshot: () => runtime.snapshot() };
 }
 
 test('a plugin is inspected, installed, pinned, turned off and removed', async (t) => {
@@ -59,4 +64,34 @@ test('a plugin is inspected, installed, pinned, turned off and removed', async (
   assert.deepEqual(await f.act('removePlugin', { pluginId: installed.id }), { removed: true });
   assert.deepEqual((await f.snapshot()).capabilities.plugins, []);
   assert.deepEqual(await readdir(join(f.store, 'hookify')), []);
+});
+
+const until = async (check) => {
+  for (let i = 0; i < 200; i++) { const value = await check(); if (value) return value; await new Promise((r) => setTimeout(r, 25)); }
+  throw new Error('Timed out.');
+};
+
+test("an enabled plugin's skills reach agents; turning it off takes them away", async (t) => {
+  let round = 0;
+  const f = await fixture(t, async function* () {
+    const first = round++ % 2 === 0;
+    const content = first ? [{ type: 'toolCall', id: `load-${round}`, name: 'load_skill', arguments: { name: 'writing-rules' } }] : [{ type: 'text', text: 'Done' }];
+    yield { type: 'result', message: { role: 'assistant', content, timestamp: Date.now(), stopReason: first ? 'toolUse' : 'stop' } };
+  });
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: f.plugin }, trusted: true });
+  assert.equal(plugin.skillRootIds.length, 1);
+  const catalogue = (await f.snapshot()).capabilities.skillCatalogue;
+  assert.deepEqual(catalogue.sources.map((s) => s.name), ['writing-rules']);
+  async function chat(id) {
+    const conversation = await f.act('createConversation', { projectId: f.project.id, requestId: id });
+    await f.act('claim', { sessionId: conversation.sessionId });
+    await f.act('start', { sessionId: conversation.sessionId, text: 'Use the skill', model: 'test-model', requestId: `${id}-turn` });
+    return until(async () => { const s = (await f.runtime.snapshot(conversation.sessionId)).sessions[0]; return s.status === 'awaiting_review' ? s : null; });
+  }
+  const used = await chat('with-plugin');
+  const loaded = used.events.find((e) => e.type === 'tool_result' && e.tool === 'load_skill');
+  assert.equal(loaded.isError, false);
+  await f.act('setPluginEnabled', { pluginId: plugin.id, enabled: false });
+  const without = await chat('without-plugin');
+  assert.equal(without.events.find((e) => e.type === 'tool_result' && e.tool === 'load_skill').isError, true);
 });

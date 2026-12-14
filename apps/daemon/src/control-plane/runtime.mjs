@@ -944,6 +944,25 @@ export async function createRuntime({
     runners,
     authorize: authorizePluginCommand,
     save: () => store.save(),
+    // A plugin's skill folders become read-only organization skill roots, so the Library and agents see them.
+    skills: {
+      async attach(plugin, contents, command, actor) {
+        const folders = [...new Set(contents.skills.map((skill) => skill.path.split('/').slice(0, -1).join('/')))].filter(Boolean);
+        if (!folders.length) return [];
+        const runner = state.runners.find((value) => value.id === plugin.runnerId);
+        const executionIdentity = await runners.executionIdentity(runner);
+        const ids = [];
+        for (const folder of folders) {
+          const root = await skillSources.command({ action: 'registerSkillRoot', client: command.client, scope: 'organization', runnerId: plugin.runnerId, path: `${plugin.path}/${folder}`, executionIdentity, writable: false, trusted: true, provenance: 'plugin' }, actor);
+          ids.push(root.id);
+        }
+        return ids;
+      },
+      async detach(rootId, command, actor) {
+        const root = state.skillRoots?.find((value) => value.id === rootId && !value.removed);
+        if (root) await skillSources.command({ action: 'unregisterSkillRoot', client: command.client, rootId, expectedRevision: root.revision }, actor);
+      },
+    },
     audit: async (command, actor, action, id) => {
       const evidence = auditEnvelope(command, actor);
       if (evidence) await securityAudit.record({ ...evidence, action, resource: { kind: 'plugin', id }, decision: 'allow', outcome: 'completed' });
@@ -1955,7 +1974,7 @@ export async function createRuntime({
           await verification.prepare(s, controller.signal);
         }
         s.skillUserId = executionPrincipal.kind === 'user' ? executionPrincipal.userId : undefined;
-        await skillSources.captureSession(s, executionPrincipal, controller.signal);
+        await skillSources.captureSession(s, executionPrincipal, controller.signal, plugins.sessionSkillRoots(s));
         delete s.queueReason;
         delete s.queueSetup;
         delete s.queuedInput;
