@@ -4,6 +4,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { readPluginPackage } from './plugin-package.mjs';
 import { processRun } from './runner-agent.mjs';
 import { pluginDataPath, pluginMcp } from './plugin-mcp.mjs';
+import { runHooks } from './plugin-hooks.mjs';
 
 /**
  * Installs plugin packages into an immutable, content-addressed store on the
@@ -111,7 +112,7 @@ async function mcpRequest(request, store, signal) {
   return pluginMcp({ ...base, operation: 'call', tool: request.tool, args: request.args, cwd: request.workingDirectory }, signal);
 }
 
-/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools, call and resource (its MCP servers). */
+/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove, tools, call and resource (its MCP servers), hook. */
 export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   if (request?.operation === 'install' || request?.operation === 'inspect') return install(request, store, signal);
   if (request?.operation === 'read') {
@@ -122,6 +123,12 @@ export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   }
   if (request?.operation === 'tools') return mcpTools(request, store, signal);
   if (request?.operation === 'call' || request?.operation === 'resource') return mcpRequest(request, store, signal);
+  if (request?.operation === 'hook') {
+    const path = revisionPath(request, store);
+    const record = await readPluginPackage(path);
+    if (record.digest !== request.digest) throw new Error('The pinned plugin changed on this runner; add it again.');
+    return runHooks({ path, data: pluginDataPath(store, request.name), hooks: record.hooks, event: String(request.event), input: request.input ?? {}, cwd: request.workingDirectory }, signal);
+  }
   if (request?.operation === 'remove') {
     await rm(revisionPath(request, store), { recursive: true, force: true });
     // Data outlives updates; it goes only when the plugin itself is removed.

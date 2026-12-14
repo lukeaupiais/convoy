@@ -71,6 +71,7 @@ import { createTicketRunActivity } from './ticket-run-activity.mjs';
 import { createWorkExecution } from './work-execution.mjs';
 import { createWorkflowReferences } from './workflow-references.mjs';
 import { createAgentExecution } from './agent-execution.mjs';
+import { createPluginHooks } from './plugin-hooks.mjs';
 import { createProviderGateway } from './provider-gateway.mjs';
 import { createProviderProbe } from './provider-probe.mjs';
 import {
@@ -939,6 +940,11 @@ export async function createRuntime({
     await organizations.requireOrganizationPermission(actor, selected.organizationId, 'environment.manage');
     return { organizationId: selected.organizationId };
   }
+  const pluginHooks = createPluginHooks({
+    state,
+    runners,
+    organizationOf: (session) => state.projects.find((project) => project.id === session.projectId)?.organizationId ?? 'personal',
+  });
   const plugins = createPluginCoordinator({
     state,
     runners,
@@ -1761,6 +1767,7 @@ export async function createRuntime({
     now,
   });
   const agentExecution = createAgentExecution({
+    pluginHooks,
     knowledge,
     authorizeKnowledge: s => requireProjectPermission(s.projectId, 'project.read', s.executionPrincipal ?? localPrincipal),
     providerGateway,
