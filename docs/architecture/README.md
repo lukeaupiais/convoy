@@ -66,8 +66,9 @@ owns graph definitions, run attempts, child reservations, and transitions;
 conversations owns durable dialogue and steering; execution owns placement,
 composition limits, and runner eligibility; library owns capability
 and instruction revisions; knowledge owns wiki collections, page publication and
-retrieval. The control plane can transact across owners but should
-not duplicate their rules.
+retrieval. [Datasets](../../apps/daemon/src/modules/datasets/README.md) owns
+project-scoped record definitions, revisions, and write receipts. The control
+plane coordinates work across these owners.
 
 ## Safety invariants
 
