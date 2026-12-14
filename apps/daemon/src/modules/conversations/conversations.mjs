@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { requiredText as text } from '../../shared/validation.mjs';
+import { projectStatuses } from '../work/source-statuses.mjs';
 
 export function createConversations({ state, catalog, save, event, makeSession, busy, start, pinInstructions, validateBinding, authorizeStart, initializeWorkspace = () => {}, ticketCommand = command => catalog.command(command), archiveWorkflowRun = () => {}, dropCheckpoints = () => {} }) {
   state.conversations ??= [];
@@ -130,17 +131,26 @@ export function createConversations({ state, catalog, save, event, makeSession, 
     async tool(s, name, args, callId) {
       if (name === 'list_work') {
         const work = catalog.snapshot();
+        // A chat in a project sees that project's work, not every project's tickets.
+        const inScope = projectId => !s.projectId || projectId === s.projectId;
         return {
-          projects: state.projects.map(({ id, name }) => ({ id, name })),
-          tickets: work.tickets.map(({ id, projectId, title, description, status, revision, executionSessionId }) => ({ id, projectId, title, description, status, revision, executionSessionId })),
-          boards: work.boards.map(({ id, name, columns, tickets }) => ({
+          projects: state.projects.filter(({ id }) => inScope(id)).map(({ id, name }) => ({ id, name })),
+          tickets: work.tickets.filter(({ projectId }) => inScope(projectId)).map(({ id, projectId, title, description, status, revision, executionSessionId }) => ({ id, projectId, title, description, status, revision, executionSessionId })),
+          boards: work.boards.filter(({ projectIds }) => !s.projectId || !projectIds?.length || projectIds.includes(s.projectId)).map(({ id, name, columns, tickets }) => ({
             id, name,
             columns: columns.map(({ id: columnId, name: columnName, value }) => ({ id: columnId, name: columnName, ...(value === undefined ? {} : { value }) })),
             placements: tickets.map(({ ticketId, columnId }) => ({ ticketId, columnId })),
           })),
         };
       }
-      if (name === 'create_ticket') { const t = await ticketCommand(s, { action: 'createTicket', ...args, requestId: `${s.id}-${text(args.requestKey, 'Request key', 40)}`, agent: 'Unassigned', status: 'Backlog' }); link(s, t.id); await save(); return t; }
+      if (name === 'create_ticket') {
+        // New work starts in Backlog, or in the first column of the project's own board when it has none.
+        const own = (state.boards ?? []).find(board => board.projectIds?.includes(args.projectId));
+        const statuses = own ? own.columns.map(column => column.value).filter(Boolean) : projectStatuses(state, args.projectId);
+        const status = !statuses.length || statuses.includes('Backlog') ? 'Backlog' : statuses[0];
+        const t = await ticketCommand(s, { action: 'createTicket', ...args, requestId: `${s.id}-${text(args.requestKey, 'Request key', 40)}`, agent: 'Unassigned', status });
+        link(s, t.id); await save(); return t;
+      }
       if (name === 'update_ticket') { const t = await ticketCommand(s, { action: 'updateTicket', taskId: args.ticketId, revision: args.revision, patch: { title: args.title, description: args.description } }); link(s, t.id); await save(); return t; }
       if (name === 'move_ticket') return ticketCommand(s, { action: 'setBoardPlacement', boardId: args.boardId, ticketId: args.ticketId, revision: args.revision, placement: { columnId: args.columnId } });
       return this.action(s, { ...args, requestId: callId, action: { link_ticket: 'linkTicket', request_execution: 'requestExecution', remember_context: 'rememberContext', release_assignment: 'releaseTicket' }[name] }, true);
