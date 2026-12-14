@@ -774,7 +774,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
         }
         if (old && c.provider === 'custom-http' && state.tickets.some(t => t.externalLinks?.some(value => value.connectionId === old.id))) {
           const identity = value => ({ ...value, values: undefined, threadMapping: undefined,
-            connection: { ...value.connection, writeAuthentication: undefined }, mapping: { ...value.mapping, remoteVersion: undefined, urlTemplate: undefined }, operations: {
+            connection: { ...value.connection, writeAuthentication: undefined }, mapping: { ...value.mapping, remoteVersion: undefined, urlTemplate: undefined, diagnostics: undefined }, operations: {
             ...value.operations,
             thread: undefined,
             reply: undefined,
