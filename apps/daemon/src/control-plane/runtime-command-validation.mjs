@@ -373,7 +373,7 @@ export const runtimeCommandContracts = {
   deleteAutomation: contract(['id', 'revision']),
   submitWorkflowEvent: contract(['descriptorId', 'idempotencyKey', 'payload'], ['descriptorRevision', 'projectId', 'resourceRef']),
   retryWorkflowEventDecision: contract(['decisionKey']),
-  saveWorkflowSchedule: contract(['schedule', 'name', 'projectId', 'workflowId', 'workflowVersion', 'missedFirePolicy', 'enabled'], ['id', 'revision', 'runInput']),
+  saveWorkflowSchedule: contract(['schedule', 'name', 'projectId', 'workflowId', 'workflowVersion', 'missedFirePolicy', 'enabled'], ['id', 'revision', 'runInput', 'skipWhileRunning']),
   saveWorkflowWebhookBinding: contract(['name', 'descriptorId', 'descriptorRevision', 'projectId', 'servicePrincipalId', 'eventIdPath', 'fieldMap', 'enabled'], ['id', 'revision']),
   deleteWorkflowSchedule: contract(['id', 'revision']),
   revokeWorkflowWebhookBinding: contract(['id', 'revision']),

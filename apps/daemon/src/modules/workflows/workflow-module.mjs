@@ -682,6 +682,12 @@ export function createWorkflows({
     if (fire.status === 'accepted') return;
     const schedule = state.workflowSchedules.find(value => value.id === fire.scheduleId && value.revision === fire.revision);
     if (!schedule) { fire.status = 'held'; fire.message = 'Pinned schedule revision is unavailable.'; await save(); return; }
+    // A schedule that runs one at a time lets the firing pass while its last run is still going.
+    if (schedule.skipWhileRunning && Object.values(state.workflowRuns ?? {}).some(run =>
+      run.provenance?.subscriptionId === schedule.id && childActive(run))) {
+      fire.status = 'skipped'; fire.message = 'A run this schedule started was still going.'; fire.decidedAt = now();
+      await save(); return;
+    }
     await eventJournal.accept({ descriptor: { id: 'workflow.schedule_fired', revision: 1 },
       source: { id: `workflow-schedule.${schedule.id}`, eventId: fire.eventId }, organizationId: schedule.organizationId,
       projectId: schedule.projectId, payload: { scheduleId: schedule.id, scheduledFor: fire.scheduledFor, coveredThrough: fire.coveredThrough } },
@@ -1733,7 +1739,8 @@ export function createWorkflows({
       const value = { id, name: String(input.name ?? '').trim().slice(0, 120), organizationId: project.organizationId,
         projectId: project.id, workflowId: workflow.id, workflowVersion: workflow.version ?? 1, workflowDigest: activityDigest(workflow),
         principal: structuredClone(principal), runInput, runInputDigest: activityDigest(runInput), schedule, missedFirePolicy, enabled: Boolean(input.enabled),
-        revision: (previous?.revision ?? 0) + 1, nextFireAt, updatedAt: now() };
+        revision: (previous?.revision ?? 0) + 1, nextFireAt, updatedAt: now(),
+        ...(input.skipWhileRunning ? { skipWhileRunning: true } : {}) };
       if (!value.name) throw new Error('Name the workflow schedule.');
       if (previous) previous.enabled = false;
       state.workflowSchedules.push(value);

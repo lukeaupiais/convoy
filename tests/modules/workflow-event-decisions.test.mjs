@@ -247,3 +247,28 @@ test('queued decisions start in order by themselves once a slot frees, and skip 
   assert.equal(waiting.status, 'reserved');
   assert.deepEqual(f.workflows.pendingEventDecisions().map(row => row.runId), [waiting.runId]);
 });
+
+test('a schedule that runs one at a time lets firings pass while its run is still going', async () => {
+  let current = '2026-01-01T00:00:30.000Z';
+  const f = fixture({ now: () => current });
+  const schedule = await f.workflows.saveSchedule({
+    id: 'discovery', revision: 0, name: 'Discovery', organizationId: 'org-a', projectId: 'project-a',
+    workflowId: 'inventory-review', workflowVersion: 1, principal: { kind: 'user', userId: 'operator-a' },
+    schedule: { kind: 'interval', everySeconds: 60, anchorAt: '2026-01-01T00:00:00.000Z' },
+    missedFirePolicy: 'coalesce_once', enabled: true, skipWhileRunning: true,
+  });
+  assert.equal(schedule.skipWhileRunning, true);
+  current = '2026-01-01T00:01:05.000Z';
+  await f.workflows.processDueSchedules(current);
+  const [decision] = f.workflows.pendingEventDecisions();
+  const run = await f.workflows.ensureRunForDecision(decision.triggerKey);
+  current = '2026-01-01T00:02:30.000Z';
+  await f.workflows.processDueSchedules(current);
+  assert.ok(Object.values(f.state.workflowScheduleFirings).some(fire => fire.status === 'skipped' &&
+    /still going/.test(fire.message ?? '')), 'a firing during the run is skipped');
+  assert.equal(f.workflows.pendingEventDecisions().length, 0);
+  f.state.workflowRuns[run.id].flow.status = 'completed';
+  current = '2026-01-01T00:03:30.000Z';
+  await f.workflows.processDueSchedules(current);
+  assert.equal(f.workflows.pendingEventDecisions().length, 1, 'the next firing after the run starts again');
+});
