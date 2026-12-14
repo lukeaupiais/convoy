@@ -10,5 +10,8 @@ without leaking into every consumer.
 - `worker-rpc` is bounded bidirectional NDJSON framing.
 - `agent-loop` coordinates provider/tool rounds without product policy.
 - `ssh-transport` builds the shared hardened SSH invocation.
+- `plugin-package` reads a Claude, Codex or portable (Agent Plugins) plugin
+  folder into one record listing its skills, commands, agents, MCP servers and
+  hooks. It lists components; it never runs them.
 
 Do not add ticket, board, workflow, or provider-account rules here.
