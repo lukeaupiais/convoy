@@ -45,6 +45,7 @@ const briefs: Record<string, string> = {
   browser_hover: 'Point at something on the browser page.',
   browser_wait: 'Wait for the browser page.',
   browser_back: 'Go back a page in the browser.',
+  browser_hand_over: 'Hand the browser to you for a CAPTCHA, code or sign-in, and wait.',
   create_artifact: 'Make a document, page or code file shown beside the chat.',
   remember: 'Save a lasting fact about the project for later chats.',
   start_helper: 'Start a helper agent that works in the background.',

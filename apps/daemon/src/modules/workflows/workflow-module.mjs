@@ -928,10 +928,12 @@ export function createWorkflows({
     const execution = linkedExecutionState(child);
     return childHasUncertainExecution(child) || Boolean(execution?.busy || execution?.uncertain);
   }
-  // A run a daemon restart interrupted isn't going until someone resumes it, so it doesn't
-  // take one of its automation's or schedule's run slots.
+  // A run a daemon restart interrupted isn't going until someone resumes it, and a run that
+  // handed its browser to a person waits on them, so neither takes one of its automation's
+  // or schedule's run slots.
   function holdsSlot(run) {
-    return childActive(run) && (run.flow?.status ?? run.status) !== 'interrupted';
+    return childActive(run) && (run.flow?.status ?? run.status) !== 'interrupted' &&
+      !linkedExecutionState(run)?.withPerson;
   }
   function childActive(child) {
     return !['completed', 'failed', 'cancelled'].includes(child?.flow?.status ?? child?.status) || childHasUnresolvedExecution(child);

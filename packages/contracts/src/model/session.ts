@@ -265,7 +265,7 @@ export type Session = {
       allSites: boolean;
     };
   };
-  pendingQuestion?: { id: string; question: string } | null;
+  pendingQuestion?: { id: string; question: string; handover?: boolean } | null;
   workspace: null | { path: string; branch: string };
   runnerId?: string;
   placement?: Placement;

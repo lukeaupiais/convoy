@@ -595,6 +595,16 @@ export const webTools = [
     description: 'Go back to the previous browser page.',
     parameters: object({}, []),
   },
+  {
+    name: 'browser_hand_over',
+    approval: 'none',
+    description:
+      'Hand the browser to the person for a step only a human may do, such as a CAPTCHA, a "confirm you are human" code sent by email, or a sign-in. The run waits until they give the browser back; you then get the page and carry on from there.',
+    parameters: object(
+      { reason: { type: 'string', minLength: 1, maxLength: 300, description: 'What the person needs to do, in one sentence.' } },
+      ['reason'],
+    ),
+  },
 ];
 export const artifactTools = [
   {
