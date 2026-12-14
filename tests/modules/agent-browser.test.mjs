@@ -385,3 +385,22 @@ test('the browser returns a required-field validation error from the submit atte
     assert.equal(result.status, 'blocked');
     assert.ok(result.text.length > 0);
   });
+
+test('Yes and No buttons show the question they answer', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = {
+    allow: () => false,
+    local: async () =>
+      page(`<title>Apply</title><div><label>Will you require visa sponsorship?</label>
+        <div><button type="button">Yes</button><button type="button">No</button><input type="checkbox" hidden></div></div>
+        <button type="button">Submit</button>`),
+  };
+  const opened = await browser.open('yes-no', 'http://localhost:3000/apply', gates);
+  assert.deepEqual(opened.elements, [
+    '[1] button "Yes" in "Will you require visa sponsorship?"',
+    '[2] button "No" in "Will you require visa sponsorship?"',
+    '[3] button "Submit"',
+  ]);
+});
