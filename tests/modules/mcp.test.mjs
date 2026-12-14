@@ -96,7 +96,10 @@ test('MCP answers legacy initialize and modern discovery', async () => {
     params: { protocolVersion: '2025-06-18' },
   });
   assert.equal(legacy.result.protocolVersion, '2025-06-18');
-  assert.deepEqual(legacy.result.capabilities, { tools: { listChanged: false } });
+  assert.deepEqual(legacy.result.capabilities, {
+    tools: { listChanged: false },
+    resources: { listChanged: false },
+  });
   const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
   const discover = await server.handle({
     jsonrpc: '2.0',
@@ -184,6 +187,22 @@ test("MCP creates, updates and comments with the caller's own commands", async (
   assert.match(bad.content[0].text, /Backlog, In progress, Done/);
   await call(server, 'add_comment', { ticketId: 1, body: 'Hi' });
   assert.equal(calls.at(-1).action, 'addTicketComment');
+});
+
+test('get_ticket shows as a card in MCP Apps hosts', async () => {
+  const { server } = fakeConvoy();
+  const listed = await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  const uri = listed.result.tools.find((tool) => tool.name === 'get_ticket')._meta.ui.resourceUri;
+  assert.equal(uri, 'ui://convoy/ticket.html');
+  const resources = await server.handle({ jsonrpc: '2.0', id: 2, method: 'resources/list' });
+  assert.deepEqual(
+    resources.result.resources.map((resource) => [resource.uri, resource.mimeType, resource.text]),
+    [[uri, 'text/html;profile=mcp-app', undefined]],
+  );
+  const read = await server.handle({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri } });
+  assert.match(read.result.contents[0].text, /ui\/notifications\/tool-result/);
+  const missing = await server.handle({ jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'ui://x' } });
+  assert.equal(missing.error.code, -32002);
 });
 
 test('MCP serves newline-delimited JSON-RPC on stdio', async () => {

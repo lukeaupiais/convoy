@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ToolInputError } from './protocol.mjs';
+import { TICKET_WIDGET_URI } from './ticket-widget.mjs';
 
 const PRIORITIES = ['Low', 'Medium', 'High'];
 const read = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
@@ -85,6 +86,8 @@ export function ticketTools(api) {
       name: 'get_ticket',
       title: 'Open a ticket',
       description: 'Opens one ticket: its fields, description, sub-tasks and comments.',
+      // Hosts that support MCP Apps show the ticket as a card.
+      _meta: { ui: { resourceUri: TICKET_WIDGET_URI } },
       inputSchema: {
         type: 'object',
         properties: { ticketId },
