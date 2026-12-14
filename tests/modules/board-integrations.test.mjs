@@ -577,10 +577,15 @@ test('import reads source diagnostics once per remote version and gives them to 
     connection: { baseUrl: 'https://support.example.com/api', authentication: { type: 'bearer', credential: 'CONVOY_SOURCE_TOKEN_TEST' } },
     operations: { list: { method: 'GET', path: 'tickets', response: { items: '$.items' } },
       get: { method: 'GET', path: 'tickets/${remoteId}', response: { item: '$.ticket' } } },
-    mapping: { remoteId: '$.id', remoteKey: '$.id', title: '$.subject', remoteVersion: '$.revision', diagnostics: '$.diagnostics' },
+    mapping: { remoteId: '$.id', remoteKey: '$.id', title: '$.subject', remoteVersion: '$.revision' },
   };
-  const source = await catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'custom-http', name: 'Support', manifest });
+  let source = await catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'custom-http', name: 'Support', manifest });
   const binding = await catalog.command({ action: 'saveTicketImportBinding', connectionId: source.id, projectId: 'alpha', name: 'Support', workType: 'support' });
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  assert.equal(details, 0);
+  // A source that already has linked tickets can start mapping diagnostics.
+  source = await catalog.command({ action: 'saveTicketConnection', id: source.id, revision: source.revision, organizationId: 'org',
+    provider: 'custom-http', name: 'Support', manifest: { ...manifest, mapping: { ...manifest.mapping, diagnostics: '$.diagnostics' } } });
   await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
   await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
   assert.equal(details, 1);
