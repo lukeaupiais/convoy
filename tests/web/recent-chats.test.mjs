@@ -10,7 +10,7 @@ const source = await readFile(
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { recentChats } = await import(
+const { recentChats, runSessionIds } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
 );
 
@@ -44,4 +44,14 @@ test('sidebar chats: own chats only, pinned first, then newest, grouped by day',
     ],
   );
   assert.equal(recentChats(state, now, 2).length, 2);
+});
+
+test('workflow runs are runs even when no card points at them', () => {
+  const state = {
+    tickets: [{ executionSessionId: 's-card-run' }],
+    sessions: [{ id: 's-discovery', workflowRunId: 'run-1' }, { id: 's-old-run', workflowRunId: 'run-0' }, { id: 's-mine' }],
+    conversations: [chat('discovery', at(0)), chat('old-run', at(0)), chat('card-run', at(0)), chat('mine', at(0))],
+  };
+  assert.deepEqual([...runSessionIds(state)].sort(), ['s-card-run', 's-discovery', 's-old-run']);
+  assert.deepEqual(recentChats(state, now).map((c) => c.id), ['mine']);
 });

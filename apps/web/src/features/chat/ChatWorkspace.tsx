@@ -23,6 +23,7 @@ import { SessionChat } from './SessionChat';
 import { LinkTicketDialog } from './LinkTicketDialog';
 import { ScheduledTaskList, ScheduledTaskView } from './ScheduledTasks';
 import { ScheduledTaskDialog } from './ScheduledTaskDialog';
+import { runSessionIds } from './recent-chats';
 import { SideQuestion } from './SideQuestion';
 import './chat-experience.css';
 import { sessionRunWord } from '../../shared/lib/run-state';
@@ -64,9 +65,9 @@ export function ChatWorkspace({
   const [chatError, setChatError] = useState('');
   const [aside, setAside] = useState(false);
   const all = state.conversations ?? [];
-  // A ticket's agent run has its own chat. Those live with the ticket, so Chat lists your own
+  // Agent runs (workflow runs and ticket runs) have their own chats. Chat lists your own
   // conversations and keeps the runs one tab away.
-  const runSessions = new Set(state.tickets.map((t) => t.executionSessionId).filter(Boolean));
+  const runSessions = runSessionIds(state);
   const isRun = (c: Conversation) => runSessions.has(c.sessionId);
   const selected = all.find((c) => c.id === selectedId);
   const selectedRun = !!selected && isRun(selected);
