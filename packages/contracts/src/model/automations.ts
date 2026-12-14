@@ -29,9 +29,9 @@ export type AutomationRule = {
   };
   enabled: boolean;
   concurrency?: {
-    policy: 'reject' | 'hold' | 'independent';
+    policy: 'reject' | 'hold' | 'queue' | 'independent';
     maxActiveRuns: number;
-    overflowPolicy?: 'reject' | 'hold';
+    overflowPolicy?: 'reject' | 'hold' | 'queue';
   };
   principal:
     { kind: 'user'; userId: string } | { kind: 'workload'; workloadIdentityId: string } | null;

@@ -31,7 +31,7 @@ function ruleInput(rule: AutomationRule): Input {
 }
 
 /** What happens to a new run once the limit is reached. A limit with "independent" behaves the same. */
-function overflowPolicy(rule: Input): 'reject' | 'hold' {
+function overflowPolicy(rule: Input): 'reject' | 'hold' | 'queue' {
   const concurrency = rule.concurrency;
   if (!concurrency) return 'hold';
   return concurrency.policy === 'independent'
@@ -1098,13 +1098,14 @@ export function Automations({
                 setEditing({
                   ...editing,
                   concurrency: {
-                    policy: e.target.value as 'reject' | 'hold',
+                    policy: e.target.value as 'reject' | 'hold' | 'queue',
                     maxActiveRuns: editing.concurrency?.maxActiveRuns ?? 1,
                   },
                 })
               }
             >
               <option value="reject">Skip the new run</option>
+              <option value="queue">Queue the new run and start it when one finishes</option>
               <option value="hold">Hold the new run until someone retries it</option>
             </Select>
           </label>

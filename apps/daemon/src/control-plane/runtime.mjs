@@ -316,6 +316,7 @@ export async function createRuntime({
   let workflowEffects;
   async function processWorkflowEventDecisions() {
     if (!workflows) return;
+    await workflows.releaseHeldDecisions();
     for (const row of workflows.pendingEventDecisions({ limit: 100 })) {
       try {
         const decision = workflows.validateEventDecision(row.triggerKey);
