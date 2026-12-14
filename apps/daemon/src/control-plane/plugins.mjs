@@ -38,7 +38,7 @@ function summary(record) {
  * each revision immutable; the daemon keeps which revision is pinned, where,
  * and whether it is on. Plugins belong to an organization, like extensions.
  */
-export function createPluginCoordinator({ state, runners, authorize, audit, save }) {
+export function createPluginCoordinator({ state, runners, authorize, audit, save, skills }) {
   state.plugins ??= [];
   function runnerFor(id, organizationId) {
     const runner = state.runners.find((value) => value.id === id && value.organizationId === organizationId);
@@ -50,6 +50,21 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     const value = state.plugins.find((item) => item.id === id && item.organizationId === organizationId);
     if (!value) throw new Error('Plugin not found.');
     return value;
+  }
+  async function detach(plugin, command, actor) {
+    for (const rootId of plugin.skillRootIds ?? []) await skills.detach(rootId, command, actor);
+    plugin.skillRootIds = [];
+  }
+  /** Skill folders of the enabled plugins on a session's runner: every agent there can load their skills. */
+  /** Skills are snapshotted from the plugin's own runner, so every session in the organization gets them; the session's runner wins when a plugin is on several. */
+  function sessionSkillRoots(session) {
+    const organizationId = state.projects?.find((project) => project.id === session.projectId)?.organizationId;
+    const byName = new Map();
+    for (const plugin of state.plugins) {
+      if (!plugin.enabled || plugin.organizationId !== organizationId) continue;
+      if (!byName.has(plugin.name) || plugin.runnerId === session.runnerId) byName.set(plugin.name, plugin);
+    }
+    return [...byName.values()].flatMap((plugin) => plugin.skillRootIds ?? []);
   }
   async function command(command, actor) {
     const { organizationId } = await authorize(command, actor);
@@ -78,6 +93,9 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
         installedBy: actor.kind === 'user' ? actor.userId : actor.kind,
       };
       const replaced = existing && existing.digest !== record.digest ? { name: existing.name, digest: existing.digest } : undefined;
+      // A new revision lives in a new folder, so its skills are a new skill folder too.
+      if (existing?.skillRootIds?.length) await detach(existing, command, actor);
+      record.skillRootIds = record.enabled ? await skills.attach(record, result.record, command, actor) : [];
       if (existing) {
         Object.keys(existing).forEach((key) => delete existing[key]);
         Object.assign(existing, record);
@@ -89,12 +107,21 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     }
     const value = plugin(command.pluginId, organizationId);
     if (command.action === 'setPluginEnabled') {
-      value.enabled = command.enabled === true;
+      const enabled = command.enabled === true;
+      if (enabled !== value.enabled) {
+        if (enabled) {
+          const read = await runners.pluginStore(runnerFor(value.runnerId, organizationId), { operation: 'read', name: value.name, digest: value.digest });
+          if (read.status !== 'current') throw new Error('This plugin’s files changed or are missing on the runner. Add it again.');
+          value.skillRootIds = await skills.attach(value, read.record, command, actor);
+        } else await detach(value, command, actor);
+      }
+      value.enabled = enabled;
       await save();
       await audit(command, actor, value.enabled ? 'plugin.enable' : 'plugin.disable', value.id);
       return structuredClone(value);
     }
     if (command.action === 'removePlugin') {
+      await detach(value, command, actor);
       state.plugins = state.plugins.filter((item) => item !== value);
       await save();
       await audit(command, actor, 'plugin.remove', value.id);
@@ -105,5 +132,5 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     }
     throw new Error('Unknown plugin command.');
   }
-  return { command };
+  return { command, sessionSkillRoots };
 }
