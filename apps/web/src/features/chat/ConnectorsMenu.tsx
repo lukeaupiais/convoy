@@ -49,8 +49,10 @@ export function ConnectorsMenu({
       <div className="composer-popover-panel connectors-menu-panel" role="menu">
         <div className="connectors-menu-heading">Connectors</div>
         {withTools.map((plugin) => {
-          // A plugin's tools run where its files are, so a chat on another runner can't use them.
-          const elsewhere = plugin.runnerId !== session.runnerId;
+          // A plugin's tools run where its files are, so a chat on another runner can't use them,
+          // unless they come from a remote server people sign in to, which needs no files.
+          const elsewhere =
+            plugin.runnerId !== session.runnerId && !Object.keys(plugin.remoteServers ?? {}).length;
           const checked = !off.has(plugin.id);
           const signIn = Object.entries(signIns[plugin.id] ?? {}).find(
             ([, value]) => !value.connected,
