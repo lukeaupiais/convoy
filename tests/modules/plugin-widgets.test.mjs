@@ -13,7 +13,7 @@ function setup() {
       { name: 'delete_all', _meta: { ui: { visibility: ['model'] } } },
     ] } },
   };
-  const state = { plugins: [plugin], runners: [{ id: 'r1', enabled: true, organizationId: 'personal' }] };
+  const state = { plugins: [plugin], runners: [{ id: 'r1', enabled: true, organizationId: 'personal' }], projects: [{ id: 'p', organizationId: 'personal' }], tickets: [{ id: 7, projectId: 'p', title: 'Webhooks', status: 'Todo', priority: 'High' }] };
   const runners = {
     pluginStore: async (_runner, request) => {
       calls.push(request);
@@ -54,4 +54,18 @@ test('a widget runs read-only tools, asks for the rest, and never reaches model-
   await assert.rejects(coordinator.widgetCall(session, { callId: 'c1', name: 'nope' }), /doesn’t have/);
   plugin.enabled = false;
   await assert.rejects(coordinator.openWidget(session, 'c1'), /turned off/);
+});
+
+test("a plugin's ticket panel runs its tool with the ticket and opens the tool's widget", async () => {
+  const { coordinator, calls, plugin } = setup();
+  plugin.surfaces = { ticket: { server: 'linear', tool: 'list_issues', title: 'Linear' } };
+  const widget = await coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 });
+  assert.deepEqual(calls[0], { operation: 'call', name: 'linear', digest: 'd'.repeat(64), server: 'linear', tool: 'list_issues', args: { ticket: { id: 7, title: 'Webhooks', status: 'Todo', priority: 'High', projectId: 'p', description: '' } } });
+  assert.equal(calls[1].operation, 'resource');
+  assert.equal(widget.html, '<p>list</p>');
+  await assert.rejects(coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign' }), /Confirm/);
+  await coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign', confirmed: true });
+  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 8 }), /Ticket not found/);
+  delete plugin.surfaces;
+  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }), /no ticket panel/);
 });

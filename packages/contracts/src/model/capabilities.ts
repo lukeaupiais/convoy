@@ -85,6 +85,8 @@ export type InstalledPlugin = PluginContents & {
   skillRootIds?: string[];
   /** Tools each MCP server listed at install, or why it couldn't. */
   mcpTools?: Record<string, { tools?: PluginMcpTool[]; error?: string }>;
+  /** Convoy-only panels: a ticket panel drawn by one of its tools' widgets. */
+  surfaces?: { ticket?: { server: string; tool: string; title: string } };
 };
 
 export type PluginMcpTool = {

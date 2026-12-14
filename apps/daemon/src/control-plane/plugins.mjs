@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 
 export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin', 'setPluginEnabled'];
+export const pluginSurfaceCommands = ['openPluginSurface', 'callPluginSurfaceTool'];
 
 const text = (value, max) => typeof value === 'string' && value.length <= max ? value : undefined;
 
@@ -12,6 +13,15 @@ export function pluginSource(value) {
   if (value.kind === 'git' && text(value.url, 2000)) return { kind: 'git', url: value.url.trim(), ...(text(value.ref, 200) ? { ref: value.ref } : {}), ...(subdirectory ? { subdirectory } : {}) };
   if (value.kind === 'path' && text(value.path, 2000)) return { kind: 'path', path: value.path.trim(), ...(subdirectory ? { subdirectory } : {}) };
   throw new Error('Choose a git URL or a runner folder.');
+}
+
+/** Panels a plugin adds to Convoy's own pages, from extensions.dev.convoy.surfaces. */
+function surfaces(record) {
+  const ticket = record.convoy?.surfaces?.ticket;
+  if (!ticket || typeof ticket.tool !== 'string') return {};
+  const server = typeof ticket.server === 'string' ? ticket.server : Object.keys(record.mcpServers)[0];
+  if (!server || !Object.hasOwn(record.mcpServers, server)) return {};
+  return { ticket: { server, tool: ticket.tool, title: text(ticket.title, 80) ?? record.displayName ?? record.name } };
 }
 
 /** What the plugin page shows: the parts, not the code. */
@@ -31,6 +41,7 @@ function summary(record) {
     settings: Object.keys(record.userConfig ?? {}),
     hasExecutables: record.hasExecutables,
     diagnostics: record.diagnostics,
+    surfaces: surfaces(record),
   };
 }
 
@@ -86,44 +97,78 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     return { result, extension, plugin, runner };
   }
   const MAX_WIDGET = 5 * 1024 * 1024;
-  /** A widget's page and what it needs to start: the call's arguments and result (MCP Apps). */
-  async function openWidget(session, callId) {
-    const { result, extension, plugin, runner } = widgetSource(session, callId);
-    const read = await runners.pluginStore(runner, { operation: 'resource', name: plugin.name, digest: plugin.digest, server: extension.server, uri: extension.widget });
-    const content = read?.contents?.find((item) => item.uri === extension.widget) ?? read?.contents?.[0];
+  /** Reads a widget's page (MCP Apps) from the plugin's server and packs what the host needs to start it. */
+  async function widgetPage({ plugin, runner, server, uri, tool, args, result, isError }) {
+    const read = await runners.pluginStore(runner, { operation: 'resource', name: plugin.name, digest: plugin.digest, server, uri });
+    const content = read?.contents?.find((item) => item.uri === uri) ?? read?.contents?.[0];
     if (!content || !String(content.mimeType ?? '').startsWith('text/html')) throw new Error('The plugin didn’t return a page for this widget.');
     const html = typeof content.text === 'string' ? content.text : Buffer.from(String(content.blob ?? ''), 'base64').toString('utf8');
     if (!html || html.length > MAX_WIDGET) throw new Error('This widget’s page is empty or too large.');
     const ui = content._meta?.ui ?? {};
-    const requested = session.events.findLast((item) => item.type === 'tool_requested' && item.callId === callId);
     return {
       html,
       csp: ui.csp ?? {},
       permissions: ui.permissions ?? {},
       ...(typeof ui.prefersBorder === 'boolean' ? { prefersBorder: ui.prefersBorder } : {}),
       plugin: plugin.displayName ?? plugin.name,
-      tool: { name: extension.tool, ...(plugin.mcpTools?.[extension.server]?.tools?.find((tool) => tool.name === extension.tool) ?? {}) },
-      arguments: requested?.args ?? {},
-      result: result.output,
-      isError: result.isError === true,
+      tool: { name: tool, ...(plugin.mcpTools?.[server]?.tools?.find((item) => item.name === tool) ?? {}) },
+      arguments: args,
+      result,
+      isError,
     };
+  }
+  /** A widget's page and what it needs to start: the call's arguments and result. */
+  async function openWidget(session, callId) {
+    const { result, extension, plugin, runner } = widgetSource(session, callId);
+    const requested = session.events.findLast((item) => item.type === 'tool_requested' && item.callId === callId);
+    return widgetPage({ plugin, runner, server: extension.server, uri: extension.widget, tool: extension.tool, args: requested?.args ?? {}, result: result.output, isError: result.isError === true });
   }
   /**
    * A widget calling its own server's tools. Read-only tools run; anything else
    * needs the person's confirmation from the page around the widget.
    */
-  async function widgetCall(session, command) {
-    const { extension, plugin, runner } = widgetSource(session, command.callId);
-    const tool = plugin.mcpTools?.[extension.server]?.tools?.find((item) => item.name === command.name);
+  function callFromWidget({ plugin, runner, server, command, workingDirectory }) {
+    const tool = plugin.mcpTools?.[server]?.tools?.find((item) => item.name === command.name);
     if (!tool) throw new Error('This widget asked for a tool its plugin doesn’t have.');
     if (!(widgetMeta(tool).visibility ?? ['model', 'app']).includes('app')) throw new Error('This tool isn’t available to widgets.');
     if (tool.annotations?.readOnlyHint !== true && command.confirmed !== true) throw new Error('Confirm before the widget runs this tool.');
     if (JSON.stringify(command.arguments ?? {}).length > 40000) throw new Error('Widget tool arguments are too large.');
-    const here = session.runnerId === runner.id && session.workspace?.path;
     return runners.pluginStore(runner, {
-      operation: 'call', name: plugin.name, digest: plugin.digest, server: extension.server, tool: tool.name, args: command.arguments ?? {},
-      ...(here ? { workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.') } : {}),
+      operation: 'call', name: plugin.name, digest: plugin.digest, server, tool: tool.name, args: command.arguments ?? {},
+      ...(workingDirectory ? { workingDirectory } : {}),
     });
+  }
+  async function widgetCall(session, command) {
+    const { extension, plugin, runner } = widgetSource(session, command.callId);
+    const here = session.runnerId === runner.id && session.workspace?.path;
+    return callFromWidget({ plugin, runner, server: extension.server, command, workingDirectory: here ? posix.resolve(session.workspace.path, session.workingDirectory ?? '.') : undefined });
+  }
+  /**
+   * Convoy-only: a plugin can put a panel on tickets (extensions.dev.convoy.surfaces.ticket).
+   * Convoy calls its tool with the ticket and shows the tool's widget in the ticket.
+   */
+  function surfaceSource(command) {
+    const ticket = state.tickets?.find((item) => item.id === command.ticketId);
+    if (!ticket) throw new Error('Ticket not found.');
+    const organizationId = state.projects?.find((project) => project.id === ticket.projectId)?.organizationId ?? 'personal';
+    const plugin = state.plugins.find((item) => item.id === command.pluginId && item.organizationId === organizationId);
+    const surface = plugin?.surfaces?.ticket;
+    if (!plugin?.enabled || !surface) throw new Error('This plugin has no ticket panel.');
+    const runner = state.runners.find((item) => item.id === plugin.runnerId);
+    if (!runner) throw new Error('The runner with this plugin is gone.');
+    return { ticket, plugin, surface, runner };
+  }
+  async function openSurface(command) {
+    const { ticket, plugin, surface, runner } = surfaceSource(command);
+    const uri = widgetMeta(plugin.mcpTools?.[surface.server]?.tools?.find((item) => item.name === surface.tool)).resourceUri;
+    if (typeof uri !== 'string' || !uri.startsWith('ui://')) throw new Error('This plugin’s ticket panel has no page.');
+    const args = { ticket: { id: ticket.id, title: ticket.title, status: ticket.status, priority: ticket.priority, projectId: ticket.projectId, description: ticket.description ?? '' } };
+    const result = await runners.pluginStore(runner, { operation: 'call', name: plugin.name, digest: plugin.digest, server: surface.server, tool: surface.tool, args });
+    return widgetPage({ plugin, runner, server: surface.server, uri, tool: surface.tool, args, result, isError: result?.isError === true });
+  }
+  async function surfaceCall(command) {
+    const { plugin, surface, runner } = surfaceSource(command);
+    return callFromWidget({ plugin, runner, server: surface.server, command });
   }
   async function command(command, actor) {
     const { organizationId } = await authorize(command, actor);
@@ -193,5 +238,5 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     }
     throw new Error('Unknown plugin command.');
   }
-  return { command, sessionSkillRoots, openWidget, widgetCall };
+  return { command, sessionSkillRoots, openWidget, widgetCall, openSurface, surfaceCall };
 }

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
-import type { PluginWidget as Widget, RuntimeAction, Session } from '../../shared/api/runtime';
+import type { PluginWidget as Widget } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import './plugin-widget.css';
 
-type Send = (action: RuntimeAction, input?: object) => Promise<{ result?: unknown }>;
 type Message = {
   jsonrpc?: string;
   id?: number | string;
@@ -57,15 +56,18 @@ export function widgetDocument(widget: Widget) {
  * storage or page, and talks to Convoy only through the messages below.
  */
 export function PluginWidget({
-  session,
-  callId,
-  send,
+  id,
+  load,
+  call,
   onMessage,
 }: {
-  session: Session;
-  callId: string;
-  send: Send;
-  onMessage: (text: string) => void;
+  /** Changes when the widget is for something else, such as another tool call. */
+  id: string;
+  load: () => Promise<Widget>;
+  /** Runs one of the plugin's tools for the widget; `confirmed` once the person allowed it. */
+  call: (name: string, args: unknown, confirmed: boolean) => Promise<unknown>;
+  /** Where a message the widget writes for the agent goes; left out where there's no chat. */
+  onMessage?: (text: string) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [widget, setWidget] = useState<Widget | null>(null);
@@ -77,15 +79,15 @@ export function PluginWidget({
 
   useEffect(() => {
     let live = true;
-    send('openPluginWidget', { callId })
-      .then((value) => live && setWidget(value.result as Widget))
+    load()
+      .then((value) => live && setWidget(value))
       .catch((caught) => live && setError(errorMessage(caught)));
     return () => {
       live = false;
     };
-    // The page is fetched once per result; a new session object doesn't change it.
+    // The page is fetched once per widget.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.id, callId]);
+  }, [id]);
 
   const post = (message: object) =>
     frame.current?.contentWindow?.postMessage({ jsonrpc: '2.0', ...message }, '*');
@@ -101,7 +103,7 @@ export function PluginWidget({
             hostInfo: { name: 'Convoy', version: '1' },
             hostCapabilities: { openLinks: {}, serverTools: {}, logging: {} },
             hostContext: {
-              toolInfo: { id: callId, tool: widget!.tool },
+              toolInfo: { id, tool: widget!.tool },
               theme: 'light',
               displayMode: modeRef.current,
               availableDisplayModes: ['inline', 'fullscreen'],
@@ -115,15 +117,8 @@ export function PluginWidget({
         case 'tools/call': {
           // Read-only tools just run; Convoy says when a tool needs the person's yes first.
           const name = String(params.name ?? '');
-          const call = (confirmed: boolean) =>
-            send('callPluginWidgetTool', {
-              callId,
-              name,
-              arguments: params.arguments ?? {},
-              confirmed,
-            });
           try {
-            return (await call(false)).result;
+            return await call(name, params.arguments ?? {}, false);
           } catch (caught) {
             if (!/Confirm before/.test(errorMessage(caught))) throw caught;
           }
@@ -132,10 +127,11 @@ export function PluginWidget({
             danger: false,
           });
           if (!allowed) throw new Error('You didn’t allow this.');
-          return (await call(true)).result;
+          return call(name, params.arguments ?? {}, true);
         }
         case 'ui/message': {
           const content = params.content as { type?: string; text?: string } | undefined;
+          if (!onMessage) throw new Error('There’s no chat here to send a message to.');
           if (content?.type === 'text' && content.text) onMessage(content.text);
           return {};
         }
@@ -184,7 +180,7 @@ export function PluginWidget({
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [widget, callId]);
+  }, [widget, id]);
 
   function toggle() {
     const next = mode === 'inline' ? 'fullscreen' : 'inline';

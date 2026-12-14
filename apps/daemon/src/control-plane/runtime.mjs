@@ -81,7 +81,7 @@ import {
 import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
-import { createPluginCoordinator, pluginCommands } from './plugins.mjs';
+import { createPluginCoordinator, pluginCommands, pluginSurfaceCommands } from './plugins.mjs';
 import { createPluginCatalogs, pluginCatalogCommands } from './plugin-catalogs.mjs';
 import { stepMessage } from './step-message.mjs';
 import { createPresence } from './presence.mjs';
@@ -107,6 +107,7 @@ const orchestrationCommands = [
   ...skillSourceCommands,
   ...pluginCommands,
   ...pluginCatalogCommands,
+  ...pluginSurfaceCommands,
   'setPresence',
   'createConnectionCode',
   'disconnectConnectedApp',
@@ -4045,6 +4046,11 @@ export async function createRuntime({
       // Not queued: cloning a plugin can take a minute, and its state change is one synchronous step.
       if (pluginCommands.includes(command.action)) return plugins.command(command, authenticatedPrincipal);
       if (pluginCatalogCommands.includes(command.action)) return pluginCatalogs.command(command, authenticatedPrincipal);
+      // A plugin's ticket panel: whoever may work on the ticket may open it.
+      if (pluginSurfaceCommands.includes(command.action))
+        return commandAuthorization
+          .authorize(command, authenticatedPrincipal)
+          .then(() => (command.action === 'openPluginSurface' ? plugins.openSurface(command) : plugins.surfaceCall(command)));
       if (
         [
           'stop',
