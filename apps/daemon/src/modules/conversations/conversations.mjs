@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { requiredText as text } from '../../shared/validation.mjs';
-import { projectStatuses } from '../work/source-statuses.mjs';
+import { projectStatuses } from '../work/index.mjs';
 
 export function createConversations({ state, catalog, save, event, makeSession, busy, start, pinInstructions, validateBinding, authorizeStart, initializeWorkspace = () => {}, ticketCommand = command => catalog.command(command), archiveWorkflowRun = () => {}, dropCheckpoints = () => {} }) {
   state.conversations ??= [];
