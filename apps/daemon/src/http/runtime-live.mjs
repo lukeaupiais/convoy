@@ -6,6 +6,29 @@ const coalesceMs = 100;
 const refreshMs = 15000;
 const maxViews = 4;
 const viewPattern = /^(full|overview|attention|session:(\d{1,10}|chat-[a-f0-9-]{36}))$/;
+// A read is shared by every connection showing the same view to the same person until the
+// next change, so each change costs one snapshot per distinct view, not one per open tab.
+// Clock-driven values (lease expiry) are why a shared read still goes stale after a while.
+const sharedReadMs = 1000;
+const sharedReads = new WeakMap();
+
+function sharedReader(runtime) {
+  let reads = sharedReads.get(runtime);
+  if (!reads) {
+    const fresh = new Map();
+    runtime.subscribe((change) => {
+      if (change.type === 'change') fresh.clear();
+    });
+    sharedReads.set(runtime, (reads = fresh));
+  }
+  return (key, read) => {
+    const cached = reads.get(key);
+    if (cached && Date.now() - cached.at < sharedReadMs) return cached.result;
+    const result = read().then((state) => (state ? { state, encoded: encode(state) } : null));
+    reads.set(key, { at: Date.now(), result });
+    return result;
+  };
+}
 
 export function parseLiveViews(values) {
   const views = [...new Set(values.length ? values : ['full'])];
@@ -14,14 +37,20 @@ export function parseLiveViews(values) {
 }
 
 export async function runtimeLive(req, res, runtime, { views, client, principal }) {
+  const shared = sharedReader(runtime);
   const readers = views.map((view) => {
     const id = view.startsWith('session:') ? view.slice('session:'.length) : undefined;
     const options = ['overview', 'attention'].includes(view) ? { view } : {};
+    const key = JSON.stringify([principal ?? null, client ?? null, view]);
     // One unreadable view (a deleted session) must not take the others down.
-    return { view, read: () => runtime.snapshot(id, client, principal, options).catch(() => null) };
+    return { view, read: () => shared(key, () => runtime.snapshot(id, client, principal, options).catch(() => null)) };
   });
-  const readAll = () => Promise.all(readers.map((reader) => reader.read()));
-  let states = await readAll();
+  let reads = await Promise.all(readers.map((reader) => reader.read()));
+  const readAll = async () => {
+    reads = await Promise.all(readers.map((reader) => reader.read()));
+    return reads.map((read) => read?.state ?? null);
+  };
+  let states = reads.map((read) => read?.state ?? null);
   if (states.every((state) => !state)) return false;
   if (req.destroyed || res.destroyed) return true;
   res.writeHead(200, {
@@ -31,7 +60,7 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders();
-  const sent = states.map((state) => (state ? encode(state) : null));
+  const sent = reads.map((read) => read?.encoded ?? null);
   const frame = (index) =>
     states[index]
       ? ['snapshot', { view: readers[index].view, state: states[index] }]
@@ -78,7 +107,7 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
       if (blocked) stale = true;
       else
         states.forEach((state, index) => {
-          const next = state ? encode(state) : null;
+          const next = reads[index]?.encoded ?? null;
           if (!next || !sent[index]) {
             if (Boolean(next) !== Boolean(sent[index])) write(...frame(index));
           } else {

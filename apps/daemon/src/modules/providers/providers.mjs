@@ -17,6 +17,8 @@ function digest(value) {
   return `sha256:${createHash('sha256').update(canonical(value)).digest('hex')}`;
 }
 
+const SNAPSHOT_OUTCOMES = 100;
+
 function clone(value) {
   return structuredClone(value);
 }
@@ -598,9 +600,10 @@ export function createProviders({
           estimatedCostUsd > constraints.remainingBudgetUsd
         )
           continue;
+        const grantsById = new Map(state.providerGrants.map((grant) => [grant.id, grant]));
         const spend = state.providerOutcomes.reduce(
           (totals, outcome) => {
-            const outcomeGrant = state.providerGrants.find((grant) => grant.id === outcome.grantId);
+            const outcomeGrant = grantsById.get(outcome.grantId);
             if (!outcomeGrant || outcomeGrant.organizationId !== context.organizationId)
               return totals;
             const cost = costOf(outcome);
@@ -957,8 +960,11 @@ export function createProviders({
         modelRoutes: state.modelRoutes
           .filter((route) => belongs(route) && routeIds.has(route.id))
           .map(clone),
+        // Only the latest outcomes: every model call adds one, and the full history went to
+        // every open page (megabytes, resent whole on each call) though no page shows it.
         providerOutcomes: state.providerOutcomes
           .filter((outcome) => belongs(outcome) && grantIds.has(outcome.grantId))
+          .slice(-SNAPSHOT_OUTCOMES)
           .map(clone),
       };
     },
