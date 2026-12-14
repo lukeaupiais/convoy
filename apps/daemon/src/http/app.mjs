@@ -273,9 +273,12 @@ export function createApp({
         }
         try {
           if (req.url === '/api/runtime') {
-            // A plugin sign-in returns to the page that started it; the browser's Origin (already checked) says which.
+            // A plugin sign-in returns to the page that started it. The dev proxy passes the browser's
+            // origin along; only an allowed origin or this computer's own (loopback) is used.
             if (value?.action === 'startPluginSignIn') {
-              if (req.headers.origin) value.origin = req.headers.origin;
+              const web = req.headers['x-convoy-web-origin'] ?? req.headers.origin;
+              const trusted = typeof web === 'string' && (matches(access.origin, web) || /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(web));
+              if (trusted) value.origin = web;
               else delete value.origin;
             }
             if (

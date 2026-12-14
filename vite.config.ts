@@ -54,7 +54,9 @@ export default defineConfig({
         target: 'http://127.0.0.1:4317',
         changeOrigin: true,
         configure(proxy) {
-          proxy.on('proxyReq', (request) => {
+          proxy.on('proxyReq', (request, incoming) => {
+            // Plugin sign-ins return to the page the person is on, so the daemon needs it.
+            if (incoming.headers.origin) request.setHeader('x-convoy-web-origin', incoming.headers.origin);
             request.setHeader('origin', 'http://127.0.0.1:4317');
           });
         },
