@@ -225,6 +225,7 @@ export async function createRuntime({
   workflowEvents = [],
   connectorOrigin,
   fetchClientMetadata,
+  signInRelay,
   clock = () => Date.now(),
 }) {
   if (!persistence?.store || !persistence?.contextFiles || !persistence?.commandLogs)
@@ -1020,6 +1021,7 @@ export async function createRuntime({
     audit: pluginAudit,
     save: () => store.save(),
     refreshTools: (plugin, server, token) => plugins.refreshTools(plugin, server, token),
+    relay: signInRelay,
   });
   const plugins = createPluginCoordinator({
     state,

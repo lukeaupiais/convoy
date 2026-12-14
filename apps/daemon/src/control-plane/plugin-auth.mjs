@@ -11,14 +11,18 @@ const REFRESH_EARLY_MS = 60 * 1000;
  * Signs people in to plugins' remote MCP servers (OAuth 2.1 with PKCE, as MCP
  * specifies): each person connects their own account, and Convoy keeps their
  * tokens sealed and refreshes them. The server's own metadata says where to
- * sign in; the app identity (client) comes from the workspace, the plugin, or
- * dynamic registration, in that order.
+ * sign in; the app identity (client) comes from the workspace, the plugin, dynamic
+ * registration, or Convoy's shared sign-in relay, in that order. The relay serves
+ * services, like Google, that let no app register itself: it holds one shared app,
+ * so Connect works without the workspace creating one.
  */
-export function createPluginAuth({ state, sealer, request = globalThis.fetch, now = Date.now, principalKey, authorizeMember, authorizeAdmin, audit, save, refreshTools }) {
+export function createPluginAuth({ state, sealer, request = globalThis.fetch, now = Date.now, principalKey, authorizeMember, authorizeAdmin, audit, save, refreshTools, relay }) {
   state.pluginGrants ??= [];
   state.pluginSignInClients ??= [];
   const pending = new Map();
   const metadata = new Map();
+  const relayOrigin = typeof relay === 'string' && relay ? relay.replace(/\/$/, '') : undefined;
+  let relayProviders;
 
   async function getJson(url) {
     const response = await request(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
@@ -55,6 +59,23 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     return found;
   }
 
+  /** The relay's endpoints for an issuer, when a relay is set and serves it. */
+  async function relayFor(issuer) {
+    if (!relayOrigin) return undefined;
+    if (!relayProviders || relayProviders.expiresAt < now()) {
+      const found = await getJson(`${relayOrigin}/providers`).catch(() => undefined);
+      relayProviders = { list: Array.isArray(found?.providers) ? found.providers : [], expiresAt: now() + (found ? 60 * 60 * 1000 : 60 * 1000) };
+    }
+    const match = relayProviders.list.find((item) => item.issuer === issuer);
+    return match && { clientId: 'convoy', authorizationEndpoint: match.authorization_endpoint, tokenEndpoint: match.token_endpoint, shared: true };
+  }
+  /** Whether Connect will use the shared relay for this server, from what is already known (no network). */
+  function sharedFor(url) {
+    const found = metadata.get(url);
+    if (!relayOrigin || !found) return false;
+    return Boolean(relayProviders?.list.some((item) => item.issuer === found.issuer));
+  }
+
   function pluginFor(pluginId, organizationId) {
     const plugin = state.plugins.find((item) => item.id === pluginId && item.organizationId === organizationId);
     if (!plugin) throw new Error('Plugin not found.');
@@ -74,8 +95,11 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     if (saved) return { clientId: saved.clientId, ...(saved.secret ? { clientSecret: sealer.unseal(saved.secret, `plugin-client:${saved.id}`) } : {}) };
     const own = remote(plugin, server).oauth ?? {};
     if (!placeholder(own.clientId)) return { clientId: own.clientId, ...(!placeholder(own.clientSecret) ? { clientSecret: own.clientSecret } : {}) };
-    if (!found.registrationEndpoint)
+    if (!found.registrationEndpoint) {
+      const shared = await relayFor(found.issuer);
+      if (shared) return shared;
       throw Object.assign(new Error('This plugin needs a sign-in app first. A workspace admin adds its client ID in Settings > Plugins.'), { code: 'PLUGIN_CLIENT_NEEDED' });
+    }
     const response = await request(found.registrationEndpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -91,8 +115,8 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     return { clientId: record.clientId, ...(registered.client_secret ? { clientSecret: registered.client_secret } : {}) };
   }
 
-  async function tokenRequest(found, body) {
-    const response = await request(found.tokenEndpoint, {
+  async function tokenRequest(found, app, body) {
+    const response = await request(app.tokenEndpoint ?? found.tokenEndpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
       body: new URLSearchParams(Object.entries(body).filter(([, value]) => value !== undefined)).toString(),
@@ -119,15 +143,15 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     const redirectUri = `${command.origin}/`;
     const found = await discover(server.url);
     if (!found) throw new Error('This plugin’s server doesn’t offer a sign-in.');
-    const { clientId } = await client(plugin, command.server, found, redirectUri);
+    const app = await client(plugin, command.server, found, redirectUri);
     const verifier = base64url(randomBytes(32));
     const id = `cps_${base64url(randomBytes(24))}`;
     for (const [key, value] of pending) if (value.expiresAt < now()) pending.delete(key);
     pending.set(id, { pluginId: plugin.id, organizationId, server: command.server, principal: principalKey(actor), verifier, redirectUri, expiresAt: now() + PENDING_MS });
-    const url = new URL(found.authorizationEndpoint);
+    const url = new URL(app.authorizationEndpoint ?? found.authorizationEndpoint);
     const params = {
       response_type: 'code',
-      client_id: clientId,
+      client_id: app.clientId,
       redirect_uri: redirectUri,
       state: id,
       code_challenge: base64url(createHash('sha256').update(verifier).digest()),
@@ -150,7 +174,7 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     const server = remote(plugin, flow.server);
     const found = await discover(server.url);
     const app = await client(plugin, flow.server, found, flow.redirectUri);
-    const value = await tokenRequest(found, {
+    const value = await tokenRequest(found, app, {
       grant_type: 'authorization_code', code: command.code, redirect_uri: flow.redirectUri, code_verifier: flow.verifier,
       client_id: app.clientId, client_secret: app.clientSecret, resource: found.resource,
     });
@@ -183,7 +207,7 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     if (!saved.refresh) throw new Error(`Your sign-in to ${plugin.displayName ?? plugin.name} expired. Connect it again.`);
     const found = await discover(config.url);
     const app = await client(plugin, server, found, '');
-    const value = await tokenRequest(found, { grant_type: 'refresh_token', refresh_token: saved.refresh, client_id: app.clientId, client_secret: app.clientSecret, resource: found.resource })
+    const value = await tokenRequest(found, app, { grant_type: 'refresh_token', refresh_token: saved.refresh, client_id: app.clientId, client_secret: app.clientSecret, resource: found.resource })
       .catch(() => { throw new Error(`Your sign-in to ${plugin.displayName ?? plugin.name} expired. Connect it again.`); });
     store(grant, value, saved.refresh);
     await save();
@@ -226,7 +250,13 @@ export function createPluginAuth({ state, sealer, request = globalThis.fetch, no
     return Object.fromEntries(Object.keys(plugin.remoteServers ?? {}).map((server) => {
       const grant = grantFor(plugin.id, server, principalKey(actor));
       const saved = clientRecord(plugin, server);
-      return [server, { connected: Boolean(grant), ...(grant?.connectedAt ? { connectedAt: grant.connectedAt } : {}), clientConfigured: Boolean(saved && !saved.registered) }];
+      const url = plugin.remoteServers[server].url;
+      // Learn in the background whether the relay serves this server, so the next snapshot can say so.
+      if (relayOrigin && (!metadata.has(url) || !relayProviders)) void discover(url).then((found) => found && relayFor(found.issuer)).catch(() => {});
+      return [server, {
+        connected: Boolean(grant), ...(grant?.connectedAt ? { connectedAt: grant.connectedAt } : {}),
+        clientConfigured: Boolean(saved && !saved.registered), sharedSignIn: sharedFor(url),
+      }];
     }));
   }
 

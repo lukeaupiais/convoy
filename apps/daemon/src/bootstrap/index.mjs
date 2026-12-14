@@ -140,6 +140,8 @@ async function main() {
     deployment,
     connectorOrigin: configuration.connector?.origin,
     fetchClientMetadata: createClientMetadataFetcher(),
+    // Convoy's shared sign-in relay (apps/signin-relay): one-click sign-in to services like Google.
+    signInRelay: process.env.CONVOY_SIGNIN_RELAY,
     providerAdapters,
     credentialBrokerFactory: ({ authorize, resolveSubscription }) =>
       createCredentialBroker(join(root, 'credentials'), { authorize, resolveSubscription }),

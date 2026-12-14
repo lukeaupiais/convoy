@@ -91,7 +91,13 @@ export function PluginSignIns({
                   </form>
                 ) : (
                   <>
-                    <span>{status.clientConfigured ? 'Set by this workspace' : 'Not set'}</span>
+                    <span>
+                      {status.clientConfigured
+                        ? 'Set by this workspace'
+                        : status.sharedSignIn
+                          ? 'Convoy’s shared sign-in'
+                          : 'Not set'}
+                    </span>
                     <button
                       type="button"
                       className="secondary"
@@ -124,8 +130,9 @@ export function PluginSignIns({
         })}
       </dl>
       <p className="plugin-note">
-        Each person connects their own account. If Connect says the plugin needs a sign-in app,
-        create an OAuth client with the service and set its client ID here.
+        Each person connects their own account. Services Convoy’s shared sign-in covers need no
+        setup. For others, if Connect says the plugin needs a sign-in app, create an OAuth client
+        with the service and set its client ID here.
       </p>
     </>
   );

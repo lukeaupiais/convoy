@@ -91,7 +91,13 @@ export type InstalledPlugin = PluginContents & {
   remoteServers?: Record<string, { url: string; scopes?: string[] }>;
 };
 
-export type PluginSignIn = { connected: boolean; connectedAt?: string; clientConfigured: boolean };
+export type PluginSignIn = {
+  connected: boolean;
+  connectedAt?: string;
+  clientConfigured: boolean;
+  /** Connect uses Convoy's shared sign-in relay, so the workspace needs no sign-in app. */
+  sharedSignIn?: boolean;
+};
 
 export type PluginMcpTool = {
   name: string;
