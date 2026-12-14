@@ -238,7 +238,15 @@ function submissionEvidence({ confirmationTexts, errorTexts }) {
     return '';
   }
   const active = document.activeElement;
+  const humanChallenge = /\b(?:verify (?:that )?you are human|confirm (?:that )?you are human|solve (?:the )?captcha|i(?:'m| am) not a robot|verifique que (?:você )?é humano)\b/i.test(text);
+  const mailed = /\b(?:(?:sent|emailed|enviamos|enviado)\b.{0,90}\b(?:code|código)\b.{0,110}\b(?:e-?mail|@)|(?:code|código)\b.{0,50}\b(?:sent|enviado)\b.{0,100}\b(?:e-?mail|@)|emailed (?:you )?(?:a |the )?(?:verification |security )?code)\b/i.test(text);
+  const visibleCode = [...document.querySelectorAll('input:not([type=hidden]):not([disabled])')].some(input =>
+    input.getClientRects().length > 0 && (input.autocomplete === 'one-time-code' ||
+      /(?:verification|security|confirmation|email) code|código/i.test(
+        [input.getAttribute('aria-label'), input.placeholder, ...Array.from(input.labels ?? [], label => label.innerText)].join(' '),
+      )));
   return {
+    humanChallenge, emailChallenge: mailed && visibleCode,
     confirmation: excerpt(confirmationTexts),
     error: excerpt(errorTexts),
     validation: active?.matches(':invalid') ? String(active.validationMessage ?? '').slice(0, 160) : '',
@@ -414,7 +422,7 @@ export function createAgentBrowser({
 
   const element = (page, ref) => page.locator(`[data-convoy-ref="${Number(ref)}"]`);
 
-  async function submitForm(key, args, gates, { beforeClick, signal }) {
+  async function submitForm(key, args, gates, { beforeClick, signal, emailChallengeUrl }) {
     const entry = pages.get(key);
     if (!entry?.page || entry.page.url() === 'about:blank') throw new Error('Read the application form first.');
     const page = entry.page;
@@ -430,11 +438,22 @@ export function createAgentBrowser({
     const button = element(page, args.ref).and(page.getByRole('button', { name: args.label, exact: true }));
     const startingUrl = page.url();
     const initial = await page.evaluate(submissionEvidence, evidence);
-    if (initial.confirmation || initial.error) {
+    if (emailChallengeUrl) {
+      if (startingUrl !== emailChallengeUrl || initial.humanChallenge || !initial.emailChallenge || initial.confirmation)
+        throw new Error('The original email verification form is no longer visible.');
+      if (!/^(?:verify|confirm)(?: (?:email(?: address)?|code|verification code))?$|^(?:verificar|confirmar)(?: (?:e-mail|email|código))?$/i.test(args.label))
+        throw new Error('Use the dedicated email verification button.');
+    } else if (initial.confirmation || initial.error || initial.humanChallenge || initial.emailChallenge) {
       return { status: 'blocked', url: startingUrl, title: await page.title(),
         text: initial.error || 'Confirmation text was already visible before clicking. Reconcile the form first.' };
     }
+    const codeField = emailChallengeUrl && element(page, args.codeRef).and(
+      page.locator('input[autocomplete="one-time-code"]').or(
+        page.getByLabel(/(?:verification|security|confirmation|email) code|código/i).and(page.locator('input')),
+      ),
+    );
     await button.click({ trial: true, timeout: 3000 });
+    if (codeField && !(await codeField.isVisible())) throw new Error('Read the visible email code field first.');
     if (entry.page !== page || startingUrl !== page.url() || entry.blocked)
       throw new Error('The form changed before submission. Read it again.');
     if (signal?.aborted) throw new Error('Submission stopped before clicking.');
@@ -442,11 +461,21 @@ export function createAgentBrowser({
     let result = { status: 'unconfirmed', text: 'No receipt was verified. Check the employer site before any retry.' };
     try {
       if (!signal?.aborted && entry.page === page && startingUrl === page.url()) {
-        await button.click({ timeout: 5000, noWaitAfter: true });
+        if (codeField) await codeField.fill(args.code, { timeout: 3000 });
+        if (startingUrl === page.url()) await button.click({ timeout: 5000, noWaitAfter: true });
         const expires = Date.now() + (args.timeoutSeconds ?? 20) * 1000;
         while (!signal?.aborted && !entry.blocked && !entry.localError && Date.now() < expires) {
           const visible = await entry.page.evaluate(submissionEvidence, evidence).catch(() => null);
-          if (visible?.error || visible?.validation) {
+          if (!emailChallengeUrl && visible?.humanChallenge) {
+            result = { status: 'awaiting_human', text: 'The site requires human verification.' };
+            break;
+          }
+          const sameOrigin = new URL(entry.page.url()).origin === new URL(startingUrl).origin;
+          if (!emailChallengeUrl && sameOrigin && visible?.emailChallenge && !visible.confirmation) {
+            result = { status: 'awaiting_email_code', text: 'The application site sent an email verification code.' };
+            break;
+          }
+          if (visible?.validation || (visible?.error && (!emailChallengeUrl || !visible.emailChallenge))) {
             result = { status: 'blocked', text: visible.error || visible.validation };
             break;
           }

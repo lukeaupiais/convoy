@@ -74,3 +74,73 @@ test('a browser submission with an uncertain response is never dispatched again 
   assert.equal(results[1].alreadyAttempted, true);
   assert.equal(results[1].status, 'unconfirmed');
 });
+
+test('an email challenge permits verification once and keeps ordinary form mutations locked', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-browser-email-'));
+  const results = [];
+  const dispatched = [];
+  const submit = { ref: 2, label: 'Submit application', confirmationTexts: ['Thank you for applying'] };
+  const verify = { codeRef: 1, code: '736214', ref: 2, label: 'Verify email' };
+  const calls = [
+    ['browser_verify_email', verify],
+    ['browser_submit_form', submit],
+    ['browser_fill', { fields: [{ ref: 1, text: 'other value' }] }],
+    ['browser_verify_email', verify],
+    ['browser_verify_email', verify],
+    ['browser_submit_form', submit],
+  ];
+  let request = 0;
+  const runtime = await createRuntime({
+    directory, models: [{ id: 'fixture' }],
+    auth: { token: async () => 'fixture', status: async () => ({ connected: true }) },
+    browser: {
+      frame() {},
+      async close() {},
+      async closeAll() {},
+      async submitForm(_key, args, _gates, { beforeClick, emailChallengeUrl }) {
+        await beforeClick();
+        dispatched.push(args.label);
+        const url = 'https://jobs.example.com/confirm';
+        if (!emailChallengeUrl) return { status: 'awaiting_email_code', url, text: 'Check your email' };
+        assert.equal(emailChallengeUrl, url);
+        assert.deepEqual(args.confirmationTexts, submit.confirmationTexts);
+        return { status: 'confirmed', url, text: 'Thank you for applying' };
+      },
+    },
+    async *generate(input) {
+      if (request) {
+        const result = input.prompt.messages.findLast(message => message.role === 'toolResult');
+        results.push(JSON.parse(result.content[0].text));
+      }
+      const next = calls[request++];
+      const content = next
+        ? [{ type: 'toolCall', id: `test-${request}`, name: next[0], arguments: next[1] }]
+        : [{ type: 'text', text: 'Application confirmed.' }];
+      yield { type: 'result', message: { role: 'assistant', content, timestamp: Date.now(), stopReason: 'stop' } };
+    },
+  });
+  t.after(async () => {
+    await runtime.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const act = (action, input = {}) => runtime.command({ action, client: 'browser-submit-test', ...input });
+  const profile = await act('publishProfile', {
+    id: 'email-test', name: 'Email test', tools: ['convoy.browser_submit_form', 'convoy.browser_verify_email', 'convoy.browser_fill'], skills: [],
+  });
+  const { sessionId } = await act('createConversation', { requestId: 'email-test', projectId: 'agent-platform', placement: { mode: 'none' } });
+  await act('claim', { sessionId });
+  await act('setCapabilityProfile', { sessionId, profile: { id: profile.id, version: profile.version } });
+  await act('setChatAccess', { sessionId, access: { files: 'read', internet: 'sites', approvals: 'never' } });
+  await act('sendMessage', { sessionId, requestId: 'apply', text: 'Submit the fixture form.', model: 'fixture', mode: 'queue' });
+  for (let i = 0; i < 250 && results.length < calls.length; i++) await setTimeout(10);
+  assert.deepEqual(dispatched, ['Submit application', 'Verify email']);
+  assert.match(results[0].error, /no fresh, unused email challenge/i);
+  assert.equal(results[1].status, 'awaiting_email_code');
+  assert.match(results[2].error, /submission was attempted/i);
+  assert.equal(results[3].status, 'confirmed');
+  assert.match(results[4].error, /no fresh, unused email challenge/i);
+  assert.equal(results[5].alreadyAttempted, true);
+  const events = (await runtime.snapshot(sessionId)).sessions[0].events;
+  assert.ok(events.filter(e => e.type === 'tool_requested' && e.tool === 'browser_verify_email')
+    .every(e => e.args.code === '[redacted]'));
+});

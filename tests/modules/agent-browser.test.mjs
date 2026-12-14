@@ -404,3 +404,34 @@ test('Yes and No buttons show the question they answer', { skip: !chromium }, as
     '[3] button "Submit"',
   ]);
 });
+
+test('an emailed application code can be verified on the original submission without another application POST',
+  { skip: !chromium }, async t => {
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    const posted = [];
+    const gates = { allow: () => false, local: async request => {
+      if (request.path === '/apply') return page('<form method="post" action="/challenge"><button>Submit application</button></form>');
+      posted.push(request.path);
+      if (request.path === '/challenge') return page(`<p>We sent a verification code to your email address.</p>
+        <form method="post" action="/verify"><label>Email verification code <input autocomplete="one-time-code" name="code"></label>
+        <button>Verify email</button><button>Submit application</button></form>`);
+      assert.equal(request.path, '/verify');
+      assert.equal(Buffer.from(request.body, 'base64').toString(), 'code=736214');
+      return page('<p>Thank you for applying. Receipt TEST-736.</p>');
+    } };
+    const key = 'application-email-code';
+    await browser.open(key, 'http://localhost:3000/apply', gates);
+    const opts = { ref: 1, label: 'Submit application', confirmationTexts: ['Thank you for applying'], timeoutSeconds: 2 };
+    const checkpoint = { beforeClick: async () => {} };
+    const challenge = await browser.submitForm(key, opts, gates, checkpoint);
+    assert.equal(challenge.status, 'awaiting_email_code');
+    await browser.read(key, gates);
+    const verification = { ...opts, ref: 2, label: 'Verify email', codeRef: 1, code: '736214' };
+    const email = { ...checkpoint, emailChallengeUrl: challenge.url };
+    await assert.rejects(browser.submitForm(key, { ...verification, ref: 3, label: 'Submit application' }, gates, email));
+    const result = await browser.submitForm(key, verification, gates, email);
+    assert.equal(result.status, 'confirmed');
+    assert.match(result.text, /Receipt TEST-736/);
+    assert.deepEqual(posted, ['/challenge', '/verify']);
+  });

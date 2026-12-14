@@ -130,12 +130,32 @@ export function createAgentExecution({
         async beforeClick() {
           if (signal?.aborted || s.browser?.control === 'you' || s.browserFormSubmission)
             throw new Error('Submission is no longer available. Inspect the browser before continuing.');
-          s.browserFormSubmission = { at: now() };
+          s.browserFormSubmission = { at: now(), confirmationTexts: args.confirmationTexts };
           s.inFlightTool = { name: 'browser_submit_form', callId, mutating: true };
           await store.save();
         },
       });
       if (s.browserFormSubmission) s.browserFormSubmission.result = result;
+      return result;
+    },
+    browser_verify_email: async (s, args, allow, signal, _hosted, callId) => {
+      const submission = s.browserFormSubmission;
+      if (submission?.result?.status !== 'awaiting_email_code' || submission.verification ||
+          Date.now() - Date.parse(submission.at) >= 10 * 60_000)
+        throw new Error('There is no fresh, unused email challenge for this application.');
+      const result = await browser.submitForm(s.id, {
+        ...args, confirmationTexts: submission.confirmationTexts, timeoutSeconds: 25,
+      }, { allow, local: localApp(s) }, {
+        signal, emailChallengeUrl: submission.result.url,
+        async beforeClick() {
+          if (signal?.aborted || s.browser?.control === 'you' || submission.verification)
+            throw new Error('Email verification is no longer available.');
+          submission.verification = { at: now() };
+          s.inFlightTool = { name: 'browser_verify_email', callId, mutating: true };
+          await store.save();
+        },
+      });
+      if (submission.verification) submission.verification.result = result;
       return result;
     },
     browser_select: (s, args, allow) => browser.select(s.id, args.ref, args.label, { allow, local: localApp(s) }),
@@ -221,7 +241,7 @@ export function createAgentExecution({
         } catch (error) {
           if (error.site && LOCAL.has(error.site))
             throw new Error('Opening localhost needs Whole computer access. Ask with request_access (files: computer).');
-          if (call.name === 'browser_submit_form' || !error.site || asked.has(error.site)) throw error;
+          if (['browser_submit_form', 'browser_verify_email'].includes(call.name) || !error.site || asked.has(error.site)) throw error;
           asked.add(error.site);
           if (!(await chatAccess.allowSite(s, call, error.site, webReason(call), signal)))
             throw new Error(`No access to ${error.site}. Do not retry without new direction.`);
@@ -485,7 +505,10 @@ export function createAgentExecution({
           await store.save();
         },
         tool: async ({ call, submitted }) => {
-          event(s, 'tool_requested', { tool: call.name, callId: call.id, args: call.arguments });
+          const loggedArgs = call.name === 'browser_verify_email'
+            ? { ...call.arguments, code: '[redacted]' }
+            : call.arguments;
+          event(s, 'tool_requested', { tool: call.name, callId: call.id, args: loggedArgs });
           let output;
           let isError = false;
           let screenshot;
@@ -572,7 +595,8 @@ export function createAgentExecution({
             } else if (Object.hasOwn(webCalls, call.name)) {
               if (browserMutations.has(call.name) && s.browserFormSubmission)
                 throw new Error('A form submission was attempted. Inspect the outcome before any further browser changes.');
-              if ((call.name === 'browser_upload' || call.name === 'browser_submit_form' && !s.browserFormSubmission) &&
+              if ((call.name === 'browser_upload' || call.name === 'browser_verify_email' ||
+                  call.name === 'browser_submit_form' && !s.browserFormSubmission) &&
                   !(await agentTurns.authorize(s, call, toolDefinition, signal)))
                 throw new Error('User denied the browser action. Do not retry without new direction.');
               if (browserMutations.has(call.name)) {

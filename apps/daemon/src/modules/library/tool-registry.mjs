@@ -520,6 +520,17 @@ export const webTools = [
     }, ['ref', 'label', 'confirmationTexts']),
   },
   {
+    name: 'browser_verify_email',
+    approval: 'ask',
+    description: 'Finish a pending application email-code challenge after browser_submit_form returned awaiting_email_code. Read the same screen to identify the code field and exact Verify button. Use a fresh application email code only. This never repeats the original submit.',
+    parameters: object({
+      ref: { type: 'integer', minimum: 1, maximum: 1000 },
+      label: { type: 'string', minLength: 1, maxLength: 160 },
+      codeRef: { type: 'integer', minimum: 1, maximum: 1000 },
+      code: { type: 'string', pattern: '^[A-Za-z0-9]{4,12}$' },
+    }),
+  },
+  {
     name: 'browser_select',
     approval: 'none',
     description: 'Select an option by its exact visible label in a numbered dropdown or combobox.',

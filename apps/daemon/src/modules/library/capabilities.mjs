@@ -67,6 +67,7 @@ const PLAN_BLOCKED = new Set([
   'browser_press',
   'browser_fill',
   'browser_submit_form',
+  'browser_verify_email',
 ]);
 
 export function parseSkill(files) {
