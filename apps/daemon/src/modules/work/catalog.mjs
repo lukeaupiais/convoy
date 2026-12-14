@@ -513,6 +513,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
         // A source that starts owning status (Linear once its states are matched) takes over from Convoy's value.
         const takesStatus = ownership.status === 'external' && !previous.fieldOwnership?.status && normalized.status !== undefined;
         remoteLink.fieldOwnership = { ...(takesStatus ? { status: 'external' } : {}), ...(previous.fieldOwnership ?? ownership) };
+        if (previous.diagnostics !== undefined) remoteLink.diagnostics = previous.diagnostics;
+        if (previous.diagnosticsVersion !== undefined) remoteLink.diagnosticsVersion = previous.diagnosticsVersion;
         const titleChanged = previous.remoteTitle !== normalized.title;
         const descriptionChanged = previous.remoteDescription !== (normalized.description ?? '');
         const previousStatus = previous.mappedStatus ?? previous.remoteStatus;
@@ -593,6 +595,17 @@ export function createCatalog({ state, save, execution, externalTickets, context
       });
     }
     await save(); return { imported, updated };
+  }
+  // Diagnostics come only from the source's detail read, so they are fetched
+  // once per remote version rather than on every list page.
+  async function syncDiagnostics(t, source) {
+    const link = t.externalLinks?.find(value => value.connectionId === source.id);
+    if (!link || !source.manifest?.mapping?.diagnostics || link.diagnosticsVersion === link.remoteVersion) return;
+    const remote = await externalTickets.getIssue(source, link.remoteId);
+    if (remote?.remoteId !== link.remoteId) throw new Error('Ticket source returned a different ticket.');
+    if (remote.diagnostics) link.diagnostics = remote.diagnostics; else delete link.diagnostics;
+    link.diagnosticsVersion = remote.remoteVersion;
+    await save();
   }
   async function syncThread(t, source) {
     const link = t.externalLinks?.find(value => value.connectionId === source.id);
@@ -719,7 +732,8 @@ export function createCatalog({ state, save, execution, externalTickets, context
       const current = ticket(ticketId); const brief = value => value && { id: value.id, title: value.title, status: value.status };
       const parent = current?.parentId !== undefined ? brief(ticket(current.parentId)) ?? null : null;
       const subTasks = state.tickets.filter(value => value.parentId === ticketId).slice(0, 50).map(brief);
-      return { parent, subTasks, thread: thread ? { syncedAt: thread.syncedAt, totalMessages: thread.messages.length,
+      const diagnostics = current?.externalLinks?.find(value => value.diagnostics)?.diagnostics;
+      return { parent, subTasks, ...(diagnostics ? { diagnostics } : {}), thread: thread ? { syncedAt: thread.syncedAt, totalMessages: thread.messages.length,
         messages: thread.messages.slice(-20).map(value => ({ ...value, body: value.body.slice(0, 1500) })) } : null,
       relatedTickets };
     },
@@ -1023,9 +1037,13 @@ export function createCatalog({ state, save, execution, externalTickets, context
             if (nextCursor === undefined && page.mayBeTruncated && page.items.length === limit) throw new Error('Ticket source page is full but pagination is not configured.');
             if (nextCursor !== undefined && (!nextCursor || nextCursor === cursor || !page.items.length)) throw new Error('Ticket source returned an invalid next cursor.');
             const result = await importPage({ projectId: binding.projectId }, source, normalizedRemotePage(page.items), binding, runId, nextCursor);
-            if (source.capabilities?.threadRead) for (const remote of page.items) {
+            for (const remote of page.items) {
               const local = state.tickets.find(value => value.externalLinks?.some(link => link.connectionId === source.id && link.remoteId === remote.remoteId));
-              if (local) await syncThread(local, source);
+              if (!local) continue;
+              // Before the thread, so triage started by the import sees them.
+              // A failed detail read leaves the version unset and retries next sync.
+              try { await syncDiagnostics(local, source); } catch {}
+              if (source.capabilities?.threadRead) await syncThread(local, source);
             }
             imported += result.imported; updated += result.updated; pages++; cursor = nextCursor;
           } while (cursor !== undefined && pages < 100);

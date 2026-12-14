@@ -3,6 +3,9 @@ import { pinnedDispatcher, publicAddresses } from './public-http.mjs';
 
 const selectorPattern = /^\$(?:\.[A-Za-z_][\w-]*|\[\d+\])*$/;
 const allowedPriorities = new Set(['Low', 'Medium', 'High']);
+// Diagnostics travel into every agent turn that works the ticket, so the
+// largest members give way to a size marker before the whole value does.
+const diagnosticsLimit = 48 * 1024;
 
 function object(value, message) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(message);
@@ -66,6 +69,18 @@ function mappedString(item, expression, name, max, optional = false) {
   const raw = readSelector(item, expression);
   if (optional && (raw === undefined || raw === null || raw === '')) return undefined;
   return requiredString(String(raw ?? ''), name, max);
+}
+
+function mappedDiagnostics(item, expression) {
+  const raw = readSelector(item, expression);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const value = structuredClone(raw);
+  const size = input => Buffer.byteLength(JSON.stringify(input) ?? '');
+  for (const [key] of Object.entries(value).sort(([, a], [, b]) => size(b) - size(a))) {
+    if (size(value) <= diagnosticsLimit) break;
+    value[key] = { omitted: 'too_large', bytes: size(value[key]) };
+  }
+  return size(value) <= diagnosticsLimit ? value : undefined;
 }
 
 function mapValue(values, field, raw) {
@@ -187,9 +202,10 @@ export function validateCustomTicketSourceManifest(input) {
     selector(response.item, 'Status response selector');
   }
   const mapping = object(manifest.mapping, 'Manifest mapping is required.');
-  keys(mapping, ['remoteId', 'remoteKey', 'title', 'description', 'status', 'priority', 'remoteVersion', 'updatedAt', 'url', 'urlTemplate'], 'Unknown mapping field');
+  keys(mapping, ['remoteId', 'remoteKey', 'title', 'description', 'status', 'priority', 'remoteVersion', 'updatedAt', 'url', 'urlTemplate', 'diagnostics'], 'Unknown mapping field');
   for (const name of ['remoteId', 'remoteKey', 'title', 'remoteVersion']) selector(mapping[name], `${name} selector`);
-  for (const name of ['description', 'status', 'priority', 'updatedAt', 'url']) if (mapping[name] !== undefined) selector(mapping[name], `${name} selector`);
+  if (mapping.diagnostics !== undefined && !operations.get) throw new Error('Diagnostics mapping requires a get operation.');
+  for (const name of ['description', 'status', 'priority', 'updatedAt', 'url', 'diagnostics']) if (mapping[name] !== undefined) selector(mapping[name], `${name} selector`);
   if (mapping.urlTemplate !== undefined) {
     if (mapping.url !== undefined || typeof mapping.urlTemplate !== 'string' || mapping.urlTemplate.split('${remoteId}').length !== 2 || mapping.urlTemplate.replace('${remoteId}', '').includes('${')) throw new Error('Ticket URL template must contain exactly one ${remoteId} and cannot accompany a URL selector.');
     const target = new URL(mapping.urlTemplate.replace('${remoteId}', 'id'));
@@ -229,6 +245,7 @@ function normalize(manifest, item) {
   const priorityRaw = mapping.priority ? readSelector(item, mapping.priority) : undefined;
   const priority = mapValue(manifest.values, 'priority', priorityRaw);
   if (priority !== undefined && !allowedPriorities.has(priority)) throw new Error(`Mapped priority is unsupported: ${priority}.`);
+  const diagnostics = mapping.diagnostics ? mappedDiagnostics(item, mapping.diagnostics) : undefined;
   const urlValue = mapping.url ? mappedString(item, mapping.url, 'Remote URL', 2000, true) : mapping.urlTemplate?.replace('${remoteId}', encodeURIComponent(remoteId));
   let url;
   if (urlValue) {
@@ -248,6 +265,7 @@ function normalize(manifest, item) {
     remoteVersion: mappedString(item, mapping.remoteVersion, 'Remote version', 500),
     updatedAt: mapping.updatedAt ? mappedString(item, mapping.updatedAt, 'Remote updated time', 100, true) : undefined,
     url,
+    ...(diagnostics ? { diagnostics } : {}),
     fieldOwnership: manifest.ownership,
   };
 }

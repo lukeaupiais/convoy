@@ -560,3 +560,61 @@ test('ambiguous status mappings and read-only connections cannot dispatch change
   await assert.rejects(f.catalog.command({ action: 'setBoardPlacement', boardId: f.board.id, ticketId: f.ticket.id, revision: f.ticket.revision, placement: { columnId: 'study' } }), /owned by the external source/);
   assert.equal(calls, 0);
 });
+
+test('import reads source diagnostics once per remote version and gives them to agents', async () => {
+  let version = '1'; let details = 0;
+  const externalTickets = {
+    listIssuesPage: async () => ({ items: [{ remoteId: '41', remoteKey: '41', title: 'Invoice will not save', remoteVersion: version }] }),
+    getIssue: async (_source, remoteId) => {
+      details++;
+      return { remoteId, remoteKey: remoteId, title: 'Invoice will not save', remoteVersion: version,
+        diagnostics: { route: '/invoices/7', buildSha: 'abc123', relatedRecords: { items: [{ entity: 'Invoice', id: 7 }] } } };
+    },
+  };
+  const { catalog, state } = fixture(externalTickets);
+  const manifest = {
+    apiVersion: 'convoy.dev/v1alpha1', kind: 'TicketSource',
+    connection: { baseUrl: 'https://support.example.com/api', authentication: { type: 'bearer', credential: 'CONVOY_SOURCE_TOKEN_TEST' } },
+    operations: { list: { method: 'GET', path: 'tickets', response: { items: '$.items' } },
+      get: { method: 'GET', path: 'tickets/${remoteId}', response: { item: '$.ticket' } } },
+    mapping: { remoteId: '$.id', remoteKey: '$.id', title: '$.subject', remoteVersion: '$.revision', diagnostics: '$.diagnostics' },
+  };
+  const source = await catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'custom-http', name: 'Support', manifest });
+  const binding = await catalog.command({ action: 'saveTicketImportBinding', connectionId: source.id, projectId: 'alpha', name: 'Support', workType: 'support' });
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  assert.equal(details, 1);
+  const ticket = state.tickets[0];
+  assert.deepEqual(catalog.ticketContext(ticket.id).diagnostics,
+    { route: '/invoices/7', buildSha: 'abc123', relatedRecords: { items: [{ entity: 'Invoice', id: 7 }] } });
+
+  version = '2';
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  assert.equal(details, 2);
+  assert.equal(ticket.externalLinks[0].diagnosticsVersion, '2');
+});
+
+test('a failed diagnostics read does not block import and is retried', async () => {
+  let fail = true;
+  const externalTickets = {
+    listIssuesPage: async () => ({ items: [{ remoteId: '41', remoteKey: '41', title: 'Broken page', remoteVersion: '1' }] }),
+    getIssue: async (_source, remoteId) => {
+      if (fail) throw new Error('Ticket source request failed (503).');
+      return { remoteId, remoteKey: remoteId, title: 'Broken page', remoteVersion: '1', diagnostics: { route: '/stock' } };
+    },
+  };
+  const { catalog, state } = fixture(externalTickets);
+  const source = await catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'custom-http', name: 'Support', manifest: {
+    apiVersion: 'convoy.dev/v1alpha1', kind: 'TicketSource',
+    connection: { baseUrl: 'https://support.example.com/api', authentication: { type: 'bearer', credential: 'CONVOY_SOURCE_TOKEN_TEST' } },
+    operations: { list: { method: 'GET', path: 'tickets', response: { items: '$.items' } },
+      get: { method: 'GET', path: 'tickets/${remoteId}', response: { item: '$.ticket' } } },
+    mapping: { remoteId: '$.id', remoteKey: '$.id', title: '$.subject', remoteVersion: '$.revision', diagnostics: '$.diagnostics' },
+  } });
+  const binding = await catalog.command({ action: 'saveTicketImportBinding', connectionId: source.id, projectId: 'alpha', name: 'Support', workType: 'support' });
+  assert.equal((await catalog.command({ action: 'syncTicketImportBinding', id: binding.id })).imported, 1);
+  assert.equal(catalog.ticketContext(state.tickets[0].id).diagnostics, undefined);
+  fail = false;
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  assert.deepEqual(catalog.ticketContext(state.tickets[0].id).diagnostics, { route: '/stock' });
+});
