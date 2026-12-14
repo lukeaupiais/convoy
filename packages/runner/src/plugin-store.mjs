@@ -53,6 +53,7 @@ async function install(request, store, signal) {
     } else throw new Error('Plugin source must be a runner folder or a git URL.');
     signal?.throwIfAborted();
     const record = await readPluginPackage(folder);
+    if (request.operation === 'inspect') return { status: 'inspected', record };
     const errors = record.diagnostics.filter((item) => item.level === 'error');
     if (errors.length) return { status: 'invalid', record };
     if (!NAME.test(record.name)) throw new Error('Plugin name is not safe to store.');
@@ -82,9 +83,9 @@ function revisionPath(request, store) {
   return join(store, request.name, request.digest);
 }
 
-/** Runner entry point. Operations: install, read (re-verify a pinned revision), remove. */
+/** Runner entry point. Operations: inspect (read without storing), install, read (re-verify a pinned revision), remove. */
 export async function pluginStore(request, signal, store = pluginStoreRoot()) {
-  if (request?.operation === 'install') return install(request, store, signal);
+  if (request?.operation === 'install' || request?.operation === 'inspect') return install(request, store, signal);
   if (request?.operation === 'read') {
     const path = revisionPath(request, store);
     if (!(await exists(path))) return { status: 'missing' };

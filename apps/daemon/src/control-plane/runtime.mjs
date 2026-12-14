@@ -76,6 +76,7 @@ import {
 import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
+import { createPluginCoordinator, pluginCommands } from './plugins.mjs';
 import { stepMessage } from './step-message.mjs';
 import { createPresence } from './presence.mjs';
 import { createFixCi } from './fix-ci.mjs';
@@ -98,6 +99,7 @@ const clientId = (value) => {
 const now = () => new Date().toISOString();
 const orchestrationCommands = [
   ...skillSourceCommands,
+  ...pluginCommands,
   'setPresence',
   'createConnectionCode',
   'disconnectConnectedApp',
@@ -919,6 +921,25 @@ export async function createRuntime({
   const skillSources = createSkillSourceCoordinator({
     state, sources:library.skillSources, capabilities, runners, authorize:authorizeSkillCommand,
     save:()=>store.save(), enqueue:work=>{const result=queue.catch(()=>{}).then(work);queue=result;return result;},
+  });
+  /** Plugins put code on runners, so adding or changing one needs both organization and environment management. */
+  async function authorizePluginCommand(command, actor) {
+    await identity.assertPrincipalActive(actor);
+    const selected = contextFor(command.client, actor);
+    if (!selected?.organizationId) throw new Error('Not authorized.');
+    await organizations.requireOrganizationPermission(actor, selected.organizationId, 'organization.manage');
+    await organizations.requireOrganizationPermission(actor, selected.organizationId, 'environment.manage');
+    return { organizationId: selected.organizationId };
+  }
+  const plugins = createPluginCoordinator({
+    state,
+    runners,
+    authorize: authorizePluginCommand,
+    save: () => store.save(),
+    audit: async (command, actor, action, id) => {
+      const evidence = auditEnvelope(command, actor);
+      if (evidence) await securityAudit.record({ ...evidence, action, resource: { kind: 'plugin', id }, decision: 'allow', outcome: 'completed' });
+    },
   });
   const steering = createSteering(event);
   /**
@@ -3960,6 +3981,8 @@ export async function createRuntime({
       if (command.action === 'setPresence') return setPresence(command, authenticatedPrincipal);
       if (['createConnectionCode', 'disconnectConnectedApp', 'setAiAppAccess'].includes(command.action))
         return connectedAppCommand(command, authenticatedPrincipal);
+      // Not queued: cloning a plugin can take a minute, and its state change is one synchronous step.
+      if (pluginCommands.includes(command.action)) return plugins.command(command, authenticatedPrincipal);
       if (
         [
           'stop',

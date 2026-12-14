@@ -44,3 +44,11 @@ test('does not store a plugin with errors and refuses unsafe sources', async (t)
   await assert.rejects(pluginStore({ operation: 'install', source: { kind: 'path', path: source, subdirectory: '../..' } }, undefined, store), /relative path/);
   await assert.rejects(pluginStore({ operation: 'read', name: '../x', digest: 'a'.repeat(64) }, undefined, store), /Invalid plugin revision/);
 });
+
+test('inspects a plugin without storing it', async (t) => {
+  const { source, store } = await setup(t, good);
+  const result = await pluginStore({ operation: 'inspect', source: { kind: 'path', path: source } }, undefined, store);
+  assert.equal(result.status, 'inspected');
+  assert.equal(result.record.name, 'acme');
+  await assert.rejects(readdir(store), /ENOENT/);
+});

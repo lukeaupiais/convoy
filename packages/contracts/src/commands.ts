@@ -1,6 +1,9 @@
 import type {
   CapabilityProfile,
   ExtensionManifest,
+  InstalledPlugin,
+  PluginContents,
+  PluginSource,
   ProfileRef,
   SkillRevision,
   SkillCatalogue,
@@ -425,6 +428,12 @@ export type RuntimeCommandInputMap = {
   disconnectConnectedApp: { id: string; organizationId?: string };
   /** What AI apps may do with the organization's projects (organization admins). */
   setAiAppAccess: { organizationId: string; access: AiAppAccess };
+  /** Reads a plugin from a git URL or runner folder and says what it contains, without adding it. */
+  inspectPlugin: { runnerId: string; source: PluginSource };
+  /** Adds a plugin to the organization, copied to the runner and pinned to that exact version. */
+  installPlugin: { runnerId: string; source: PluginSource; trusted: boolean };
+  removePlugin: { pluginId: string };
+  setPluginEnabled: { pluginId: string; enabled: boolean };
   /** A new secret needs projectId, name and value; an update names id and revision and may leave value out. */
   saveProjectSecret: {
     id?: string;
@@ -1151,6 +1160,10 @@ type RuntimeCommandKnownResults = {
   createConnectionCode: { code: string; expiresAt: string };
   disconnectConnectedApp: { ok: true };
   setAiAppAccess: { organizationId: string; access: AiAppAccess };
+  inspectPlugin: PluginContents;
+  installPlugin: InstalledPlugin;
+  removePlugin: { removed: boolean };
+  setPluginEnabled: InstalledPlugin;
   saveProjectSecret: import('./model/work').ProjectSecret;
   deleteProjectSecret: { id: string; deleted: true };
   saveSprint: import('./model/work').Sprint;
