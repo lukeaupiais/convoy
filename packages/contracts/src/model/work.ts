@@ -61,6 +61,10 @@ export type ExternalTicketLink = {
   remotePriority?: string;
   mappedPriority?: 'Low' | 'Medium' | 'High';
   remoteVersion?: string;
+  /** Technical evidence from the source's detail read, for agents working the ticket. */
+  diagnostics?: Record<string, unknown>;
+  /** The remote version the diagnostics were read at. */
+  diagnosticsVersion?: string;
   fieldOwnership?: {
     title: 'convoy' | 'external';
     description: 'convoy' | 'external';
@@ -125,6 +129,8 @@ export type TicketSourceManifest = {
     updatedAt?: string;
     url?: string;
     urlTemplate?: string;
+    /** Selects an object from the get operation's item; needs a get operation. */
+    diagnostics?: string;
   };
   values?: {
     status?: Record<string, string>;

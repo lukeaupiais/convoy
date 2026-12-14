@@ -369,3 +369,30 @@ test('ticket URL template builds a same-origin deep link from the remote ID', as
   const result = await adapter.listIssues({ name: 'Support', manifest: source }, 10);
   assert.equal(result[0].url, 'https://tickets.example.com/support-tickets/41');
 });
+
+test('custom source maps detail diagnostics as a bounded object', async t => {
+  credential(t, 'secret');
+  const configured = manifest();
+  configured.mapping.diagnostics = '$.diagnostics';
+  const large = 'x'.repeat(60 * 1024);
+  const adapter = createCustomTicketSource({ resolver, fetcher: async () => new Response(JSON.stringify({ data: {
+    id: 41, key: 'SUP-41', subject: 'Stock is wrong', body: 'Count differs', state: 'open', severity: 'normal', version: '3',
+    url: 'https://tickets.example.com/41',
+    diagnostics: { route: '/stock', userAgent: 'Firefox', consoleLog: { entries: [large] } },
+  } }), { headers: { 'content-type': 'application/json' } }) });
+  const item = await adapter.getIssue({ manifest: configured }, '41');
+  assert.equal(item.diagnostics.route, '/stock');
+  assert.equal(item.diagnostics.userAgent, 'Firefox');
+  assert.equal(item.diagnostics.consoleLog.omitted, 'too_large');
+  assert.ok(item.diagnostics.consoleLog.bytes > 60 * 1024);
+
+  const missing = createCustomTicketSource({ resolver, fetcher: async () => new Response(JSON.stringify({ data: {
+    id: 41, key: 'SUP-41', subject: 'Stock is wrong', state: 'open', severity: 'normal', version: '3', url: 'https://tickets.example.com/41',
+  } }), { headers: { 'content-type': 'application/json' } }) });
+  assert.equal('diagnostics' in await missing.getIssue({ manifest: configured }, '41'), false);
+
+  const noGet = manifest();
+  delete noGet.operations.get;
+  noGet.mapping.diagnostics = '$.diagnostics';
+  assert.throws(() => validateCustomTicketSourceManifest(noGet), /requires a get operation/);
+});
