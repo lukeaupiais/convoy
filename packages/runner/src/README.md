@@ -18,5 +18,8 @@ without leaking into every consumer.
 - `plugin-mcp` is the MCP client for a pinned plugin's servers (stdio or
   HTTP). The command or URL always comes from the files on disk, never from
   the daemon's request; each call is one short-lived connection.
+- `plugin-hooks` runs a pinned plugin's command hooks (Claude Code format).
+- `plugin-catalog` reads Claude Code and Codex marketplace.json catalogs.
+- `plugin-pack` writes one folder that Claude Code, Codex and Convoy all install.
 
 Do not add ticket, board, workflow, or provider-account rules here.

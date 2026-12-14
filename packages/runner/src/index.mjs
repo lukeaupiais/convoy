@@ -13,4 +13,5 @@ export { probeVerificationRuntime, prepareVerificationRuntime, runtimeCommand, r
 
 export { skillFiles, skillPackageDigest, watchSkillRoots } from './skill-files.mjs';
 export { readPluginPackage } from './plugin-package.mjs';
+export { packPlugin } from './plugin-pack.mjs';
 export { pluginStore, pluginStoreRoot } from './plugin-store.mjs';
