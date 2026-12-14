@@ -245,3 +245,52 @@ test('a quick save is followed at once', async () => {
   await store.save();
   assert.deepEqual(waits, []);
 });
+
+test('a save rewrites only the sessions that changed, and checks the rest in turn', async () => {
+  const commits = [];
+  const driver = {
+    load: async () => [],
+    commit: async (changed) => { commits.push(changed.filter((row) => row.bucket === 'sessions').map((row) => row.key)); },
+    close: async () => {},
+  };
+  const store = await createRowStore(driver, { sessions: {} });
+  const stringified = [];
+  const stringify = JSON.stringify;
+  for (let index = 0; index < 20; index++) store.data.sessions[`s${index}`] = { id: `s${index}`, updatedAt: 0, events: [] };
+  await store.save();
+  JSON.stringify = (value, ...rest) => { if (value?.events) stringified.push(value.id); return stringify(value, ...rest); };
+  try {
+    const session = store.data.sessions.s5;
+    session.events.push({ type: 'assistant' });
+    session.updatedAt = 1;
+    await store.save();
+    assert.deepEqual(commits.at(-1), ['s5']);
+    assert.ok(stringified.length <= 3, `only the changed session and the rotating share are serialized: ${stringified}`);
+    // A change that bumps nothing is still written within the rotation.
+    store.data.sessions.s7.events.push({ type: 'untracked' });
+    for (let save = 0; save < 10; save++) await store.save();
+    assert.ok(commits.flat().includes('s7'));
+  } finally {
+    JSON.stringify = stringify;
+  }
+});
+
+test('closing the store writes every session change, tracked or not', async () => {
+  const rows = new Map();
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    close: async () => {},
+  };
+  const store = await createRowStore(driver, { sessions: {} });
+  for (let index = 0; index < 20; index++) store.data.sessions[`s${index}`] = { id: `s${index}`, events: [] };
+  await store.save();
+  for (const session of Object.values(store.data.sessions)) session.events.push({ type: 'untracked' });
+  await store.save();
+  await store.close();
+  const reopened = await createRowStore(driver, { sessions: {} });
+  assert.deepEqual(reopened.data, store.data);
+});

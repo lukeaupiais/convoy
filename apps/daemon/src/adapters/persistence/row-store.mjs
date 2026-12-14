@@ -66,7 +66,41 @@ function appendedRows(name, items, written) {
   return { rows, removed };
 }
 
-function flatten(data) {
+// A session is the bulk of the state (transcripts, events) and most don't change between
+// saves, so a save reuses a session's last payload while it is the same object with the same
+// updatedAt and streamVersion, which every event and streamed update bumps. In case some
+// change touches neither, each save also rewrites a rotating share of the sessions, so every
+// session is checked within this many saves, and closing the store checks them all.
+const SESSION_SWEEP_SAVES = 10;
+
+function sessionPayloads() {
+  const cache = new Map();
+  let turn = 0;
+  return {
+    begin(checkAll = false) {
+      const sweep = turn++ % SESSION_SWEEP_SAVES;
+      let index = 0;
+      const seen = new Set();
+      return {
+        payload(key, item) {
+          seen.add(key);
+          const cached = cache.get(key);
+          const check = index++ % SESSION_SWEEP_SAVES === sweep || checkAll;
+          if (!check && cached && cached.item === item && cached.updatedAt === item?.updatedAt && cached.streamVersion === item?.streamVersion)
+            return cached.payload;
+          const payload = JSON.stringify(item);
+          cache.set(key, { item, updatedAt: item?.updatedAt, streamVersion: item?.streamVersion, payload });
+          return payload;
+        },
+        end() {
+          for (const key of cache.keys()) if (!seen.has(key)) cache.delete(key);
+        },
+      };
+    },
+  };
+}
+
+function flatten(data, sessions = { payload: (key, item) => JSON.stringify(item), end() {} }) {
   const rows = new Map();
   for (const [name, value] of Object.entries(data)) {
     if (Array.isArray(value) && appendOnly.has(name)) {
@@ -77,11 +111,12 @@ function flatten(data) {
     } else if (name === 'sessions' && value && typeof value === 'object') {
       rows.set(identity('$meta', name), { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'map' }) });
       for (const [key, item] of Object.entries(value))
-        rows.set(identity(name, key), { bucket: name, key, position: 0, payload: JSON.stringify(item) });
+        rows.set(identity(name, key), { bucket: name, key, position: 0, payload: sessions.payload(key, item) });
     } else {
       rows.set(identity('$meta', name), { bucket: '$meta', key: name, position: 0, payload: JSON.stringify({ kind: 'value', value }) });
     }
   }
+  sessions.end();
   return rows;
 }
 
@@ -132,6 +167,8 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
     const keys = new Set(stored.filter((row) => row.bucket === name).map((row) => row.key));
     written.set(name, { items: Array.isArray(data[name]) && stored.length ? data[name].slice() : [], keys });
   }
+  const sessions = sessionPayloads();
+  const flattenAll = (checkAll) => flatten(data, sessions.begin(checkAll));
   let queue = Promise.resolve();
   let pending;
   // When the last full save may be followed by the next one.
@@ -167,7 +204,7 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
     }
     return result;
   }
-  if (!stored.length) await commit(flatten(data), append());
+  if (!stored.length) await commit(flattenAll(true), append());
   return {
     data,
     // Saves asked for while another is being written share one write, made once that one is
@@ -182,7 +219,7 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
           pending = undefined;
           if (failure) throw failure;
           const started = now();
-          await commit(flatten(data), append());
+          await commit(flattenAll(), append());
           const took = now() - started;
           nextSaveAt = took >= SLOW_SAVE_MS ? now() + Math.min(took, MAX_SAVE_GAP_MS) : 0;
         })
@@ -223,6 +260,8 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
     },
     async close() {
       await queue;
+      // A last save that checks every session, for any change the rotating check hasn't reached.
+      if (!failure) await commit(flattenAll(true), append());
       await driver.close();
     },
   };
