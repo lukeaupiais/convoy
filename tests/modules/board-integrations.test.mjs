@@ -599,6 +599,35 @@ test('import reads source diagnostics once per remote version and gives them to 
   assert.equal(ticket.externalLinks[0].diagnosticsVersion, '2');
 });
 
+test('tickets read before the source served diagnostics pick them up later', async () => {
+  let served = false; let details = 0;
+  const externalTickets = {
+    listIssuesPage: async () => ({ items: [{ remoteId: '41', remoteKey: '41', title: 'Broken page', remoteVersion: '1' }] }),
+    getIssue: async (_source, remoteId) => {
+      details++;
+      return { remoteId, remoteKey: remoteId, title: 'Broken page', remoteVersion: '1', ...(served ? { diagnostics: {} } : {}) };
+    },
+  };
+  const { catalog, state } = fixture(externalTickets);
+  const source = await catalog.command({ action: 'saveTicketConnection', organizationId: 'org', provider: 'custom-http', name: 'Support', manifest: {
+    apiVersion: 'convoy.dev/v1alpha1', kind: 'TicketSource',
+    connection: { baseUrl: 'https://support.example.com/api', authentication: { type: 'bearer', credential: 'CONVOY_SOURCE_TOKEN_TEST' } },
+    operations: { list: { method: 'GET', path: 'tickets', response: { items: '$.items' } },
+      get: { method: 'GET', path: 'tickets/${remoteId}', response: { item: '$.ticket' } } },
+    mapping: { remoteId: '$.id', remoteKey: '$.id', title: '$.subject', remoteVersion: '$.revision', diagnostics: '$.diagnostics' },
+  } });
+  const binding = await catalog.command({ action: 'saveTicketImportBinding', connectionId: source.id, projectId: 'alpha', name: 'Support', workType: 'support' });
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  assert.equal(details, 2);
+  served = true;
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  await catalog.command({ action: 'syncTicketImportBinding', id: binding.id });
+  assert.equal(details, 3);
+  // An empty object is recorded but gives agents nothing to read.
+  assert.equal(catalog.ticketContext(state.tickets[0].id).diagnostics, undefined);
+});
+
 test('a failed diagnostics read does not block import and is retried', async () => {
   let fail = true;
   const externalTickets = {

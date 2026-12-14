@@ -597,13 +597,15 @@ export function createCatalog({ state, save, execution, externalTickets, context
     await save(); return { imported, updated };
   }
   // Diagnostics come only from the source's detail read, so they are fetched
-  // once per remote version rather than on every list page.
+  // once per remote version rather than on every list page. A read without
+  // them is not recorded, so tickets pick them up once the source serves them.
   async function syncDiagnostics(t, source) {
     const link = t.externalLinks?.find(value => value.connectionId === source.id);
     if (!link || !source.manifest?.mapping?.diagnostics || link.diagnosticsVersion === link.remoteVersion) return;
     const remote = await externalTickets.getIssue(source, link.remoteId);
     if (remote?.remoteId !== link.remoteId) throw new Error('Ticket source returned a different ticket.');
-    if (remote.diagnostics) link.diagnostics = remote.diagnostics; else delete link.diagnostics;
+    if (!remote.diagnostics) return;
+    link.diagnostics = remote.diagnostics;
     link.diagnosticsVersion = remote.remoteVersion;
     await save();
   }
@@ -732,7 +734,7 @@ export function createCatalog({ state, save, execution, externalTickets, context
       const current = ticket(ticketId); const brief = value => value && { id: value.id, title: value.title, status: value.status };
       const parent = current?.parentId !== undefined ? brief(ticket(current.parentId)) ?? null : null;
       const subTasks = state.tickets.filter(value => value.parentId === ticketId).slice(0, 50).map(brief);
-      const diagnostics = current?.externalLinks?.find(value => value.diagnostics)?.diagnostics;
+      const diagnostics = current?.externalLinks?.find(value => Object.keys(value.diagnostics ?? {}).length)?.diagnostics;
       return { parent, subTasks, ...(diagnostics ? { diagnostics } : {}), thread: thread ? { syncedAt: thread.syncedAt, totalMessages: thread.messages.length,
         messages: thread.messages.slice(-20).map(value => ({ ...value, body: value.body.slice(0, 1500) })) } : null,
       relatedTickets };
