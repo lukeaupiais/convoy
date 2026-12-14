@@ -39,6 +39,7 @@ async function saveCheckpoint(s, execute) {
 }
 
 export function createAgentExecution({
+  pluginHooks,
   providerGateway,
   providerContext,
   provider,
@@ -477,11 +478,20 @@ export function createAgentExecution({
           let isError = false;
           let screenshot;
           let extension;
+          let lastDefinition;
           try {
             if (signal.aborted) throw new Error('Not executed: turn stopped.');
             if (!availableTools.some((t) => t.name === call.name))
               throw new Error('Tool was not exposed for this model turn.');
-            const toolDefinition = capabilities.validate(s, step, call.name, call.arguments);
+            let toolDefinition = capabilities.validate(s, step, call.name, call.arguments);
+            lastDefinition = toolDefinition;
+            // Plugin hooks see the call first: one can block it or make it ask.
+            const hook = (await pluginHooks?.before(s, call, toolDefinition)) ?? {};
+            if (hook.decision || hook.errors?.length)
+              event(s, 'plugin_hook', { tool: call.name, callId: call.id, hook: 'PreToolUse', decision: hook.decision, reasons: hook.reasons, errors: hook.errors });
+            if (hook.decision === 'deny')
+              throw new Error(`A plugin hook blocked this. ${hook.reasons.join(' ')}`.trim());
+            if (hook.decision === 'ask') toolDefinition = { ...toolDefinition, hookDecision: 'ask' };
             // A plugin tool also keeps its server, tool and widget, so its page can be shown later.
             extension =
               toolDefinition.executor === 'extension' ? structuredClone(toolDefinition.extension) : undefined;
@@ -699,6 +709,9 @@ export function createAgentExecution({
               'A tool may have partially changed state. Inspect its result and workspace before resuming.',
               true,
             );
+          // After the call, hooks can add context for the model or say what went wrong.
+          const after = signal.aborted || !lastDefinition ? {} : ((await pluginHooks?.after(s, call, lastDefinition, output, isError).catch(() => ({}))) ?? {});
+          const feedback = [...(after.decision === 'deny' ? after.reasons : []), ...(after.context ?? [])];
           event(s, 'tool_result', {
             tool: call.name,
             callId: call.id,
@@ -719,6 +732,7 @@ export function createAgentExecution({
             toolName: call.name,
             content: [
               { type: 'text', text: JSON.stringify(output) },
+              ...(feedback.length ? [{ type: 'text', text: `Plugin hooks: ${feedback.join('\n')}` }] : []),
               ...(screenshot ? [{ type: 'image', mimeType: 'image/jpeg', data: screenshot.toString('base64') }] : []),
             ],
             isError,

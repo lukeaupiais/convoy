@@ -166,7 +166,10 @@ export function createAgentTurns({
   }
 
   async function authorize(session, call, toolDefinition, signal) {
-    const outcome = policyDecision(session, call, toolDefinition);
+    let outcome = policyDecision(session, call, toolDefinition);
+    // A plugin hook can make a call ask first; it never lets one skip asking.
+    if (toolDefinition?.hookDecision === 'ask' && outcome.decision === 'allow')
+      outcome = { ...outcome, decision: 'ask', reviewer: 'user', interactive: outcome.interactive ?? true };
     if (outcome.decision === 'deny') {
       event(session, 'policy_denied', {
         tool: call.name,
