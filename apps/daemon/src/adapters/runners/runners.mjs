@@ -7,6 +7,7 @@ import {
   executeRunner,
   runAgentLoop,
   skillFiles,
+  pluginStore,
   watchSkillRoots,
 } from '../../../../../packages/runner/src/index.mjs';
 import { createWorkerDeployment } from './worker-deployment.mjs';
@@ -361,6 +362,18 @@ export function createRunners({
       throw error;
     } finally { signal?.removeEventListener('abort', abort); entry.active--; scheduleIdle(entry.key); }
   }
+  async function executePluginStore(runner, request, signal) {
+    if (closing) throw new Error('Runner adapter is closed.');
+    if (runner.kind === 'local') return pluginStore(request, signal);
+    if (runner.kind !== 'ssh') throw new Error('Unsupported runner.');
+    const entry = await remoteEntry(runner, 'plugin-store', signal);
+    if (!entry.hello.capabilities?.includes('plugin-store-v1')) throw new Error('Worker must be rebuilt for plugin support.');
+    const operationId = randomUUID(); entry.active++;
+    const abort = () => { void entry.worker.call('cancel_operation', { operationId }).catch(() => {}); };
+    signal?.addEventListener('abort', abort, { once: true });
+    try { signal?.throwIfAborted(); return await entry.worker.call('plugin_store', { ...request, operationId }); }
+    finally { signal?.removeEventListener('abort', abort); entry.active--; scheduleIdle(entry.key); }
+  }
   const skillWatchers = new Set();
   function subscribeSkillRoots(runner, roots, onChange) {
     let disposed = false;
@@ -399,6 +412,7 @@ export function createRunners({
     execute,
     executionIdentity,
     skillFiles: executeSkillFiles,
+    pluginStore: executePluginStore,
     watchSkillRoots: subscribeSkillRoots,
     runAgent,
     close,

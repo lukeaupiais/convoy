@@ -13,5 +13,7 @@ without leaking into every consumer.
 - `plugin-package` reads a Claude, Codex or portable (Agent Plugins) plugin
   folder into one record listing its skills, commands, agents, MCP servers and
   hooks. It lists components; it never runs them.
+- `plugin-store` installs plugin packages from a runner folder or an HTTPS git
+  URL into an immutable store, one folder per content digest.
 
 Do not add ticket, board, workflow, or provider-account rules here.
