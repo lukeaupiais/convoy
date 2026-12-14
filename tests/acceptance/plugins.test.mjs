@@ -116,3 +116,22 @@ test('a catalog lists installable plugins, and the policy limits adding to its e
   assert.deepEqual(await f.act('removePluginCatalog', { catalogId: catalog.id }), { removed: true });
   assert.deepEqual((await f.snapshot()).capabilities.pluginCatalogs, []);
 });
+
+test("a plugin's panel opens on a ticket with the ticket's details, and only where the person may work", async (t) => {
+  const f = await fixture(t);
+  await writeFile(join(f.plugin, '.claude-plugin/plugin.json'), JSON.stringify({
+    name: 'hookify', version: '0.1.1',
+    extensions: { 'dev.convoy': { surfaces: { ticket: { tool: 'list_rules', title: 'Rules' }, run: { tool: 'list_rules', title: 'Rules' } } } },
+  }));
+  await writeFile(join(f.plugin, 'server.cjs'), "require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => { const { id, method, params } = JSON.parse(line); if (id === undefined) return; const result = method === 'tools/list' ? { tools: [{ name: 'list_rules', inputSchema: { type: 'object' }, _meta: { ui: { resourceUri: 'ui://rules/panel' } } }] } : method === 'resources/read' ? { contents: [{ uri: params.uri, mimeType: 'text/html;profile=mcp-app', text: '<p>rules</p>' }] } : method === 'tools/call' ? { content: [{ type: 'text', text: JSON.stringify(params.arguments) }] } : {}; process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n'); });");
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: f.plugin }, trusted: true });
+  const listed = (await f.snapshot()).capabilities.plugins.find((item) => item.id === plugin.id);
+  assert.deepEqual(listed.surfaces, { ticket: { server: 'rules', tool: 'list_rules', title: 'Rules' }, run: { server: 'rules', tool: 'list_rules', title: 'Rules' } });
+  const ticket = await f.act('createTicket', { requestId: 'panel', projectId: f.project.id, title: 'Ship webhooks', status: 'New' });
+  const widget = await f.act('openPluginSurface', { pluginId: plugin.id, ticketId: ticket.id });
+  assert.equal(widget.html, '<p>rules</p>');
+  assert.equal(widget.arguments.ticket.title, 'Ship webhooks');
+  await assert.rejects(f.act('openPluginSurface', { pluginId: plugin.id }), /Name a ticket or a workflow run/);
+  await assert.rejects(f.act('openPluginSurface', { pluginId: plugin.id, ticketId: ticket.id, workflowRunId: 'wr' }), /Name a ticket or a workflow run/);
+  await assert.rejects(f.act('openPluginSurface', { pluginId: plugin.id, workflowRunId: 'missing' }), /Workflow run does not exist/);
+});

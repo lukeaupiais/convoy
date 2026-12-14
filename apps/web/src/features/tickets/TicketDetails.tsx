@@ -64,7 +64,7 @@ import { PresenceNote } from '../../shared/ui/PresenceStack';
 import { TicketProductionLinks } from './TicketProductionLinks';
 import { TicketPullRequests } from './TicketPullRequests';
 import { TicketChats } from './TicketChats';
-import { TicketPluginPanels } from '../integrations';
+import { PluginPanels } from '../integrations';
 import { TicketSubTasks } from './TicketSubTasks';
 import { TicketCommentBox, TicketTimeline } from './TicketTimeline';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
@@ -812,7 +812,11 @@ export function TicketDetails({
               />
               <TicketChats state={state} ticket={ticket} openConversation={onOpenConversation} />
               <TicketProductionLinks state={state} ticket={ticket} />
-              <TicketPluginPanels state={state} ticket={ticket} />
+              <PluginPanels
+                state={state}
+                projectId={ticket.projectId}
+                place={{ ticketId: ticket.id }}
+              />
               <TicketTimeline
                 state={state}
                 ticket={ticket}

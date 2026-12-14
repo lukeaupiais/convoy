@@ -56,16 +56,29 @@ test('a widget runs read-only tools, asks for the rest, and never reaches model-
   await assert.rejects(coordinator.openWidget(session, 'c1'), /turned off/);
 });
 
+const ticketArgs = { ticket: { id: 7, title: 'Webhooks', status: 'Todo', priority: 'High', projectId: 'p', description: '' } };
+
 test("a plugin's ticket panel runs its tool with the ticket and opens the tool's widget", async () => {
   const { coordinator, calls, plugin } = setup();
   plugin.surfaces = { ticket: { server: 'linear', tool: 'list_issues', title: 'Linear' } };
-  const widget = await coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 });
-  assert.deepEqual(calls[0], { operation: 'call', name: 'linear', digest: 'd'.repeat(64), server: 'linear', tool: 'list_issues', args: { ticket: { id: 7, title: 'Webhooks', status: 'Todo', priority: 'High', projectId: 'p', description: '' } } });
+  const target = { place: 'ticket', organizationId: 'personal', args: ticketArgs };
+  const widget = await coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }, target);
+  assert.deepEqual(calls[0], { operation: 'call', name: 'linear', digest: 'd'.repeat(64), server: 'linear', tool: 'list_issues', args: ticketArgs });
   assert.equal(calls[1].operation, 'resource');
   assert.equal(widget.html, '<p>list</p>');
-  await assert.rejects(coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign' }), /Confirm/);
-  await coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign', confirmed: true });
-  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 8 }), /Ticket not found/);
+  await assert.rejects(coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign' }, target), /Confirm/);
+  await coordinator.surfaceCall({ pluginId: 'pl1', ticketId: 7, name: 'assign', confirmed: true }, target);
+  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }, { ...target, organizationId: 'acme' }), /no ticket panel/);
   delete plugin.surfaces;
-  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }), /no ticket panel/);
+  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }, target), /no ticket panel/);
+});
+
+test("a plugin's run panel is separate from its ticket panel", async () => {
+  const { coordinator, calls, plugin } = setup();
+  plugin.surfaces = { run: { server: 'linear', tool: 'list_issues', title: 'Deploys' } };
+  const args = { run: { id: 'wr1', projectId: 'p', workflow: 'Release', status: 'running', step: { id: 'n1', name: 'Deploy', kind: 'agent' } } };
+  const widget = await coordinator.openSurface({ pluginId: 'pl1', workflowRunId: 'wr1' }, { place: 'run', organizationId: 'personal', args });
+  assert.deepEqual(calls[0].args, args);
+  assert.deepEqual(widget.arguments, args);
+  await assert.rejects(coordinator.openSurface({ pluginId: 'pl1', ticketId: 7 }, { place: 'ticket', organizationId: 'personal', args: ticketArgs }), /no ticket panel/);
 });
