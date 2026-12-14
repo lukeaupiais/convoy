@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { posix } from 'node:path';
 
 export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin', 'setPluginEnabled'];
 
@@ -72,6 +73,58 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     if (result.servers) return result.servers;
     return Object.fromEntries(record.mcpServers.map((server) => [server, { error: result.error ?? 'The runner could not list this server’s tools.' }]));
   }
+  const widgetMeta = (tool) => ({ ...(tool?._meta?.['ui/resourceUri'] ? { resourceUri: tool._meta['ui/resourceUri'] } : {}), ...(tool?._meta?.ui ?? {}) });
+  /** The tool result a widget belongs to, and the pinned plugin that drew it. */
+  function widgetSource(session, callId) {
+    const result = session.events?.findLast((item) => item.type === 'tool_result' && item.callId === callId);
+    const extension = result?.extension;
+    if (extension?.adapter !== 'plugin-mcp' || !extension.widget) throw new Error('This tool result has no widget.');
+    const plugin = state.plugins.find((item) => item.id === extension.pluginId && item.digest === extension.revision);
+    if (!plugin?.enabled) throw new Error('This widget’s plugin was turned off or updated.');
+    const runner = state.runners.find((item) => item.id === plugin.runnerId);
+    if (!runner) throw new Error('The runner with this plugin is gone.');
+    return { result, extension, plugin, runner };
+  }
+  const MAX_WIDGET = 5 * 1024 * 1024;
+  /** A widget's page and what it needs to start: the call's arguments and result (MCP Apps). */
+  async function openWidget(session, callId) {
+    const { result, extension, plugin, runner } = widgetSource(session, callId);
+    const read = await runners.pluginStore(runner, { operation: 'resource', name: plugin.name, digest: plugin.digest, server: extension.server, uri: extension.widget });
+    const content = read?.contents?.find((item) => item.uri === extension.widget) ?? read?.contents?.[0];
+    if (!content || !String(content.mimeType ?? '').startsWith('text/html')) throw new Error('The plugin didn’t return a page for this widget.');
+    const html = typeof content.text === 'string' ? content.text : Buffer.from(String(content.blob ?? ''), 'base64').toString('utf8');
+    if (!html || html.length > MAX_WIDGET) throw new Error('This widget’s page is empty or too large.');
+    const ui = content._meta?.ui ?? {};
+    const requested = session.events.findLast((item) => item.type === 'tool_requested' && item.callId === callId);
+    return {
+      html,
+      csp: ui.csp ?? {},
+      permissions: ui.permissions ?? {},
+      ...(typeof ui.prefersBorder === 'boolean' ? { prefersBorder: ui.prefersBorder } : {}),
+      plugin: plugin.displayName ?? plugin.name,
+      tool: { name: extension.tool, ...(plugin.mcpTools?.[extension.server]?.tools?.find((tool) => tool.name === extension.tool) ?? {}) },
+      arguments: requested?.args ?? {},
+      result: result.output,
+      isError: result.isError === true,
+    };
+  }
+  /**
+   * A widget calling its own server's tools. Read-only tools run; anything else
+   * needs the person's confirmation from the page around the widget.
+   */
+  async function widgetCall(session, command) {
+    const { extension, plugin, runner } = widgetSource(session, command.callId);
+    const tool = plugin.mcpTools?.[extension.server]?.tools?.find((item) => item.name === command.name);
+    if (!tool) throw new Error('This widget asked for a tool its plugin doesn’t have.');
+    if (!(widgetMeta(tool).visibility ?? ['model', 'app']).includes('app')) throw new Error('This tool isn’t available to widgets.');
+    if (tool.annotations?.readOnlyHint !== true && command.confirmed !== true) throw new Error('Confirm before the widget runs this tool.');
+    if (JSON.stringify(command.arguments ?? {}).length > 40000) throw new Error('Widget tool arguments are too large.');
+    const here = session.runnerId === runner.id && session.workspace?.path;
+    return runners.pluginStore(runner, {
+      operation: 'call', name: plugin.name, digest: plugin.digest, server: extension.server, tool: tool.name, args: command.arguments ?? {},
+      ...(here ? { workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.') } : {}),
+    });
+  }
   async function command(command, actor) {
     const { organizationId } = await authorize(command, actor);
     if (command.action === 'inspectPlugin' || command.action === 'installPlugin') {
@@ -139,5 +192,5 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     }
     throw new Error('Unknown plugin command.');
   }
-  return { command, sessionSkillRoots };
+  return { command, sessionSkillRoots, openWidget, widgetCall };
 }

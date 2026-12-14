@@ -2,7 +2,7 @@ export { createWorkspaceGuidance } from './workspace-guidance.mjs';
 export { createProjectMemory } from './project-memory.mjs';
 export { createPromptContext, instructionScopeOrder } from './prompt-context.mjs';
 
-const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'setChatConnector', 'controlBrowser', 'browserInput', 'setChatOptions', 'askAside', 'suggestNext'];
+const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'setChatConnector', 'openPluginWidget', 'callPluginWidgetTool', 'controlBrowser', 'browserInput', 'setChatOptions', 'askAside', 'suggestNext'];
 const commands = ['probeModel', 'removeApprovalRule', 'addProjectMemory', 'removeProjectMemory'];
 
 export function migrateAgentState(state) {
@@ -13,7 +13,7 @@ export function migrateAgentState(state) {
 }
 
 /** Lease-authorized human responses to a model turn's approval or question. */
-export function createAgentModule({ state, changeMemory, setOptions, askAside, suggestNext, agentTurns, chatAccess, closeBrowser, setConnector, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
+export function createAgentModule({ state, changeMemory, setOptions, askAside, suggestNext, agentTurns, chatAccess, closeBrowser, setConnector, pluginWidgets, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
   migrateAgentState(state);
   return {
     id: 'agents',
@@ -33,6 +33,8 @@ export function createAgentModule({ state, changeMemory, setOptions, askAside, s
       if (command.action === 'setChatAccess') return chatAccess.set(session, command);
       if (command.action === 'closeBrowser') return closeBrowser(session);
       if (command.action === 'setChatConnector') return setConnector(session, command.pluginId, command.on);
+      if (command.action === 'openPluginWidget') return pluginWidgets.open(session, command.callId);
+      if (command.action === 'callPluginWidgetTool') return pluginWidgets.call(session, command);
       if (command.action === 'controlBrowser') return controlBrowser(session, command.take);
       if (command.action === 'browserInput') return browserInput(session, command);
       if (command.action === 'setChatOptions') return setOptions(session, command);

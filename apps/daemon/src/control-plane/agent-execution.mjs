@@ -463,15 +463,9 @@ export function createAgentExecution({
             if (!availableTools.some((t) => t.name === call.name))
               throw new Error('Tool was not exposed for this model turn.');
             const toolDefinition = capabilities.validate(s, step, call.name, call.arguments);
+            // A plugin tool also keeps its server, tool and widget, so its page can be shown later.
             extension =
-              toolDefinition.executor === 'extension'
-                ? {
-                    id: toolDefinition.extension.id,
-                    revision: toolDefinition.extension.revision,
-                    hash: toolDefinition.extension.hash,
-                    adapter: toolDefinition.extension.adapter,
-                  }
-                : undefined;
+              toolDefinition.executor === 'extension' ? structuredClone(toolDefinition.extension) : undefined;
             if (submitted || incomplete)
               throw new Error('Step already submitted. Remaining calls were not executed.');
             if (call.name === 'submit_step') {

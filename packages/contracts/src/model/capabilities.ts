@@ -209,3 +209,26 @@ export type SkillSnapshot = {
   capturedAt: string;
 };
 export type SkillCatalogue = { roots: SkillRoot[]; sources: SkillSource[] };
+
+/** A plugin's MCP Apps page for one tool result, with what it needs to start. */
+export type PluginWidget = {
+  html: string;
+  csp: {
+    connectDomains?: string[];
+    resourceDomains?: string[];
+    frameDomains?: string[];
+    baseUriDomains?: string[];
+  };
+  permissions: {
+    camera?: object;
+    microphone?: object;
+    geolocation?: object;
+    clipboardWrite?: object;
+  };
+  prefersBorder?: boolean;
+  plugin: string;
+  tool: PluginMcpTool;
+  arguments: Record<string, unknown>;
+  result: unknown;
+  isError: boolean;
+};

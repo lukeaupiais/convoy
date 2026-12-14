@@ -15,6 +15,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const { id, method, params } = JSON.parse(line);
   if (method === 'initialize') send(id, { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'echo' } });
   if (method === 'tools/list') send(id, { tools: [{ name: 'echo', description: 'Echo', inputSchema: { type: 'object', properties: { text: { type: 'string' } } } }] });
+  if (method === 'resources/read') send(id, { contents: [{ uri: params.uri, mimeType: 'text/html;profile=mcp-app', text: '<p>widget</p>' }] });
   if (method === 'tools/call') send(id, { content: [{ type: 'text', text: params.arguments.text + ' from ' + process.env.GREETING + ' in ' + process.env.CLAUDE_PLUGIN_ROOT.split('/').at(-2) }] });
 });`;
 
@@ -42,6 +43,9 @@ test("lists and calls a plugin's stdio MCP server from the pinned files", async 
   const called = await pluginStore({ operation: 'call', name: 'echo', digest: record.digest, server: 'echo', tool: 'echo', args: { text: 'hi' } }, undefined, store);
   assert.equal(called.content[0].text, 'hi from hello in echo');
   await assert.rejects(pluginStore({ operation: 'call', name: 'echo', digest: record.digest, server: 'toString', tool: 'echo' }, undefined, store), /no such MCP server/);
+  const widget = await pluginStore({ operation: 'resource', name: 'echo', digest: record.digest, server: 'echo', uri: 'ui://echo/list' }, undefined, store);
+  assert.equal(widget.contents[0].text, '<p>widget</p>');
+  await assert.rejects(pluginStore({ operation: 'resource', name: 'echo', digest: record.digest, server: 'echo', uri: 'file:///etc/passwd' }, undefined, store), /ui:\/\//);
 });
 
 test('talks to an HTTP MCP server and explains a sign-in it cannot do', async (t) => {
