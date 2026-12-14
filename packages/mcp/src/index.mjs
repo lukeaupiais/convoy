@@ -1,6 +1,7 @@
 import { createMcpServer } from './protocol.mjs';
 import { ticketTools } from './ticket-tools.mjs';
 import { workflowTools } from './workflow-tools.mjs';
+import { ticketWidget } from './ticket-widget.mjs';
 
 export { createMcpServer, ToolInputError } from './protocol.mjs';
 export { serveStdio } from './stdio.mjs';
@@ -24,5 +25,6 @@ export function createConvoyMcp(api, { version = '0.1.0', readOnly = false } = {
     version,
     instructions,
     tools: readOnly ? tools.filter((tool) => tool.annotations?.readOnlyHint) : tools,
+    resources: [ticketWidget],
   });
 }

@@ -14,13 +14,13 @@ const LIST_TTL_MS = 5 * 60 * 1000;
 export class ToolInputError extends Error {}
 
 /**
- * `tools` is a list of `{ name, title, description, inputSchema, annotations, run(args, context) }`.
+ * `resources` are static widget pages (MCP Apps). `tools` is a list of `{ name, title, description, inputSchema, annotations, run(args, context) }`.
  * `run` returns any JSON value; it is sent as text and as structured content.
  */
-export function createMcpServer({ name, version, instructions, tools }) {
+export function createMcpServer({ name, version, instructions, tools, resources = [] }) {
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   const serverInfo = { name, title: 'Convoy', version };
-  const capabilities = { tools: { listChanged: false } };
+  const capabilities = { tools: { listChanged: false }, ...(resources.length ? { resources: { listChanged: false } } : {}) };
   const listed = [...tools]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(({ run: _run, ...tool }) => tool);
@@ -101,6 +101,14 @@ export function createMcpServer({ name, version, instructions, tools }) {
           );
         case 'tools/call':
           return success(id, wrap(await callTool(params, context)));
+        // Resources are the server's MCP Apps widgets (ui:// pages), read by hosts that show them.
+        case 'resources/list':
+          return success(id, wrap({ resources: resources.map(({ text: _text, ...resource }) => resource) }));
+        case 'resources/read': {
+          const resource = resources.find((value) => value.uri === params?.uri);
+          if (!resource) throw rpcError(-32002, 'Resource not found.');
+          return success(id, wrap({ contents: [resource] }));
+        }
         default:
           throw rpcError(-32601, `Method not found: ${method}`);
       }
