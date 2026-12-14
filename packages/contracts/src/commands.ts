@@ -1095,6 +1095,8 @@ export type RuntimeCommandInputMap = {
     schedule: Record<string, unknown>;
     missedFirePolicy: 'skip' | 'coalesce_once' | { catchUp: { maxFirings: number } };
     enabled: boolean;
+    /** Skip a firing while a run this schedule started is still going, so one runs at a time. */
+    skipWhileRunning?: boolean;
   };
   saveWorkflowWebhookBinding: {
     id?: string;
