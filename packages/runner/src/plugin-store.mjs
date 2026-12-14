@@ -118,6 +118,8 @@ export async function pluginStore(request, signal, store = pluginStoreRoot()) {
   if (request?.operation === 'call') return mcpCall(request, store, signal);
   if (request?.operation === 'remove') {
     await rm(revisionPath(request, store), { recursive: true, force: true });
+    // Data outlives updates; it goes only when the plugin itself is removed.
+    if (request.purgeData === true) await rm(pluginDataPath(store, request.name), { recursive: true, force: true });
     return { status: 'removed' };
   }
   throw new Error('Unknown plugin store operation.');

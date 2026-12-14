@@ -55,7 +55,6 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     for (const rootId of plugin.skillRootIds ?? []) await skills.detach(rootId, command, actor);
     plugin.skillRootIds = [];
   }
-  /** Skill folders of the enabled plugins on a session's runner: every agent there can load their skills. */
   /** Skills are snapshotted from the plugin's own runner, so every session in the organization gets them; the session's runner wins when a plugin is on several. */
   function sessionSkillRoots(session) {
     const organizationId = state.projects?.find((project) => project.id === session.projectId)?.organizationId;
@@ -65,6 +64,13 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       if (!byName.has(plugin.name) || plugin.runnerId === session.runnerId) byName.set(plugin.name, plugin);
     }
     return [...byName.values()].flatMap((plugin) => plugin.skillRootIds ?? []);
+  }
+  /** Asks each MCP server in the plugin for its tools once, at install; agents get them from this list. */
+  async function listTools(runner, record) {
+    if (!record.mcpServers.length) return {};
+    const result = await runners.pluginStore(runner, { operation: 'tools', name: record.name, digest: record.digest }).catch((error) => ({ error: error.message }));
+    if (result.servers) return result.servers;
+    return Object.fromEntries(record.mcpServers.map((server) => [server, { error: result.error ?? 'The runner could not list this server’s tools.' }]));
   }
   async function command(command, actor) {
     const { organizationId } = await authorize(command, actor);
@@ -95,6 +101,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       const replaced = existing && existing.digest !== record.digest ? { name: existing.name, digest: existing.digest } : undefined;
       // A new revision lives in a new folder, so its skills are a new skill folder too.
       if (existing?.skillRootIds?.length) await detach(existing, command, actor);
+      record.mcpTools = await listTools(runner, record);
       record.skillRootIds = record.enabled ? await skills.attach(record, result.record, command, actor) : [];
       if (existing) {
         Object.keys(existing).forEach((key) => delete existing[key]);
@@ -127,7 +134,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       await audit(command, actor, 'plugin.remove', value.id);
       // The files go last and best-effort: a runner that is offline keeps an unused folder.
       const runner = state.runners.find((item) => item.id === value.runnerId);
-      if (runner) await runners.pluginStore(runner, { operation: 'remove', name: value.name, digest: value.digest }).catch(() => {});
+      if (runner) await runners.pluginStore(runner, { operation: 'remove', name: value.name, digest: value.digest, purgeData: true }).catch(() => {});
       return { removed: true };
     }
     throw new Error('Unknown plugin command.');

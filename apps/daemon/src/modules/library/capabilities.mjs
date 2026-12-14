@@ -221,6 +221,32 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       throw new Error('Extension revision not found.');
     return value;
   }
+  /**
+   * Tools of the MCP servers in enabled plugins on the session's own runner,
+   * where the plugin's files are. A tool that says it only reads runs without asking.
+   */
+  function pluginTools(session) {
+    const organizationId = organizationForSession(session);
+    return (state.plugins ?? [])
+      .filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId)
+      .flatMap((plugin) =>
+        Object.entries(plugin.mcpTools ?? {}).flatMap(([server, entry]) =>
+          (entry.tools ?? []).map((tool) => {
+            const { $schema: ignored, ...inputSchema } = tool.inputSchema ?? { type: 'object' };
+            return {
+              id: `plugin.${plugin.id}.${server}.${tool.name}`,
+              name: `${plugin.name}__${tool.name}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64),
+              description: String(tool.description ?? tool.title ?? tool.name).slice(0, 2000),
+              inputSchema,
+              approval: tool.annotations?.readOnlyHint === true ? 'none' : 'ask',
+              group: 'workspace',
+              executor: 'extension',
+              extension: { id: plugin.name, revision: plugin.digest, hash: plugin.digest, adapter: 'plugin-mcp', server, tool: tool.name },
+            };
+          }),
+        ),
+      );
+  }
   /** Extensions from the chat's profile, then the connectors turned on in the chat. */
   function extensionTools(session) {
     const organizationId = organizationForSession(session);
@@ -244,7 +270,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
           adapter: value.execution.adapter,
         },
       }));
-    });
+    }).concat(pluginTools(session));
   }
   function selection(s) {
     return s.capabilityProfile ?? null;
@@ -287,6 +313,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       let reason = '';
       const selected =
         pinned?.tools.find((r) => r.id === t.id) ??
+        (t.extension?.adapter === 'plugin-mcp' ? { hash: toolHash(t) } : undefined) ??
         (t.executor === 'extension' &&
         [...(pinned?.extensions ?? []), ...(s.connectors ?? [])].some(
           (ref) =>
@@ -337,6 +364,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       else if (t.group === 'workspace' && !s.workspace) reason = 'No workspace assigned';
       else if (
         t.executor === 'extension' &&
+        t.extension.adapter !== 'plugin-mcp' &&
         !state.runners
           .find((r) => r.id === s.runnerId)
           ?.capabilities?.extensionAdapters?.includes(t.extension.adapter)
@@ -496,7 +524,8 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       const t = entries(s, step).find((t) => t.name === name);
       if (!t?.available) throw new Error('Tool unavailable: ' + (t?.reason ?? name));
       if (t.executor === 'extension') {
-        const check = new Ajv({ allErrors: true, strict: true }).compile(t.inputSchema);
+        // A plugin's MCP server writes its own schemas, so unknown keywords are allowed there.
+        const check = new Ajv({ allErrors: true, strict: t.extension.adapter !== 'plugin-mcp' }).compile(t.inputSchema);
         if (JSON.stringify(args ?? null).length > 40000 || !check(args))
           throw new Error('Invalid extension tool arguments.');
       } else {

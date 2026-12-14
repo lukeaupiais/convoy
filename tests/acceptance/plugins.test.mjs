@@ -16,6 +16,8 @@ async function fixture(t, generate = async function* () {}) {
     'commands/hookify.md': 'Make a hook',
     'hooks/hooks.json': JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: 'true' }] }] } }),
     '.lsp.json': '{}',
+    '.mcp.json': JSON.stringify({ mcpServers: { rules: { command: process.execPath, args: ['${CLAUDE_PLUGIN_ROOT}/server.cjs'] } } }),
+    'server.cjs': "require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => { const { id, method } = JSON.parse(line); if (id === undefined) return; const result = method === 'tools/list' ? { tools: [{ name: 'list_rules', inputSchema: { type: 'object' } }] } : {}; process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n'); });",
   };
   for (const [path, content] of Object.entries(files)) {
     await mkdir(dirname(join(plugin, path)), { recursive: true });
@@ -53,6 +55,8 @@ test('a plugin is inspected, installed, pinned, turned off and removed', async (
   const installed = await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true });
   assert.equal(installed.enabled, true);
   assert.equal(installed.path, join(f.store, 'hookify', installed.digest));
+  // Its MCP server's tools are listed once, at install.
+  assert.deepEqual(installed.mcpTools.rules.tools.map((tool) => tool.name), ['list_rules']);
   assert.deepEqual((await f.snapshot()).capabilities.plugins.map((p) => p.name), ['hookify']);
   // Installing the same plugin again updates the one record instead of adding a second.
   await writeFile(join(f.plugin, 'commands/extra.md'), 'More');

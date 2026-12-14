@@ -89,6 +89,23 @@ test('a pinned extension is visible only on a workspace runner with its reviewed
   assert.equal(c.extensionTool(session,null,'review_findings').extension.adapter,'mcp-stdio');
 });
 
+test("an enabled plugin's MCP tools reach sessions on its runner; read-only tools run without asking",()=>{
+  const {c,state}=catalog();
+  state.plugins=[{id:'pl1',name:'linear',organizationId:'personal',runnerId:'runner',enabled:true,digest:'d'.repeat(64),mcpTools:{
+    linear:{tools:[{name:'list_issues',description:'List',annotations:{readOnlyHint:true},inputSchema:{$schema:'https://json-schema.org/draft/2020-12/schema',type:'object',properties:{q:{type:'string',format:'x-custom'}}}},{name:'create_issue',inputSchema:{type:'object'}}]},
+    broken:{error:'ENOENT'}}}];
+  const session={workspace:{path:'/work'},runnerId:'runner'};
+  state.runners.push({id:'runner',capabilities:{tools:[],extensionAdapters:[]}});
+  const tools=c.preview(session).tools.filter(t=>t.name.startsWith('linear__'));
+  assert.deepEqual(tools.map(t=>[t.name,t.available,t.approval]),[['linear__list_issues',true,'none'],['linear__create_issue',true,'ask']]);
+  c.validate(session,null,'linear__list_issues',{q:'bug'});
+  assert.throws(()=>c.validate(session,null,'linear__list_issues',{q:1}),/Invalid extension/);
+  assert.deepEqual(c.extensionTool(session,null,'linear__create_issue').extension,{id:'linear',revision:'d'.repeat(64),hash:'d'.repeat(64),adapter:'plugin-mcp',server:'linear',tool:'create_issue'});
+  assert(!c.preview({...session,runnerId:'other'}).tools.some(t=>t.name.startsWith('linear__')));
+  state.plugins[0].enabled=false;
+  assert(!c.preview(session).tools.some(t=>t.name.startsWith('linear__')));
+});
+
 const reply=text=>({role:'assistant',content:[{type:'text',text}],stopReason:'stop',timestamp:Date.now()});
 const call=(name,args)=>({role:'assistant',content:[{type:'toolCall',id:name,name,arguments:args}],stopReason:'toolUse',timestamp:Date.now()});
 async function until(fn){for(let i=0;i<300;i++){const r=await fn();if(r)return r;await new Promise(r=>setTimeout(r,10));}throw new Error('Timed out');}

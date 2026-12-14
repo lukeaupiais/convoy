@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { requiredText } from '../../shared/validation.mjs';
 import { redactSecrets } from './redaction.mjs';
 
@@ -287,7 +288,18 @@ export function createSessionExecution({
         !extension && ['shell', 'start_command'].includes(name) && Object.keys(secrets).length
           ? { secretEnv: secrets }
           : {};
-      const result = await execute(
+      // A plugin's MCP server is started from the plugin's pinned files on the runner, in the session's folder.
+      const result = extension?.extension.adapter === 'plugin-mcp'
+        ? await runners.pluginStore(runnerFor(session), {
+            operation: 'call',
+            name: extension.extension.id,
+            digest: extension.extension.revision,
+            server: extension.extension.server,
+            tool: extension.extension.tool,
+            args,
+            workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.'),
+          })
+        : await execute(
         runnerFor(session),
         extension
           ? {

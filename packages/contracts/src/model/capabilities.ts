@@ -82,6 +82,17 @@ export type InstalledPlugin = PluginContents & {
   enabled: boolean;
   installedAt: string;
   installedBy: string;
+  skillRootIds?: string[];
+  /** Tools each MCP server listed at install, or why it couldn't. */
+  mcpTools?: Record<string, { tools?: PluginMcpTool[]; error?: string }>;
+};
+
+export type PluginMcpTool = {
+  name: string;
+  title?: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+  annotations?: { readOnlyHint?: boolean; [key: string]: unknown };
 };
 
 export type CapabilityProfile = ProfileRef & {
