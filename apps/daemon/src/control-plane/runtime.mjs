@@ -1302,6 +1302,10 @@ export async function createRuntime({
     commandLogs,
     runners,
     runnerFor,
+    pluginRunner: (pluginId) => {
+      const plugin = state.plugins?.find((item) => item.id === pluginId);
+      return plugin && state.runners.find((item) => item.id === plugin.runnerId && item.enabled);
+    },
     placement,
     extensionTool: (session, name) => capabilities.extensionTool(session, null, name),
     event,

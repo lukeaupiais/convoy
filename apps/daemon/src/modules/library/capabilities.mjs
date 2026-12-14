@@ -214,16 +214,28 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
     return value;
   }
   /**
-   * Tools of the MCP servers in enabled plugins on the session's own runner,
-   * where the plugin's files are. A tool that says it only reads runs without asking.
+   * Tools of the MCP servers in enabled plugins. A server that runs from the plugin's files
+   * serves sessions on the plugin's own runner; a remote server people sign in to (Gmail)
+   * touches no files, so every session in the organization can use it through the plugin's
+   * runner. A tool that says it only reads runs without asking.
    */
   function pluginTools(session) {
     const widgetMeta = (tool) => ({ ...(tool._meta?.['ui/resourceUri'] ? { resourceUri: tool._meta['ui/resourceUri'] } : {}), ...(tool._meta?.ui ?? {}) });
     const organizationId = organizationForSession(session);
-    return (state.plugins ?? [])
-      .filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId && !session.pluginsOff?.includes(plugin.id))
+    const usable = (state.plugins ?? []).filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && !session.pluginsOff?.includes(plugin.id));
+    // The session's own runner wins when a plugin is installed on several.
+    const local = new Set(usable.filter((plugin) => plugin.runnerId === session.runnerId).map((plugin) => plugin.name));
+    const seen = new Set();
+    return usable
+      .filter((plugin) => {
+        if (plugin.runnerId !== session.runnerId && (local.has(plugin.name) || seen.has(plugin.name) || !Object.keys(plugin.remoteServers ?? {}).length)) return false;
+        seen.add(plugin.name);
+        return true;
+      })
       .flatMap((plugin) =>
-        Object.entries(plugin.mcpTools ?? {}).flatMap(([server, entry]) =>
+        Object.entries(plugin.mcpTools ?? {})
+          .filter(([server]) => plugin.runnerId === session.runnerId || plugin.remoteServers?.[server])
+          .flatMap(([server, entry]) =>
           // A tool only for the plugin's own widget (visibility ["app"]) is not the agent's.
           (entry.tools ?? []).filter((tool) => widgetMeta(tool).visibility?.includes('model') ?? true).map((tool) => {
             const { $schema: ignored, ...inputSchema } = tool.inputSchema ?? { type: 'object' };

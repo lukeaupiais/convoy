@@ -22,6 +22,7 @@ export function createSessionExecution({
   commandLogs,
   runners,
   runnerFor,
+  pluginRunner = () => undefined,
   placement,
   extensionTool,
   event,
@@ -289,15 +290,18 @@ export function createSessionExecution({
           ? { secretEnv: secrets }
           : {};
       // A plugin's MCP server is started from the plugin's pinned files on the runner, in the session's folder.
+      // A remote server installed on another runner is reached through that runner, with no folder.
+      const elsewhere = extension?.extension.adapter === 'plugin-mcp' ? pluginRunner(extension.extension.pluginId) : undefined;
+      const pluginHost = elsewhere && elsewhere.id !== session.runnerId ? elsewhere : undefined;
       const result = extension?.extension.adapter === 'plugin-mcp'
-        ? await runners.pluginStore(runnerFor(session), {
+        ? await runners.pluginStore(pluginHost ?? runnerFor(session), {
             operation: 'call',
             name: extension.extension.id,
             digest: extension.extension.revision,
             server: extension.extension.server,
             tool: extension.extension.tool,
             args,
-            workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.'),
+            ...(pluginHost ? {} : { workingDirectory: posix.resolve(session.workspace.path, session.workingDirectory ?? '.') }),
             // The chat's person signs in to remote plugin servers; their token is added on the way out.
             as: { pluginId: extension.extension.pluginId, principal: session.executionPrincipal },
           })

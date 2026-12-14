@@ -106,6 +106,20 @@ test("an enabled plugin's MCP tools reach sessions on its runner; read-only tool
   assert(!c.preview(session).tools.some(t=>t.name.startsWith('linear__')));
 });
 
+test("a plugin's remote sign-in server reaches sessions on every runner; its local servers stay on its own",()=>{
+  const {c,state}=catalog();
+  state.runners.push({id:'host',capabilities:{tools:[],extensionAdapters:[]}},{id:'other',capabilities:{tools:[],extensionAdapters:[]}});
+  state.plugins=[{id:'pg',name:'gmail',organizationId:'personal',runnerId:'host',enabled:true,digest:'e'.repeat(64),
+    remoteServers:{gmail:{url:'https://gmailmcp.googleapis.com/mcp/v1'}},
+    mcpTools:{gmail:{tools:[{name:'search',inputSchema:{type:'object'}}]},local:{tools:[{name:'scan',inputSchema:{type:'object'}}]}}}];
+  const names=(runnerId)=>c.preview({workspace:{path:'/w'},runnerId}).tools.map(t=>t.name).filter(n=>n.startsWith('gmail__'));
+  assert.deepEqual(names('host'),['gmail__search','gmail__scan']);
+  assert.deepEqual(names('other'),['gmail__search']);
+  // A copy on the session's own runner wins over the remote one elsewhere.
+  state.plugins.push({...state.plugins[0],id:'pg2',runnerId:'other'});
+  assert.deepEqual(c.preview({workspace:{path:'/w'},runnerId:'other'}).tools.filter(t=>t.name==='gmail__search').map(t=>t.extension.pluginId),['pg2']);
+});
+
 const reply=text=>({role:'assistant',content:[{type:'text',text}],stopReason:'stop',timestamp:Date.now()});
 const call=(name,args)=>({role:'assistant',content:[{type:'toolCall',id:name,name,arguments:args}],stopReason:'toolUse',timestamp:Date.now()});
 async function until(fn){for(let i=0;i<300;i++){const r=await fn();if(r)return r;await new Promise(r=>setTimeout(r,10));}throw new Error('Timed out');}
