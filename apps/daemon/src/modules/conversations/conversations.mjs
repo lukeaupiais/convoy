@@ -24,7 +24,10 @@ export function createConversations({ state, catalog, save, event, makeSession, 
   function bind(s, t) {
     if (s.activeTicketId && s.activeTicketId !== t.id) throw new Error('This chat is already working on a ticket. Release it before taking another ticket.');
     const other = sessionFor(t);
-    if (other && other.id !== s.id && other.activeTicketId === t.id) throw new Error('Ticket is already assigned to another session.');
+    // A workflow run that has ended no longer holds its ticket, so the ticket can be worked on again.
+    const ended = other?.flow && ['completed', 'failed', 'cancelled'].includes(other.flow.status) && !busy(other);
+    if (other && other.id !== s.id && other.activeTicketId === t.id && ended) other.activeTicketId = null;
+    else if (other && other.id !== s.id && other.activeTicketId === t.id) throw new Error('Ticket is already assigned to another session.');
     if (s.projectId && s.projectId !== t.projectId) throw new Error('This session retains another project’s context. Delegate to a new session instead.');
     validateBinding(s, t);
     s.projectId = t.projectId; s.activeTicketId = t.id; t.executionSessionId = s.id; t.agent = 'Convoy'; t.revision++;

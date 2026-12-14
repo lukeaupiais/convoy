@@ -39,3 +39,39 @@ test('a workflow run on a card gets the project files and the card attachments',
   const removed = await act('removeProjectFile', { projectId: project.id, revision: project.revision, attachmentId: project.files[0].id });
   assert.deepEqual(removed.files, []);
 });
+
+test('a card can get a new workflow run after its last run ended', { timeout: 20000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-rerun-card-'));
+  let calls = 0;
+  const runtime = await createRuntime({
+    directory, models: [{ id: 'fixture' }],
+    auth: { token: async () => 'fixture', status: async () => ({ connected: true }) },
+    generate: async function* () {
+      calls++;
+      yield { type: 'result', message: { role: 'assistant', stopReason: 'stop', timestamp: Date.now(),
+        content: [{ type: 'toolCall', id: `done-${calls}`, name: 'submit_step', arguments: { summary: 'Done', artifacts: [], outcome: 'success' } }] } };
+    },
+  });
+  t.after(async () => { await runtime.close(); await rm(directory, { recursive: true, force: true }); });
+  const act = (action, input = {}) => runtime.command({ action, client: 'rerun-test', ...input });
+  const project = await act('saveProject', { name: 'Job Search' });
+  await act('selectActiveContext', { context: { organizationId: 'personal', projectId: project.id } });
+  const ticket = await act('createTicket', { requestId: 'card-rerun', projectId: project.id, title: 'AI Engineer at Example' });
+  const workflow = await act('saveWorkflow', { projectId: project.id, workflow: {
+    id: 'apply', name: 'Apply', nodes: [{ id: 'apply', name: 'Apply', kind: 'agent', permissions: 'none', model: 'fixture', prompt: 'Apply.' }], edges: [] } });
+  const start = () => act('startWorkflowRun', { projectId: project.id, workflowId: workflow.id, workflowVersion: workflow.version, activeTicketId: ticket.id });
+  const finished = async (id) => {
+    for (let i = 0; i < 100; i++) {
+      const run = (await runtime.snapshot()).workflowRuns.find(value => value.id === id);
+      if (['completed', 'failed'].includes(run?.status)) return run;
+      await setTimeout(100);
+    }
+  };
+  const started = await start();
+  const first = await finished(started.workflowRunId ?? started.id);
+  assert.equal(first?.status, 'completed');
+  const second = await start();
+  const rerun = await finished(second.workflowRunId ?? second.id);
+  assert.equal(rerun?.status, 'completed', 'the second run binds the card the first run held');
+  assert.equal(calls, 2);
+});
