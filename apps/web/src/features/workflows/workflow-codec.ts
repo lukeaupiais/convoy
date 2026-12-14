@@ -39,6 +39,7 @@ export type GraphNode = {
   type: NodeKind;
   name: string;
   prompt: string;
+  runInputFields?: string[];
   x: number;
   y: number;
   advance?: 'automatic' | 'manual';
@@ -440,6 +441,10 @@ export function safeNode(raw: unknown, index: number): GraphNode {
     type,
     name: String(value.name ?? node.name),
     prompt: String(value.prompt ?? node.prompt),
+    runInputFields:
+      type === 'agent' && Array.isArray(value.runInputFields)
+        ? value.runInputFields.filter((field): field is string => typeof field === 'string')
+        : undefined,
     x: Number.isFinite(Number(value.x)) ? Number(value.x) : node.x,
     y: Number.isFinite(Number(value.y)) ? Number(value.y) : node.y,
     advance: value.advance === 'manual' ? 'manual' : 'automatic',
