@@ -58,7 +58,7 @@ import { BrowserPane } from './BrowserPane';
 import { ArtifactCard, ArtifactPane, artifactImage } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';
-import { PluginWidget } from '../integrations';
+import { PluginWidget, connectPlugin } from '../integrations';
 import './connectors-menu.css';
 import { MemoryLine } from './MemoryLine';
 import { Dictation } from './Dictation';
@@ -1108,8 +1108,14 @@ export function SessionChat({
                   <ConnectorsMenu
                     session={session}
                     plugins={state?.capabilities?.plugins ?? []}
+                    signIns={state?.pluginSignIns ?? {}}
                     disabled={isStale || stopping}
                     onChange={(pluginId, on) => void control('setChatConnector', { pluginId, on })}
+                    onConnect={(pluginId, server) =>
+                      void connectPlugin(pluginId, server).catch((error) =>
+                        setError(errorMessage(error)),
+                      )
+                    }
                   />
                 )}
                 {session && (
