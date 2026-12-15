@@ -216,7 +216,7 @@ export function createExecutionPolicy({ state, catalog }) {
   function toolRestriction(session, name) {
     const grant = session.executionGrant ?? resolve(session);
     const e = grant.envelope;
-    if (grant.profileId === 'verify' && !['read_file','write_file','shell','inspect_repository','read_command_output','submit_step','load_skill','read_skill_resource','ask_user'].includes(name)) return 'Tool cannot enforce the runtime boundary';
+    if (grant.profileId === 'verify' && !['read_file','write_file','shell','inspect_repository','read_command_output','submit_step','load_skill','read_skill_resource','request_input'].includes(name)) return 'Tool cannot enforce the runtime boundary';
     if (editTools.has(name) && grant.profileId !== 'verify' && !['read-write', 'host'].includes(e.filesystem.workspace))
       return 'Execution grant denies workspace writes';
     if (['shell', 'start_command'].includes(name) && !e.process.commands)

@@ -2,12 +2,22 @@ import type { CapabilityProfile, EffectiveCapabilities } from './capabilities';
 import type { ContextFile } from './files';
 import type { Placement } from './work';
 import type { ExecutionProfileId, ResolvedExecutionGrant } from './execution';
-import type { WorkflowDefinition } from './workflows';
+import type { FormField, WorkflowDefinition } from './workflows';
 
 /**
  * Word, slides and sheet are kept as Markdown or CSV and download as .docx, .pptx and .xlsx.
  * Images are PNGs the agent drew with an image model.
  */
+/** An agent's request_input: a form a person answers while the run waits (docs/request-input-spec.md). */
+export type InputRequest = {
+  id: string;
+  /** The agent's message. */
+  question: string;
+  fields: FormField[];
+  /** The buttons; the last is the primary one. */
+  outcomes: Array<{ id: string; label: string }>;
+  show?: 'browser';
+};
 export type ArtifactKind = 'markdown' | 'html' | 'code' | 'word' | 'slides' | 'sheet' | 'image';
 export type { ContextFile } from './files';
 /** A file, ticket or wiki page picked with @ in the chat composer. */
@@ -265,7 +275,7 @@ export type Session = {
       allSites: boolean;
     };
   };
-  pendingQuestion?: { id: string; question: string; handover?: boolean } | null;
+  pendingQuestion?: InputRequest | null;
   workspace: null | { path: string; branch: string };
   runnerId?: string;
   placement?: Placement;

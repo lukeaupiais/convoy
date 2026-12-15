@@ -2,6 +2,7 @@ import { submissionContract, validateSubmissionContract } from './submission-con
 import { normalizeRuntimeSelection } from '../execution/index.mjs';
 import { normalizeSubmissionRequirements, validateSubmissionRequirements } from './submission-requirements.mjs';
 import { activityDigest, validateActivitySchema } from './activity-data.mjs';
+import { normalizeFormFields } from './human-form.mjs';
 import { randomUUID } from 'node:crypto';
 
 const required = (value, label, limit = 6000) => {
@@ -11,7 +12,6 @@ const required = (value, label, limit = 6000) => {
 const kinds = new Set(['agent', 'human', 'check', 'action', 'branch', 'wait', 'child', 'parallel', 'map']);
 const sessionModes = new Set(['continue', 'new', 'reuse']);
 const safeId = value => typeof value === 'string' && /^[\w-]{1,80}$/.test(value);
-const safeFormFieldId = value => safeId(value) && !['__proto__', 'prototype', 'constructor'].includes(value);
 function legacyRepairOutcome(node, outcome) {
   // A configured human outcome is data: its spelling cannot silently add
   // revision-loop semantics.
@@ -178,39 +178,9 @@ function normalizeHumanTask(node, original) {
   });
   let form;
   if (configured.form !== undefined) {
-    if (!configured.form || typeof configured.form !== 'object' || !Array.isArray(configured.form.fields) || configured.form.fields.length > 32)
+    if (!configured.form || typeof configured.form !== 'object' || !Array.isArray(configured.form.fields))
       throw new Error(`${node.name}: human form must contain at most 32 fields.`);
-    const fieldIds = new Set();
-    form = { fields: configured.form.fields.map(field => {
-      if (!field || typeof field !== 'object' || Array.isArray(field) || !safeFormFieldId(field.id) || fieldIds.has(field.id) ||
-          typeof field.label !== 'string' || !field.label.trim() || field.label.length > 100 ||
-          !['text', 'number', 'boolean', 'choice', 'date'].includes(field.type) || typeof field.required !== 'undefined' && typeof field.required !== 'boolean')
-        throw new Error(`${node.name}: human form fields require unique safe IDs, labels and supported types.`);
-      fieldIds.add(field.id);
-      const result = { id: field.id, label: field.label.trim(), type: field.type, ...(field.required ? { required: true } : {}) };
-      if (field.type === 'text') {
-        const minLength = field.minLength ?? 0, maxLength = field.maxLength ?? 2000;
-        if (!Number.isInteger(minLength) || minLength < 0 || !Number.isInteger(maxLength) || maxLength < minLength || maxLength > 4000)
-          throw new Error(`${node.name}: invalid text bounds for ${field.id}.`);
-        result.minLength = minLength; result.maxLength = maxLength;
-      } else if (field.type === 'number') {
-        if (field.minimum !== undefined && !Number.isFinite(field.minimum) || field.maximum !== undefined && !Number.isFinite(field.maximum) ||
-            field.minimum !== undefined && field.maximum !== undefined && field.minimum > field.maximum)
-          throw new Error(`${node.name}: invalid numeric bounds for ${field.id}.`);
-        if (field.minimum !== undefined) result.minimum = field.minimum;
-        if (field.maximum !== undefined) result.maximum = field.maximum;
-      } else if (field.type === 'choice') {
-        if (!Array.isArray(field.options) || field.options.length < 1 || field.options.length > 32) throw new Error(`${node.name}: choice ${field.id} needs one to 32 options.`);
-        const seen = new Set(); result.options = field.options.map(option => {
-          if (!option || typeof option.value !== 'string' || !option.value || option.value.length > 120 || seen.has(option.value) ||
-              typeof option.label !== 'string' || !option.label.trim() || option.label.length > 100)
-            throw new Error(`${node.name}: invalid choice option for ${field.id}.`);
-          seen.add(option.value); return { value: option.value, label: option.label.trim() };
-        });
-      } else if (field.options !== undefined || field.minLength !== undefined || field.maxLength !== undefined || field.minimum !== undefined || field.maximum !== undefined)
-        throw new Error(`${node.name}: field ${field.id} has bounds that do not match its type.`);
-      return result;
-    }) };
+    form = { fields: normalizeFormFields(configured.form.fields, { owner: node.name, max: 32 }) };
   }
   let reviewerPolicy;
   if (configured.reviewerPolicy !== undefined) {

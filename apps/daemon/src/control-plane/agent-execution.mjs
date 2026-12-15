@@ -5,6 +5,37 @@ import { ensureAgentSessions } from '../modules/workflows/index.mjs';
 import { CONTINUE_INPUT, recordModelUsage } from '../modules/conversations/index.mjs';
 import { conversationTools } from '../modules/library/index.mjs';
 import { HELPER_REPORTS } from './chat-helpers.mjs';
+import { normalizeInputRequest } from './input-request.mjs';
+
+/** A one-shot timer whose countdown can stop and start again. */
+function pausableTimer(onExpire, ms) {
+  let remaining = ms;
+  let startedAt = Date.now();
+  let timer = setTimeout(onExpire, remaining);
+  return {
+    pause() {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = undefined;
+      remaining -= Date.now() - startedAt;
+    },
+    resume() {
+      if (timer || remaining === undefined) return;
+      startedAt = Date.now();
+      timer = setTimeout(onExpire, Math.max(0, remaining));
+    },
+    clear() {
+      clearTimeout(timer);
+      timer = undefined;
+      remaining = undefined;
+    },
+  };
+}
+
+function setBrowserControl(session, control) {
+  session.browser.control = control;
+  session.streamVersion = (session.streamVersion ?? 0) + 1;
+}
 
 /** GPT Image sizes; the adapter maps them for DALL·E. */
 const IMAGE_SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' };
@@ -188,18 +219,6 @@ export function createAgentExecution({
       return { url, title };
     },
     browser_back: (s, args, allow) => browser.back(s.id, { allow, local: localApp(s) }),
-    // Like the desktop agents: the person takes over for a human-only step while the run waits.
-    browser_hand_over: async (s, args, allow, signal) => {
-      if (!s.browser) throw new Error('The browser is closed. Open the page first.');
-      s.browser.control = 'you';
-      s.streamVersion = (s.streamVersion ?? 0) + 1;
-      try {
-        await agentTurns.ask(s, { question: `${args.reason} Take control of the browser, do it, then press Give back.` }, signal, { handover: true });
-      } finally {
-        if (s.browser) s.browser.control = 'agent';
-      }
-      return browser.read(s.id, { allow, local: localApp(s) });
-    },
   };
   const webReason = (call) =>
     call.name === 'web_search'
@@ -264,7 +283,8 @@ export function createAgentExecution({
       controller.abort(error);
     };
     const duration = timeoutSeconds % 60 === 0 ? `${timeoutSeconds / 60} minutes` : `${timeoutSeconds} seconds`;
-    const timer = setTimeout(() => abortWithReason(
+    // Time spent waiting for a person's input doesn't count toward the step's limit.
+    const clock = pausableTimer(() => abortWithReason(
       `Agent execution reached its time limit of ${duration}. Completed results were preserved. Resume explicitly to continue.`,
     ), timeoutSeconds * 1000);
     try {
@@ -615,9 +635,18 @@ export function createAgentExecution({
                 : undefined;
               output = await webTool(s, call, signal, hosted);
               if (call.name === 'browser_screenshot') screenshot = (await browser.markedFrame(s.id)) ?? browser.frame(s.id)?.bytes;
-            } else if (call.name === 'ask_user') {
+            } else if (call.name === 'request_input') {
+              const request = normalizeInputRequest(call.arguments, { browserOpen: Boolean(s.browser) });
               event(s, 'tool_started', { tool: call.name, callId: call.id });
-              output = await agentTurns.ask(s, call.arguments, signal);
+              // The person works in the agent's browser while it waits, then the agent has it back.
+              if (request.show === 'browser') setBrowserControl(s, 'you');
+              clock.pause();
+              try {
+                output = await agentTurns.ask(s, request, signal);
+              } finally {
+                clock.resume();
+                if (request.show === 'browser' && s.browser) setBrowserControl(s, 'agent');
+              }
             } else if (call.name === 'search_knowledge' || call.name === 'read_knowledge') {
               await authorizeKnowledge(s);
               event(s, 'tool_started', { tool: call.name, callId: call.id });
@@ -861,7 +890,7 @@ export function createAgentExecution({
             : 'Run failed. Inspect events, provider access and runner connectivity before retrying.'),
       });
     } finally {
-      clearTimeout(timer);
+      clock.clear();
       controller.abort();
       await store.save();
     }

@@ -525,7 +525,9 @@ export function SessionControls({
           <button
             className="primary"
             disabled={!canAct || working || !runtimeAvailable || !answer.trim()}
-            onClick={() => act('answerQuestion', { questionId: s.pendingQuestion!.id, answer })}
+            onClick={() =>
+              act('answerQuestion', { questionId: s.pendingQuestion!.id, values: { answer } })
+            }
           >
             Send answer
           </button>
@@ -582,8 +584,8 @@ export function SessionControls({
                 feedback: revisionFeedback,
               }),
             continueRun: () => void act('continueWorkflow', { instance: s.flow!.instance }),
-            answerQuestion: (questionId, value) =>
-              void act('answerQuestion', { questionId, answer: value }),
+            answerQuestion: (questionId, values) =>
+              void act('answerQuestion', { questionId, values }),
             decideTool: (approvalId, allow) =>
               void act('decide', { approvalId, decision: allow ? 'allow_once' : 'deny' }),
             allowAlwaysTool: (approvalId) =>

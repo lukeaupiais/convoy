@@ -20,7 +20,7 @@ export function recentSteps(events: Event[], limit = 3): RunStep[] {
     if (e.type !== 'tool_result') continue;
     const call = e.callId ? requested.get(e.callId) : undefined;
     const tool = e.tool ?? call?.tool;
-    if (!tool || tool === 'ask_user' || tool === 'request_access') continue;
+    if (!tool || tool === 'request_input' || tool === 'request_access') continue;
     const args = (call?.args ?? {}) as Record<string, unknown>;
     const detail = [args.command, args.path, args.query, args.url].find(
       (value): value is string => typeof value === 'string' && !!value,

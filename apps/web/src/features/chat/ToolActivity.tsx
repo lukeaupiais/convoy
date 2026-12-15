@@ -353,16 +353,16 @@ export function InlineQuestion({
   useEffect(() => setAnswer(''), [session.pendingQuestion?.id]);
   const question = session.pendingQuestion;
   if (!question) return null;
-  if (question.handover)
+  if (question.show === 'browser')
     return (
       <div className="inline-question">
         <p>{question.question}</p>
         <button
           type="button"
           className="primary"
-          onClick={() => void act('controlBrowser', { take: false })}
+          onClick={() => void act('answerQuestion', { questionId: question.id })}
         >
-          Give back
+          {question.outcomes.at(-1)?.label ?? 'Done'}
         </button>
       </div>
     );
@@ -371,7 +371,7 @@ export function InlineQuestion({
       className="inline-question"
       onSubmit={(e) => {
         e.preventDefault();
-        void act('answerQuestion', { questionId: question.id, answer });
+        void act('answerQuestion', { questionId: question.id, values: { answer } });
       }}
     >
       <p>{question.question}</p>

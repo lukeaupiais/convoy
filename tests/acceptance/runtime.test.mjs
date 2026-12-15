@@ -726,7 +726,7 @@ test('brief, approval, implementation, independent review and revision preserve 
   assert.equal(prompts[2].messages.length, 2);
   assert.match(prompts[2].messages[1].content, /convoy_runtime_snapshot/);
   assert.ok(prompts.every((p) => JSON.stringify(p.tools) === JSON.stringify(prompts[0].tools)));
-  assert.match(prompts[0].systemPrompt, /"available":\["ask_user","finish_incomplete","submit_step"\]/);
+  assert.match(prompts[0].systemPrompt, /"available":\["request_input","finish_incomplete","submit_step"\]/);
   await assert.rejects(act('approveGate', { instance: firstGate }), /changed/);
   await act('requestChanges', { instance: s.flow.instance, feedback: 'Handle empty input' });
   await until(
@@ -775,8 +775,8 @@ test('ordinary replies never advance; questions are separate; pause and restart 
                 {
                   type: 'toolCall',
                   id: 'question',
-                  name: 'ask_user',
-                  arguments: { question: 'Which format?' },
+                  name: 'request_input',
+                  arguments: { message: 'Which format?' },
                 },
               ]
             : [
@@ -820,7 +820,7 @@ test('ordinary replies never advance; questions are separate; pause and restart 
     command('approveGate', { instance: (await restarted.snapshot('1')).sessions[0].flow.instance }),
     /current agent/,
   );
-  await command('answerQuestion', { questionId: question.id, answer: 'Markdown' });
+  await command('answerQuestion', { questionId: question.id, values: { answer: 'Markdown' } });
   await until(async () => (await restarted.snapshot('1')).sessions[0].status === 'accepted');
   await restarted.close();
 });

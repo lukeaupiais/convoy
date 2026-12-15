@@ -38,7 +38,7 @@ test('the last few steps name the tool and what it worked on', () => {
   const events = [
     ...call('a', 'read_file', { path: 'a.ts' }),
     ...call('b', 'apply_patch', { path: 'b.ts' }),
-    ...call('c', 'ask_user', { question: 'Which?' }),
+    ...call('c', 'request_input', { message: 'Which?' }),
     ...call('d', 'shell', { command: 'npm test' }, true),
     ...call('e', 'list_work', {}),
   ];

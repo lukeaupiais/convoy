@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { shouldCompactContext } from '../modules/conversations/index.mjs';
+import { checkInputAnswer } from './input-request.mjs';
 
 /** Owns the durable human-input gates and context compaction for agent turns. */
 export function createAgentTurns({
@@ -11,7 +12,6 @@ export function createAgentTurns({
   event,
   save,
   now,
-  requireText,
   audit = async () => {},
   policyDecision = (_session, _call, toolDefinition) => ({
     decision: toolDefinition?.approval === 'ask' ? 'ask' : 'allow',
@@ -261,16 +261,16 @@ export function createAgentTurns({
     return allowed;
   }
 
-  async function ask(session, args, signal, { handover = false } = {}) {
-    const question = requireText(args.question, 4000);
+  /** Waits for a person to answer the agent's input request (see docs/request-input-spec.md). */
+  async function ask(session, request, signal) {
     const id = randomUUID();
     const waiting = waitForInput(questions, id, signal);
     try {
-      session.pendingQuestion = { id, question, ...(handover ? { handover: true } : {}) };
+      session.pendingQuestion = { id, question: request.message, fields: request.fields, outcomes: request.outcomes, ...(request.show ? { show: request.show } : {}) };
       session.status = 'waiting_question';
       event(session, 'question_requested', { question: session.pendingQuestion });
       await save();
-      return { answer: await waiting.promise };
+      return await waiting.promise;
     } finally {
       waiting.dispose();
       session.pendingQuestion = null;
@@ -334,10 +334,10 @@ export function createAgentTurns({
       !questions.has(command.questionId)
     )
       throw new Error('Question is no longer pending.');
-    const value = requireText(command.answer);
-    event(session, 'question_answered', { questionId: command.questionId, answer: value });
+    const result = checkInputAnswer(session.pendingQuestion, command);
+    event(session, 'question_answered', { questionId: command.questionId, ...result });
     await save();
-    questions.get(command.questionId)(value);
+    questions.get(command.questionId)(result);
   }
 
   async function compactContext(session, token, signal, turnGenerate = generate) {
