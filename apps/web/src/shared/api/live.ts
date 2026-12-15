@@ -40,7 +40,7 @@ function connect() {
   openKey = open.join('&');
   for (const view of [...states.keys()]) if (!views.has(view)) states.delete(view);
   if (!open.length) return;
-  const query = new URLSearchParams({ client });
+  const query = new URLSearchParams({ client, patches: 'items' });
   for (const view of open) query.append('view', view);
   const next = new EventSource(`/api/runtime/live?${query}`);
   source = next;
@@ -59,11 +59,20 @@ function connect() {
     failed.delete(view);
     emit(view);
   });
-  on('patch', ({ view, set, unset }: { view: string; set: object; unset: string[] }) => {
+  on('patch', ({ view, set, unset, items }: LivePatch) => {
     const previous = states.get(view);
     if (!previous) return;
     const state = { ...previous, ...set } as Record<string, unknown>;
     for (const key of unset) delete state[key];
+    // A list where only some records changed carries just those; the rest keep their objects.
+    for (const [key, change] of Object.entries(items ?? {})) {
+      const current = (state[key] as Keyed[] | undefined) ?? [];
+      const byId = new Map(current.map((item) => [String(item.id), item]));
+      for (const id of change.unset) byId.delete(id);
+      for (const item of change.set) byId.set(String(item.id), item);
+      const order = change.order ?? current.map((item) => String(item.id));
+      state[key] = order.map((id) => byId.get(id)).filter((item) => item !== undefined);
+    }
     states.set(view, state as unknown as RuntimeState);
     emit(view);
   });
@@ -84,6 +93,14 @@ function connect() {
     }
   };
 }
+
+type Keyed = { id: string | number };
+type LivePatch = {
+  view: string;
+  set: object;
+  unset: string[];
+  items?: Record<string, { set: Keyed[]; unset: string[]; order?: string[] }>;
+};
 
 /** Follow one runtime view (`full`, `overview`, `attention` or `session:<id>`). */
 export function watchRuntime(view: string, listener: ViewListener) {
