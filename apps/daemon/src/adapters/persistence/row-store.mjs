@@ -142,6 +142,9 @@ function inflate(rows, fallback) {
     if (Array.isArray(data[name])) {
       items.sort((a, b) => a.position - b.position);
       data[name] = items.map((item) => JSON.parse(item.payload));
+      // The audit chain is ordered by sequence. Once records were lost, later rows were written at
+      // positions that repeat earlier ones, so position alone no longer gives the chain's order.
+      if (name === 'securityAuditRecords') data[name].sort((a, b) => a.sequence - b.sequence);
     } else {
       for (const item of items) data[name][item.key] = JSON.parse(item.payload);
     }
