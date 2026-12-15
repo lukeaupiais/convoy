@@ -322,3 +322,18 @@ test('closing the store writes back an audit row that went missing from disk', a
   assert.match(warnings[0], /missing 1 append-only row/);
   assert.deepEqual((await createRowStore(driver, fallback)).data, store.data);
 });
+
+test('audit records load in sequence order even when lost records left repeated positions', async () => {
+  const record = (sequence, position) => ({ bucket: 'securityAuditRecords', key: `audit_${sequence}`, position, payload: JSON.stringify({ id: `audit_${sequence}`, sequence }) });
+  const store = await createRowStore({
+    // Records 3 and 4 were lost; 5 and 6 kept the positions they had before, and 7 and 8 were
+    // written later at the positions the shorter list gave them.
+    load: async () => [
+      { bucket: '$meta', key: 'securityAuditRecords', position: 0, payload: JSON.stringify({ kind: 'array' }) },
+      record(1, 0), record(2, 1), record(5, 4), record(6, 5), record(7, 4), record(8, 5),
+    ],
+    commit: async () => {},
+    close: async () => {},
+  }, { securityAuditRecords: [] });
+  assert.deepEqual(store.data.securityAuditRecords.map((item) => item.sequence), [1, 2, 5, 6, 7, 8]);
+});
