@@ -1734,6 +1734,7 @@ export async function createRuntime({
     save: () => store.save(), event});
   engine = createWorkflowEngine({
     state,
+    hasCapacity: (s) => !closing && !capacityOccupied(s),
     now: eventNow,
     getWorkflowOwner: () => workflows,
     prepareStart: (session, options) => {
@@ -1902,26 +1903,30 @@ export async function createRuntime({
     getEngine: () => engine,
     now,
   });
+  // Whether the organization's slots are all taken by running jobs or by assignments whose
+  // outcome is unresolved.
+  function capacityOccupied(s) {
+    const organizationOf = (projectId) =>
+      state.projects.find((candidate) => candidate.id === projectId)?.organizationId ?? 'personal';
+    const organizationId = organizationOf(s.projectId);
+    const uncertainIds = new Set(Object.values(state.sessions).filter((session) =>
+      organizationOf(session.projectId) === organizationId && session.assignment?.state === 'uncertain' &&
+      !jobs.has(session.id)).map((session) => session.id));
+    for (const run of Object.values(state.workflowRuns ?? {}))
+      if (run.independentRun && run.organizationId === organizationId && run.attempt?.status === 'uncertain')
+        uncertainIds.add(run.sessionId ?? run.id);
+    const active = [...jobs.keys()].filter((id) =>
+      organizationOf(state.sessions[id]?.projectId ?? state.workflowRuns?.[id]?.projectId) === organizationId).length;
+    const scheduler = state.schedulers?.[organizationId] ?? state.scheduler;
+    return active + uncertainIds.size >= scheduler.maxConcurrent;
+  }
   function launch(s, input, step, instance) {
     if (closing) return false;
     if (step && ['child', 'parallel', 'map'].includes(step.kind)) return false;
     if (s.independentRun) {
       if (!step || step.kind === 'agent') return false;
       const project = state.projects.find((candidate) => candidate.id === s.projectId);
-      const organizationId = project?.organizationId ?? 'personal';
-      const scheduler = state.schedulers?.[organizationId] ?? state.scheduler;
-      const active = [...jobs.keys()].filter((id) => {
-        const projectId = state.sessions[id]?.projectId ?? state.workflowRuns?.[id]?.projectId;
-        return state.projects.find((candidate) => candidate.id === projectId)?.organizationId === organizationId;
-      }).length;
-      const uncertainIds = new Set(Object.values(state.sessions).filter((session) =>
-        state.projects.find((candidate) => candidate.id === session.projectId)?.organizationId === organizationId &&
-        session.assignment?.state === 'uncertain' && !jobs.has(session.id)).map((session) => session.id));
-      for (const run of Object.values(state.workflowRuns ?? {}))
-        if (run.independentRun && run.organizationId === organizationId && run.attempt?.status === 'uncertain')
-          uncertainIds.add(run.sessionId ?? run.id);
-      const uncertain = uncertainIds.size;
-      if (active + uncertain >= scheduler.maxConcurrent) return false;
+      if (capacityOccupied(s)) return false;
       const descriptor = step.activity ? activityCatalog.get(step.activity) : null;
       const runnerRequired = step.kind === 'check' || Boolean(step.requiresCheck) || Boolean(step.artifact) ||
         step.kind === 'action' && (step.operation === 'inspect_changes' || descriptor?.resources.location === 'runner' || descriptor?.resources.workspace);
@@ -1984,29 +1989,7 @@ export async function createRuntime({
     if (runOwner && (!runOwner.principal || runOwner.sessionId !== s.id))
       throw new Error('The workflow run lacks a valid governed session principal.');
     const project = state.projects.find((candidate) => candidate.id === s.projectId);
-    const organizationId = project?.organizationId ?? 'personal';
-    const organizationSessionIds = new Set(
-      Object.values(state.sessions)
-        .filter(
-          (session) =>
-            state.projects.find((candidate) => candidate.id === session.projectId)
-              ?.organizationId === organizationId,
-        )
-        .map((session) => session.id),
-    );
-    const uncertainIds = new Set(Object.values(state.sessions).filter(
-      (t) => organizationSessionIds.has(t.id) && t.assignment?.state === 'uncertain' && !jobs.has(t.id),
-    ).map((session) => session.id));
-    for (const run of Object.values(state.workflowRuns ?? {}))
-      if (run.independentRun && run.organizationId === organizationId && run.attempt?.status === 'uncertain')
-        uncertainIds.add(run.sessionId ?? run.id);
-    const uncertain = uncertainIds.size;
-    const active = [...jobs.keys()].filter((id) => {
-      const projectId = state.sessions[id]?.projectId ?? state.workflowRuns?.[id]?.projectId;
-      return state.projects.find((candidate) => candidate.id === projectId)?.organizationId === organizationId;
-    }).length;
-    const scheduler = state.schedulers?.[organizationId] ?? state.scheduler;
-    if (active + uncertain >= scheduler.maxConcurrent || jobs.has(s.id)) {
+    if (capacityOccupied(s) || jobs.has(s.id)) {
       s.queueReason = 'Organization capacity is occupied by active or unresolved assignments.'; delete s.queueSetup;
       return false;
     }

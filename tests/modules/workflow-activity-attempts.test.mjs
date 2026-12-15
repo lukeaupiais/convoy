@@ -47,7 +47,7 @@ const descriptors = [
 
 const catalog = createActivityCatalog(descriptors);
 
-function fixture({ activityId = 'procurement.vendor-assessment', runId = 'run-vendor', instance = 'instance-vendor' } = {}) {
+function fixture({ activityId = 'procurement.vendor-assessment', runId = 'run-vendor', instance = 'instance-vendor', engine = {} } = {}) {
   const ref = { id: activityId, revision: 1 };
   const nodeId = activityId === 'procurement.vendor-assessment' ? 'assess-vendor' : 'extract-document';
   const descriptor = catalog.get(ref);
@@ -69,7 +69,7 @@ function fixture({ activityId = 'procurement.vendor-assessment', runId = 'run-ve
   let saves = 0;
   const owner = createWorkflows({
     state, save: async () => { saves += 1; }, defaultWorkflow: defaultWorkflowDefinition,
-    normalize: normalizeWorkflow, validateBindings: () => {}, engine: {}, effects: {},
+    normalize: normalizeWorkflow, validateBindings: () => {}, engine, effects: {},
     requestStop: async () => {}, automations: { snapshot: () => ({}) }, activityCatalog: catalog,
   });
   const input = Object.fromEntries(Object.entries(literals));
@@ -298,4 +298,12 @@ test('waiting observations can advance only from their exact prior digest withou
   const effect = f.owner.effectForAttempt(f.run.id, f.identity.instance, f.identity.nodeId);
   assert.equal(effect.status, 'pending');
   assert.deepEqual(effect.result, nextObservation);
+});
+
+test('cancelling a run whose interrupted attempt has no recorded effect ends the attempt', async () => {
+  const f = fixture({ runId: 'run-interrupted', instance: 'instance-interrupted', engine: { pause: async (run) => { run.flow.status = 'cancelled'; } } });
+  f.run.flow.status = 'interrupted';
+  f.run.attempt.status = 'uncertain';
+  await f.owner.cancelRun(f.run, f.run);
+  assert.equal(f.run.attempt.status, 'cancelled');
 });

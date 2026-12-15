@@ -654,3 +654,29 @@ test('a gate revalidates its exact source even after an intervening action recor
   await assert.rejects(engine.decide(session, { action: 'approveGate', instance: session.flow.instance }), /Submitted evidence changed/);
   assert.equal(session.flow.status, 'waiting_gate');
 });
+
+test('a step waits without flipping to running while every slot is taken', async () => {
+  const s = { id: 'waiting', messages: [], checks: [], events: [], workflow: normalizeWorkflow({
+    id: 'single-agent', name: 'Single agent', nodes: [{ id: 'work', name: 'Work', kind: 'agent', prompt: 'Do the work.' }],
+  }) };
+  let saves = 0;
+  let launches = 0;
+  let capacity = false;
+  const engine = createWorkflowEngine({ state: { sessions: { waiting: s } }, save: async () => { saves++; },
+    event: (session, type, data) => session.events.push({ type, ...data }), busy: () => false,
+    hasCapacity: () => capacity, launch: () => { launches++; return true; } });
+  await engine.start(s);
+  s.flow.status = 'ready';
+  const before = saves;
+  await engine.pump();
+  await engine.pump();
+  await engine.pump();
+  assert.equal(launches, 0);
+  assert.notEqual(s.flow.status, 'running');
+  assert.match(s.queueReason, /capacity/);
+  assert.equal(saves - before, 1, 'only the wait reason is saved, once');
+  capacity = true;
+  await engine.pump();
+  assert.equal(launches, 1);
+  assert.equal(s.flow.status, 'running');
+});

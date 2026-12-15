@@ -549,7 +549,7 @@ export function ensureAgentSessions(s) {
   return s.agentSessions[s.currentAgentSessionId];
 }
 
-export function createWorkflowEngine({ state, save, event, now = () => new Date().toISOString(), inspectArtifact = async () => ({ text: '', sha256: '' }), readReference = async () => { throw new Error('Source reference reader unavailable.'); }, captureArtifacts = async (_s, paths) => paths, sealEvidence = async () => null, inspectChanges = async () => null, busy = () => false, launch, abort = () => {}, canProvision = () => false, actionExecutor = null, prepareStart = () => {}, bindRun = () => {}, attachAgent = async () => { throw new Error('Agent activity requires an attached conversation.'); }, getWorkflowOwner = () => null }) {
+export function createWorkflowEngine({ state, save, event, now = () => new Date().toISOString(), inspectArtifact = async () => ({ text: '', sha256: '' }), readReference = async () => { throw new Error('Source reference reader unavailable.'); }, captureArtifacts = async (_s, paths) => paths, sealEvidence = async () => null, inspectChanges = async () => null, busy = () => false, hasCapacity = () => true, launch, abort = () => {}, canProvision = () => false, actionExecutor = null, prepareStart = () => {}, bindRun = () => {}, attachAgent = async () => { throw new Error('Agent activity requires an attached conversation.'); }, getWorkflowOwner = () => null }) {
   let pumping = false; let pumpAgain = false;
   const decodedRuns = new WeakMap();
   const runOwner = s => s.independentRun ? s : state.workflowRuns?.[s.workflowRunId];
@@ -797,6 +797,13 @@ export function createWorkflowEngine({ state, save, event, now = () => new Date(
           if (s.independentRun) s = await attachAgent(s);
           if (node.kind === 'agent') resolveSession(s);
           node = current(s);
+        }
+        // Without a free slot the launch below would fail and the step go back to ready: saving
+        // that round trip on every dispatch tick rewrote the state and pushed it to every page.
+        if (!hasCapacity(s)) {
+          const reason = 'Organization capacity is occupied by active or unresolved assignments.';
+          if (s.queueReason !== reason) { s.queueReason = reason; delete s.queueSetup; await save(); }
+          continue;
         }
         s.flow.status = 'running'; s.status = 'running'; const activeOwner = runOwner(s); if (activeOwner?.attempt && activeOwner.attempt.instance === s.flow.instance) { if (['ready', 'running'].includes(activeOwner.attempt.status)) { activeOwner.attempt.status = 'running'; activeOwner.attempt.startedAt = new Date().toISOString(); } } await save(); if (s.flow.status !== 'running') continue; if (!launch(s, node, s.flow.instance)) { s.flow.status = 'ready'; s.status = 'queued'; if (activeOwner?.attempt && activeOwner.attempt.instance === s.flow.instance && activeOwner.attempt.status === 'running') activeOwner.attempt.status = 'ready'; await save(); }
       } catch (e) {
