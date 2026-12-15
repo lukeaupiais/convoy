@@ -505,6 +505,8 @@ export function TicketDetails({
   const session = state.sessions.find(
     (value) => value.id === ticket.executionSessionId && value.activeTicketId === ticket.id,
   );
+  // The run's own chat, where its agent's browser shows full size.
+  const runChat = session && state.conversations?.find((value) => value.sessionId === session.id);
   const runHoldsTicket =
     !!session?.flow && !['completed', 'cancelled'].includes(session.flow.status);
   const assignedAgent = ticket.assignee?.kind === 'agent';
@@ -1124,6 +1126,9 @@ export function TicketDetails({
                           session.workspace && onOpenReview && reviewReached(session)
                             ? () => onOpenReview(session.id)
                             : undefined
+                        }
+                        openChat={
+                          runChat && onOpenConversation && (() => onOpenConversation(runChat.id))
                         }
                         current={
                           <WorkflowRunInteraction

@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, X } from 'lucide-react';
+import { Check, LoaderCircle, MessageSquare, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { RuntimeAction, RuntimeState, Session, Ticket } from '../../shared/api/runtime';
 import { sessionRunWord } from '../../shared/lib/run-state';
@@ -6,6 +6,7 @@ import { toolName } from '../../shared/lib/tool-names';
 import { RunWord } from '../../shared/ui/RunWord';
 import { confirmCancelRun, workflowNeedsRecovery } from '../workflows';
 import { relativeTime } from './ticket-activity';
+import { RunBrowserPreview } from './RunBrowserPreview';
 import { formatDuration, formatLogTime, runSteps, stepLog, type RunStepState } from './run-steps';
 
 const icons: Record<RunStepState, React.ReactNode> = {
@@ -38,6 +39,7 @@ export function TicketRunSteps({
   working,
   act,
   openReview,
+  openChat,
   current,
 }: {
   state: RuntimeState;
@@ -46,6 +48,8 @@ export function TicketRunSteps({
   working: boolean;
   act: (action: RuntimeAction, input?: object) => Promise<boolean>;
   openReview?: () => void;
+  /** Opens the run's own chat, where its browser shows full size. */
+  openChat?: () => void;
   /** The current step's output and the controls it needs, shown above its log. */
   current: React.ReactNode;
 }) {
@@ -83,6 +87,11 @@ export function TicketRunSteps({
         {openReview && (
           <button type="button" className="secondary" onClick={openReview}>
             Review changes
+          </button>
+        )}
+        {openChat && (
+          <button type="button" className="secondary ticket-run-chat" onClick={openChat}>
+            <MessageSquare size={14} aria-hidden="true" /> Open agent chat
           </button>
         )}
         {active && (
@@ -130,6 +139,12 @@ export function TicketRunSteps({
                 </span>
               </header>
             )}
+            {isCurrent &&
+              active &&
+              session.browser &&
+              session.pendingQuestion?.show !== 'browser' && (
+                <RunBrowserPreview session={session} openChat={openChat} />
+              )}
             {log.length > 0 ? (
               <ol className="ticket-run-log" aria-label={`${selected.name} log`}>
                 {log.map((line, index) => (
