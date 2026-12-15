@@ -2178,7 +2178,9 @@ export function createWorkflows({
         run.attempt?.dispatchStarted !== false &&
         ['pending', 'uncertain'].includes(this.effectRecord(run.attempt.effectKey)?.status);
       if (run.attempt && unresolved) run.attempt.status = 'uncertain';
-      else if (run.attempt && !['completed', 'uncertain'].includes(run.attempt.status)) run.attempt.status = 'cancelled';
+      // An attempt left uncertain by an interruption, with no recorded effect still to reconcile,
+      // ends with the run: nothing will continue it, so it no longer holds a slot.
+      else if (run.attempt && run.attempt.status !== 'completed') run.attempt.status = 'cancelled';
       const completedEffect = run.attempt && state.workflowEffectLedger?.[`${run.id}:${run.attempt.instance}:${run.attempt.nodeId}`];
       if (completedEffect?.status === 'succeeded') {
         run.attempt.status = 'completed';
