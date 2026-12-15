@@ -447,7 +447,7 @@ if (command === 'login') {
         await act('reviseSubmission', { instance: s.flow?.instance });
       } else if (input.startsWith('/answer ')) {
         const s = (await api(`/api/runtime/${taskId}`)).sessions[0];
-        await act('answerQuestion', { questionId: s.pendingQuestion?.id, answer: input.slice(8) });
+        await act('answerQuestion', { questionId: s.pendingQuestion?.id, values: { answer: input.slice(8) } });
       } else if (
         ['/start-workflow', '/pause', '/continue', '/cancel', '/gate-approve'].includes(input) ||
         input.startsWith('/changes ')

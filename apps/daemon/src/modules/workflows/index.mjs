@@ -5,6 +5,7 @@ export { createWorkflows, migrateWorkflowState } from './workflow-module.mjs';
 export { createAutomations, initializeAutomations, workflowForProject } from './automations.mjs';
 export { workflowActionInput } from './action-input.mjs';
 export { validateActivityBindings, validateActivitySchema, validateActivityValue, validateWorkflowResultBindings, activityDigest } from './activity-data.mjs';
+export { normalizeFormFields, checkFormValues } from './human-form.mjs';
 export { createActivityCatalog, builtinActivityDescriptors, legacyActivityRef } from './activity-catalog.mjs';
 export { createWorkflowEventJournal, workflowEventPath } from './event-journal.mjs';
 

@@ -176,7 +176,7 @@ export function InboxPage({
             onClick={() =>
               void answer({ ...item, answer: { sessionId: run.id } }, 'answerQuestion', {
                 questionId: question.id,
-                answer: reply,
+                values: { answer: reply },
               }).then(() => setReply(''))
             }
           >

@@ -1,6 +1,7 @@
 import { createWorkflowRegistry } from './workflow-registry.mjs';
 import { activityDigest, validateActivityValue, resolveActivityBindings, resolveActivityPath, activitySchemaAtPath, schemaAssignable, validateWorkflowResultBindings, agentSubmissionSchema } from './activity-data.mjs';
 import { humanFormSchema } from './activity-data.mjs';
+import { checkFormValues } from './human-form.mjs';
 import { legacyActivityRef } from './activity-catalog.mjs';
 import { createWorkflowEventJournal, workflowEventPath } from './event-journal.mjs';
 import { randomUUID } from 'node:crypto';
@@ -929,8 +930,8 @@ export function createWorkflows({
     return childHasUncertainExecution(child) || Boolean(execution?.busy || execution?.uncertain);
   }
   // A run a daemon restart interrupted isn't going until someone resumes it, and a run that
-  // handed its browser to a person waits on them, so neither takes one of its automation's
-  // or schedule's run slots.
+  // waits for a person's input waits on them, so neither takes one of its automation's or
+  // schedule's run slots.
   function holdsSlot(run) {
     return childActive(run) && (run.flow?.status ?? run.status) !== 'interrupted' &&
       !linkedExecutionState(run)?.withPerson;
@@ -2036,12 +2037,7 @@ export function createWorkflows({
       const workflow = normalize(run.workflow);
       const node = workflow.nodes.find(item => item.id === run.flow.nodeId);
       if (node?.kind !== 'human') throw new Error('The active workflow step is not a human task.');
-      const checked = validateActivityValue(values, humanFormSchema(node));
-      for (const field of node.humanTask.form?.fields ?? []) if (field.type === 'date' && Object.hasOwn(checked, field.id) &&
-          (typeof checked[field.id] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(checked[field.id]) ||
-            Number.isNaN(Date.parse(`${checked[field.id]}T00:00:00Z`)) || new Date(`${checked[field.id]}T00:00:00Z`).toISOString().slice(0, 10) !== checked[field.id]))
-        throw new Error(`${field.label}: enter a valid date.`);
-      if (Buffer.byteLength(JSON.stringify(checked)) > 16_000) throw new Error('Human response is too large.');
+      const checked = checkFormValues(node.humanTask.form?.fields ?? [], values);
       const response = { id: randomUUID(), runId: run.id, workflowId: workflow.id, workflowVersion: workflow.version ?? run.flow.workflowVersion,
         nodeId: node.id, instance, values: checked, digest: activityDigest(checked), at: new Date().toISOString(),
         evidenceIds: (run.workflowEvidence ?? []).filter(item => item.source.nodeId === node.id && item.source.attemptInstance === instance).map(item => item.id) };

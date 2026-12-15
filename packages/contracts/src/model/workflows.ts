@@ -2,21 +2,21 @@ export type WorkflowNodeKind =
   'agent' | 'human' | 'check' | 'action' | 'branch' | 'wait' | 'child' | 'parallel' | 'map';
 
 export type WorkflowHumanOutcome = { id: string; label: string; effect?: 'approve_activity' };
+/** A field a person fills in: on a workflow human step's form or an agent's input request. */
+export type FormField = {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'boolean' | 'choice' | 'date';
+  required?: boolean;
+  options?: Array<{ value: string; label: string }>;
+  minLength?: number;
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+};
 export type WorkflowHumanTask = {
   outcomes: WorkflowHumanOutcome[];
-  form?: {
-    fields: Array<{
-      id: string;
-      label: string;
-      type: 'text' | 'number' | 'boolean' | 'choice' | 'date';
-      required?: boolean;
-      options?: Array<{ value: string; label: string }>;
-      minLength?: number;
-      maxLength?: number;
-      minimum?: number;
-      maximum?: number;
-    }>;
-  };
+  form?: { fields: FormField[] };
   reviewerPolicy?: { userIds?: string[]; permission?: 'project.execute' | 'project.write' };
   dueAfterSeconds?: number;
 };

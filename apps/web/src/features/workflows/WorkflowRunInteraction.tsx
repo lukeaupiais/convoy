@@ -53,7 +53,7 @@ export type WorkflowInteractionActions = {
   continueRun?: () => void;
   pause?: () => void | Promise<void>;
   cancel?: () => void | Promise<void | boolean>;
-  answerQuestion?: (questionId: string, answer: string) => void;
+  answerQuestion?: (questionId: string, values: Record<string, unknown>) => void;
   decideTool?: (approvalId: string, allow: boolean) => void;
   allowAlwaysTool?: (approvalId: string) => void;
   refreshDiff?: () => void;
@@ -1364,7 +1364,9 @@ export function WorkflowRunInteraction({
                   <button
                     className="primary"
                     disabled={working || !answer.trim()}
-                    onClick={() => actions.answerQuestion?.(session.pendingQuestion!.id, answer)}
+                    onClick={() =>
+                      actions.answerQuestion?.(session.pendingQuestion!.id, { answer })
+                    }
                   >
                     Send answer
                   </button>

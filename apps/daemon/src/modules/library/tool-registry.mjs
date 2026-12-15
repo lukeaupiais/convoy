@@ -371,9 +371,43 @@ const object = (properties, required = Object.keys(properties)) => ({
 const strValue = { type: 'string' };
 export const harnessTools = [
   {
-    name: 'ask_user',
-    description: 'Ask for missing information. This is not approval.',
-    parameters: object({ question: strValue }),
+    name: 'request_input',
+    description:
+      'Ask a person for input only they can give: missing facts, a choice that is theirs, or a step they must do themselves, such as a human check in the browser (show: "browser" gives them your browser until they answer). The run waits, with no time limit, and you get back { outcome, values }. Without fields or show, they answer in words as values.answer. This is not approval.',
+    parameters: object(
+      {
+        message: { type: 'string', minLength: 1, maxLength: 4000, description: 'What you need and why, in plain words.' },
+        fields: {
+          type: 'array',
+          maxItems: 10,
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', description: 'Key of this value in the answer.' },
+              label: { type: 'string', maxLength: 100 },
+              type: { type: 'string', enum: ['text', 'number', 'boolean', 'choice', 'date'] },
+              required: { type: 'boolean' },
+              options: {
+                type: 'array',
+                description: 'For choice: the options to pick from.',
+                items: object({ value: strValue, label: strValue }),
+              },
+            },
+            required: ['id', 'label', 'type'],
+            additionalProperties: false,
+          },
+        },
+        outcomes: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 4,
+          description: 'The buttons; the last is the main one. Defaults to Send.',
+          items: object({ id: strValue, label: strValue }),
+        },
+        show: { type: 'string', enum: ['browser'], description: 'Give the person your open browser while you wait.' },
+      },
+      ['message'],
+    ),
   },
   {
     name: 'request_access',
@@ -606,16 +640,6 @@ export const webTools = [
     description: 'Go back to the previous browser page.',
     parameters: object({}, []),
   },
-  {
-    name: 'browser_hand_over',
-    approval: 'none',
-    description:
-      'Hand the browser to the person for a step only a human may do, such as a CAPTCHA, a "confirm you are human" code sent by email, or a sign-in. The run waits until they give the browser back; you then get the page and carry on from there.',
-    parameters: object(
-      { reason: { type: 'string', minLength: 1, maxLength: 300, description: 'What the person needs to do, in one sentence.' } },
-      ['reason'],
-    ),
-  },
 ];
 export const artifactTools = [
   {
@@ -760,7 +784,7 @@ export function validateToolCall(name, args, structured = false) {
 export function modelTools(entries) {
   return entries
     .filter((t) => t.available)
-    .sort((a, b) => Number(a.name === 'ask_user') - Number(b.name === 'ask_user'))
+    .sort((a, b) => Number(a.name === 'request_input') - Number(b.name === 'request_input'))
     .map(({ name, description, inputSchema }) => ({ name, description, parameters: inputSchema }));
 }
 export function declaredModelTools() {

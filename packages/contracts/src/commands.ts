@@ -223,7 +223,11 @@ export type RuntimeCommandInputMap = {
   exportSecurityAudit: SecurityAuditQuery & { format?: 'jsonl' };
   advance: SessionTarget;
   refreshWorkspaceGuidance: SessionTarget & { captureId: string | null };
-  answerQuestion: SessionTarget & { questionId: string; answer: string };
+  answerQuestion: SessionTarget & {
+    questionId: string;
+    outcome?: string;
+    values?: Record<string, unknown>;
+  };
   approveGate: SessionTarget & {
     instance: string;
     activityReservationId?: string;

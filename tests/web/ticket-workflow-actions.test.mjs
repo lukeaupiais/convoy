@@ -40,13 +40,13 @@ test('actions send the run they belong to', () => {
   actions.approveGate();
   actions.continueRun();
   actions.requestChanges('Tighten the copy');
-  actions.answerQuestion('q1', 'yes');
+  actions.answerQuestion('q1', { answer: 'yes' });
   actions.allowAlwaysTool('a1');
   assert.deepEqual(calls, [
     ['approveGate', { instance: 'run-1' }],
     ['continueWorkflow', { instance: 'run-1' }],
     ['requestChanges', { instance: 'run-1', feedback: 'Tighten the copy' }],
-    ['answerQuestion', { questionId: 'q1', answer: 'yes' }],
+    ['answerQuestion', { questionId: 'q1', values: { answer: 'yes' } }],
     ['decide', { approvalId: 'a1', decision: 'allow_always' }],
   ]);
 });

@@ -53,7 +53,7 @@ export const runtimeCommandContracts = {
     ['cursor', 'limit', 'eventAction', 'outcome', 'projectId', 'format'],
   ),
   advance: session(),
-  answerQuestion: session(['questionId', 'answer']),
+  answerQuestion: session(['questionId'], ['outcome', 'values']),
   refreshWorkspaceGuidance: session(['captureId']),
   approveGate: session(['instance'], ['activityReservationId', 'activityReservationDigest']),
   attachContext: session([], ['path', 'name', 'mime', 'data']),

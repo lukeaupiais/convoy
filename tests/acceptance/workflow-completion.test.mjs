@@ -87,7 +87,7 @@ test('rejected submission is not completion and may be corrected', async t => {
 });
 
 test('a pending question waits; cancellation cannot trigger corrective continuation', async t => {
-  const f = await fixture(t, () => [{ type: 'toolCall', id: 'question', name: 'ask_user', arguments: { question: 'Which record should be assessed?' } }]);
+  const f = await fixture(t, () => [{ type: 'toolCall', id: 'question', name: 'request_input', arguments: { message: 'Which record should be assessed?' } }]);
   await f.until(s => !!s.pendingQuestion);
   assert.equal(f.requests.length, 1);
   await f.command('cancelWorkflow');
@@ -139,4 +139,16 @@ test('observed blocker can end incomplete and explicit continuation resumes the 
   s = await f.done();
   assert.equal(s.status, 'waiting_gate');
   assert.equal(f.requests.length, 2);
+});
+
+test('waiting for a person does not count toward the step time limit', async t => {
+  const f = await fixture(t, (input, n) => n === 1
+    ? [{ type: 'toolCall', id: 'question', name: 'request_input', arguments: { message: 'Which record?' } }]
+    : submit(), { executionTimeoutSeconds: 1 });
+  const waiting = await f.until(s => !!s.pendingQuestion);
+  await new Promise(r => setTimeout(r, 1500));
+  await f.command('answerQuestion', { questionId: waiting.pendingQuestion.id, values: { answer: 'The first one' } });
+  const s = await f.done();
+  assert.equal(s.status, 'waiting_gate', JSON.stringify(s.events.slice(-5)));
+  assert.ok(!s.events.some(e => /time limit/.test(JSON.stringify(e))), 'the step did not time out');
 });

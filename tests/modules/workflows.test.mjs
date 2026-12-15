@@ -376,8 +376,8 @@ test('configured human outcomes, bounded forms, reviewer selectors, and deadline
     const definition = { id: `unsafe-${id}`, name: 'Unsafe field', nodes: [{ id: 'review', name: 'Review', kind: 'human', humanTask: {
       outcomes: [{ id: 'accept', label: 'Accept' }, { id: 'decline', label: 'Decline' }], form: { fields: [unsafeField] },
     } }] };
-    assert.throws(() => normalizeWorkflow(definition), /human form fields require unique safe IDs/i, `normalization must reject ${id}`);
-    assert.throws(() => normalizeWorkflow(definition, { publishing: true }), /human form fields require unique safe IDs/i,
+    assert.throws(() => normalizeWorkflow(definition), /form fields require unique safe IDs/i, `normalization must reject ${id}`);
+    assert.throws(() => normalizeWorkflow(definition, { publishing: true }), /form fields require unique safe IDs/i,
       `publication must reject ${id}`);
   }
   assert.throws(() => normalizeWorkflow({ id: 'bad-route', name: 'Bad route', nodes: [

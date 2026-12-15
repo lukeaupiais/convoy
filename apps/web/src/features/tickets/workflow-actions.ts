@@ -23,7 +23,7 @@ export function ticketWorkflowActions(
       if (!(await confirmCancelRun())) return false;
       await act('cancelWorkflow');
     },
-    answerQuestion: (questionId, answer) => act('answerQuestion', { questionId, answer }),
+    answerQuestion: (questionId, values) => act('answerQuestion', { questionId, values }),
     decideTool: (approvalId, allow) => act('decide', { approvalId, allow }),
     allowAlwaysTool: (approvalId) => act('decide', { approvalId, decision: 'allow_always' }),
     refreshDiff: () => act('diff'),
