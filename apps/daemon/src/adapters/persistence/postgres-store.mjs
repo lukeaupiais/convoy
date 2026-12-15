@@ -95,6 +95,7 @@ export async function createPostgresStore(directory, fallback, connectionString,
           throw error;
         }
       },
+      keys: async (bucket) => (await client.query('SELECT item_key FROM convoy_state_items WHERE bucket=$1', [bucket])).rows.map((row) => row.item_key),
       close: async () => { closing = true; await client.end(); },
     }, fallback, seedState ?? legacyState, fatal);
   } catch (error) {

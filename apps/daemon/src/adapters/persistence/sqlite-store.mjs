@@ -51,6 +51,7 @@ export async function createSqliteStore(directory, fallback, storeId, existingMa
     const upsert = db.prepare(`INSERT INTO state_items (bucket,item_key,ordinal,payload) VALUES (?,?,?,?)
       ON CONFLICT(bucket,item_key) DO UPDATE SET ordinal=excluded.ordinal,payload=excluded.payload`);
     const remove = db.prepare('DELETE FROM state_items WHERE bucket=? AND item_key=?');
+    const bucketKeys = db.prepare('SELECT item_key FROM state_items WHERE bucket=?');
     const store = await createRowStore({
       load: async () => {
         onStartupPhase('Reading SQLite runtime rows');
@@ -66,6 +67,7 @@ export async function createSqliteStore(directory, fallback, storeId, existingMa
           db.exec('COMMIT');
         } catch (error) { db.exec('ROLLBACK'); throw error; }
       },
+      keys: async (bucket) => bucketKeys.all(bucket).map((row) => row.item_key),
       close: async () => db.close(),
     }, fallback, legacyState, onFatal);
     return store;

@@ -294,3 +294,31 @@ test('closing the store writes every session change, tracked or not', async () =
   const reopened = await createRowStore(driver, { sessions: {} });
   assert.deepEqual(reopened.data, store.data);
 });
+
+test('closing the store writes back an audit row that went missing from disk', async () => {
+  const rows = new Map();
+  const driver = {
+    load: async () => [...rows.values()],
+    commit: async (changed, removed) => {
+      for (const row of removed) rows.delete(`${row.bucket}:${row.key}`);
+      for (const row of changed) rows.set(`${row.bucket}:${row.key}`, row);
+    },
+    keys: async (bucket) => [...rows.values()].filter((row) => row.bucket === bucket).map((row) => row.key),
+    close: async () => {},
+  };
+  const fallback = { securityAuditRecords: [] };
+  const store = await createRowStore(driver, fallback);
+  store.data.securityAuditRecords.push({ id: 'a1', sequence: 1 }, { id: 'a2', sequence: 2 }, { id: 'a3', sequence: 3 });
+  await store.saveAppended();
+  rows.delete('securityAuditRecords:a2');
+  store.data.securityAuditRecords.push({ id: 'a4', sequence: 4 });
+  await store.saveAppended();
+  assert.equal(rows.has('securityAuditRecords:a2'), false, 'an ordinary save trusts what it wrote');
+  const warn = console.warn;
+  const warnings = [];
+  console.warn = (message) => warnings.push(message);
+  try { await store.close(); } finally { console.warn = warn; }
+  assert.equal(rows.get('securityAuditRecords:a2').position, 1);
+  assert.match(warnings[0], /missing 1 append-only row/);
+  assert.deepEqual((await createRowStore(driver, fallback)).data, store.data);
+});

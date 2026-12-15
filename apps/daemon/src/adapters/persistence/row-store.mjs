@@ -154,6 +154,7 @@ function inflate(rows, fallback) {
 // saving never takes more than about half of the main thread's time and requests still get answered.
 // A quick save is followed at once, as before.
 const MAX_SAVE_GAP_MS = 5000;
+const RESTORE_APPENDED_MS = 10 * 60 * 1000;
 const SLOW_SAVE_MS = 100;
 
 export async function createRowStore(driver, fallback, legacyState, onFatal = () => {}, { now = () => performance.now(), wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
@@ -205,6 +206,29 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
     return result;
   }
   if (!stored.length) await commit(flattenAll(true), append());
+  // Writes any append-only item held in memory whose row is not on disk. A lost audit row
+  // breaks the chain the daemon verifies when it starts, so this runs every few minutes and
+  // before the store closes, while the record is still in memory.
+  async function restoreAppended() {
+    if (!driver.keys) return;
+    const rows = [];
+    for (const name of appendOnly) {
+      if (!Array.isArray(data[name])) continue;
+      const onDisk = new Set(await driver.keys(name));
+      data[name].forEach((item, position) => {
+        const key = String(itemKey(name, item));
+        if (!onDisk.has(key)) rows.push({ bucket: name, key, position, payload: JSON.stringify(item) });
+      });
+    }
+    if (!rows.length) return;
+    console.warn(`Persisted state was missing ${rows.length} append-only row(s); they were written again.`);
+    await driver.commit(rows, []);
+  }
+  const restoreTimer = setInterval(() => {
+    if (failure) return;
+    queue = queue.catch(() => {}).then(restoreAppended).catch((error) => { fail(error); });
+  }, RESTORE_APPENDED_MS);
+  restoreTimer.unref?.();
   return {
     data,
     // Saves asked for while another is being written share one write, made once that one is
@@ -259,9 +283,13 @@ export async function createRowStore(driver, fallback, legacyState, onFatal = ()
       return next;
     },
     async close() {
+      clearInterval(restoreTimer);
       await queue;
       // A last save that checks every session, for any change the rotating check hasn't reached.
-      if (!failure) await commit(flattenAll(true), append());
+      if (!failure) {
+        await commit(flattenAll(true), append());
+        await restoreAppended();
+      }
       await driver.close();
     },
   };
