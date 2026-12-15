@@ -387,6 +387,10 @@ export const harnessTools = [
               label: { type: 'string', maxLength: 100 },
               type: { type: 'string', enum: ['text', 'number', 'boolean', 'choice', 'date'] },
               required: { type: 'boolean' },
+              minLength: { type: 'integer', minimum: 0, description: 'For text.' },
+              maxLength: { type: 'integer', minimum: 1, maximum: 4000, description: 'For text; over 300 shows a larger box.' },
+              minimum: { type: 'number', description: 'For number.' },
+              maximum: { type: 'number', description: 'For number.' },
               options: {
                 type: 'array',
                 description: 'For choice: the options to pick from.',
