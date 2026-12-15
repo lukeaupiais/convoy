@@ -36,7 +36,7 @@ export function parseLiveViews(values) {
   return views;
 }
 
-export async function runtimeLive(req, res, runtime, { views, client, principal }) {
+export async function runtimeLive(req, res, runtime, { views, client, principal, itemPatches = false }) {
   const shared = sharedReader(runtime);
   const readers = views.map((view) => {
     const id = view.startsWith('session:') ? view.slice('session:'.length) : undefined;
@@ -111,7 +111,7 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
           if (!next || !sent[index]) {
             if (Boolean(next) !== Boolean(sent[index])) write(...frame(index));
           } else {
-            const patch = diff(sent[index], next, state);
+            const patch = diff(sent[index], next, state, itemPatches);
             if (patch) write('patch', { view: readers[index].view, ...patch });
           }
           sent[index] = next;
@@ -149,15 +149,48 @@ export async function runtimeLive(req, res, runtime, { views, client, principal 
   return true;
 }
 
-function encode(state) {
-  return new Map(Object.entries(state).map(([key, value]) => [key, JSON.stringify(value)]));
+// A list of records with ids (tickets, workflow runs) is encoded record by record, so a
+// change to one record can be sent as that record instead of the whole list.
+function encodeValue(value) {
+  const keyed = Array.isArray(value) && value.length > 0 &&
+    value.every((item) => item && typeof item === 'object' && ['string', 'number'].includes(typeof item.id));
+  if (!keyed) return JSON.stringify(value);
+  const items = new Map(value.map((item) => [String(item.id), JSON.stringify(item)]));
+  if (items.size !== value.length) return JSON.stringify(value);
+  return { items, order: [...items.keys()] };
 }
 
-function diff(previous, next, state) {
+function encode(state) {
+  return new Map(Object.entries(state).map(([key, value]) => [key, encodeValue(value)]));
+}
+
+/**
+ * The top-level keys whose value changed. With `itemPatches`, a list where only some records
+ * changed is sent as `items[key]`: the changed records, the removed ids and, when it changed,
+ * the new order of ids.
+ */
+function diff(previous, next, state, itemPatches) {
   const set = {};
   const unset = [];
-  for (const [key, value] of next)
-    if (previous.get(key) !== value) set[key] = state[key] ?? null;
+  const items = {};
+  for (const [key, value] of next) {
+    const before = previous.get(key);
+    if (typeof value === 'string' || typeof before !== 'object') {
+      if (before !== value) set[key] = state[key] ?? null;
+      continue;
+    }
+    const changed = [...value.items].filter(([id, json]) => before.items.get(id) !== json).map(([id]) => id);
+    const removed = before.order.filter((id) => !value.items.has(id));
+    const reordered = value.order.length !== before.order.length || value.order.some((id, index) => id !== before.order[index]);
+    if (!changed.length && !removed.length && !reordered) continue;
+    if (!itemPatches || changed.length + removed.length > value.order.length / 2) {
+      set[key] = state[key];
+      continue;
+    }
+    const byId = new Map(state[key].map((item) => [String(item.id), item]));
+    items[key] = { set: changed.map((id) => byId.get(id)), unset: removed, ...(reordered ? { order: value.order } : {}) };
+  }
   for (const key of previous.keys()) if (!next.has(key)) unset.push(key);
-  return Object.keys(set).length || unset.length ? { set, unset } : null;
+  const listed = Object.keys(items).length > 0;
+  return Object.keys(set).length || unset.length || listed ? { set, unset, ...(listed ? { items } : {}) } : null;
 }

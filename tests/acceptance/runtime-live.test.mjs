@@ -60,6 +60,24 @@ test('tabs showing the same view share one read per change',async t=>{
   assert.equal(reads,2);
 });
 
+test('a client that asks for record patches gets only the changed records of a list',async t=>{
+  const f=await fixture(t);
+  for(const [index,title] of ['One','Two','Three'].entries())await f.command('createTicket',{projectId:'agent-platform',title,requestId:`live-item-${index}`});
+  const stream=await f.open('?client=live-test-client&view=overview&patches=items');t.after(stream.close);
+  const first=await until(()=>stream.frames.find(frame=>frame.type==='snapshot'));
+  assert.equal(first.data.state.tickets.length,3);
+  await f.command('createTicket',{projectId:'agent-platform',title:'Four',requestId:'live-item-4'});
+  const patch=await until(()=>stream.frames.find(frame=>frame.type==='patch'&&frame.data.items?.tickets));
+  assert.ok(!('tickets' in patch.data.set),'the whole list is not resent');
+  assert.deepEqual(patch.data.items.tickets.set.map(ticket=>ticket.title),['Four']);
+  assert.equal(patch.data.items.tickets.order.length,4);
+  const plain=await f.open('?client=live-test-client&view=overview');t.after(plain.close);
+  await until(()=>plain.frames.find(frame=>frame.type==='snapshot'));
+  await f.command('createTicket',{projectId:'agent-platform',title:'Five',requestId:'live-item-5'});
+  const whole=await until(()=>plain.frames.find(frame=>frame.type==='patch'&&frame.data.set.tickets));
+  assert.equal(whole.data.set.tickets.length,5);assert.equal(whole.data.items,undefined);
+});
+
 test('a view that cannot be read is reported without closing the others',async t=>{
   const f=await fixture(t);
   const stream=await f.open('?client=live-test-client&view=full&view=session:99');t.after(stream.close);

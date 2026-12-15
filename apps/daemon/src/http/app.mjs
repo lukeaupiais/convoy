@@ -123,7 +123,9 @@ export function createApp({
         const views = parseLiveViews(liveUrl.searchParams.getAll('view'));
         if (!views) return json(400, { error: 'Invalid live view.' });
         const client = liveUrl.searchParams.get('client') ?? undefined;
-        if (!(await runtimeLive(req, res, runtime, { views, client, principal: requestIdentity.principal })))
+        // Clients that apply per-record list changes ask for them; older ones get whole lists.
+        const itemPatches = liveUrl.searchParams.get('patches') === 'items';
+        if (!(await runtimeLive(req, res, runtime, { views, client, principal: requestIdentity.principal, itemPatches })))
           json(404, { error: 'Not found.' });
         return;
       }

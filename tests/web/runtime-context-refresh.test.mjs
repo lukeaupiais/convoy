@@ -52,15 +52,23 @@ test('a runtime view is pushed over one live connection and patched in place', a
   let view = render(undefined, true);
   await tick();
   assert.equal(FakeSource.all.length, 1);
-  assert.equal(latest().url, '/api/runtime/live?client=push-test&view=overview');
+  assert.equal(latest().url, '/api/runtime/live?client=push-test&patches=items&view=overview');
   assert.equal(view.isStale, true, 'No snapshot yet means mutations stay unavailable.');
   latest().send('snapshot', { view: 'overview', state: { tickets: [], projects: ['p'] } });
   view = render(undefined, true);
   assert.deepEqual(view.state, { tickets: [], projects: ['p'] });
   assert.equal(view.isStale, false);
-  latest().send('patch', { view: 'overview', set: { tickets: [{ id: 1 }] }, unset: ['projects'] });
+  latest().send('patch', { view: 'overview', set: { tickets: [{ id: 1 }, { id: 2, title: 'Two' }] }, unset: ['projects'] });
   view = render(undefined, true);
-  assert.deepEqual(view.state, { tickets: [{ id: 1 }] });
+  assert.deepEqual(view.state, { tickets: [{ id: 1 }, { id: 2, title: 'Two' }] });
+  const unchanged = view.state.tickets[0];
+  latest().send('patch', { view: 'overview', set: {}, unset: [], items: { tickets: { set: [{ id: 2, title: 'Renamed' }], unset: [] } } });
+  view = render(undefined, true);
+  assert.deepEqual(view.state.tickets, [{ id: 1 }, { id: 2, title: 'Renamed' }]);
+  assert.equal(view.state.tickets[0], unchanged, 'an unchanged record keeps its object');
+  latest().send('patch', { view: 'overview', set: {}, unset: [], items: { tickets: { set: [{ id: 3 }], unset: ['1'], order: ['3', '2'] } } });
+  view = render(undefined, true);
+  assert.deepEqual(view.state.tickets, [{ id: 3 }, { id: 2, title: 'Renamed' }]);
 });
 
 test('context selection clears old state and ignores frames from the old connection', async t => {
