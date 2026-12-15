@@ -1362,6 +1362,7 @@ export async function createRuntime({
     now,
     policyDecision: execution.policy.decision,
     audit: securityAudit.record,
+    continueAfterAnswer,
   });
   const chatAccess = createChatAccess({
     state,
@@ -1830,12 +1831,15 @@ export async function createRuntime({
         ignoreArtifact,
       }),
     busy: (s) => jobs.has(s.id),
-    abort: (s) => jobs.get(s.id)?.controller.abort(),
+    abort: (s) => {
+      jobs.get(s.id)?.controller.abort();
+      agentTurns.withdrawKeptQuestion(s, 'The run was paused or cancelled before anyone answered.');
+    },
     actionExecutor: workflowEffects.executeAction,
     launch: (s, step, instance) =>
       launch(
         s,
-        stepMessage({
+        s.flow.continueAfterAnswer ? CONTINUE_INPUT : stepMessage({
           prompt: step.prompt,
           runInputFields: step.runInputFields,
           runInput: step.runInputFields?.length ? workflows?.run(s.workflowRunId ?? s.flow.id)?.runInput : undefined,
@@ -2121,6 +2125,7 @@ export async function createRuntime({
     for (const s of Object.values(state.sessions)) {
       if (
         jobs.has(s.id) ||
+        s.pendingQuestion ||
         s.stopRequested ||
         s.interruption?.needsReview ||
         s.assignment?.state === 'uncertain'
@@ -2227,6 +2232,7 @@ export async function createRuntime({
         : 'Stop requested. Queued messages are held.',
     });
     job?.controller.abort();
+    agentTurns.withdrawKeptQuestion(s, 'The run was stopped before anyone answered.');
     if (activeFlow(s)) await engine.pause(s);
     await store.save();
     if (awaitWork) await job?.promise.catch(() => {});
@@ -2238,6 +2244,23 @@ export async function createRuntime({
         await resumeSession(s);
       await store.save();
     }
+  }
+  /** Carries on a run whose question, kept across a daemon restart, was just answered. */
+  async function continueAfterAnswer(s) {
+    if (activeFlow(s)) {
+      // The step picks up where it left off: its agent session already holds the answer.
+      s.flow.status = 'ready';
+      s.flow.continueAfterAnswer = true;
+      s.status = 'queued';
+    } else {
+      s.status = 'running';
+      if (!launch(s, CONTINUE_INPUT)) {
+        s.queuedInput = CONTINUE_INPUT;
+        s.status = 'queued';
+      }
+    }
+    await store.save();
+    await dispatch();
   }
   async function resumeSession(s, acknowledge = false, request) {
     idle(s);
@@ -4148,7 +4171,9 @@ export async function createRuntime({
         clearInterval(scheduleTimer);
         presence.close();
         skillSources.close();
-        for (const job of jobs.values()) job.controller.abort();
+        // Runs waiting on a person keep their question; the next start picks it up again.
+        const shutdown = Object.assign(new Error('Convoy is shutting down.'), { daemonClosing: true });
+        for (const job of jobs.values()) job.controller.abort(shutdown);
         await queue.catch(() => {});
         // Capacity may be released before a job's final save/notification. Its
         // complete lifetime, and any dispatch it already started, must drain

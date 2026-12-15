@@ -13,6 +13,7 @@ export function createAgentTurns({
   save,
   now,
   audit = async () => {},
+  continueAfterAnswer = async () => {},
   policyDecision = (_session, _call, toolDefinition) => ({
     decision: toolDefinition?.approval === 'ask' ? 'ask' : 'allow',
     reviewer: 'user',
@@ -262,19 +263,23 @@ export function createAgentTurns({
   }
 
   /** Waits for a person to answer the agent's input request (see docs/request-input-spec.md). */
-  async function ask(session, request, signal) {
+  async function ask(session, request, signal, callId) {
     const id = randomUUID();
     const waiting = waitForInput(questions, id, signal);
     try {
-      session.pendingQuestion = { id, question: request.message, fields: request.fields, outcomes: request.outcomes, ...(request.show ? { show: request.show } : {}) };
+      // The tool call and its agent session are kept so a restart can answer it later.
+      session.pendingQuestion = { id, question: request.message, fields: request.fields, outcomes: request.outcomes, ...(request.show ? { show: request.show } : {}), callId, agentSessionId: session.currentAgentSessionId };
       session.status = 'waiting_question';
       event(session, 'question_requested', { question: session.pendingQuestion });
       await save();
       return await waiting.promise;
     } finally {
       waiting.dispose();
-      session.pendingQuestion = null;
-      if (session.status === 'waiting_question') session.status = 'running';
+      // When the daemon shuts down the question stays open for the next start to recover.
+      if (!signal.reason?.daemonClosing) {
+        session.pendingQuestion = null;
+        if (session.status === 'waiting_question') session.status = 'running';
+      }
       await save();
     }
   }
@@ -328,16 +333,49 @@ export function createAgentTurns({
   }
 
   async function answer(session, command) {
-    if (
-      !session.pendingQuestion ||
-      session.pendingQuestion.id !== command.questionId ||
-      !questions.has(command.questionId)
-    )
+    const question = session.pendingQuestion;
+    const kept = question?.restarted && !questions.has(command.questionId);
+    if (!question || question.id !== command.questionId || (!kept && !questions.has(command.questionId)))
       throw new Error('Question is no longer pending.');
-    const result = checkInputAnswer(session.pendingQuestion, command);
+    const result = checkInputAnswer(question, command);
     event(session, 'question_answered', { questionId: command.questionId, ...result });
+    if (!kept) {
+      await save();
+      questions.get(command.questionId)(result);
+      return;
+    }
+    // Convoy restarted while the agent waited: hand the answer to its tool call and carry on.
+    settleKeptQuestion(session, {
+      ...result,
+      ...(question.show === 'browser' ? { note: 'Convoy restarted while you waited, so your browser was closed. Open it again if you still need it.' } : {}),
+    }, false);
+    await continueAfterAnswer(session);
     await save();
-    questions.get(command.questionId)(result);
+  }
+
+  /** Records the result of a question kept across a restart on its tool call and clears it. */
+  function settleKeptQuestion(session, output, isError) {
+    const question = session.pendingQuestion;
+    session.pendingQuestion = null;
+    const record = session.agentSessions?.[question.agentSessionId] ?? ensureAgentSessions(session);
+    event(session, 'tool_result', { tool: 'request_input', callId: question.callId, output, isError });
+    record.messages.push({
+      role: 'toolResult',
+      toolCallId: question.callId,
+      toolName: 'request_input',
+      content: [{ type: 'text', text: JSON.stringify(output) }],
+      isError,
+      timestamp: Date.now(),
+    });
+  }
+
+  /** Withdraws a question kept across a restart when its run stops or moves on without an answer. */
+  function withdrawKeptQuestion(session, reason) {
+    if (!session.pendingQuestion?.restarted) return false;
+    settleKeptQuestion(session, { error: reason }, true);
+    if (session.status === 'waiting_question') session.status = 'interrupted';
+    event(session, 'question_withdrawn', { message: reason });
+    return true;
   }
 
   async function compactContext(session, token, signal, turnGenerate = generate) {
@@ -425,5 +463,5 @@ export function createAgentTurns({
     ];
   }
 
-  return { approval, authorize, requestAccess, ask, decide, answer, compactContext };
+  return { approval, authorize, requestAccess, ask, decide, answer, withdrawKeptQuestion, compactContext };
 }
