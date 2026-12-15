@@ -12,6 +12,7 @@ import { formatAgo, formatDateTime } from '../../shared/lib/time';
 import { contentBefore } from '../../shared/lib/proposed-change';
 import { toolName } from '../../shared/lib/tool-names';
 import { ProposedChange } from '../../shared/ui/ProposedChange';
+import { InputRequestForm } from '../../shared/ui/InputRequestForm';
 import { lastMessage, recentSteps } from './inbox-context';
 import { attentionItems, type AttentionItem, type AttentionTarget } from './attention';
 import {
@@ -87,7 +88,6 @@ export function InboxPage({
   const [busy, setBusy] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState('');
-  const [reply, setReply] = useState('');
   // On a phone the list and the preview take turns; this says the preview is showing.
   const [reading, setReading] = useState(false);
   // Mentions marked done leave at once, before the next snapshot confirms it.
@@ -133,7 +133,6 @@ export function InboxPage({
     open(target);
   }
   function pick(item: Row) {
-    if (item.id !== selected?.id) setReply('');
     setSelectedId(item.id);
     setReading(true);
   }
@@ -145,7 +144,6 @@ export function InboxPage({
     const next =
       shown[Math.max(0, Math.min(shown.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))];
     if (!next) return;
-    setReply('');
     setSelectedId(next.id);
     event.currentTarget
       .querySelector<HTMLButtonElement>(`[data-item="${CSS.escape(next.id)}"]`)
@@ -165,25 +163,8 @@ export function InboxPage({
       );
     const quick = item.answer;
     const disabled = busy === item.id;
-    const question = run?.pendingQuestion;
-    if (run && question?.id)
-      return (
-        <>
-          <button
-            type="button"
-            className="primary"
-            disabled={disabled || !reply.trim()}
-            onClick={() =>
-              void answer({ ...item, answer: { sessionId: run.id } }, 'answerQuestion', {
-                questionId: question.id,
-                values: { answer: reply },
-              }).then(() => setReply(''))
-            }
-          >
-            Send answer
-          </button>
-        </>
-      );
+    // The request's own buttons answer it; a browser request is answered where the browser is.
+    if (run?.pendingQuestion?.id && run.pendingQuestion.show !== 'browser') return null;
     if (quick?.approvalId)
       return (
         <>
@@ -245,7 +226,10 @@ export function InboxPage({
   function preview(item: Row) {
     const key = itemKey(item);
     // When the row can't be answered here, its one action already opens its page.
-    const answerable = !!item.mentionId || !!item.answer || !!run?.pendingQuestion?.id;
+    const answerable =
+      !!item.mentionId ||
+      !!item.answer ||
+      (!!run?.pendingQuestion?.id && run.pendingQuestion.show !== 'browser');
     const said = run && lastMessage(run.events);
     const pending = run?.pending;
     const steps = run ? recentSteps(run.events) : [];
@@ -317,12 +301,19 @@ export function InboxPage({
               </div>
             )}
             {run?.pendingQuestion?.id && (
-              <textarea
-                className="inbox-reply"
-                aria-label="Your answer"
-                placeholder="Your answer"
-                value={reply}
-                onChange={(event) => setReply(event.target.value)}
+              <InputRequestForm
+                request={run.pendingQuestion}
+                disabled={busy === item.id}
+                onAnswer={
+                  run.pendingQuestion.show === 'browser'
+                    ? undefined
+                    : (outcome, values) =>
+                        answer({ ...item, answer: { sessionId: run.id } }, 'answerQuestion', {
+                          questionId: run.pendingQuestion!.id,
+                          outcome,
+                          values,
+                        })
+                }
               />
             )}
             <div className="inbox-actions">{actions(item)}</div>

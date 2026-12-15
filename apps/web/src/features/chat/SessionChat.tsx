@@ -54,7 +54,7 @@ import { AccessChip } from './AccessChip';
 import { accessChangeText } from './AccessRequest';
 import './access-chip.css';
 import './browser-pane.css';
-import { BrowserPane } from './BrowserPane';
+import { BrowserPane } from '../../shared/ui/BrowserPane';
 import { ArtifactCard, ArtifactPane, artifactImage } from './ArtifactPane';
 import './artifact-pane.css';
 import { ConnectorsMenu } from './ConnectorsMenu';

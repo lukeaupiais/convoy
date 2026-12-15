@@ -14,6 +14,7 @@ import {
   workflowStepKindLabels,
 } from '../workflows';
 import { Select } from '../../shared/ui/Select';
+import { InputRequestForm } from '../../shared/ui/InputRequestForm';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { errorMessage } from '../../shared/lib/error';
 import { assignmentStateLabel } from '../../shared/lib/assignment';
@@ -57,7 +58,6 @@ export function SessionControls({
   const [runnerId, setRunnerId] = useState(s.runnerId ?? '');
   const [workingDirectory, setWorkingDirectory] = useState(s.workingDirectory ?? '');
   const [workflow, setWorkflow] = useState(s.workflow?.id ?? '');
-  const [answer, setAnswer] = useState('');
   const busy = ['running', 'waiting_approval', 'waiting_question'].includes(s.status);
   const owned = owns(s);
   const compact = interactionOnly || settingsOnly;
@@ -512,25 +512,13 @@ export function SessionControls({
       )}{' '}
       {!inlineChat && !s.flow && s.pendingQuestion && (
         <div className="approval-card">
-          <strong>Agent question</strong>
-          <p>{s.pendingQuestion.question}</p>
-          <label>
-            Your answer
-            <textarea
-              value={answer}
-              disabled={!runtimeAvailable || working}
-              onChange={(e) => setAnswer(e.target.value)}
-            />
-          </label>
-          <button
-            className="primary"
-            disabled={!canAct || working || !runtimeAvailable || !answer.trim()}
-            onClick={() =>
-              act('answerQuestion', { questionId: s.pendingQuestion!.id, values: { answer } })
+          <InputRequestForm
+            request={s.pendingQuestion}
+            disabled={!canAct || working || !runtimeAvailable}
+            onAnswer={(outcome, values) =>
+              act('answerQuestion', { questionId: s.pendingQuestion!.id, outcome, values })
             }
-          >
-            Send answer
-          </button>
+          />
         </div>
       )}
       {showWorkflowInteraction && s.flow ? (
@@ -584,8 +572,12 @@ export function SessionControls({
                 feedback: revisionFeedback,
               }),
             continueRun: () => void act('continueWorkflow', { instance: s.flow!.instance }),
-            answerQuestion: (questionId, values) =>
-              void act('answerQuestion', { questionId, values }),
+            answerQuestion: (questionId, outcome, values) =>
+              act('answerQuestion', { questionId, outcome, values }),
+            browser: async (action, input = {}) => {
+              await ensureControl();
+              return command(action, { sessionId: s.id, ...input });
+            },
             decideTool: (approvalId, allow) =>
               void act('decide', { approvalId, decision: allow ? 'allow_once' : 'deny' }),
             allowAlwaysTool: (approvalId) =>

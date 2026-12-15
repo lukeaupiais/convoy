@@ -16,6 +16,7 @@ import type { Session } from '../../shared/api/runtime';
 import { command, owns, type RuntimeAction } from '../../shared/api/runtime';
 import { toolGroupLabel, toolLabel, type ToolActivity } from './activity';
 import { ProposedChange } from '../../shared/ui/ProposedChange';
+import { InputRequestForm } from '../../shared/ui/InputRequestForm';
 import { lineDiff, patchPreview, readable } from '../../shared/lib/proposed-change';
 import './tool-activity.css';
 import { AccessRequest } from './AccessRequest';
@@ -349,42 +350,17 @@ export function InlineQuestion({
   working: boolean;
   act: (action: RuntimeAction, input: object) => Promise<void>;
 }) {
-  const [answer, setAnswer] = useState('');
-  useEffect(() => setAnswer(''), [session.pendingQuestion?.id]);
   const question = session.pendingQuestion;
   if (!question) return null;
-  if (question.show === 'browser')
-    return (
-      <div className="inline-question">
-        <p>{question.question}</p>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => void act('answerQuestion', { questionId: question.id })}
-        >
-          {question.outcomes.at(-1)?.label ?? 'Done'}
-        </button>
-      </div>
-    );
   return (
-    <form
-      className="inline-question"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void act('answerQuestion', { questionId: question.id, values: { answer } });
-      }}
-    >
-      <p>{question.question}</p>
-      <textarea
-        aria-label="Answer agent question"
-        value={answer}
-        maxLength={12000}
-        onChange={(e) => setAnswer(e.target.value)}
-        rows={2}
+    <div className="inline-question">
+      <InputRequestForm
+        request={question}
+        disabled={working}
+        onAnswer={(outcome, values) =>
+          act('answerQuestion', { questionId: question.id, outcome, values })
+        }
       />
-      <button className="primary" disabled={working || !answer.trim()}>
-        Send answer
-      </button>
-    </form>
+    </div>
   );
 }

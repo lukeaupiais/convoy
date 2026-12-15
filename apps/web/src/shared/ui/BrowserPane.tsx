@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight, ExternalLink, Globe, Hand, RotateCw, X } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type WheelEvent } from 'react';
-import type { RuntimeCommandInputMap, Session } from '../../shared/api/runtime';
-import { errorMessage } from '../../shared/lib/error';
+import type { RuntimeCommandInputMap, Session } from '../api/runtime';
+import { errorMessage } from '../lib/error';
+import './browser-pane.css';
 
 type Input = Omit<RuntimeCommandInputMap['browserInput'], 'sessionId'>;
 type Action = 'closeBrowser' | 'controlBrowser' | 'browserInput';
@@ -34,8 +35,8 @@ function pagePoint(event: MouseEvent<HTMLImageElement>) {
 }
 
 /**
- * The browser the agent drives, beside the chat. It shows the page's latest
- * screenshot and follows along as the agent works. You can take control to
+ * The browser the agent drives, beside its chat or in a run waiting for you. It shows the
+ * page's latest screenshot and follows along as the agent works. You can take control to
  * click, type and scroll yourself; the agent waits until you give it back.
  */
 export function BrowserPane({

@@ -71,6 +71,10 @@ const compiled = (await compile('ToolActivity.tsx'))
   .replace("from './activity'", `from '${activity}'`)
   .replace("from './AccessRequest'", `from '${accessRequest}'`)
   .replace("from '../../shared/ui/ProposedChange'", `from '${proposedChange}'`)
+  .replace(
+    "from '../../shared/ui/InputRequestForm'",
+    `from '${dataUrl('export const InputRequestForm = () => null;')}'`,
+  )
   .replace("from '../../shared/lib/proposed-change'", `from '${proposedChangeLib}'`)
   .replace("from '../../shared/api/runtime'", `from '${runtime}'`)
   .replace(
