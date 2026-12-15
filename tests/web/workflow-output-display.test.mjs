@@ -379,6 +379,7 @@ const sessionImports = {
     'export const liveModel = () => null; export const sessionProjectId = () => null; export const sessionStatus = () => null;',
   ),
   '../library': stubUrl('export const SessionCapabilities = () => null;'),
+  '../../shared/ui/InputRequestForm': stubUrl('export const InputRequestForm = () => null;'),
   '../../shared/ui/Select': stubUrl('export const Select = () => null;'),
   '../../shared/ui/ConfirmDialog': stubUrl('export const confirmAction = async () => true;'),
   '../workflows': stubUrl(

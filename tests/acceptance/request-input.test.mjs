@@ -59,7 +59,7 @@ test('an agent asks with a form and gets the chosen outcome and values back', as
       message: 'Two questions the approved answers do not cover.',
       fields: [
         { id: 'degree', label: 'Bachelor degree completed?', type: 'choice', required: true, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
-        { id: 'city', label: 'City', type: 'text', required: true, maxLength: 120 },
+        { id: 'city', label: 'City', type: 'text', required: true },
       ],
       outcomes: [{ id: 'skip', label: 'Skip this role' }, { id: 'send', label: 'Send' }],
     },

@@ -1152,6 +1152,15 @@ export function TicketDetails({
                                 },
                               ),
                               ...workflowHumanTaskActions(session),
+                              // Browser input goes straight through, so typed keys keep their order.
+                              browser: async (action, input = {}) => {
+                                if (!owns(session))
+                                  await command('claim', {
+                                    sessionId: session.id,
+                                    label: 'Ticket workflow',
+                                  });
+                                return command(action, { sessionId: session.id, ...input });
+                              },
                               requiresActivityReservation: !!approvalTargetNodeId,
                               canPrepareActivityApproval: !!session && runtimeAvailable,
                               canShowPreparedActivityApproval:

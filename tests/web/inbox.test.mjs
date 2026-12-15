@@ -84,6 +84,10 @@ const pageJs = ts
     `from '${stub('export const ProposedChange = () => null;')}'`,
   )
   .replace(
+    /from ['"]\.\.\/\.\.\/shared\/ui\/InputRequestForm['"]/,
+    `from '${stub('export const InputRequestForm = () => null;')}'`,
+  )
+  .replace(
     /from ['"]\.\/inbox-context['"]/,
     `from '${stub('export const lastMessage = () => undefined; export const recentSteps = () => [];')}'`,
   )

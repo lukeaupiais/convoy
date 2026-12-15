@@ -19,6 +19,24 @@ const stubs = {
     import.meta.resolve('react') +
     "'; export const Select = (props) => createElement('select', props);",
 };
+const formFields = ts
+  .transpileModule(
+    await readFile(new URL('../../apps/web/src/shared/ui/FormFields.tsx', import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    },
+  )
+  .outputText.replace(/import ['"][^'"]+\.css['"];/g, '')
+  .replace(
+    /from ['"](react\/jsx-runtime|react)['"]/g,
+    (_, name) => `from '${import.meta.resolve(name)}'`,
+  )
+  .replace(/from ['"]\.\/Select['"]/, `from '${url(stubs['../../shared/ui/Select'])}'`);
+stubs['../../shared/ui/FormFields'] = formFields;
 const js = ts
   .transpileModule(
     await readFile(
@@ -94,9 +112,9 @@ test('a step without a human task renders nothing', () => {
 test('the form shows each field with its own control', () => {
   const html = render({ values: { reason: 'Looks right', urgent: true, team: 'api' } });
   assert.match(html, /aria-label="Human task"/);
-  assert.match(html, /Reason<input type="text" required=""[^>]*value="Looks right"/);
-  assert.match(html, /<option value="true" selected="">Yes<\/option>/);
-  assert.match(html, /<option value="api" selected="">API<\/option>/);
+  assert.match(html, /<span>Reason<\/span><textarea rows="2" required="">Looks right<\/textarea>/);
+  assert.match(html, /<legend>Urgent<\/legend>.*aria-pressed="true">Yes<\/button>/);
+  assert.match(html, /<legend>Team<\/legend>.*aria-pressed="true">API<\/button>/);
   assert.match(html, /<button type="submit" class="primary">Save response<\/button>/);
   assert.doesNotMatch(html, /Outcome/);
 });

@@ -9,6 +9,7 @@ import './workflow-human-task.css';
 import { Select } from '../../shared/ui/Select';
 import { humanize } from '../../shared/lib/humanize';
 import { scalarLabel } from '../../shared/lib/display-value';
+import { FormFields } from '../../shared/ui/FormFields';
 
 export type WorkflowHumanTaskPanelProps = {
   node: WorkflowStep;
@@ -47,13 +48,6 @@ export function WorkflowHumanTaskPanel({
 }: WorkflowHumanTaskPanelProps) {
   if (!node.humanTask || node.legacyHumanTask) return null;
   const fields = node.humanTask.form?.fields ?? [];
-  function patchValue(fieldId: string, value: unknown, empty = false) {
-    const next = { ...values };
-    if (empty) delete next[fieldId];
-    else next[fieldId] = value;
-    onMaterialChange();
-    onValuesChange(next);
-  }
   function capture(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.currentTarget.value = '';
@@ -68,68 +62,15 @@ export function WorkflowHumanTaskPanel({
           onSubmit();
         }}
       >
-        {fields.map((field) => (
-          <label key={field.id}>
-            {field.label}
-            {field.type === 'choice' ? (
-              <Select
-                required={field.required}
-                value={String(values[field.id] ?? '')}
-                disabled={disabled}
-                onChange={(event) =>
-                  patchValue(field.id, event.target.value, event.target.value === '')
-                }
-              >
-                <option value="">Select</option>
-                {field.options?.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            ) : field.type === 'boolean' ? (
-              <Select
-                required={field.required}
-                value={
-                  values[field.id] === true ? 'true' : values[field.id] === false ? 'false' : ''
-                }
-                disabled={disabled}
-                onChange={(event) =>
-                  patchValue(
-                    field.id,
-                    event.target.value === '' ? undefined : event.target.value === 'true',
-                    event.target.value === '',
-                  )
-                }
-              >
-                <option value="">Select</option>
-                <option value="true">Yes</option>
-                <option value="false">No</option>
-              </Select>
-            ) : (
-              <input
-                type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
-                required={field.required}
-                disabled={disabled}
-                step={field.type === 'number' ? 'any' : undefined}
-                minLength={field.type === 'text' ? field.minLength : undefined}
-                maxLength={field.type === 'text' ? field.maxLength : undefined}
-                min={field.type === 'number' ? field.minimum : undefined}
-                max={field.type === 'number' ? field.maximum : undefined}
-                value={String(values[field.id] ?? '')}
-                onChange={(event) => {
-                  const empty =
-                    event.target.value === '' && (field.type === 'number' || field.type === 'date');
-                  patchValue(
-                    field.id,
-                    field.type === 'number' ? Number(event.target.value) : event.target.value,
-                    empty,
-                  );
-                }}
-              />
-            )}
-          </label>
-        ))}
+        <FormFields
+          fields={fields}
+          values={values}
+          disabled={disabled}
+          onChange={(next) => {
+            onMaterialChange();
+            onValuesChange(next);
+          }}
+        />
         <label>
           Document
           <input

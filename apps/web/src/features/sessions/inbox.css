@@ -257,10 +257,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.inbox-reply {
-  display: block;
-  width: calc(100% - 28px);
-  min-height: 72px;
+.inbox-preview .input-request {
   margin: var(--space-3) 14px 0;
 }
 .inbox-steps {

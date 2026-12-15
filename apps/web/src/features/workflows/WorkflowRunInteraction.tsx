@@ -40,6 +40,8 @@ import { ProposedChange } from '../../shared/ui/ProposedChange';
 import { countLabel, fileSize } from '../../shared/lib/number';
 import { sessionRunWord } from '../../shared/lib/run-state';
 import { RunWord } from '../../shared/ui/RunWord';
+import { BrowserPane } from '../../shared/ui/BrowserPane';
+import { InputRequestForm } from '../../shared/ui/InputRequestForm';
 
 export type WorkflowInteractionActions = {
   approveGate?: (reservation?: WorkflowActivityReservation) => void;
@@ -53,7 +55,16 @@ export type WorkflowInteractionActions = {
   continueRun?: () => void;
   pause?: () => void | Promise<void>;
   cancel?: () => void | Promise<void | boolean>;
-  answerQuestion?: (questionId: string, values: Record<string, unknown>) => void;
+  answerQuestion?: (
+    questionId: string,
+    outcome: string,
+    values: Record<string, unknown>,
+  ) => void | Promise<unknown>;
+  /** Sends a command to the run's browser, for a request that shows it. */
+  browser?: (
+    action: 'closeBrowser' | 'controlBrowser' | 'browserInput',
+    input?: object,
+  ) => Promise<unknown>;
   decideTool?: (approvalId: string, allow: boolean) => void;
   allowAlwaysTool?: (approvalId: string) => void;
   refreshDiff?: () => void;
@@ -653,7 +664,6 @@ export function WorkflowRunInteraction({
   const [feedbackDraftContext, setFeedbackDraftContext] = useState('');
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackError, setFeedbackError] = useState('');
-  const [answer, setAnswer] = useState('');
   const [showFeedback, setShowFeedback] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [summaryOverflows, setSummaryOverflows] = useState(false);
@@ -1348,31 +1358,21 @@ export function WorkflowRunInteraction({
       {(session.pendingQuestion || session.pending) && (
         <section className="workflow-interaction-slot" aria-label="Required interaction">
           {session.pendingQuestion && (
-            <section className="workflow-required-interaction">
-              <strong>Question</strong>
-              <p>{session.pendingQuestion.question}</p>
-              {actions.answerQuestion && (
-                <>
-                  <label>
-                    Answer
-                    <textarea
-                      value={answer}
-                      disabled={working}
-                      onChange={(event) => setAnswer(event.target.value)}
-                    />
-                  </label>
-                  <button
-                    className="primary"
-                    disabled={working || !answer.trim()}
-                    onClick={() =>
-                      actions.answerQuestion?.(session.pendingQuestion!.id, { answer })
-                    }
-                  >
-                    Send answer
-                  </button>
-                </>
-              )}
-            </section>
+            <InputRequestForm
+              request={session.pendingQuestion}
+              disabled={working}
+              shown={
+                session.pendingQuestion.show === 'browser' &&
+                actions.browser && (
+                  <BrowserPane session={session} working={working} send={actions.browser} />
+                )
+              }
+              onAnswer={
+                actions.answerQuestion &&
+                ((outcome, values) =>
+                  actions.answerQuestion?.(session.pendingQuestion!.id, outcome, values))
+              }
+            />
           )}
           {session.pending && (
             <section className="workflow-required-interaction">
