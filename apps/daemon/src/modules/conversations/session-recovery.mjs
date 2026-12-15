@@ -21,6 +21,12 @@ export function recoverSessions({ state, ensureAgentSessions, migrateRun, steeri
       }
     }
 
+    // An agent waiting on a person keeps waiting: the answer goes to its request_input call later.
+    const kept = session.status === 'waiting_question' && session.pendingQuestion?.callId && !session.stopRequested
+      ? session.pendingQuestion
+      : null;
+    if (kept) kept.restarted = true;
+
     session.lease = null;
     session.pendingMessages ??= [];
     if (session.pendingMessages.length || session.stopRequested) {
@@ -31,11 +37,13 @@ export function recoverSessions({ state, ensureAgentSessions, migrateRun, steeri
       delete session.pendingTurnInput;
       session.status = 'interrupted';
     }
-    if (session.pendingMessages.some(message => message.held) && !session.flow) {
+    if (session.pendingMessages.some(message => message.held) && !session.flow && !kept) {
       session.status = 'interrupted';
     }
     delete session.autoResume;
     delete session.stopRequested;
+    // Nothing waits on any other question once the daemon is gone.
+    if (!kept) session.pendingQuestion = null;
 
     ensureAgentSessions(session);
     session.messages = session.agentSessions[session.currentAgentSessionId].messages;
@@ -49,6 +57,7 @@ export function recoverSessions({ state, ensureAgentSessions, migrateRun, steeri
         if (message.role !== 'assistant') continue;
         for (const call of message.content) {
           if (call.type !== 'toolCall' || resolved.has(call.id)) continue;
+          if (kept && call.id === kept.callId && record.id === (kept.agentSessionId ?? session.currentAgentSessionId)) continue;
           record.messages.push({
             role: 'toolResult',
             toolCallId: call.id,
@@ -64,6 +73,13 @@ export function recoverSessions({ state, ensureAgentSessions, migrateRun, steeri
       }
     }
 
+    if (kept) {
+      delete session.inFlightTool;
+      event(session, 'question_kept', {
+        message: 'Convoy restarted while the agent waited for an answer. The question is still open; answering it carries on the run.',
+      });
+      continue;
+    }
     if (session.flow && ['running', 'ready'].includes(session.flow.status)) {
       session.flow.status = 'interrupted';
     }

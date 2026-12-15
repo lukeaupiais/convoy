@@ -73,6 +73,15 @@ Skip, may be chosen with fields left empty.
 - The step's time limit (`executionTimeoutSeconds`) stops while the run waits
   for a person, and starts again once they answer.
 - A request is never treated as approval. Approvals keep their own gate.
+- A wait survives a daemon restart. `pendingQuestion` records the tool call it
+  answers, so after a restart the run still shows **Needs you** and nothing
+  runs until someone answers. The answer becomes that call's result and the
+  run carries on from there: a chat continues its turn, and a workflow step
+  continues in the same agent session without its step prompt being sent
+  again. With `show: browser` the result adds a `note` that the browser was
+  closed by the restart.
+- Stopping, pausing or cancelling a run whose wait outlived a restart withdraws
+  the question; its tool call gets an error result.
 
 ## Answering
 

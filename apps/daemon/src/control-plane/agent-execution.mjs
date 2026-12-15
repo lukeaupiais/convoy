@@ -291,6 +291,9 @@ export function createAgentExecution({
       capabilities.pinDefault(s);
       ensureAgentSessions(s);
       s.messages = s.agentSessions[s.currentAgentSessionId].messages;
+      // A question kept across a restart that nobody answered no longer stands once the agent moves on.
+      if (s.pendingQuestion?.restarted) agentTurns.withdrawKeptQuestion(s, 'The run went on before anyone answered this question.');
+      if (s.flow) delete s.flow.continueAfterAnswer;
       // Helper reports reach the model at its next step, without a message of yours.
       if (input === HELPER_REPORTS) {
         /* delivered by prepare */
@@ -642,7 +645,7 @@ export function createAgentExecution({
               if (request.show === 'browser') setBrowserControl(s, 'you');
               clock.pause();
               try {
-                output = await agentTurns.ask(s, request, signal);
+                output = await agentTurns.ask(s, request, signal, call.id);
               } finally {
                 clock.resume();
                 if (request.show === 'browser' && s.browser) setBrowserControl(s, 'agent');
@@ -768,6 +771,8 @@ export function createAgentExecution({
             isError = true;
             output = { error: error.message, ...(error.submissionFeedback ?? {}) };
           }
+          // A question open at shutdown gets its answer after the restart, so it has no result yet.
+          if (signal.reason?.daemonClosing && s.pendingQuestion?.callId === call.id) throw new Error('Stopped');
           if (s.inFlightTool?.mutating && (signal.aborted || s.assignment?.state === 'uncertain'))
             steering.interrupt(
               s,
@@ -857,6 +862,8 @@ export function createAgentExecution({
         await runners.runAgent(s.runnerId ? runnerFor(s) : null, options, handlers, signal);
       else await runAgentLoop(options, (method, args) => handlers[method](args));
     } catch (error) {
+      // Still waiting on a person at shutdown: leave the run as it is for the next start.
+      if (signal.reason?.daemonClosing && s.pendingQuestion) return;
       const interruptionReason = signal.aborted ? signal.reason?.publicMessage : undefined;
       steering.settle(s);
       steering.hold(
