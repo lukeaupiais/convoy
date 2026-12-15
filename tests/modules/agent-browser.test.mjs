@@ -435,3 +435,46 @@ test('an emailed application code can be verified on the original submission wit
     assert.match(result.text, /Receipt TEST-736/);
     assert.deepEqual(posted, ['/challenge', '/verify']);
   });
+
+test('a submit button shown in capitals is found by its label, and a missing one says nothing was submitted',
+  { skip: !chromium }, async t => {
+    process.env.CONVOY_BROWSER_PATH = chromium;
+    const browser = createAgentBrowser();
+    t.after(() => browser.closeAll());
+    let submitted = 0;
+    const gates = { allow: () => false, local: async request => {
+      if (request.path === '/form') return page('<form method="post" action="/done"><button style="text-transform:uppercase">Submit application</button></form>');
+      submitted++;
+      return page('<p>Thank you for applying. Receipt CAPS-1.</p>');
+    } };
+    const key = 'capital-label';
+    await browser.open(key, 'http://localhost:3000/form', gates);
+    const opts = { ref: 1, label: 'SUBMIT APPLICATION', confirmationTexts: ['Thank you for applying'], timeoutSeconds: 3 };
+    await assert.rejects(browser.submitForm(key, { ...opts, ref: 9 }, gates, { beforeClick: async () => {} }), /Nothing was clicked or submitted/);
+    assert.equal(submitted, 0);
+    const result = await browser.submitForm(key, opts, gates, { beforeClick: async () => {} });
+    assert.equal(result.status, 'confirmed');
+    assert.equal(submitted, 1);
+  });
+
+test('a place search picks the suggestion that starts like the text, or lists the suggestions', { skip: !chromium }, async (t) => {
+  process.env.CONVOY_BROWSER_PATH = chromium;
+  const browser = createAgentBrowser();
+  t.after(() => browser.closeAll());
+  const gates = { allow: () => false, local: async () => page(`<title>Apply</title>
+    <label for="loc">Location</label><input id="loc" role="combobox" aria-controls="places" autocomplete="off">
+    <ul id="places" role="listbox"></ul>
+    <script>
+      const all = ['Londrina, State of Paraná, Brazil', 'London, United Kingdom'];
+      loc.oninput = () => setTimeout(() => {
+        const q = loc.value.split(',')[0].toLowerCase();
+        places.innerHTML = all.filter(p => p.toLowerCase().startsWith(q.slice(0, 3))).map(p => '<li role="option">' + p + '</li>').join('');
+        for (const li of places.children) li.onclick = () => { loc.value = li.textContent; places.innerHTML = ''; };
+      }, 100);
+    </script>`) };
+  const key = 'place-search';
+  await browser.open(key, 'http://localhost:3000/apply', gates);
+  const chosen = await browser.select(key, 1, 'Londrina, PR, Brazil', gates);
+  assert.match(chosen.elements[0], /Londrina, State of Paraná, Brazil/);
+  await assert.rejects(browser.select(key, 1, 'Lonxyz', gates), /No o/);
+});

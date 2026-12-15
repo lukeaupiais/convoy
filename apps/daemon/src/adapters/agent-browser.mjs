@@ -435,7 +435,9 @@ export function createAgentBrowser({
     const confirmationTexts = args.confirmationTexts.map(phrase => phrase.replace(/\s+/g, ' ').trim());
     if (confirmationTexts.some(phrase => phrase.length < 12)) throw new Error('Use literal confirmation phrases of at least 12 characters.');
     const evidence = { confirmationTexts, errorTexts: args.errorTexts ?? [] };
-    const button = element(page, args.ref).and(page.getByRole('button', { name: args.label, exact: true }));
+    // Sites often show the label in capitals with CSS, so its name is matched without case or extra spaces.
+    const name = new RegExp(`^\\s*${args.label.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+    const button = element(page, args.ref).and(page.getByRole('button', { name }));
     const startingUrl = page.url();
     const initial = await page.evaluate(submissionEvidence, evidence);
     if (emailChallengeUrl) {
@@ -452,7 +454,12 @@ export function createAgentBrowser({
         page.getByLabel(/(?:verification|security|confirmation|email) code|código/i).and(page.locator('input')),
       ),
     );
-    await button.click({ trial: true, timeout: 3000 });
+    await button.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+    try {
+      await button.click({ trial: true, timeout: 3000 });
+    } catch {
+      throw new Error(`No button "${args.label}" is ready at that number. Nothing was clicked or submitted; read the page and try again.`);
+    }
     if (codeField && !(await codeField.isVisible())) throw new Error('Read the visible email code field first.');
     if (entry.page !== page || startingUrl !== page.url() || entry.blocked)
       throw new Error('The form changed before submission. Read it again.');
@@ -513,9 +520,19 @@ export function createAgentBrowser({
     if (await field.evaluate((node) => node.tagName === 'INPUT')) await field.fill(label);
     const listId = await field.getAttribute('aria-controls');
     const list = listId ? page.locator(`[id=${JSON.stringify(listId)}]`) : page;
-    const option = list.getByRole('option', { name: label, exact: true }).first();
+    let option = list.getByRole('option', { name: label, exact: true }).first();
     // The click may have closed a list that was already open.
     if (!(await option.isVisible())) await field.click({ timeout: ACTION_MS });
+    if (!(await option.isVisible().catch(() => false))) {
+      // A place or company search rarely words it the same way: take the first suggestion that
+      // starts like the text, or say which ones there are.
+      await list.getByRole('option').first().waitFor({ timeout: 3000 }).catch(() => {});
+      const names = (await list.getByRole('option').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const head = label.split(',')[0].trim().toLowerCase();
+      const match = names.find((text) => text.toLowerCase().startsWith(head)) ?? names.find((text) => text.toLowerCase().includes(head));
+      if (!match) throw new Error(names.length ? `No option "${label}". Options: ${names.slice(0, 8).join(' | ')}` : `No options appeared for "${label}".`);
+      option = list.getByRole('option', { name: match, exact: true }).first();
+    }
     await option.click({ timeout: 5000 });
     await page.waitForTimeout(200);
   }
