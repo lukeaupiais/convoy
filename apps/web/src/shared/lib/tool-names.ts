@@ -46,6 +46,7 @@ const toolNames: Record<string, string> = {
   browser_wait: 'Wait for page',
   browser_back: 'Go back',
   browser_hand_over: 'Hand the browser to you',
+  browser_verify_email: 'Enter the emailed code',
   create_artifact: 'Make artifact',
   remember: 'Remember',
   start_helper: 'Start helper',
