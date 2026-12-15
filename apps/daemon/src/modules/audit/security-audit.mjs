@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 const MAX_RECORDS_PER_QUERY = 500;
+const LOST_RECORDS = 'audit.records_lost';
 const MAX_TEXT = 500;
 const SECRET_VALUE =
   /(?:\bBearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{8,})/i;
@@ -164,32 +165,69 @@ export function createSecurityAudit({
   text(deploymentId, 'deploymentId');
   state.securityAuditRecords ??= [];
 
+  // A break in the chain where records were lost is accepted only when a later, signed
+  // LOST_RECORDS entry names exactly that break: the sequences and both digests around it.
+  const breakKey = (before, after) => `${before?.sequence ?? 0}:${after.sequence}:${before?.digest ?? ''}:${after.previousDigest ?? ''}`;
+  const acknowledged = () =>
+    new Set(state.securityAuditRecords.filter((value) => value.action === LOST_RECORDS).map((value) => value.correlationId));
+
   // Records are append-only, so each is hashed once per process rather than on every
   // command; a long history otherwise made every command take seconds.
   let verified = 0;
   function verifyChain() {
     if (verified > state.securityAuditRecords.length) verified = 0;
-    let previousDigest = state.securityAuditRecords[verified - 1]?.digest;
+    let gaps;
+    let previous = state.securityAuditRecords[verified - 1];
     for (let index = verified; index < state.securityAuditRecords.length; index += 1) {
       const record = state.securityAuditRecords[index];
       const { digest: recordedDigest, ...unsigned } = record;
-      if (
-        record.sequence !== index + 1 ||
-        record.previousDigest !== previousDigest ||
-        digest(unsigned) !== recordedDigest
-      )
+      const linked = record.sequence === (previous?.sequence ?? 0) + 1 && record.previousDigest === previous?.digest;
+      if (!linked) gaps ??= acknowledged();
+      if ((!linked && !gaps.has(breakKey(previous, record))) || digest(unsigned) !== recordedDigest)
         throw new Error('Security audit history failed integrity verification.');
-      previousDigest = record.digest;
+      previous = record;
     }
     verified = state.securityAuditRecords.length;
   }
 
+  /**
+   * Records, as a signed entry at the end of the chain, that the records between two sequences
+   * were lost (for example by a failed save). The operator names the break; it must be the only
+   * unacknowledged break, and every existing record is left as it is.
+   */
+  async function acknowledgeLostRecords({ after, resume }) {
+    const records = state.securityAuditRecords;
+    const index = records.findIndex((value) => value.sequence === resume);
+    const before = records[index - 1];
+    if (index < 1 || before?.sequence !== after || resume <= after + 1)
+      throw new Error(`No break between audit records ${after} and ${resume}.`);
+    const key = breakKey(before, records[index]);
+    if (acknowledged().has(key)) return;
+    const { digest: recordedDigest, ...unsigned } = records[index];
+    if (digest(unsigned) !== recordedDigest) throw new Error('The record after the break is not intact.');
+    await append({
+      organizationId: records[index].organizationId,
+      action: LOST_RECORDS,
+      actor: { kind: 'system' },
+      resource: { kind: 'audit_records', id: `${after + 1}-${resume - 1}` },
+      decision: 'acknowledged',
+      outcome: 'lost',
+      correlationId: key,
+    });
+    verified = 0;
+    verifyChain();
+  }
+
   async function record(input) {
     verifyChain();
+    return append(input);
+  }
+
+  async function append(input) {
     const previous = state.securityAuditRecords.at(-1);
     const value = {
       id: createId(),
-      sequence: state.securityAuditRecords.length + 1,
+      sequence: (previous?.sequence ?? 0) + 1,
       occurredAt: now(),
       ...normalize(input, deploymentId),
       ...(previous ? { previousDigest: previous.digest } : {}),
@@ -234,5 +272,5 @@ export function createSecurityAudit({
     });
   }
 
-  return Object.freeze({ record, query, export: exportRecords, verify: verifyChain });
+  return Object.freeze({ record, query, export: exportRecords, verify: verifyChain, acknowledgeLostRecords });
 }

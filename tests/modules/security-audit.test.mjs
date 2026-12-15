@@ -118,3 +118,29 @@ test('audit query and export are tenant scoped, bounded, and secret free', async
   assert.equal(exported.content.includes('request_other'), false);
   assert.equal(exported.content.includes('secret'), false);
 });
+
+test('a break where records were lost is accepted only once the operator acknowledges exactly that break', async () => {
+  const { state, audit } = fixture();
+  const entry = (n) => ({ organizationId: 'org_acme', actor: { kind: 'user', userId: 'user_1' }, action: `step.${n}`, decision: 'allow', outcome: 'completed' });
+  for (let n = 1; n <= 6; n++) await audit.record(entry(n));
+  // A failed save lost records 3 and 4.
+  state.securityAuditRecords.splice(2, 2);
+  const fresh = createSecurityAudit({ state, deploymentId: 'deployment_test', save: async () => {} });
+  assert.throws(() => fresh.verify(), /failed integrity verification/);
+  await assert.rejects(fresh.acknowledgeLostRecords({ after: 1, resume: 5 }), /No break between audit records 1 and 5/);
+  await fresh.acknowledgeLostRecords({ after: 2, resume: 5 });
+  fresh.verify();
+  const marker = state.securityAuditRecords.at(-1);
+  assert.equal(marker.action, 'audit.records_lost');
+  assert.equal(marker.sequence, 7, 'the marker follows the last kept sequence');
+  assert.deepEqual(marker.resource, { kind: 'audit_records', id: '3-4' });
+  const next = await fresh.record(entry(8));
+  assert.equal(next.sequence, 8);
+  await fresh.acknowledgeLostRecords({ after: 2, resume: 5 });
+  assert.equal(state.securityAuditRecords.length, 6, 'acknowledging again adds nothing');
+  // Any other change still fails: a tampered record, or another missing one.
+  const reopened = () => createSecurityAudit({ state, deploymentId: 'deployment_test', save: async () => {} }).verify();
+  reopened();
+  state.securityAuditRecords.splice(4, 1);
+  assert.throws(reopened, /failed integrity verification/);
+});
