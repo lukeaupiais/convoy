@@ -56,6 +56,7 @@ sections are design requirements, not evidence of a shipped capability.
 - [Language servers in Code](language-servers-spec.md)
 - [App preview](app-preview-spec.md)
 - [Data view](data-view-spec.md)
+- [Request input](request-input-spec.md)
 
 Reusable configuration and browser resources live in `docs/examples/` and the
 example files alongside these guides. Tests verify behavior at the corresponding
