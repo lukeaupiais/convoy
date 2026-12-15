@@ -493,6 +493,10 @@ export async function createRuntime({
     save: () => (store.saveAppended ? store.saveAppended() : save()),
     now,
   });
+  // An operator who has confirmed that audit records were lost names the break once, as
+  // CONVOY_AUDIT_LOST_RECORDS=<last kept>-<first after>; it is recorded and then accepted.
+  const lost = /^(\d+)-(\d+)$/.exec(process.env.CONVOY_AUDIT_LOST_RECORDS ?? '');
+  if (lost) await securityAudit.acknowledgeLostRecords({ after: Number(lost[1]), resume: Number(lost[2]) });
   const providers = createProviders({ state, save: () => store.save() });
   await providers.administration.ensureSubscriptionCompatibility({
     organizationId: 'personal',
