@@ -1340,3 +1340,69 @@ body .ticket-workspace-dialog .primary:enabled:hover {
 .ticket-type-field > p {
   grid-column: 1 / -1;
 }
+.ticket-run-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.run-browser-preview {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+}
+.run-browser-preview img {
+  display: block;
+  width: 220px;
+  height: 138px;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--color-border-strong);
+  cursor: pointer;
+}
+.run-browser-preview > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+.run-browser-preview strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+.run-browser-url {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.run-browser-preview button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.run-browser-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-teal) 25%, transparent);
+}
+@media (max-width: 800px) {
+  .run-browser-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .run-browser-preview img {
+    width: 100%;
+  }
+}

@@ -168,6 +168,11 @@ export function ChatWorkspace({
     if (title && title !== chat.title) void updateChat(chat, { title });
   }
   const tickets = state.tickets.filter((t) => current?.linkedTicketIds.includes(t.id));
+  // A run's chat leads back to the ticket it works on.
+  const runTicket =
+    current && selectedRun
+      ? state.tickets.find((t) => t.executionSessionId === current.sessionId)
+      : undefined;
   const helperParent = current?.helperOf
     ? all.find((c) => c.sessionId === current.helperOf)
     : undefined;
@@ -329,6 +334,17 @@ export function ChatWorkspace({
                   >
                     <ArrowLeft size={14} aria-hidden="true" />
                     {helperParent.title}
+                  </button>
+                )}
+                {runTicket && (
+                  <button
+                    type="button"
+                    className="helper-parent"
+                    title={`Back to CVY-${runTicket.id} · ${runTicket.title}`}
+                    onClick={() => openTicket(runTicket.id)}
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    CVY-{runTicket.id} · {runTicket.title}
                   </button>
                 )}
                 {renaming ? (
