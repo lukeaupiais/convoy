@@ -1911,9 +1911,12 @@ export async function createRuntime({
     const organizationId = organizationOf(s.projectId);
     const uncertainIds = new Set(Object.values(state.sessions).filter((session) =>
       organizationOf(session.projectId) === organizationId && session.assignment?.state === 'uncertain' &&
-      !jobs.has(session.id)).map((session) => session.id));
+      !jobs.has(session.id) && !session.pendingQuestion).map((session) => session.id));
+    // A run a restart left waiting on a person's answer is uncertain until they answer, but it
+    // uses no agent meanwhile.
     for (const run of Object.values(state.workflowRuns ?? {}))
-      if (run.independentRun && run.organizationId === organizationId && run.attempt?.status === 'uncertain')
+      if (run.independentRun && run.organizationId === organizationId && run.attempt?.status === 'uncertain' &&
+          !state.sessions[run.sessionId]?.pendingQuestion)
         uncertainIds.add(run.sessionId ?? run.id);
     const active = [...jobs.keys()].filter((id) =>
       !state.sessions[id]?.pendingQuestion &&
