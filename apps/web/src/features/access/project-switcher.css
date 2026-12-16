@@ -27,14 +27,6 @@
   border-radius: 10px;
   box-shadow: var(--shadow-popover);
 }
-.project-switcher-menu input {
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: 5px;
-  padding: 9px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-}
 .project-switcher-options {
   max-height: 260px;
   overflow-y: auto;
@@ -52,16 +44,12 @@
 .project-switcher-menu button:hover {
   background: var(--color-surface-hover);
 }
+.project-switcher-menu button[aria-current='true'] {
+  font-weight: 600;
+  background: var(--color-surface-selected);
+}
 .project-switcher-empty {
   display: block;
   padding: 9px;
   color: var(--muted);
-}
-.project-switcher-actions {
-  border-top: 1px solid var(--line);
-  margin-top: 5px;
-  padding-top: 5px;
-}
-.project-switcher-actions button {
-  justify-content: flex-start;
 }

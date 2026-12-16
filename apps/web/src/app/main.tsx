@@ -65,8 +65,7 @@ import { Harbour, harbourSummary, ShippedNotice, useShippedNotice } from '../fea
 import '../shared/styles/readability.css';
 import '../shared/styles/identity.css';
 import './connection.css';
-import { ActiveContext } from '../features/access';
-import { ProjectSwitcher } from '../features/access/ProjectSwitcher';
+import { ProjectSwitcher } from '../features/access';
 import { projectContexts } from '../features/access/project-contexts';
 import { ticketNavigationReducer } from './ticket-navigation';
 import { MemoryPage } from '../features/memory';
@@ -688,8 +687,6 @@ function App() {
                   projectId={project.id}
                   runtimeAvailable={!runtimeStale}
                   selectContext={(context) => void selectContext(context)}
-                  createProject={() => setCreatingProject(true)}
-                  manageProject={() => navigate('Project settings')}
                 />
                 <span className="board-context-divider" aria-hidden="true">
                   /
@@ -703,8 +700,6 @@ function App() {
                   projectId={project.id}
                   runtimeAvailable={!runtimeStale}
                   selectContext={(context) => void selectContext(context)}
-                  createProject={() => setCreatingProject(true)}
-                  manageProject={() => navigate('Project settings')}
                 />
                 <span className="board-context-divider" aria-hidden="true">
                   /
@@ -723,29 +718,16 @@ function App() {
               <strong>{pageTitle}</strong>
             )}
             {liveRuntime &&
+              project &&
               page !== 'Project board' &&
               page !== 'Workflows' &&
               page !== 'Wiki' &&
               !isSettingsPage(page) && (
-                <ActiveContext
+                <ProjectSwitcher
                   state={liveRuntime}
-                  projectId={project?.id}
+                  projectId={project.id}
                   runtimeAvailable={!runtimeStale}
                   selectContext={(context) => void selectContext(context)}
-                  acceptInvitation={async (token) => {
-                    if (runtimeStale) throw new Error('Reconnect before making changes.');
-                    await command('acceptInvitation', { token });
-                  }}
-                  createInvitation={async (input) => {
-                    if (runtimeStale) throw new Error('Reconnect before making changes.');
-                    const result = await command('createInvitation', input);
-                    return result.result;
-                  }}
-                  createTeam={async (input) => {
-                    if (runtimeStale) throw new Error('Reconnect before making changes.');
-                    const result = await command('createTeam', input);
-                    return result.result;
-                  }}
                 />
               )}
           </div>
