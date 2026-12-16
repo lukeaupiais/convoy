@@ -466,7 +466,7 @@ const runnerContracts = {
   },
   language_start: {
     required: ['workspace', 'language'],
-    optional: ['operationId', 'workingDirectory', 'accessMode'],
+    optional: ['operationId', 'workingDirectory', 'accessMode', 'plugin'],
   },
   language_send: { required: ['workspace', 'serverId', 'messages'], optional: ['operationId'] },
   language_read: { required: ['workspace', 'serverId'], optional: ['operationId', 'cursor', 'waitMs'] },

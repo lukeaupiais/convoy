@@ -47,6 +47,12 @@ own pinned version is used. On SSH runners only servers on the `PATH` are availa
 because the portable worker carries no Node packages. A file whose language has no
 server still opens with highlighting only, as today, and the status bar says so.
 
+Plugins can bring language servers too (their `lspServers`, see
+[plugins-spec.md](plugins-spec.md)). A plugin's server runs beside Convoy's own for the
+file extensions it lists, from the pinned plugin on the folder's runner, only in a
+folder you trust and only for a plugin with full access. The status bar shows each
+server the open file uses.
+
 ## Commands
 
 - `openLanguageServer { sessionId, language }` starts the workspace's server for a

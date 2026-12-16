@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   command,
   type BranchSync,
+  type CodePlugin,
   type CodeTrust,
   type RuntimeState,
 } from '../../shared/api/runtime';
@@ -37,7 +38,6 @@ import { ProblemsView, problemCounts } from './ProblemsView';
 import { flatten, kindNames } from './lsp/symbols';
 import { TerminalPanel, type PanelView } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
-import { serverNames } from './lsp/languages';
 import { registerLanguageCommands } from './lsp/commands';
 import { useLanguageServers } from './lsp/useLanguageServers';
 import { changes as parseChanges, treeLetters, type Change } from './changes';
@@ -128,6 +128,8 @@ export function CodePage({
   // "Trust this folder?" shows once a visit; Browse only keeps it closed until asked again.
   const [asking, setAsking] = useState(true);
   const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
+  // What plugins add to Code in this folder (views, palette commands, language servers).
+  const [codePlugins, setCodePlugins] = useState<CodePlugin[]>([]);
   async function trustFolder() {
     const opened = (await command('trustCode', { projectId, trusted: true })).result;
     setWorkspace((current) => current && { ...current, trust: opened.trust });
@@ -319,6 +321,9 @@ export function CodePage({
           },
     );
     setAgentBranches(opened.agentBranches);
+    setCodePlugins((current) =>
+      JSON.stringify(current) === JSON.stringify(opened.plugins) ? current : opened.plugins,
+    );
     return opened.sessionId;
   }
   // The repository's other worktrees are listed through your own workspace, on its runner.
@@ -486,8 +491,8 @@ export function CodePage({
     withControl,
     tabs: { open: (path) => showInTree(path), read: readOther, edit: editElsewhere },
     activePath: tab?.path,
+    plugins: codePlugins,
   });
-  const serverState = languageServers.server && languageServers.states[languageServers.server];
   const problemFiles = useMemo(
     () => Object.values(languageServers.problems),
     [languageServers.problems],
@@ -989,7 +994,7 @@ export function CodePage({
               {!viewing && (
                 <Outline
                   path={tab?.path}
-                  version={`${serverState ? serverState.status : ''}
+                  version={`${languageServers.servers.map(({ key }) => languageServers.states[key]?.status).join(' ')}
 ${tab?.draft ?? ''}`}
                   symbolsOf={languageServers.symbolsOf}
                   reveal={(path, symbol) => void languageServers.reveal(path, symbol.at)}
@@ -1325,24 +1330,29 @@ ${tab?.draft ?? ''}`}
             <span>{language}</span>
           </div>
         )}
-        {languageServers.server && serverState && (
-          <button
-            className="code-language"
-            title={
-              serverState.status === 'ready'
-                ? `${serverNames[languageServers.server]} language server is running`
-                : 'message' in serverState
-                  ? `${serverState.message} Click to start it again.`
-                  : `Starting the ${serverNames[languageServers.server]} language server`
-            }
-            disabled={serverState.status === 'starting' || serverState.status === 'ready'}
-            onClick={() => languageServers.restart(languageServers.server!)}
-          >
-            {'{ }'} {serverNames[languageServers.server]}
-            {serverState.status === 'starting' && ' …'}
-            {(serverState.status === 'stopped' || serverState.status === 'unavailable') && ' ⚠'}
-          </button>
-        )}
+        {languageServers.servers.map(({ key, name }) => {
+          const serverState = languageServers.states[key];
+          if (!serverState) return null;
+          return (
+            <button
+              key={key}
+              className="code-language"
+              title={
+                serverState.status === 'ready'
+                  ? `${name} language server is running`
+                  : 'message' in serverState
+                    ? `${serverState.message} Click to start it again.`
+                    : `Starting the ${name} language server`
+              }
+              disabled={serverState.status === 'starting' || serverState.status === 'ready'}
+              onClick={() => languageServers.restart(key)}
+            >
+              {'{ }'} {name}
+              {serverState.status === 'starting' && ' …'}
+              {(serverState.status === 'stopped' || serverState.status === 'unavailable') && ' ⚠'}
+            </button>
+          );
+        })}
       </footer>
     </div>
   );

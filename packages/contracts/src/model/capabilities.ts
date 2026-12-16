@@ -30,6 +30,9 @@ export type SkillRevision = {
 /** The places in Convoy a plugin adds to: agents and chats, ticket and run panels, and Code. */
 export type PluginPlace = 'agents' | 'ticket' | 'run' | 'code';
 
+/** What one plugin adds to an open folder in Code. */
+export type CodePlugin = NonNullable<PluginContents['code']> & { pluginId: string; name: string };
+
 /** Where a plugin was installed from: a git repository or a folder on the runner. */
 export type PluginSource =
   | { kind: 'git'; url: string; ref?: string; subdirectory?: string }

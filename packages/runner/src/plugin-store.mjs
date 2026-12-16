@@ -1,11 +1,12 @@
 import { cp, mkdir, mkdtemp, rename, rm, stat } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { readPluginPackage } from './plugin-package.mjs';
 import { processRun } from './runner-agent.mjs';
 import { pluginDataPath, pluginMcp } from './plugin-mcp.mjs';
 import { runHooks } from './plugin-hooks.mjs';
 import { readCatalog } from './plugin-catalog.mjs';
+import { pluginStoreRoot, revisionPath } from './plugin-revision.mjs';
 
 /**
  * Installs plugin packages into an immutable, content-addressed store on the
@@ -14,13 +15,10 @@ import { readCatalog } from './plugin-catalog.mjs';
  */
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const DIGEST = /^[0-9a-f]{64}$/;
 const SKIP = new Set(['.git', 'node_modules']);
 const PASS_THROUGH = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy', 'SSL_CERT_FILE', 'GIT_SSL_CAINFO'];
 
-export function pluginStoreRoot(env = process.env) {
-  return resolve(env.CONVOY_PLUGIN_DIR ?? join(homedir(), '.convoy', 'plugins'));
-}
+export { pluginStoreRoot };
 
 function subdirectory(value) {
   if (value === undefined || value === '') return '';
@@ -100,10 +98,6 @@ async function exists(path) {
   try { await stat(path); return true; } catch (error) { if (error.code === 'ENOENT') return false; throw error; }
 }
 
-function revisionPath(request, store) {
-  if (!NAME.test(request.name ?? '') || !DIGEST.test(request.digest ?? '')) throw new Error('Invalid plugin revision.');
-  return join(store, request.name, request.digest);
-}
 
 /** Lists the tools of every MCP server in a pinned revision; a server that fails is reported, not fatal. */
 async function mcpTools(request, store, signal) {
