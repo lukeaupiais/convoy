@@ -13,6 +13,7 @@ export type CodeSettings = {
   renderWhitespace: boolean;
   lineNumbers: boolean;
   autoSave: 'off' | 'afterDelay';
+  systemViewPort: number;
 };
 
 export const defaultSettings: CodeSettings = {
@@ -24,6 +25,7 @@ export const defaultSettings: CodeSettings = {
   renderWhitespace: false,
   lineNumbers: true,
   autoSave: 'off',
+  systemViewPort: 8765,
 };
 
 type Described<Key extends keyof CodeSettings> = {
@@ -85,6 +87,13 @@ export const settingRows: Described<keyof CodeSettings>[] = [
     key: 'lineNumbers',
     title: 'Editor: Line Numbers',
     description: 'Show line numbers in the gutter.',
+  },
+  {
+    key: 'systemViewPort',
+    title: 'System View: Port',
+    description: 'The workspace port where the system viewer runs (deepthought-graph view).',
+    min: 1,
+    max: 65535,
   },
 ];
 

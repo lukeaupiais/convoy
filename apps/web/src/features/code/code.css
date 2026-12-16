@@ -1597,3 +1597,11 @@
 .code-split {
   border-left: 1px solid var(--color-border);
 }
+
+.code-system-start {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
