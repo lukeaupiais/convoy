@@ -28,11 +28,13 @@ export function createExecutionSessionModule({
   project,
   secret,
   openPreview,
+  openService,
 }) {
   const codeFiles = createCodeFiles({
     tool: sessionExecution.tool,
     asPerson: sessionExecution.asPerson,
     openPreview,
+    openService,
   });
   const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project, secret });
   const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer });

@@ -26,6 +26,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { branchSync, commitAll, pushBranch, remoteBranch } from './code-git.mjs';
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
+import { serviceFetch } from './runner-services.mjs';
 import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
 import { checkpoint } from './checkpoints.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
@@ -417,6 +418,10 @@ const runnerContracts = {
   preview_fetch: {
     required: ['workspace', 'port'],
     optional: ['operationId', 'method', 'path', 'headers', 'body', 'accessMode'],
+  },
+  service_fetch: {
+    required: ['workspace', 'service'],
+    optional: ['operationId', 'method', 'path', 'headers', 'body'],
   },
   tool: {
     required: ['workspace', 'name', 'args'],
@@ -1420,6 +1425,8 @@ export async function executeRunner(
   // The Data view's queries are the person's own, like commit, so they run outside the sandbox.
   if (action === 'data') return dataRequest(await mainCheckout(git, root, signal), request.request);
   if (action === 'preview_fetch') return previewFetch(request, signal);
+  // A service the runner's owner declared beside the runner (runner-services.mjs).
+  if (action === 'service_fetch') return serviceFetch(request, signal);
   // Code opens the repository's other worktrees read-only, as the person, like Data and commit.
   if (action === 'worktree') {
     if (request.operation === 'list') return { worktrees: await otherWorktrees(git, root, signal) };

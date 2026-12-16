@@ -287,6 +287,7 @@ export const runtimeCommandContracts = {
   runQuery: session(['sql']),
   setProjectDatabase: contract(['projectId', 'revision'], ['database']),
   openPreview: session(['port'], ['path']),
+  openService: session(['service'], ['path']),
   saveDataQuery: contract(['projectId', 'name', 'sql'], ['id']),
   deleteDataQuery: contract(['projectId', 'id']),
   pauseWorkflow: session(),

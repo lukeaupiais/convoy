@@ -1377,6 +1377,19 @@ export async function createRuntime({
       };
       return previews.open({ key: `${id}:${port}`, forward, path });
     },
+    openService: async (session, service, path) => {
+      if (!previews) throw new Error('Runner services aren’t available on this Convoy server.');
+      const { id } = session;
+      const { actorKey } = session.lease;
+      // As a preview: each request rechecks that the person still controls the workspace.
+      const forward = (request) => {
+        const current = state.sessions[id];
+        if (!current?.lease || current.lease.expiresAt < Date.now() || current.lease.actorKey !== actorKey)
+          throw new Error('Open Code again to keep using this service.');
+        return sessionExecution.service(current, { ...request, service });
+      };
+      return previews.open({ key: `${id}:service:${service}`, forward, path });
+    },
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({

@@ -555,6 +555,15 @@ export function createSessionExecution({
         accessMode: 'trusted',
       });
     },
+    // A service the runner's owner declared beside the runner, such as a system viewer. It
+    // isn't started from the workspace, so it doesn't follow the terminal's authority.
+    service(session, request) {
+      return runners.execute(runnerFor(session), {
+        ...request,
+        action: 'service_fetch',
+        workspace: session.workspace.path,
+      });
+    },
     /** Code's language servers, with the authority the workspace's terminal has. */
     languageServer(session, request) {
       const runner = runnerFor(session);

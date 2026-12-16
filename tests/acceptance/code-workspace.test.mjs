@@ -31,7 +31,8 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
         await commitGate?.promise;
         return { commit: 'abc1234', sync: { upstream: null, ahead: 1, behind: 0 } };
       }
-      if (request.action === 'preview_fetch') return { status: 200, headers: [], body: '' };
+      if (request.action === 'preview_fetch' || request.action === 'service_fetch')
+        return { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action === 'data') return { asked: request.request };
@@ -479,6 +480,28 @@ test('a contained runner has no previews', async (t) => {
   t.after(() => f.runtime.close());
   const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
   await assert.rejects(f.act('openPreview', { ...session, port: 5173 }), /full access/);
+});
+
+test('a contained workspace opens a service the runner declares, for the person controlling Code', async (t) => {
+  const opened = [];
+  const previews = {
+    open: async (input) => (opened.push(input), { origin: 'http://127.0.0.1:2', url: 'http://127.0.0.1:2/x' }),
+  };
+  const f = await fixture({ previews });
+  t.after(() => f.runtime.close());
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await assert.rejects(f.act('openService', { ...session, service: 'Bad Name' }), /Invalid service name/);
+  assert.deepEqual(await f.act('openService', { ...session, service: 'system-view', path: '/embedded/index.html' }), {
+    origin: 'http://127.0.0.1:2',
+    url: 'http://127.0.0.1:2/x',
+  });
+  assert.equal(opened[0].key, `${session.sessionId}:service:system-view`);
+  assert.equal(opened[0].path, '/embedded/index.html');
+  await opened[0].forward({ method: 'GET', path: '/', headers: {} });
+  const fetched = f.requests.find((r) => r.action === 'service_fetch');
+  assert.equal(fetched.service, 'system-view');
+  assert.equal(fetched.accessMode, undefined);
+  assert.match(fetched.workspace, /\.convoy-worktrees\/code-/);
 });
 
 test('Code lists the repository’s other worktrees and reads them through the person’s own workspace', async (t) => {

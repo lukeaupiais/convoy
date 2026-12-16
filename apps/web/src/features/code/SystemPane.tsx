@@ -2,22 +2,26 @@ import { Network, RotateCw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { command } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
-import { cursorMessage, readSystemViewMessage, systemViewPath } from './system-view';
+import {
+  cursorMessage,
+  readSystemViewMessage,
+  SYSTEM_VIEW_SERVICE,
+  systemViewPath,
+} from './system-view';
 
 /**
- * The System view beside the code: the workspace's system viewer, served from an origin of
- * its own as an app preview is. Clicking code in it opens the file here, and it follows the
- * editor's cursor.
+ * The System view beside the code: the system viewer the runner's owner runs beside the
+ * runner, declared as its `system-view` service. It is served from an origin of its own as
+ * an app preview is, but works for contained workspaces too. Clicking code in it opens the
+ * file here, and it follows the editor's cursor.
  */
 export function SystemPane({
-  port,
   workspace,
   at,
   withControl,
   openFile,
   close,
 }: {
-  port: number;
   /** The workspace's folder on its runner: the viewer shows that repository's system. */
   workspace?: string;
   /** The open file and the cursor's line, which the picture follows. */
@@ -48,9 +52,9 @@ export function SystemPane({
     setSilent(false);
     control
       .current((sessionId) =>
-        command('openPreview', {
+        command('openService', {
           sessionId,
-          port,
+          service: SYSTEM_VIEW_SERVICE,
           path: systemViewPath(window.location.origin, workspace),
         }),
       )
@@ -63,7 +67,7 @@ export function SystemPane({
     return () => {
       live = false;
     };
-  }, [port, workspace, load]);
+  }, [workspace, load]);
   // A viewer that never says it is ready isn't running on that port.
   useEffect(() => {
     if (!origin || ready) return;
@@ -119,11 +123,10 @@ export function SystemPane({
         <>
           {silent && (
             <p className="code-system-start" role="status">
-              Start the system viewer in this workspace:{' '}
-              <code>
-                deepthought-graph view --port {port} --workspaces{' '}
-                {'<folder holding your workspaces>'}
-              </code>
+              The runner&apos;s system viewer isn&apos;t answering. Its owner runs one beside the
+              runner, such as <code>deepthought-graph view --port 8765 --workspaces DIR</code>, and
+              declares it as{' '}
+              <code>CONVOY_RUNNER_SERVICES=&apos;{'{"system-view": 8765}'}&apos;</code>.
             </p>
           )}
           {origin && (
