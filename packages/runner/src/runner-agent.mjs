@@ -3,7 +3,6 @@ import { runInspectionProbe } from './inspection-probe.mjs';
 import { tmpdir, userInfo } from 'node:os';
 import { bindInspection, assertInspectionBinding } from './execution-binding.mjs';
 import { readWorkspaceGuidance, seedWorkspaceGuidance } from './workspace-guidance.mjs';
-import { installedDeepThoughtAdapters } from './deepthought-extension.mjs';
 // This exact module runs locally or over SSH. No provider credentials are sent to runners.
 import { validateExecutionDescriptor } from './execution-descriptor.mjs';
 import { openInspectionFilter } from './inspection-filter.mjs';
@@ -1141,7 +1140,7 @@ export async function executeRunner(
     return bindInspection(request.workspace, request.binding);
   await assertInspectionBinding(request);
   const { action } = request;
-  extensionAdapters ??= ['probe', 'extension'].includes(action) ? await installedDeepThoughtAdapters(signal, request.repository ?? request.workspace) : {};
+  extensionAdapters ??= {};
   if (action === 'probe') {
     const accessMode = executionAccess(request.accessMode);
     const root = await repositoryCheckout(git, request.repository, signal);
