@@ -52,7 +52,7 @@ import { createProviders } from '../modules/providers/index.mjs';
 import { createSecurityAudit } from '../modules/audit/index.mjs';
 import {
   createAgentModule,
-  createProjectMemory,
+  createAgentMemory,
   createPromptContext,
   createWorkspaceGuidance,
   instructionScopeOrder,
@@ -882,6 +882,7 @@ export async function createRuntime({
     requireProjectPermission,
     requireOrganizationPermission: organizations.requireOrganizationPermission,
     isBootstrapPrincipal: (actor) => principalKey(actor) === principalKey(localPrincipal),
+    memoryScope: (command) => agentMemory.commandScope(command),
   });
   const execution = createExecution({
     state,
@@ -919,7 +920,7 @@ export async function createRuntime({
   const placement = execution.placement;
   const workspaceGuidance = createWorkspaceGuidance({ now });
   const promptContext = createPromptContext({ digest, now, workspaceGuidance });
-  const projectMemory = createProjectMemory({ now });
+  const agentMemory = createAgentMemory({ state, now: eventNow });
   const knowledge = createKnowledge({ state, save: () => store.save(), now });
   const library = createLibrary({
     validateKnowledge: knowledge.validateSelection,
@@ -1417,13 +1418,8 @@ export async function createRuntime({
   }
   const agentModule = createAgentModule({
     state,
-    async changeMemory(command) {
-      const project = catalog.project(command.projectId);
-      if (command.action === 'addProjectMemory') projectMemory.add(project, command.text);
-      else projectMemory.remove(project, command.id);
-      await store.save();
-      return project;
-    },
+    memory: agentMemory,
+    save: () => store.save(),
     agentTurns,
     chatAccess,
     async closeBrowser(session) {
@@ -1891,7 +1887,7 @@ export async function createRuntime({
     web,
     browser,
     artifacts: createChatArtifacts({ contextFiles, event }),
-    projectMemory,
+    agentMemory,
     helpers,
     // Subscription models take an effort, and so do routes whose every model says it does (Claude).
     offersEffort: (id) => {
@@ -2749,6 +2745,7 @@ export async function createRuntime({
       conversationModule,
       scheduledTasks,
       workflows,
+      agentModule,
     ],
     canMessage,
     auth,

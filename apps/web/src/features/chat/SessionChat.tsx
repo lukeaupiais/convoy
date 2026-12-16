@@ -813,14 +813,8 @@ export function SessionChat({
               selected={shown?.id === e.artifactId && shownVersion === e.version}
               open={() => setShown({ id: e.artifactId!, version: e.version })}
             />
-          ) : e.type === 'memory_saved' || e.type === 'memory_forgotten' ? (
-            <MemoryLine
-              key={e.seq}
-              text={e.text}
-              forgotten={e.type === 'memory_forgotten'}
-              projectId={e.projectId}
-              memoryId={e.memoryId}
-            />
+          ) : ['memory_used', 'memory_changed', 'memory_suggested'].includes(e.type) ? (
+            <MemoryLine key={e.seq} event={e} />
           ) : e.type === 'helper_started' ? (
             (() => {
               const helper = session?.helpers?.find((h) => h.sessionId === e.helperSessionId);

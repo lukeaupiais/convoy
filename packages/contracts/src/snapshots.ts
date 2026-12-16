@@ -94,6 +94,9 @@ export type RuntimeSnapshot = {
   instructionOwners?: { organizationId: string; userId: string };
   conversations: Conversation[];
   scheduledTasks?: ScheduledTask[];
+  memories?: import('./model/memory').MemoryDocument[];
+  memorySuggestions?: import('./model/memory').MemorySuggestion[];
+  memoryPolicies?: import('./model/memory').MemoryPolicy[];
   projects: Project[];
   tickets: Ticket[];
   ticketRelations?: TicketRelation[];

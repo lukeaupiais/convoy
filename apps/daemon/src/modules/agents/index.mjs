@@ -1,9 +1,10 @@
 export { createWorkspaceGuidance } from './workspace-guidance.mjs';
-export { createProjectMemory } from './project-memory.mjs';
+export { createAgentMemory, migrateMemoryState, LEARN_NOTE } from './memory.mjs';
 export { createPromptContext, instructionScopeOrder } from './prompt-context.mjs';
 
 const sessionCommands = ['decide', 'answerQuestion', 'refreshWorkspaceGuidance', 'setChatAccess', 'closeBrowser', 'setChatConnector', 'openPluginWidget', 'callPluginWidgetTool', 'controlBrowser', 'browserInput', 'setChatOptions', 'askAside', 'suggestNext'];
-const commands = ['probeModel', 'removeApprovalRule', 'addProjectMemory', 'removeProjectMemory'];
+const memoryCommands = ['saveMemory', 'deleteMemory', 'restoreMemory', 'keepMemorySuggestion', 'dismissMemorySuggestion', 'setMemoryPolicy'];
+const commands = ['probeModel', 'removeApprovalRule', ...memoryCommands];
 
 export function migrateAgentState(state) {
   state.modelChecks ??= {};
@@ -13,17 +14,20 @@ export function migrateAgentState(state) {
 }
 
 /** Lease-authorized human responses to a model turn's approval or question. */
-export function createAgentModule({ state, changeMemory, setOptions, askAside, suggestNext, agentTurns, chatAccess, closeBrowser, setConnector, pluginWidgets, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
+export function createAgentModule({ state, memory, save, setOptions, askAside, suggestNext, agentTurns, chatAccess, closeBrowser, setConnector, pluginWidgets, controlBrowser, browserInput, probeModel, refreshWorkspaceGuidance }) {
   migrateAgentState(state);
   return {
     id: 'agents',
     commands,
     sessionCommands,
-    async command(command, { validateClient }) {
+    async command(command, { validateClient, principal }) {
       validateClient(command.client);
       if (command.action === 'probeModel') return probeModel(command.model);
-      if (command.action === 'addProjectMemory' || command.action === 'removeProjectMemory')
-        return changeMemory(command);
+      if (memoryCommands.includes(command.action)) {
+        const result = memory.command(command, principal);
+        await save();
+        return structuredClone(result);
+      }
       const before = state.approvalRules.length;
       state.approvalRules = state.approvalRules.filter((rule) => rule.id !== command.ruleId);
       if (state.approvalRules.length === before) throw new Error('Approval rule not found.');
@@ -46,5 +50,6 @@ export function createAgentModule({ state, changeMemory, setOptions, askAside, s
         ? agentTurns.decide(session, command, context?.principal)
         : agentTurns.answer(session, command);
     },
+    snapshot: ({ scope } = {}) => memory.snapshot(scope),
   };
 }

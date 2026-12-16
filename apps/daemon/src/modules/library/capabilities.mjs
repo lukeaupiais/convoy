@@ -355,7 +355,8 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         reason = 'No skills selected';
       else if (t.group === 'knowledge' && !pinned?.knowledge?.collectionIds?.length)
         reason = 'No knowledge selected';
-      else if (t.group !== 'harness' && pinned && !selected) reason = 'Not selected in profile';
+      // Memory belongs to every agent, like the harness, whatever its profile selects.
+      else if (!['harness', 'memory'].includes(t.group) && pinned && !selected) reason = 'Not selected in profile';
       // Convoy's own tools change with Convoy, and a profile keeps them until a tool's version
       // changes. An extension tool must match its reviewed definition exactly.
       else if (selected && selected.hash !== toolHash(t) && (t.executor === 'extension' || selected.version !== t.version))
@@ -382,7 +383,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         !state.runners.find((r) => r.id === s.runnerId)?.capabilities?.tools?.includes(t.name)
       )
         reason = 'Runner does not support this tool';
-      else if (workflow && ['project', 'web', 'artifact', 'memory'].includes(t.group) && !pinned) reason = 'Legacy workflow profile';
+      else if (workflow && ['project', 'web', 'artifact'].includes(t.group) && !pinned) reason = 'Legacy workflow profile';
       else if (workflow && ['request_execution', 'release_assignment'].includes(t.name))
         reason = 'Cannot change assignment inside an active workflow';
       else if (

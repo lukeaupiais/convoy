@@ -1,3 +1,4 @@
+import { LEARN_NOTE } from '../../apps/daemon/src/modules/agents/index.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stepMessage } from '../../apps/daemon/src/control-plane/step-message.mjs';
@@ -28,7 +29,7 @@ test('a later step reads the handoff as words, never as the submission’s JSON'
   });
   assert.equal(
     message,
-    'Implement the plan.\n\nFrom Plan ticket: Wait on the ready event.\nFiles: implementation-brief.md\n\nReview feedback: Keep the timeout as a fallback.',
+    'Implement the plan.\n\nFrom Plan ticket: Wait on the ready event.\nFiles: implementation-brief.md\n\nReview feedback: Keep the timeout as a fallback.\n\n' + LEARN_NOTE,
   );
   assert.doesNotMatch(message, /bcbde3ad|instance|\{/);
 });

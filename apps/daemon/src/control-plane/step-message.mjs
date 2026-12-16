@@ -1,3 +1,5 @@
+import { LEARN_NOTE } from '../modules/agents/index.mjs';
+
 /**
  * The message an agent step starts with, written as a person would hand over the work: the
  * ticket first (on the run's first step), then what the step asks, then what the step before it
@@ -27,6 +29,6 @@ ${JSON.stringify(selected, null, 2)}`);
       ].join('\n'),
     );
   }
-  if (feedback) parts.push(`Review feedback: ${feedback}`);
+  if (feedback) parts.push(`Review feedback: ${feedback}\n\n${LEARN_NOTE}`);
   return parts.join('\n\n');
 }

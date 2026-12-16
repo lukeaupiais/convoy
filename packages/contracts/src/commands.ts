@@ -1013,8 +1013,22 @@ export type RuntimeCommandInputMap = {
   };
   addApprovedSite: Revision & { projectId: string; site: string };
   removeApprovedSite: Revision & { projectId: string; site: string };
-  addProjectMemory: { projectId: string; text: string };
-  removeProjectMemory: { projectId: string; id: string };
+  saveMemory: {
+    id?: string;
+    revision?: number;
+    scope?: import('./model/memory').MemoryScope;
+    title: string;
+    useWhen: string;
+    body: string;
+  };
+  deleteMemory: { id: string };
+  restoreMemory: { id: string; revision: number };
+  keepMemorySuggestion: { id: string };
+  dismissMemorySuggestion: { id: string };
+  setMemoryPolicy: {
+    scope: import('./model/memory').MemoryScope;
+    agents: 'update' | 'suggest' | 'read';
+  };
   saveScheduledTask: {
     projectId: string;
     revision?: number;
@@ -1434,8 +1448,15 @@ type RuntimeCommandKnownResults = {
   browserInput: undefined;
   addApprovedSite: Project;
   removeApprovedSite: Project;
-  addProjectMemory: Project;
-  removeProjectMemory: Project;
+  saveMemory: import('./model/memory').MemoryDocument;
+  deleteMemory: import('./model/memory').MemoryDocument;
+  restoreMemory: import('./model/memory').MemoryDocument;
+  keepMemorySuggestion: { id: string };
+  dismissMemorySuggestion: { id: string };
+  setMemoryPolicy: {
+    scope: import('./model/memory').MemoryScope;
+    agents: 'update' | 'suggest' | 'read';
+  };
   saveScheduledTask: import('./model/work').ScheduledTask;
   deleteScheduledTask: { id: string };
   runScheduledTask: import('./model/work').ScheduledTaskRun;
