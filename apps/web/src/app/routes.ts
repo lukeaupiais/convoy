@@ -10,6 +10,7 @@ export type AppPage =
   | 'Data'
   | 'Production'
   | 'Agents'
+  | 'Memory'
   | 'Project settings'
   | 'Project agents'
   | 'Project secrets'
@@ -36,6 +37,8 @@ export type AppRoute = {
   /** Production's open view: `alerts`, `deploys`, or `errors/<id>` for one error. Errors when empty. */
   productionView?: string;
   ticket?: number;
+  /** The memory document Settings › Memory opens: `#/settings/memory?doc=<id>`. */
+  memoryId?: string;
 };
 
 export type BoardView = 'board' | 'list' | 'backlog' | 'timeline' | 'runs';
@@ -52,6 +55,7 @@ const pagePaths: [AppPage, string][] = [
   ['Data', 'data'],
   ['Production', 'production'],
   ['Agents', 'settings/agents'],
+  ['Memory', 'settings/memory'],
   ['Project settings', 'settings/project'],
   ['Project agents', 'settings/project/agents'],
   ['Project secrets', 'settings/project/secrets'],
@@ -121,6 +125,8 @@ export function parseAppRoute(hash: string): AppRoute | null {
   if (projectId) route.projectId = projectId;
   const ticket = Number(new URLSearchParams(query).get('ticket'));
   if (Number.isSafeInteger(ticket) && ticket > 0) route.ticket = ticket;
+  const doc = new URLSearchParams(query).get('doc');
+  if (route.page === 'Memory' && doc) route.memoryId = doc;
   return route;
 }
 
@@ -139,5 +145,13 @@ export function appRouteHash(route: AppRoute) {
     ['Project board', 'Workflows', 'Code', 'Data', 'Production'].includes(route.page)
   )
     path = `projects/${encodeURIComponent(route.projectId)}/${path}`;
-  return '#/' + path + (route.ticket ? `?ticket=${route.ticket}` : '');
+  return (
+    '#/' +
+    path +
+    (route.ticket
+      ? `?ticket=${route.ticket}`
+      : route.memoryId
+        ? `?doc=${encodeURIComponent(route.memoryId)}`
+        : '')
+  );
 }

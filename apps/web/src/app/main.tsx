@@ -69,6 +69,7 @@ import { ActiveContext } from '../features/access';
 import { ProjectSwitcher } from '../features/access/ProjectSwitcher';
 import { projectContexts } from '../features/access/project-contexts';
 import { ticketNavigationReducer } from './ticket-navigation';
+import { MemoryPage } from '../features/memory';
 import { appRouteHash, isAppPage, parseAppRoute, type BoardView } from './routes';
 import { errorMessage } from '../shared/lib/error';
 
@@ -304,6 +305,7 @@ function App() {
   const [chatConversationId, setChatConversationId] = useState(initialRoute?.conversationId ?? '');
   const [reviewId, setReviewId] = useState(initialRoute?.reviewId ?? '');
   const [productionView, setProductionView] = useState(initialRoute?.productionView ?? '');
+  const [memoryId, setMemoryId] = useState(initialRoute?.memoryId ?? '');
   // Keep the address bar in step with the visible page so it can be shared, reloaded, and
   // navigated with Back and Forward.
   const routeHash = isAppPage(page)
@@ -315,6 +317,7 @@ function App() {
         runId: page === 'Workflows' ? workflowRunId : undefined,
         boardView: page === 'Project board' ? boardView : undefined,
         productionView: page === 'Production' ? productionView || undefined : undefined,
+        memoryId: page === 'Memory' ? memoryId || undefined : undefined,
         ticket: selected ?? undefined,
       })
     : undefined;
@@ -349,6 +352,7 @@ function App() {
       if (route.page === 'Review') setReviewId(route.reviewId ?? '');
       if (route.page === 'Project board') setBoardView(route.boardView ?? 'board');
       if (route.page === 'Production') setProductionView(route.productionView ?? '');
+      if (route.page === 'Memory') setMemoryId(route.memoryId ?? '');
       if (route.page === 'Workflows') {
         setWorkflowRunId(route.runId);
       }
@@ -1041,6 +1045,11 @@ function App() {
           <React.Suspense fallback={<p role="status">Loading wiki…</p>}>
             <Wiki key={project?.id ?? 'wiki'} state={liveRuntime} projectId={project?.id} />
           </React.Suspense>
+        )}
+        {page === 'Memory' && liveRuntime && (
+          <section className="runtime-page memory-runtime-page">
+            <MemoryPage state={liveRuntime} documentId={memoryId || undefined} />
+          </section>
         )}
         {page === 'Agents' && (
           <SettingsPage

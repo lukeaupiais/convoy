@@ -39,6 +39,19 @@ export function MemoryLine({ event }: { event: SessionEvent }) {
     <p className="chat-access-change chat-memory-line" role="status">
       <Brain size={14} aria-hidden="true" />
       <span>{text}</span>
+      {event.documentId && event.op !== 'delete' && !undone && (
+        <a
+          className="link-button"
+          href={`#/settings/memory?doc=${encodeURIComponent(event.documentId)}`}
+        >
+          {event.type === 'memory_suggested' ? 'Review' : 'View'}
+        </a>
+      )}
+      {event.type === 'memory_suggested' && !event.documentId && (
+        <a className="link-button" href="#/settings/memory">
+          Review
+        </a>
+      )}
       {canUndo && (
         <button type="button" className="link-button" onClick={() => void undo()}>
           Undo

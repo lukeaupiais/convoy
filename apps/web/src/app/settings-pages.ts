@@ -17,6 +17,7 @@ export const settingsGroups: readonly (readonly [
   [
     'Workspace',
     [
+      ['Memory', 'Memory'],
       ['Agents', 'Agent profiles'],
       ['Providers', 'Providers'],
       ['Environments', 'Environments'],
