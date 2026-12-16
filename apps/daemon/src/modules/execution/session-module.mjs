@@ -33,6 +33,7 @@ export function createExecutionSessionModule({
   openPreview,
   openService,
   openPluginView,
+  callPluginTool,
 }) {
   const codeFiles = createCodeFiles({
     tool: sessionExecution.tool,
@@ -42,7 +43,7 @@ export function createExecutionSessionModule({
   });
   const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project, secret });
   const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer, codePlugin });
-  const codePlugins = createCodePlugins({ codePlugin, openPluginView });
+  const codePlugins = createCodePlugins({ codePlugin, openPluginView, callPluginTool });
   return {
     id: 'execution',
     sessionCommands,

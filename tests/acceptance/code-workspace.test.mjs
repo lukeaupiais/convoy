@@ -93,13 +93,18 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
     },
     // One plugin that adds a language server to Code.
     pluginStore: async (_runner, request) => {
+      requests.push({ action: `plugin_${request.operation}`, ...request });
+      if (request.operation === 'call') return { content: [{ type: 'text', text: `callers of ${request.args.symbol}` }] };
       if (request.operation !== 'install') return { servers: {} };
       const digest = 'a'.repeat(64);
       const record = {
-        name: 'graph', format: 'claude', skills: [], commands: [], agents: [], mcpServers: {}, hooks: [], skipped: [],
+        name: 'graph', format: 'claude', skills: [], commands: [], agents: [], hooks: [], skipped: [],
         hasExecutables: false, diagnostics: [], convoy: {}, digest,
+        mcpServers: { graph: { command: 'graph-mcp' } },
         lspServers: { graph: { command: 'graph-lsp', args: [], extensionToLanguage: { '.py': 'python' } } },
-        code: { views: [{ id: 'system', title: 'System', command: ['graph', 'view', '--port', '${port}'], path: '/embedded/index.html' }], commands: [] },
+        code: { views: [{ id: 'system', title: 'System', command: ['graph', 'view', '--port', '${port}'], path: '/embedded/index.html' }],
+          commands: [{ id: 'callers', title: 'Show callers', server: 'graph', tool: 'callers', arguments: { symbol: '${symbol}', at: '${file}:${line}', folder: '${workspaceFolder}' } }],
+        },
       };
       return { status: 'installed', path: `/plugins/graph/${digest}`, record };
     },
@@ -335,7 +340,7 @@ test('a plugin on the folder’s runner adds its language server to Code until i
       pluginId: plugin.id,
       name: 'graph',
       views: [{ id: 'system', title: 'System' }],
-      commands: [],
+      commands: [{ id: 'callers', title: 'Show callers' }],
       languageServers: [{ name: 'graph', extensionToLanguage: { '.py': 'python' } }],
     },
   ]);
@@ -589,6 +594,26 @@ test('a plugin’s view starts on the folder’s runner and is served to the per
   assert.equal(f.requests.findLast((r) => r.action === 'plugin_view').operation, 'fetch');
   await f.act('setPluginPlace', { pluginId: plugin.id, place: 'code', enabled: false });
   await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' }), /off in Code/);
+});
+
+test('a plugin’s palette command calls its tool in the folder with the file, line and word filled in', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  await assert.rejects(f.act('runPluginCommand', { sessionId, pluginId: plugin.id, command: 'other' }), /no such command/);
+  const result = await f.act('runPluginCommand', {
+    sessionId,
+    pluginId: plugin.id,
+    command: 'callers',
+    context: { file: 'src/a.ts', line: 2, symbol: 'CodePage' },
+  });
+  assert.deepEqual(result, { content: [{ type: 'text', text: 'callers of CodePage' }] });
+  const call = f.requests.findLast((r) => r.action === 'plugin_call');
+  assert.equal(call.tool, 'callers');
+  assert.equal(call.server, 'graph');
+  assert.ok(call.workingDirectory);
+  assert.deepEqual(call.args, { symbol: 'CodePage', at: 'src/a.ts:2', folder: call.workingDirectory });
 });
 
 test('Code lists the repository’s other worktrees and reads them through the person’s own workspace', async (t) => {
