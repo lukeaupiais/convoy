@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 
-export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin', 'setPluginEnabled', 'setPluginSandbox'];
+export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin', 'setPluginEnabled', 'setPluginSandbox', 'setPluginPlace'];
+
+/** The places in Convoy a plugin can add to; each can be turned off on its own. */
+export const PLUGIN_PLACES = ['agents', 'ticket', 'run', 'code'];
+
+/** Whether an installed plugin shows up in one place: it is on, and that place wasn't turned off. */
+export const pluginOn = (plugin, place) => !!plugin?.enabled && plugin.places?.[place] !== false;
 export const pluginSurfaceCommands = ['openPluginSurface', 'callPluginSurfaceTool'];
 
 const text = (value, max) => typeof value === 'string' && value.length <= max ? value : undefined;
@@ -28,6 +34,15 @@ function surfaces(record) {
   return result;
 }
 
+/** What a plugin adds to Code, by name; the runner reads the commands to run from the pinned plugin. */
+function code(record) {
+  return {
+    views: (record.code?.views ?? []).map(({ id, title }) => ({ id, title })),
+    commands: (record.code?.commands ?? []).map(({ id, title }) => ({ id, title })),
+    languageServers: Object.entries(record.lspServers ?? {}).map(([name, server]) => ({ name, extensionToLanguage: server.extensionToLanguage })),
+  };
+}
+
 /** What the plugin page shows: the parts, not the code. */
 function summary(record) {
   return {
@@ -46,6 +61,7 @@ function summary(record) {
     hasExecutables: record.hasExecutables,
     diagnostics: record.diagnostics,
     surfaces: surfaces(record),
+    code: code(record),
   };
 }
 
@@ -92,7 +108,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
     const organizationId = state.projects?.find((project) => project.id === session.projectId)?.organizationId;
     const byName = new Map();
     for (const plugin of state.plugins) {
-      if (!plugin.enabled || plugin.organizationId !== organizationId) continue;
+      if (!pluginOn(plugin, 'agents') || plugin.organizationId !== organizationId) continue;
       if (!byName.has(plugin.name) || plugin.runnerId === session.runnerId) byName.set(plugin.name, plugin);
     }
     return [...byName.values()].flatMap((plugin) => plugin.skillRootIds ?? []);
@@ -172,7 +188,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
   function surfaceSource(command, target) {
     const plugin = state.plugins.find((item) => item.id === command.pluginId && item.organizationId === target.organizationId);
     const surface = plugin?.surfaces?.[target.place];
-    if (!plugin?.enabled || !surface) throw new Error(`This plugin has no ${target.place} panel.`);
+    if (!pluginOn(plugin, target.place) || !surface) throw new Error(`This plugin has no ${target.place} panel.`);
     const runner = state.runners.find((item) => item.id === plugin.runnerId);
     if (!runner) throw new Error('The runner with this plugin is gone.');
     return { plugin, surface, runner };
@@ -215,6 +231,7 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
         enabled: existing?.enabled ?? true,
         // Like a VS Code extension, a plugin runs with the runner's access unless someone sandboxes it.
         sandbox: existing?.sandbox ?? 'host',
+        places: existing?.places ?? {},
         ...summary(result.record),
         installedAt: new Date().toISOString(),
         installedBy: actor.kind === 'user' ? actor.userId : actor.kind,
@@ -259,6 +276,16 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       value.sandbox = command.sandbox;
       await save();
       await audit(command, actor, value.sandbox === 'contained' ? 'plugin.sandbox' : 'plugin.full-access', value.id);
+      return structuredClone(value);
+    }
+    if (command.action === 'setPluginPlace') {
+      if (!PLUGIN_PLACES.includes(command.place)) throw new Error('Choose agents, ticket, run or code.');
+      const places = { ...value.places };
+      if (command.enabled === true) delete places[command.place];
+      else places[command.place] = false;
+      value.places = places;
+      await save();
+      await audit(command, actor, command.enabled === true ? 'plugin.place-on' : 'plugin.place-off', value.id);
       return structuredClone(value);
     }
     if (command.action === 'removePlugin') {

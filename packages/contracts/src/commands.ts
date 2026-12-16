@@ -1,6 +1,7 @@
 import type {
   CapabilityProfile,
   InstalledPlugin,
+  PluginPlace,
   PluginWidget,
   PluginCatalog,
   PluginContents,
@@ -487,6 +488,7 @@ export type RuntimeCommandInputMap = {
   removePlugin: { pluginId: string };
   setPluginEnabled: { pluginId: string; enabled: boolean };
   setPluginSandbox: { pluginId: string; sandbox: 'contained' | 'host' };
+  setPluginPlace: { pluginId: string; place: PluginPlace; enabled: boolean };
   addPluginCatalog: { runnerId: string; source: PluginSource };
   refreshPluginCatalog: { catalogId: string };
   removePluginCatalog: { catalogId: string };
@@ -1278,6 +1280,7 @@ type RuntimeCommandKnownResults = {
   removePlugin: { removed: boolean };
   setPluginEnabled: InstalledPlugin;
   setPluginSandbox: InstalledPlugin;
+  setPluginPlace: InstalledPlugin;
   addPluginCatalog: PluginCatalog;
   refreshPluginCatalog: PluginCatalog;
   removePluginCatalog: { removed: boolean };

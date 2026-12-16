@@ -23,6 +23,7 @@ export function PluginPanels({
   const plugins = (state.capabilities?.plugins ?? []).filter(
     (plugin) =>
       plugin.enabled &&
+      plugin.places?.[kind] !== false &&
       plugin.surfaces?.[kind] &&
       (!project?.organizationId || plugin.organizationId === project.organizationId),
   );
