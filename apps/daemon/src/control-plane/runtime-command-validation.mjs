@@ -179,6 +179,7 @@ export const runtimeCommandContracts = {
   installPlugin: contract(['runnerId', 'source', 'trusted']),
   removePlugin: contract(['pluginId']),
   setPluginEnabled: contract(['pluginId', 'enabled']),
+  setPluginSandbox: contract(['pluginId', 'sandbox']),
   addPluginCatalog: contract(['runnerId', 'source']),
   refreshPluginCatalog: contract(['catalogId']),
   removePluginCatalog: contract(['catalogId']),
@@ -627,6 +628,7 @@ const primitiveShapes = {
   nextCheckAt: 'string',
   schema: 'object',
   site: 'string',
+  sandbox: 'string',
 };
 
 function matches(value, expected) {

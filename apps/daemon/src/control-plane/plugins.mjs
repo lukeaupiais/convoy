@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 
-export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin', 'setPluginEnabled'];
+export const pluginCommands = ['inspectPlugin', 'installPlugin', 'removePlugin', 'setPluginEnabled', 'setPluginSandbox'];
 export const pluginSurfaceCommands = ['openPluginSurface', 'callPluginSurfaceTool'];
 
 const text = (value, max) => typeof value === 'string' && value.length <= max ? value : undefined;
@@ -213,6 +213,8 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
         digest: result.record.digest,
         path: result.path,
         enabled: existing?.enabled ?? true,
+        // Like a VS Code extension, a plugin runs with the runner's access unless someone sandboxes it.
+        sandbox: existing?.sandbox ?? 'host',
         ...summary(result.record),
         installedAt: new Date().toISOString(),
         installedBy: actor.kind === 'user' ? actor.userId : actor.kind,
@@ -250,6 +252,13 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
       value.enabled = enabled;
       await save();
       await audit(command, actor, value.enabled ? 'plugin.enable' : 'plugin.disable', value.id);
+      return structuredClone(value);
+    }
+    if (command.action === 'setPluginSandbox') {
+      if (!['contained', 'host'].includes(command.sandbox)) throw new Error('Choose Sandboxed or Full access.');
+      value.sandbox = command.sandbox;
+      await save();
+      await audit(command, actor, value.sandbox === 'contained' ? 'plugin.sandbox' : 'plugin.full-access', value.id);
       return structuredClone(value);
     }
     if (command.action === 'removePlugin') {

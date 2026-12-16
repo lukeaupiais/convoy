@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { sandboxCommand } from './plugin-sandbox.mjs';
 
 /**
  * A minimal MCP client for the servers a plugin brings. The server's command
@@ -27,11 +28,17 @@ export function expand(value, vars) {
   return value;
 }
 
-function stdioSession(server, vars, cwd, signal) {
+/** The command, arguments and environment a stdio server starts with; contained when the plugin is sandboxed. */
+async function stdioLaunch(server, vars, cwd, sandboxed) {
   const env = {};
   for (const name of PASS_THROUGH) if (process.env[name]) env[name] = process.env[name];
   Object.assign(env, expand(server.env ?? {}, vars), { PLUGIN_ROOT: vars.PLUGIN_ROOT, PLUGIN_DATA: vars.PLUGIN_DATA, CLAUDE_PLUGIN_ROOT: vars.PLUGIN_ROOT, CLAUDE_PLUGIN_DATA: vars.PLUGIN_DATA });
-  const child = spawn(expand(server.command, vars), expand(server.args ?? [], vars), { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], signal });
+  const launch = { command: expand(server.command, vars), args: expand(server.args ?? [], vars), env };
+  return sandboxed ? sandboxCommand({ ...launch, cwd, root: vars.PLUGIN_ROOT, data: vars.PLUGIN_DATA }) : launch;
+}
+
+function stdioSession({ command, args, env }, cwd, signal) {
+  const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], signal });
   const pending = new Map();
   let buffer = '';
   let stderr = '';
@@ -109,8 +116,11 @@ function httpSession(server, vars, signal, token) {
   };
 }
 
-/** Runs one request against a plugin's MCP server. `operation` is `tools` (list), `call`, or `resource` (read a ui:// widget). */
-export async function pluginMcp({ path, data, server, operation, tool, args, uri, cwd, token }, signal, timeout = 90000) {
+/**
+ * Runs one request against a plugin's MCP server. `operation` is `tools` (list), `call`, or `resource` (read a ui:// widget).
+ * `sandboxed` contains a stdio server (see plugin-sandbox.mjs); a remote server runs elsewhere and is unaffected.
+ */
+export async function pluginMcp({ path, data, server, operation, tool, args, uri, cwd, token, sandboxed = false }, signal, timeout = 90000) {
   if (!server?.command && !server?.url) throw new Error('This plugin has no such MCP server.');
   await mkdir(data, { recursive: true });
   const vars = { ...process.env, PLUGIN_ROOT: path, PLUGIN_DATA: data, CLAUDE_PLUGIN_ROOT: path, CLAUDE_PLUGIN_DATA: data };
@@ -118,7 +128,9 @@ export async function pluginMcp({ path, data, server, operation, tool, args, uri
   const timer = setTimeout(() => controller.abort(new Error('MCP server timed out.')), timeout);
   const stop = () => controller.abort(signal.reason);
   signal?.addEventListener('abort', stop, { once: true });
-  const session = server.command ? stdioSession(server, vars, cwd ?? path ?? tmpdir(), controller.signal) : httpSession(server, vars, controller.signal, token);
+  const folder = cwd ?? path ?? tmpdir();
+  const launch = server.command ? await stdioLaunch(server, vars, folder, sandboxed) : undefined;
+  const session = launch ? stdioSession(launch, folder, controller.signal) : httpSession(server, vars, controller.signal, token);
   try {
     const aborted = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason ?? new Error('Stopped')), { once: true }));
     const run = async () => {

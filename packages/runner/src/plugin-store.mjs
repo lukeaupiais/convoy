@@ -112,7 +112,7 @@ async function mcpTools(request, store, signal) {
   if (record.digest !== request.digest) return { status: 'changed' };
   const servers = {};
   for (const [id, server] of Object.entries(record.mcpServers)) {
-    try { servers[id] = { tools: await pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'tools', token: request.tokens?.[id] }, signal) }; }
+    try { servers[id] = { tools: await pluginMcp({ path, data: pluginDataPath(store, request.name), server, operation: 'tools', token: request.tokens?.[id], sandboxed: request.sandboxed === true }, signal) }; }
     catch (error) { servers[id] = { error: error.message }; }
   }
   return { status: 'listed', servers };
@@ -123,7 +123,7 @@ async function mcpRequest(request, store, signal) {
   const record = await readPluginPackage(path);
   if (record.digest !== request.digest) throw new Error('The pinned plugin changed on this runner; add it again.');
   const server = Object.hasOwn(record.mcpServers, request.server) ? record.mcpServers[request.server] : undefined;
-  const base = { path, data: pluginDataPath(store, request.name), server, token: request.token };
+  const base = { path, data: pluginDataPath(store, request.name), server, token: request.token, sandboxed: request.sandboxed === true };
   if (request.operation === 'resource') {
     // Only widgets: a plugin's pages, never its other resources.
     if (typeof request.uri !== 'string' || !request.uri.startsWith('ui://') || request.uri.length > 2000) throw new Error('Widgets use ui:// addresses.');
@@ -148,7 +148,7 @@ export async function pluginStore(request, signal, store = pluginStoreRoot()) {
     const path = revisionPath(request, store);
     const record = await readPluginPackage(path);
     if (record.digest !== request.digest) throw new Error('The pinned plugin changed on this runner; add it again.');
-    return runHooks({ path, data: pluginDataPath(store, request.name), hooks: record.hooks, event: String(request.event), input: request.input ?? {}, cwd: request.workingDirectory }, signal);
+    return runHooks({ path, data: pluginDataPath(store, request.name), hooks: record.hooks, event: String(request.event), input: request.input ?? {}, cwd: request.workingDirectory, sandboxed: request.sandboxed === true }, signal);
   }
   if (request?.operation === 'remove') {
     await rm(revisionPath(request, store), { recursive: true, force: true });

@@ -415,3 +415,14 @@
 .plugin-sign-in-client input {
   flex: 1 1 180px;
 }
+.plugin-detail .plugin-access {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 240px);
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.plugin-detail .plugin-access > span {
+  color: var(--color-text-muted);
+}

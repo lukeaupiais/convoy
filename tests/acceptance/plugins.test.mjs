@@ -23,8 +23,12 @@ async function fixture(t, generate = async function* () {}) {
     await mkdir(dirname(join(plugin, path)), { recursive: true });
     await writeFile(join(plugin, path), content);
   }
+  const seen = [];
   const runners = {
-    pluginStore: async (_runner, request, signal) => pluginStore(request, signal, store),
+    pluginStore: async (_runner, request, signal) => {
+      seen.push(request);
+      return pluginStore({ ...request, sandboxed: false }, signal, store);
+    },
     executionIdentity: async () => `uid:${userInfo().uid}`,
     skillFiles: async (_runner, request, signal) => skillFiles(request, signal),
     watchSkillRoots: (_runner, roots, callback) => watchSkillRoots(roots, callback),
@@ -41,7 +45,7 @@ async function fixture(t, generate = async function* () {}) {
   await act('registerRunner', { name: 'Plugin host', repository, kind: 'local' });
   const runner = (await runtime.snapshot()).runners[0];
   const project = (await runtime.snapshot()).projects[0];
-  return { act, runner, project, plugin, store, runtime, snapshot: () => runtime.snapshot() };
+  return { act, runner, project, plugin, store, runtime, seen, snapshot: () => runtime.snapshot() };
 }
 
 test('a plugin is inspected, installed, pinned, turned off and removed', async (t) => {
@@ -74,6 +78,21 @@ const until = async (check) => {
   for (let i = 0; i < 200; i++) { const value = await check(); if (value) return value; await new Promise((r) => setTimeout(r, 25)); }
   throw new Error('Timed out.');
 };
+
+test('a plugin runs with full access until someone sandboxes it, and every command it runs says which', async (t) => {
+  const f = await fixture(t);
+  const source = { kind: 'path', path: f.plugin };
+  const installed = await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true });
+  assert.equal(installed.sandbox, 'host');
+  assert.equal(f.seen.find((request) => request.operation === 'tools').sandboxed, false);
+  await assert.rejects(f.act('setPluginSandbox', { pluginId: installed.id, sandbox: 'off' }), /Sandboxed or Full access/);
+  assert.equal((await f.act('setPluginSandbox', { pluginId: installed.id, sandbox: 'contained' })).sandbox, 'contained');
+  f.seen.length = 0;
+  // An update keeps the choice, and its tools are listed inside the sandbox.
+  assert.equal((await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true })).sandbox, 'contained');
+  assert.equal(f.seen.find((request) => request.operation === 'tools').sandboxed, true);
+  assert.equal(f.seen.find((request) => request.operation === 'install').sandboxed, undefined);
+});
 
 test("an enabled plugin's skills reach agents; turning it off takes them away", async (t) => {
   let round = 0;

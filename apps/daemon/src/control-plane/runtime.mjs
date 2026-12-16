@@ -238,12 +238,17 @@ export async function createRuntime({
   } = persistence;
   const state = store.data;
   // Calls to a plugin's remote MCP server carry the signed-in person's token: callers say who (`as`), this adds it.
+  // Every command a plugin runs also carries its Sandboxed / Full access setting, read here so no caller can miss it.
   let pluginAuth;
   if (runners) {
     const base = runners;
     runners = Object.create(base, {
       pluginStore: {
         value: async (runner, request, signal) => {
+          if (['tools', 'call', 'resource', 'hook'].includes(request?.operation)) {
+            const installed = state.plugins?.find((item) => item.runnerId === runner?.id && item.name === request.name);
+            request = { ...request, sandboxed: installed?.sandbox === 'contained' };
+          }
           if (!request?.as) return base.pluginStore(runner, request, signal);
           const { as, ...rest } = request;
           const token = await pluginAuth?.token(as.pluginId, rest.server, as.principal ?? { kind: 'user', userId: 'local' });
