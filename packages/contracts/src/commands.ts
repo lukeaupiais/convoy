@@ -860,6 +860,12 @@ export type RuntimeCommandInputMap = {
   openService: SessionTarget & { service: string; path?: string };
   /** Starts (or finds) a plugin's view for this folder on its runner and serves it as a preview is. */
   openPluginView: SessionTarget & { pluginId: string; view: string; path?: string };
+  /** Runs a plugin's palette command: its tool, with the open file, line and word filled in. */
+  runPluginCommand: SessionTarget & {
+    pluginId: string;
+    command: string;
+    context?: { file?: string; line?: number; symbol?: string };
+  };
   /** Saves a new query, or renames and updates the one with `id`. */
   saveDataQuery: { projectId: string; id?: string; name: string; sql: string };
   deleteDataQuery: { projectId: string; id: string };
@@ -1436,6 +1442,12 @@ type RuntimeCommandKnownResults = {
   openPreview: { origin: string; url: string };
   openService: { origin: string; url: string };
   openPluginView: { origin: string; url: string; title: string };
+  /** The tool's MCP result. */
+  runPluginCommand: {
+    content?: { type: string; text?: string }[];
+    structuredContent?: unknown;
+    isError?: boolean;
+  };
   saveDataQuery: { queries: SavedDataQuery[] };
   deleteDataQuery: { queries: SavedDataQuery[] };
   publishProfile: CapabilityProfile;

@@ -1464,6 +1464,18 @@ export async function createRuntime({
       const opened = await previews.open({ key: `${id}:plugin:${plugin.id}:${view}`, forward, path: path ?? started.path ?? '/' });
       return { ...opened, title: started.title };
     },
+    // A palette command: one of the plugin's own tools, run in this folder on its runner.
+    callPluginTool: async (session, plugin, spec, args) =>
+      runners.pluginStore(runnerFor(session), {
+        operation: 'call',
+        name: plugin.name,
+        digest: plugin.digest,
+        server: spec.server,
+        tool: spec.tool,
+        args,
+        workingDirectory: session.workspace.path,
+        as: { pluginId: plugin.id, principal: session.executionPrincipal ?? session.principal },
+      }),
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({

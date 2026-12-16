@@ -290,6 +290,7 @@ export const runtimeCommandContracts = {
   openPreview: session(['port'], ['path']),
   openService: session(['service'], ['path']),
   openPluginView: session(['pluginId', 'view'], ['path']),
+  runPluginCommand: session(['pluginId', 'command'], ['context']),
   saveDataQuery: contract(['projectId', 'name', 'sql'], ['id']),
   deleteDataQuery: contract(['projectId', 'id']),
   pauseWorkflow: session(),
