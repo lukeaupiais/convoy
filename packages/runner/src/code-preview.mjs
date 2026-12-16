@@ -24,8 +24,6 @@ const HOP_BY_HOP = new Set([
 ]);
 
 function checked(request) {
-  if (request.accessMode !== 'trusted')
-    throw new Error('Previews need a runner with full access.');
   const port = request.port;
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Choose a port from 1 to 65535.');
   const method = String(request.method ?? 'GET').toUpperCase();
@@ -90,8 +88,17 @@ function attempt(host, { port, method, path, headers, body }, signal) {
   });
 }
 
-/** Sends the request to the app; tries IPv6 loopback when nothing listens on IPv4. */
-export async function previewFetch(request, signal) {
+/**
+ * Sends a preview request to an app the workspace's terminal started. That app listens on
+ * the computer's loopback only when the terminal runs directly on it, with full access.
+ */
+export function previewFetch(request, signal) {
+  if (request.accessMode !== 'trusted') throw new Error('Previews need a runner with full access.');
+  return loopbackFetch(request, signal);
+}
+
+/** Sends the request to 127.0.0.1:port; tries IPv6 loopback when nothing listens on IPv4. */
+export async function loopbackFetch(request, signal) {
   const forwarded = checked(request);
   try {
     return await attempt('127.0.0.1', forwarded, signal);

@@ -55,6 +55,7 @@ sections are design requirements, not evidence of a shipped capability.
 - [Code workbench](code-workbench-spec.md)
 - [Language servers in Code](language-servers-spec.md)
 - [App preview](app-preview-spec.md)
+- [Runner services](runner-services-spec.md)
 - [Data view](data-view-spec.md)
 - [Request input](request-input-spec.md)
 

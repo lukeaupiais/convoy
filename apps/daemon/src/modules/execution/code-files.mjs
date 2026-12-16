@@ -8,6 +8,7 @@ export const codeFileCommands = [
   'commitCode',
   'pushCode',
   'openPreview',
+  'openService',
   'listWorktrees',
   'findFiles',
   'searchFiles',
@@ -53,7 +54,7 @@ export function nameGlob(query) {
  * execution grant, so every path and stale-write guard of the runner still applies.
  * Only a code workspace can be written, committed, pushed or previewed; an agent's worktree can only be read.
  */
-export function createCodeFiles({ tool, asPerson, openPreview }) {
+export function createCodeFiles({ tool, asPerson, openPreview, openService }) {
   function codeSession(session, input) {
     if (session.kind !== 'code' && !codeReadCommands.includes(input.action))
       throw new Error('Only your own code workspace can be changed.');
@@ -149,6 +150,13 @@ export function createCodeFiles({ tool, asPerson, openPreview }) {
         const page = input.path === undefined ? '/' : requiredText(input.path, 'Preview path', 2000);
         if (!page.startsWith('/')) throw new Error('A preview path starts with /.');
         return openPreview(session, input.port, page);
+      }
+      if (input.action === 'openService') {
+        const service = requiredText(input.service, 'Service', 40);
+        if (!/^[a-z][a-z0-9-]{0,39}$/u.test(service)) throw new Error('Invalid service name.');
+        const page = input.path === undefined ? '/' : requiredText(input.path, 'Service path', 2000);
+        if (!page.startsWith('/')) throw new Error('A service path starts with /.');
+        return openService(session, service, page);
       }
       if (typeof input.content !== 'string' || typeof input.baseHash !== 'string')
         throw new Error('Saving needs the file’s content and the hash it was read with.');

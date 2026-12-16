@@ -1093,7 +1093,6 @@ ${tab?.draft ?? ''}`}
             )}
             {systemView && !viewing && (
               <SystemPane
-                port={settings.systemViewPort}
                 workspace={workspace?.folder}
                 at={tab && cursor ? { path: tab.path, line: cursor.line } : undefined}
                 withControl={withControl}

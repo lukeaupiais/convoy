@@ -839,6 +839,12 @@ export type RuntimeCommandInputMap = {
   setProjectDatabase: { projectId: string; revision: number; database: ProjectDatabase | null };
   /** Opens a preview of an app listening on `port` on the runner; `path` defaults to /. */
   openPreview: SessionTarget & { port: number; path?: string };
+  /**
+   * Opens a service the runner's owner declared beside the runner (CONVOY_RUNNER_SERVICES),
+   * such as a system viewer. Unlike a preview it isn't started from the workspace, so a
+   * contained workspace can open it too.
+   */
+  openService: SessionTarget & { service: string; path?: string };
   /** Saves a new query, or renames and updates the one with `id`. */
   saveDataQuery: { projectId: string; id?: string; name: string; sql: string };
   deleteDataQuery: { projectId: string; id: string };
@@ -1406,6 +1412,7 @@ type RuntimeCommandKnownResults = {
   setProjectDatabase: Project;
   /** `url` enters the preview once; `origin` is where the app is then served. */
   openPreview: { origin: string; url: string };
+  openService: { origin: string; url: string };
   saveDataQuery: { queries: SavedDataQuery[] };
   deleteDataQuery: { queries: SavedDataQuery[] };
   publishProfile: CapabilityProfile;
