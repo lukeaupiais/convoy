@@ -1447,7 +1447,10 @@ export async function executeRunner(
       ['diff', '--no-ext-diff', '--no-textconv', 'HEAD', '--', '.'],
       signal,
     );
-    if (changes.code !== 0 || diff.code !== 0) throw new Error('Unable to inspect worktree.');
+    // Output past the runner's limit is cut off and reported as truncated, not as a failure:
+    // a real checkout with work in progress easily has a larger diff.
+    const failed = (result) => result.code !== 0 && !result.stopped;
+    if (failed(changes) || failed(diff)) throw new Error('Unable to inspect worktree.');
     const newFiles = await newFileDiffs(root, request.ignoreArtifact, signal);
     // HEAD identifies clean tracked content. Hash only paths whose working-tree
     // content can differ from HEAD, so large repositories do not exhaust the

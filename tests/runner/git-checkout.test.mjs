@@ -84,3 +84,11 @@ test('choosing a folder that is not a repository root says which folder to choos
     /Select the folder of a Git repository/,
   );
 });
+
+test('a checkout whose changes exceed the output limit reports a truncated diff', async () => {
+  const { path } = await repository();
+  await writeFile(join(path, 'a.txt'), `${'changed line\n'.repeat(8000)}`);
+  const diff = await executeRunner({ action: 'diff', workspace: path });
+  assert.equal(diff.truncated, true);
+  assert.match(diff.status, /M a\.txt/);
+});
