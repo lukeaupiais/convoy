@@ -7,12 +7,12 @@ import '../../shared/ui/confirm-dialog.css';
  */
 export function TrustDialog({
   folder,
-  runnerName,
+  computer,
   trust,
   browse,
 }: {
   folder: string;
-  runnerName: string;
+  computer: string;
   trust: () => void;
   browse: () => void;
 }) {
@@ -37,7 +37,7 @@ export function TrustDialog({
         }}
       >
         <h2 id="code-trust-title">Trust this folder?</h2>
-        <code>{runnerName ? `${folder} on ${runnerName}` : folder}</code>
+        <code>{computer ? `${folder} on ${computer}` : folder}</code>
         <p>
           The terminal, language servers and previews will run as you, with full access, like VS
           Code. Only trust code you know.

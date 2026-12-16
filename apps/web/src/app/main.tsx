@@ -706,6 +706,17 @@ function App() {
                 </span>
                 <span id="workflow-context-slot" className="workflow-context-slot" />
               </>
+            ) : page === 'Code' && liveRuntime && project ? (
+              <>
+                <strong>{pageTitle}</strong>
+                <ProjectSwitcher
+                  state={liveRuntime}
+                  projectId={project.id}
+                  runtimeAvailable={!runtimeStale}
+                  selectContext={(context) => void selectContext(context)}
+                />
+                <span id="code-context-slot" className="code-context-slot" />
+              </>
             ) : page === 'Data' ? (
               <>
                 <strong>{pageTitle}</strong>
@@ -721,6 +732,7 @@ function App() {
               project &&
               page !== 'Project board' &&
               page !== 'Workflows' &&
+              page !== 'Code' &&
               page !== 'Wiki' &&
               !isSettingsPage(page) && (
                 <ProjectSwitcher
@@ -949,7 +961,12 @@ function App() {
           ))}
         {page === 'Code' && project && (
           <React.Suspense fallback={<p role="status">Loading code…</p>}>
-            <CodePage key={project.id} projectId={project.id} runtimeAvailable={!runtimeStale} />
+            <CodePage
+              key={project.id}
+              projectId={project.id}
+              runtimeAvailable={!runtimeStale}
+              state={liveRuntime ?? undefined}
+            />
           </React.Suspense>
         )}
         {page === 'Data' && project && (

@@ -15,6 +15,11 @@ runs and the review page.
 - **Code is a project view.** A project whose runner holds its repository gets
   a **Code** item in the sidebar. Projects without one don't show it, so people
   who never write code never see it.
+- **You pick the folder, as in VS Code.** A project with no folder yet starts
+  at Open code: a folder on this computer, a folder on a computer over SSH, or
+  one opened before. A folder becomes a runner of the project, so agents work
+  in their own worktrees of it. The folder picker beside the project switcher
+  moves between the folders you opened.
 - **Code opens your checkout itself.** As VS Code does, Opening Code edits the
   runner's repository folder directly, on whatever branch it has checked out,
   under the same placement rules as agent work. Only agents get worktrees
@@ -56,8 +61,10 @@ content hash it replaces and fails if the file changed since it was read.
 
 ## Commands
 
-- `openCode { projectId, client }` returns the person's code session for the
-  project, creating it and acquiring the control lease when needed. It
+- `openCode { projectId, runnerId?, client }` returns the person's code
+  session for that runner's folder, or for the folder they had open last,
+  creating it and acquiring the control lease when needed. Its `folders` lists
+  the folders they opened in the project, latest first. It
   finds the checkout's current branch and returns.
   Its `trust` says whether Code runs as you there: `trusted`, `ask` or
   `contained`.

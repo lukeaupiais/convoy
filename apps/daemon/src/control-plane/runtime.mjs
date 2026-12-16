@@ -1071,21 +1071,31 @@ export async function createRuntime({
    * to it like any other session. Agents keep their own worktrees of the same repository.
    * Opening it also gives the calling client its control lease.
    */
-  async function openCode(projectId, client, actor) {
+  async function openCode(projectId, client, actor, runnerId) {
     clientId(client);
     catalog.project(projectId);
     const owner = principalKey(actor);
     state.codeSessions ??= {};
+    // The folder you have open in this project; you can open any of its runners' folders.
     const key = `${projectId}\0${owner}`;
+    const mine = (other) => other.kind === 'code' && other.projectId === projectId && other.codeOwner === owner;
     let s = state.sessions[state.codeSessions[key]];
+    if (runnerId !== undefined) {
+      const runner = state.runners.find((value) => value.id === runnerId);
+      if (!runner?.projectIds?.includes(projectId)) throw new Error('That folder isn’t part of this project.');
+      s = Object.values(state.sessions).find(
+        (other) => mine(other) && (other.runnerId ?? other.placement?.runnerId) === runnerId,
+      );
+    }
     if (!s) {
       s = makeSession(`code-${randomUUID()}`, 'Code');
-      // The workspace runs where the project's work runs.
-      Object.assign(s, { kind: 'code', projectId, activeTicketId: null, codeOwner: owner, placement: { mode: 'inherit' } });
+      // A folder you picked opens on its runner; otherwise where the project's work runs.
+      const placement = runnerId === undefined ? { mode: 'inherit' } : { mode: 'pinned', runnerId };
+      Object.assign(s, { kind: 'code', projectId, activeTicketId: null, codeOwner: owner, placement });
       state.sessions[s.id] = s;
-      state.codeSessions[key] = s.id;
-      await store.save();
     }
+    state.codeSessions[key] = s.id;
+    s.openedAt = new Date().toISOString();
     // A person's checkout is long-lived, so a project that verifies in throwaway copies
     // still opens it under the default profile.
     const profile = catalog.project(projectId).executionProfile ?? 'inherit';
@@ -1133,13 +1143,22 @@ export async function createRuntime({
         };
       });
     const runner = state.runners.find((value) => value.id === s.runnerId);
+    // Folders you opened in this project, latest first, for Open code's Recent list.
+    const folders = Object.values(state.sessions)
+      .filter((other) => mine(other) && other.workspace)
+      .sort((a, b) => (b.openedAt ?? '').localeCompare(a.openedAt ?? ''))
+      .flatMap((other) => {
+        const at = state.runners.find((value) => value.id === other.runnerId);
+        return at ? [{ runnerId: at.id, path: other.workspace.path }] : [];
+      });
     return {
       sessionId: s.id,
       branch: s.workspace.branch,
       workspace: s.workspace.path,
-      runnerName: runner?.name ?? '',
+      runnerId: runner?.id ?? '',
       agentBranches,
       trust,
+      folders,
     };
   }
   /** "Trust this folder?": your answer for the folder your code workspace has open. */
@@ -3717,7 +3736,7 @@ export async function createRuntime({
     if (moduleCommands.handles(action))
       return moduleCommands.execute(command, { validateClient: clientId, principal: actor });
     if (action === 'runTicket') return runTicket(command, actor);
-    if (action === 'openCode') return openCode(command.projectId, command.client, actor);
+    if (action === 'openCode') return openCode(command.projectId, command.client, actor, command.runnerId);
     if (action === 'trustCode') return trustCode(command.projectId, command.trusted, command.client, actor);
     if (action === 'openTicketConversation') {
       const t = catalog.ticket(command.ticketId);
