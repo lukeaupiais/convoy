@@ -4,8 +4,8 @@ import { sep } from 'node:path';
 /**
  * The repository's other worktrees, as VS Code's Source control lists them: the main checkout
  * and every `git worktree add` folder, such as the ones Codex or a person made. Convoy's own
- * workspaces (agents' and Code's, under `.convoy-worktrees`) are left out, since Code lists
- * agent branches on their own. Code opens these read-only, as the person.
+ * agents' workspaces under `.convoy-worktrees` are left out, since Code lists agent branches
+ * on their own. Code opens these read-only, as the person.
  */
 export async function otherWorktrees(git, root, signal) {
   const result = await git(root, ['worktree', 'list', '--porcelain', '-z'], signal);
@@ -15,7 +15,10 @@ export async function otherWorktrees(git, root, signal) {
     const fields = record.split('\0').filter(Boolean);
     const path = fields.find((field) => field.startsWith('worktree '))?.slice(9);
     if (!path || fields.some((field) => field === 'bare' || field.startsWith('prunable'))) continue;
-    if (path.split(sep).includes('.convoy-worktrees')) continue;
+    // Copies Code made before it opened your checkout directly stay listed, so their changes can still be read.
+    const parts = path.split(sep);
+    const convoy = parts.indexOf('.convoy-worktrees');
+    if (convoy >= 0 && !parts[convoy + 1]?.startsWith('code-')) continue;
     const branch = fields.find((field) => field.startsWith('branch '))?.slice(7).replace(/^refs\/heads\//, '');
     const head = fields.find((field) => field.startsWith('HEAD '))?.slice(5);
     worktrees.push({ path, branch: branch ?? `${head?.slice(0, 7) ?? 'unknown'} (detached)` });

@@ -1210,7 +1210,8 @@ ${tab?.draft ?? ''}`}
           <BranchMenu
             branch={workspace.branch}
             agentBranches={agentBranches}
-            worktrees={worktrees}
+            // Your own checkout is the one open, not another worktree.
+            worktrees={worktrees.filter((worktree) => worktree.path !== workspace.folder)}
             viewing={viewing}
             view={(next) => void switchBranch(next)}
             onOpen={() =>

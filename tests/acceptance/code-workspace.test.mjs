@@ -20,6 +20,7 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
           tools: ['read_file', 'list_files', 'write_file'],
           shell: true,
         };
+      if (request.action === 'provision' && request.direct) return { path: '/fixture', branch: 'main', direct: true };
       if (request.action === 'provision')
         return {
           path: `/fixture/.convoy-worktrees/${request.workspaceId}`,
@@ -131,12 +132,16 @@ test('a person opens their own code workspace and reads and saves its files', as
   t.after(() => f.runtime.close());
   const opened = await f.act('openCode', { projectId: f.projectId });
   assert.match(opened.sessionId, /^code-/);
-  assert.match(opened.branch, /^convoy\/code-[a-f0-9]{8}$/);
-  assert.equal(typeof opened.workspace, 'string');
-  assert.ok(opened.workspace.length > 0);
+  // Code opens the checkout itself, on its own branch; only agents get worktrees.
+  assert.equal(opened.branch, 'main');
+  assert.equal(opened.workspace, '/fixture');
   assert.deepEqual(await f.act('openCode', { projectId: f.projectId }), opened);
   assert.deepEqual(opened.agentBranches, []);
-  assert.equal(f.requests.filter((r) => r.action === 'provision').length, 1);
+  // Each open asks the runner again, since the branch can change in the terminal.
+  assert.deepEqual(
+    f.requests.filter((r) => r.action === 'provision').map((r) => r.direct),
+    [true, true],
+  );
 
   const session = { sessionId: opened.sessionId };
   await assert.rejects(
@@ -200,12 +205,12 @@ test('a person opens their own code workspace and reads and saves its files', as
     [
       {
         action: 'commit',
-        workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`,
+        workspace: '/fixture',
         message: 'Change a',
       },
       {
         action: 'push',
-        workspace: `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`,
+        workspace: '/fixture',
         message: undefined,
       },
     ],
@@ -277,7 +282,7 @@ test('Code relays language server messages for the person’s own workspace', as
   const read = await f.act('readLanguageServer', { sessionId, serverId, cursor: 0, waitMs: 20000 });
   assert.deepEqual(read.messages, ['{"id":1}']);
   const start = f.requests.find((r) => r.action === 'language_start');
-  assert.match(start.workspace, /^\/fixture\/.convoy-worktrees\//);
+  assert.equal(start.workspace, '/fixture');
   assert.ok(['contained', 'trusted'].includes(start.accessMode));
   assert.deepEqual(
     f.requests.filter((r) => r.action === 'language_read').map(({ cursor, waitMs }) => ({ cursor, waitMs })),
@@ -472,7 +477,7 @@ test('a preview opens only on a runner with full access, for the person controll
   const fetched = f.requests.find((r) => r.action === 'preview_fetch');
   assert.equal(fetched.port, 5173);
   assert.equal(fetched.accessMode, 'trusted');
-  assert.match(fetched.workspace, /\.convoy-worktrees\/code-/);
+  assert.equal(fetched.workspace, '/fixture');
 });
 
 test('a contained runner has no previews', async (t) => {
@@ -501,7 +506,7 @@ test('a contained workspace opens a service the runner declares, for the person 
   const fetched = f.requests.find((r) => r.action === 'service_fetch');
   assert.equal(fetched.service, 'system-view');
   assert.equal(fetched.accessMode, undefined);
-  assert.match(fetched.workspace, /\.convoy-worktrees\/code-/);
+  assert.equal(fetched.workspace, '/fixture');
 });
 
 test('Code lists the repository’s other worktrees and reads them through the person’s own workspace', async (t) => {
@@ -522,7 +527,7 @@ test('Code lists the repository’s other worktrees and reads them through the p
     text: 'codex\n',
     hash: 'hash:codex',
   });
-  const workspace = `/fixture/.convoy-worktrees/${opened.branch.slice(7)}`;
+  const workspace = '/fixture';
   assert.deepEqual(
     f.requests.filter((r) => r.action === 'worktree').map(({ operation, workspace: at, worktree: from, path }) => ({ operation, at, from, path })),
     [

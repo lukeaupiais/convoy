@@ -910,6 +910,8 @@ export function createPlacement({
               action: 'provision',
               repository: r.repository,
               workspaceId: s.workspaceRequest,
+              // Code opens the person's checkout itself; agents get their own worktrees.
+              ...(s.kind === 'code' ? { direct: true } : {}),
               // Fix CI and merge works on the pull request's own branch.
               ...(s.workspaceBranch ? { branch: s.workspaceBranch } : {}),
               ...(s.capabilityProfile?.loadWorkspaceAgentsMd === true
