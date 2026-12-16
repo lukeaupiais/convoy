@@ -435,11 +435,16 @@ test('organization, user and project instructions form a stable epoch while runt
   assert.ok(request.sessionId);
   assert.equal(request.sessionId, session.currentAgentSessionId);
   assert.match(
-    [request.prompt.stableInstructions, request.prompt.turnInstructions].filter(Boolean).join('\n\n'),
+    [request.prompt.stableInstructions, request.prompt.turnInstructions]
+      .filter(Boolean)
+      .join('\n\n'),
     /Organization rules[\s\S]*User preferences[\s\S]*Project rules/,
   );
   assert.equal(request.prompt.stableInstructions, session.contextEpoch.baseline);
-  assert.doesNotMatch(request.prompt.stableInstructions + request.prompt.turnInstructions, /Inspect context|convoy_runtime_snapshot/);
+  assert.doesNotMatch(
+    request.prompt.stableInstructions + request.prompt.turnInstructions,
+    /Inspect context|convoy_runtime_snapshot/,
+  );
   assert.match(JSON.stringify(request.prompt.messages), /convoy_runtime_snapshot/);
   assert.equal(session.provenance.contextEpoch.id, session.contextEpoch.id);
 });
@@ -521,7 +526,10 @@ test('tool execution requires exact approval; workflows enforce artifacts, gates
   assert.equal(reviewArtifact.path, 'brief.md');
   assert.match(reviewArtifact.hash, /^[a-f0-9]{64}$/);
   assert.equal(waitingForReview.flow.lastSubmission.primaryArtifactId, reviewArtifact.id);
-  assert.equal((await runtime.readContext(waitingForReview.id, reviewArtifact.id)).bytes.toString(), '# Scope\nDone');
+  assert.equal(
+    (await runtime.readContext(waitingForReview.id, reviewArtifact.id)).bytes.toString(),
+    '# Scope\nDone',
+  );
   assert.equal(executions, 1);
   await assert.rejects(
     act('start', { text: 'Bypass', model: 'test-model', requestId: 'bypass' }),
@@ -614,7 +622,10 @@ test('verification gates reject changed code and accept only the configured succ
     },
   });
   await act('registerRunner', { name: 'Local', kind: 'local', repository: '/fixture' });
-  await act('configure', { runnerId: (await runtime.snapshot()).runners[0].id, workflow: checkWorkflow.id });
+  await act('configure', {
+    runnerId: (await runtime.snapshot()).runners[0].id,
+    workflow: checkWorkflow.id,
+  });
   await act('startWorkflow');
   const approval = await until(async () => (await session()).pending);
   await act('decide', { approvalId: approval.id, allow: true });
@@ -666,11 +677,14 @@ test('stopping at an approval never executes the pending tool', async () => {
 
 test('brief, approval, implementation, independent review and revision preserve intended sessions', async () => {
   const prompts = [];
-  const { runtime, act, session, options } = await fixture(async function* ({
-    prompt,
-    tools,
-  }) {
-    prompts.push({ messages: structuredClone(prompt.messages), systemPrompt: [prompt.stableInstructions, prompt.turnInstructions].filter(Boolean).join('\n\n'), tools });
+  const { runtime, act, session, options } = await fixture(async function* ({ prompt, tools }) {
+    prompts.push({
+      messages: structuredClone(prompt.messages),
+      systemPrompt: [prompt.stableInstructions, prompt.turnInstructions]
+        .filter(Boolean)
+        .join('\n\n'),
+      tools,
+    });
     yield {
       type: 'result',
       message: assistant([
@@ -726,7 +740,10 @@ test('brief, approval, implementation, independent review and revision preserve 
   assert.equal(prompts[2].messages.length, 2);
   assert.match(prompts[2].messages[1].content, /convoy_runtime_snapshot/);
   assert.ok(prompts.every((p) => JSON.stringify(p.tools) === JSON.stringify(prompts[0].tools)));
-  assert.match(prompts[0].systemPrompt, /"available":\["request_input","finish_incomplete","submit_step"\]/);
+  assert.match(
+    prompts[0].systemPrompt,
+    /"available":\["request_input","finish_incomplete","submit_step","memory_read","memory_create","memory_edit","memory_delete"\]/,
+  );
   await assert.rejects(act('approveGate', { instance: firstGate }), /changed/);
   await act('requestChanges', { instance: s.flow.instance, feedback: 'Handle empty input' });
   await until(
