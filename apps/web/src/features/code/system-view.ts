@@ -2,13 +2,15 @@
  * The System view: a system viewer that runs in the workspace, framed beside the code. It
  * speaks a small window-message protocol, so any viewer that serves it can be shown:
  * the viewer asks to open a file at a line, and Code tells it where the cursor is.
- * DeepThought's viewer serves it at /embedded/index.html (`deepthought-graph view`).
+ * DeepThought's viewer serves it at /embedded/index.html (`deepthought-graph view`); told
+ * the workspace's folder, it shows that repository's system, indexing it the first time
+ * (`deepthought-graph view --workspaces DIR`).
  */
 export const SYSTEM_VIEW_PATH = '/embedded/index.html';
 
-/** The viewer's page in the workspace, told which page frames it. */
-export function systemViewPath(host: string) {
-  return `${SYSTEM_VIEW_PATH}?${new URLSearchParams({ host })}`;
+/** The viewer's page in the workspace, told which page frames it and which folder is open. */
+export function systemViewPath(host: string, workspace?: string) {
+  return `${SYSTEM_VIEW_PATH}?${new URLSearchParams({ host, ...(workspace ? { workspace } : {}) })}`;
 }
 
 export type SystemViewMessage = { type: 'ready' } | { type: 'open'; path: string; line?: number };

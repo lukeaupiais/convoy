@@ -1110,7 +1110,7 @@ export async function createRuntime({
           title: ticket ? `CVY-${ticket.id} ${ticket.title}` : other.title,
         };
       });
-    return { sessionId: s.id, branch: s.workspace.branch, agentBranches };
+    return { sessionId: s.id, branch: s.workspace.branch, workspace: s.workspace.path, agentBranches };
   }
   function makeSession(id, title) {
     return {

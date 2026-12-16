@@ -131,6 +131,8 @@ test('a person opens their own code workspace and reads and saves its files', as
   const opened = await f.act('openCode', { projectId: f.projectId });
   assert.match(opened.sessionId, /^code-/);
   assert.match(opened.branch, /^convoy\/code-[a-f0-9]{8}$/);
+  assert.equal(typeof opened.workspace, 'string');
+  assert.ok(opened.workspace.length > 0);
   assert.deepEqual(await f.act('openCode', { projectId: f.projectId }), opened);
   assert.deepEqual(opened.agentBranches, []);
   assert.equal(f.requests.filter((r) => r.action === 'provision').length, 1);
