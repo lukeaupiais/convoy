@@ -9,6 +9,7 @@ export * from './model/audit';
 export * from './model/access';
 export * from './model/execution';
 export * from './model/files';
+export * from './model/memory';
 export * from './model/providers';
 export * from './model/session';
 export * from './model/work';

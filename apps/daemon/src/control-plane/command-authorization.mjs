@@ -24,6 +24,8 @@ const projectWrite = new Set([
  * Resolve command authority from persisted resource ownership. Caller supplied
  * organization/project fields are only used when creating a new resource.
  */
+const memoryCommands = ['saveMemory', 'deleteMemory', 'restoreMemory', 'keepMemorySuggestion', 'dismissMemorySuggestion', 'setMemoryPolicy'];
+
 export function createCommandAuthorization({
   state,
   knowledgeAccess,
@@ -32,6 +34,7 @@ export function createCommandAuthorization({
   requireProjectPermission,
   requireOrganizationPermission,
   isBootstrapPrincipal,
+  memoryScope,
 }) {
   const project = (id) => state.projects.find((value) => value.id === id);
   const ticket = (id) => state.tickets.find((value) => String(value.id) === String(id));
@@ -418,8 +421,23 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.manage', command, actor);
       return;
     }
-    if (['saveDataQuery', 'deleteDataQuery', 'addProjectMemory', 'removeProjectMemory', 'saveScheduledTask', 'deleteScheduledTask', 'runScheduledTask'].includes(command.action)) {
+    if (['saveDataQuery', 'deleteDataQuery', 'saveScheduledTask', 'deleteScheduledTask', 'runScheduledTask'].includes(command.action)) {
       await projectId(command.projectId, 'project.write', command, actor);
+      return;
+    }
+    if (memoryCommands.includes(command.action)) {
+      // A person's own memory is theirs alone; the rest follows who may change the project or workspace.
+      const scope = memoryScope?.(command);
+      if (!scope) denied();
+      if (scope.kind === 'user') {
+        if (scope.id !== (actor?.kind === 'user' ? actor.userId : 'local')) denied();
+      } else if (scope.kind === 'project') await projectId(scope.id, 'project.write', command, actor);
+      else if (scope.kind === 'organization') await organization(scope.id, 'organization.manage', command, actor);
+      else {
+        const owner = state.workflows?.findLast((value) => value.id === scope.id);
+        if (owner?.projectId) await projectId(owner.projectId, 'project.manage', command, actor);
+        else await organization(owner?.organizationId, 'organization.manage', command, actor);
+      }
       return;
     }
     if (['setPlacement', 'setExecutionProfile', 'setAgentAccessLimit', 'addApprovedSite', 'removeApprovedSite'].includes(command.action)) {

@@ -690,19 +690,45 @@ export const artifactTools = [
     ),
   },
 ];
+const memoryId = { type: 'string', minLength: 1, maxLength: 40 };
+const memorySummary = { type: 'string', minLength: 1, maxLength: 160, description: 'What you learned, in a few plain words, shown to the user.' };
 export const memoryTools = [
   {
-    name: 'remember',
+    name: 'memory_read',
     approval: 'none',
-    description:
-      'Save one short lasting fact about this project that later chats should know, such as a convention, a decision or how the user wants things done. The user sees it and can undo it. Never save secrets, one-off task details or anything the repository already records.',
-    parameters: object({ text: { type: 'string', minLength: 1, maxLength: 500 } }, ['text']),
+    description: 'Read a memory document by its id from the memory index. Do it before starting work it fits and before asking a person something it may answer.',
+    parameters: object({ id: memoryId }, ['id']),
   },
   {
-    name: 'forget',
+    name: 'memory_create',
     approval: 'none',
-    description: 'Remove a project memory that is wrong or out of date, by its id.',
-    parameters: object({ id: { type: 'string', maxLength: 40 } }, ['id']),
+    description:
+      'Create a memory document in the narrowest scope that fits: user (facts about the person you work for), project, workflow, or workspace (the whole organization). Prefer editing an existing document. Never save secrets or one-off task details. The user sees it and can undo it.',
+    parameters: object(
+      {
+        scope: { type: 'string', enum: ['user', 'project', 'workflow', 'workspace'] },
+        title: { type: 'string', minLength: 1, maxLength: 80 },
+        use_when: { type: 'string', minLength: 1, maxLength: 200, description: 'When an agent should read it, such as "filling in a job application".' },
+        content: { type: 'string', minLength: 1, maxLength: 8000, description: 'Short Markdown.' },
+        summary: memorySummary,
+      },
+      ['scope', 'title', 'use_when', 'content', 'summary'],
+    ),
+  },
+  {
+    name: 'memory_edit',
+    approval: 'none',
+    description: 'Change a memory document: replace old_text, which must match exactly once, with new_text. An empty old_text adds new_text at the end. Read the document first.',
+    parameters: object(
+      { id: memoryId, old_text: { type: 'string', maxLength: 8000 }, new_text: { type: 'string', maxLength: 8000 }, summary: memorySummary },
+      ['id', 'old_text', 'new_text', 'summary'],
+    ),
+  },
+  {
+    name: 'memory_delete',
+    approval: 'none',
+    description: 'Delete a memory document that is wrong or no longer true.',
+    parameters: object({ id: memoryId, summary: memorySummary }, ['id', 'summary']),
   },
 ];
 const ajv = new Ajv({ allErrors: true, strict: true });

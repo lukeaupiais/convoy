@@ -25,8 +25,6 @@ export type Project = {
   agentAccessLimit?: import('./execution').AgentAccess;
   /** Sites agents can reach when Internet is set to approved sites. */
   approvedSites?: string[];
-  /** Lasting facts the project's agents remember across chats. */
-  memory?: ProjectMemoryItem[];
   /** The database the Data view opens. */
   database?: import('./data').ProjectDatabase;
   /** Queries saved in the Data view, shared with the project. */
@@ -36,7 +34,6 @@ export type Project = {
   /** Files every agent run in the project gets, such as a CV to upload. */
   files?: import('./files').ContextFile[];
 };
-export type ProjectMemoryItem = { id: string; text: string; at: string; source?: string };
 /** A kind of work, as in Jira. Top-level types never sit under another ticket. */
 export type WorkType = {
   id: string;

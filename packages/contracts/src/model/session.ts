@@ -147,8 +147,12 @@ export type SessionEvent = {
   artifactId?: string;
   version?: number;
   kind?: ArtifactKind;
-  /** `memory_saved` / `memory_forgotten`: the project memory the agent changed. */
-  memoryId?: string;
+  /** `memory_used` / `memory_changed` / `memory_suggested`: the memory document and what happened to it. */
+  documentId?: string;
+  scopeLabel?: string;
+  op?: 'create' | 'edit' | 'delete';
+  suggestionId?: string;
+  revision?: number;
   projectId?: string;
   /** `helper_started` / `helper_finished`: the helper's own chat session. */
   helperSessionId?: string;

@@ -1,3 +1,4 @@
+import { LEARN_NOTE } from '../../apps/daemon/src/modules/agents/index.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -73,7 +74,7 @@ test('an agent asks with a form and gets the chosen outcome and values back', as
   await assert.rejects(f.act('answerQuestion', { questionId, outcome: 'maybe' }), /offered outcomes/);
   await f.act('answerQuestion', { questionId, outcome: 'send', values: { degree: 'no', city: 'São Paulo' } });
   await f.until(s => !s.pendingQuestion && s.events.some(e => e.type === 'assistant'));
-  assert.deepEqual(f.results[0], { outcome: 'send', values: { degree: 'no', city: 'São Paulo' } });
+  assert.deepEqual(f.results[0], { outcome: 'send', values: { degree: 'no', city: 'São Paulo' }, memory: LEARN_NOTE }, 'the agent is reminded to save what will hold');
 });
 
 test('a plain question is answered in words', async t => {
@@ -82,7 +83,7 @@ test('a plain question is answered in words', async t => {
   assert.deepEqual(waiting.pendingQuestion.fields.map(field => field.id), ['answer']);
   await f.act('answerQuestion', { questionId: waiting.pendingQuestion.id, values: { answer: 'Markdown' } });
   await f.until(s => !s.pendingQuestion && s.events.some(e => e.type === 'assistant'));
-  assert.deepEqual(f.results[0], { outcome: 'send', values: { answer: 'Markdown' } });
+  assert.deepEqual(f.results[0], { outcome: 'send', values: { answer: 'Markdown' }, memory: LEARN_NOTE });
 });
 
 test('show browser hands the person the browser until they answer', async t => {
@@ -108,7 +109,7 @@ test('show browser hands the person the browser until they answer', async t => {
   await f.act('answerQuestion', { questionId: waiting.pendingQuestion.id, outcome: 'done' });
   const done = await f.until(s => !s.pendingQuestion && s.events.some(e => e.type === 'assistant'));
   assert.equal(done.browser.control, 'agent');
-  assert.deepEqual(f.results.at(-1), { outcome: 'done', values: {} });
+  assert.deepEqual(f.results.at(-1), { outcome: 'done', values: {}, memory: LEARN_NOTE });
 });
 
 test('requests are checked before anyone is asked', () => {
