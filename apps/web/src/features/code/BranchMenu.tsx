@@ -16,21 +16,19 @@ const shortPath = (path: string) => {
   return parts.length > 2 ? `…/${parts.slice(-2).join('/')}` : path;
 };
 
-/** VS Code's branch picker in the status bar: your branch, the branches agents work on, then the repository's worktrees. */
+/** VS Code's branch picker in the status bar: your branch, then the repository's other worktrees. */
 export function BranchMenu({
   branch,
-  agentBranches,
   worktrees,
   viewing,
   view,
   onOpen,
 }: {
   branch: string;
-  agentBranches: AgentBranch[];
   worktrees: Worktree[];
   viewing?: Viewed;
   view: (branch?: Viewed) => void;
-  /** Refreshes the lists of agent branches and worktrees as the menu opens. */
+  /** Refreshes the list of worktrees as the menu opens. */
   onOpen: () => void;
 }) {
   return (
@@ -50,19 +48,6 @@ export function BranchMenu({
       <button aria-current={!viewing} onClick={() => view(undefined)}>
         <code>{branch}</code>
       </button>
-      {agentBranches.length > 0 && <div className="code-branch-group">Agent branches</div>}
-      {agentBranches.map((agent) => (
-        <button
-          key={agent.sessionId}
-          aria-current={agent.sessionId === viewing?.key}
-          onClick={() =>
-            view({ key: agent.sessionId, branch: agent.branch, sessionId: agent.sessionId })
-          }
-        >
-          <code>{agent.branch}</code>
-          <span>{agent.title}</span>
-        </button>
-      ))}
       {worktrees.length > 0 && <div className="code-branch-group">Worktrees</div>}
       {worktrees.map((worktree) => (
         <button
