@@ -44,6 +44,16 @@ export function ProjectSettings({
         />
         <h2>What agents can do</h2>
         <AgentAccessSettings key={project.id} project={project} />
+        <h2>What agents remember</h2>
+        <div className="settings-rows">
+          <div className="settings-row">
+            <span>Memory</span>
+            <span className="agent-access-upto">
+              Agents keep what they learn in short documents.{' '}
+              <a href="#/settings/memory">Open memory</a>
+            </span>
+          </div>
+        </div>
         <h2>Files agents get</h2>
         <ProjectFilesSettings key={`${project.id}-files`} project={project} />
         <h2>Where agents run</h2>

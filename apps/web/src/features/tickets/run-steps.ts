@@ -165,6 +165,20 @@ export function stepLog(
       add(event.at, { offset: 0, kind: 'note', label: 'Question', text: event.question.question });
     else if (event.type === 'step_submitted' && event.summary)
       add(event.at, { offset: 0, kind: 'note', label: 'Submitted', text: event.summary });
+    else if (event.type === 'memory_used')
+      add(event.at, {
+        offset: 0,
+        kind: 'note',
+        label: 'Used memory',
+        text: `${event.scopeLabel} › ${event.title}`,
+      });
+    else if (event.type === 'memory_changed' || event.type === 'memory_suggested')
+      add(event.at, {
+        offset: 0,
+        kind: 'note',
+        label: event.type === 'memory_suggested' ? 'Suggested for memory' : 'Remembered',
+        text: `${event.summary ?? event.title} (${event.scopeLabel} › ${event.title})`,
+      });
     else if (event.type === 'gate_approved')
       add(event.at, { offset: 0, kind: 'note', text: 'Approved' });
     else if (event.type === 'gate_changes_requested')

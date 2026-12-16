@@ -24,6 +24,7 @@ test('the one Settings entry covers every former settings link', () => {
       'Project agents',
       'Project secrets',
       'Project production',
+      'Memory',
       'Agents',
       'Providers',
       'Environments',
