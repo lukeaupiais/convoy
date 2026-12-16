@@ -1,9 +1,10 @@
 import { Blocks, CircleX, Files, Globe, Search, TriangleAlert, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { command, type BranchSync } from '../../shared/api/runtime';
+import { command, type BranchSync, type CodeTrust } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
+import { TrustDialog } from './TrustDialog';
 import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './BranchMenu';
 import { Breadcrumbs } from './Breadcrumbs';
 import { CodeEditor, type Cursor } from './CodeEditor';
@@ -90,11 +91,23 @@ export function CodePage({
     sessionId: string;
     branch: string;
     folder: string;
+    runnerName: string;
+    trust: CodeTrust;
   }>();
+  // "Trust this folder?" shows once a visit; Browse only keeps it closed until asked again.
+  const [asking, setAsking] = useState(true);
   const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
+  async function trustFolder() {
+    const opened = (await command('trustCode', { projectId, trusted: true })).result;
+    setWorkspace((current) => current && { ...current, trust: opened.trust });
+    setAsking(false);
+  }
   const [worktrees, setWorktrees] = useState<Worktree[]>([]);
   // An agent's branch or another worktree opened from the branch picker, read-only; otherwise your own workspace.
   const [viewing, setViewing] = useState<Viewed>();
+  // A folder you haven't trusted yet can only be browsed: no edits, terminal or language servers.
+  const browsing = workspace?.trust === 'ask';
+  const readOnly = !!viewing || browsing;
   // Each folder's entries, loaded when it is first opened as VS Code's explorer does; the root is ''.
   const [listings, setListings] = useState(new Map<string, FolderEntry[]>());
   const listingsRef = useRef(listings);
@@ -260,9 +273,16 @@ export function CodePage({
     setWorkspace((current) =>
       current?.sessionId === opened.sessionId &&
       current.branch === opened.branch &&
-      current.folder === opened.workspace
+      current.folder === opened.workspace &&
+      current.trust === opened.trust
         ? current
-        : { sessionId: opened.sessionId, branch: opened.branch, folder: opened.workspace },
+        : {
+            sessionId: opened.sessionId,
+            branch: opened.branch,
+            folder: opened.workspace,
+            runnerName: opened.runnerName,
+            trust: opened.trust,
+          },
     );
     setAgentBranches(opened.agentBranches);
     return opened.sessionId;
@@ -423,7 +443,7 @@ export function CodePage({
     }
   }
   const languageServers = useLanguageServers({
-    sessionId: viewing ? undefined : workspace?.sessionId,
+    sessionId: readOnly ? undefined : workspace?.sessionId,
     withControl,
     tabs: { open: (path) => showInTree(path), read: readOther, edit: editElsewhere },
     activePath: tab?.path,
@@ -893,7 +913,7 @@ export function CodePage({
                 reveal={showInTree}
                 letters={letters}
                 icons={icons}
-                readOnly={!!viewing}
+                readOnly={readOnly}
                 change={changeFiles}
                 setError={setError}
               />
@@ -909,7 +929,7 @@ ${tab?.draft ?? ''}`}
                   reveal={(path, symbol) => void languageServers.reveal(path, symbol.at)}
                 />
               )}
-              {!viewing && (
+              {!readOnly && (
                 <SourceControl
                   changes={changes}
                   sync={sync}
@@ -1020,12 +1040,12 @@ ${tab?.draft ?? ''}`}
                     text={tab.draft}
                     onChange={(draft) => edit(tab.path, draft)}
                     onSave={(text) => void save(tab.path, text)}
-                    readOnly={!!viewing}
+                    readOnly={readOnly}
                     extensions={loaded}
                     colorTheme={colorTheme}
                     readFile={readOther}
                     reveal={reveal?.path === tab.path ? reveal : undefined}
-                    languageServer={viewing ? undefined : languageServers.extensionFor(tab.path)}
+                    languageServer={readOnly ? undefined : languageServers.extensionFor(tab.path)}
                     settings={settings}
                     onCursor={setCursor}
                   />
@@ -1073,7 +1093,7 @@ ${tab?.draft ?? ''}`}
                   text={splitTab.draft}
                   onChange={(draft) => edit(splitTab.path, draft)}
                   onSave={(text) => void save(splitTab.path, text)}
-                  readOnly={!!viewing}
+                  readOnly={readOnly}
                   extensions={loaded}
                   colorTheme={colorTheme}
                   readFile={readOther}
@@ -1124,7 +1144,7 @@ ${tab?.draft ?? ''}`}
               </div>
             </div>
           )}
-          {workspace && (
+          {workspace && !browsing && (
             <TerminalPanel
               sessionId={workspace.sessionId}
               withControl={withControl}
@@ -1169,7 +1189,24 @@ ${tab?.draft ?? ''}`}
           cancel={() => closePicker(undefined, false)}
         />
       )}
+      {workspace && browsing && asking && (
+        <TrustDialog
+          folder={workspace.folder}
+          runnerName={workspace.runnerName}
+          trust={() => void trustFolder().catch((caught) => setError(errorMessage(caught)))}
+          browse={() => setAsking(false)}
+        />
+      )}
       <footer className="code-status">
+        {browsing && (
+          <button
+            className="code-browse-only"
+            title="Trust this folder to edit it and use the terminal"
+            onClick={() => setAsking(true)}
+          >
+            Browse only
+          </button>
+        )}
         {workspace && (
           <BranchMenu
             branch={workspace.branch}

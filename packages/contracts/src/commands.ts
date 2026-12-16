@@ -136,6 +136,8 @@ type BoardTemplateDefinition = Pick<BoardTemplate, 'name' | 'columns'> &
   >;
 
 /** How a workspace's branch stands against its remote; no upstream means it isn't published. */
+/** Whether Code runs as you in a folder: see `openCode`. */
+export type CodeTrust = 'trusted' | 'ask' | 'contained';
 export type BranchSync = { upstream: string | null; ahead: number; behind: number };
 
 export type RuntimeCommandInputMap = {
@@ -782,6 +784,7 @@ export type RuntimeCommandInputMap = {
   openTicketConversation: RequestIdentity & { ticketId: number };
   /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
   openCode: { projectId: string };
+  trustCode: { projectId: string; trusted: boolean };
   /**
    * One folder of a code workspace, its root when `path` is left out. With `worktree` (a path
    * from `listWorktrees`), that folder of that worktree of the repository instead, read-only.
@@ -1372,9 +1375,17 @@ type RuntimeCommandKnownResults = {
     branch: string;
     /** The worktree's folder on its runner, for tools there that show a workspace (System view). */
     workspace: string;
+    /** The runner the folder is on, named as in Settings › Environments. */
+    runnerName: string;
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
+    /**
+     * Whether Code runs as you here: `trusted` with full access, `ask` until you trust the
+     * folder (browse only), or `contained` on a runner that only runs code in a sandbox.
+     */
+    trust: CodeTrust;
   };
+  trustCode: RuntimeCommandKnownResults['openCode'];
   /** Folders first, then files, each by name; `ignored` entries are gitignored. */
   listFiles: { entries: { name: string; folder: boolean; ignored: boolean }[]; truncated: boolean };
   readFile: { text: string; hash: string };

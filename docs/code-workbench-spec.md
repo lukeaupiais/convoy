@@ -38,12 +38,16 @@ position. The approved mockup is the reference.
 
 ## Authority
 
-A code workspace resolves its execution grant like any session: from the
-project's execution profile against the chosen runner. On a contained runner
-the terminal has no network and Git metadata is read-only, so commits, fetches
-and branch switches fail there. That is the current runner contract, not a
-Code limitation. A trusted runner with a full-access profile gives a normal
-shell.
+Code runs as the person, like VS Code, not under the project's agent profile.
+On a runner trusted to run directly on its computer, the first open asks "Trust
+this folder?". A trusted folder gets the full-access profile, so the terminal,
+language servers and previews run with the person's access. Until they trust
+it ("Browse only") the folder opens read-only, under the plan profile, with no
+terminal. The answer is kept per person, runner and folder, and `trustCode`
+with `trusted: false` takes it back. A contained runner cannot be trusted:
+Code there keeps the project's sandboxed profile, where the terminal has no
+network and Git metadata is read-only. Agents' sessions never read this and
+keep their own profiles.
 
 File tools keep their workspace path and stale-write guards. A write names the
 content hash it replaces and fails if the file changed since it was read.
@@ -53,6 +57,11 @@ content hash it replaces and fails if the file changed since it was read.
 - `openCode { projectId, client }` returns the person's code session for the
   project, creating it and acquiring the control lease when needed. It
   provisions the workspace and returns once the worktree exists.
+  Its `trust` says whether Code runs as you there: `trusted`, `ask` or
+  `contained`.
+- `trustCode { projectId, trusted, client }` records the person's answer to
+  "Trust this folder?" for their code workspace's folder and returns what
+  `openCode` returns.
 - `listFiles { sessionId, path }` lists one directory of the worktree.
 - `readFile { sessionId, path }` returns the text and its content hash.
 - `writeFile { sessionId, path, content, baseHash }` saves a file. Only the
