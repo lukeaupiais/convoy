@@ -123,3 +123,27 @@ test('a question recorded before questions remembered their call is dropped on r
   assert.equal(s.pendingQuestion, null);
   assert.equal(s.status, 'interrupted');
 });
+
+test('a run a restart left waiting on a person takes no agent slot', async t => {
+  const f = await daemon(t, { reply: () => [{ type: 'text', text: 'Carrying on.' }] });
+  const waiting = await f.until(s => s.pendingQuestion);
+  // An automation's run comes back from a restart with its attempt's outcome unresolved.
+  await f.restart(async () => {
+    const path = join(f.options.directory, 'state.json');
+    const state = JSON.parse(await readFile(path, 'utf8'));
+    state.workflowRuns = { ...state.workflowRuns, 'run-waiting': {
+      id: 'run-waiting', independentRun: true, organizationId: 'personal', projectId: 'agent-platform',
+      sessionId: waiting.id, status: 'ready', flow: { status: 'interrupted' }, attempt: { status: 'uncertain', nodeId: 'apply' },
+    } };
+    state.scheduler = { maxConcurrent: 1 };
+    state.schedulers = { personal: { maxConcurrent: 1 } };
+    await writeFile(path, JSON.stringify(state));
+  });
+  assert.ok((await f.session()).pendingQuestion);
+  const other = await f.command('createConversation', { requestId: 'other', projectId: 'agent-platform', placement: { mode: 'none' } });
+  const act = (action, input) => f.command(action, { sessionId: other.sessionId, ...input });
+  await act('claim');
+  await act('sendMessage', { requestId: 'other-go', text: 'Say hello.', model: 'fixture', mode: 'queue' });
+  for (let i = 0; i < 300 && f.requests.length < 2; i++) await setTimeout(10);
+  assert.equal(f.requests.length, 2, 'the other chat ran');
+});
