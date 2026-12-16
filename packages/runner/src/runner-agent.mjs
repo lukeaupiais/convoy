@@ -27,7 +27,7 @@ import { branchSync, commitAll, pushBranch, remoteBranch } from './code-git.mjs'
 import { dataRequest, mainCheckout } from './data-access.mjs';
 import { previewFetch } from './code-preview.mjs';
 import { serviceFetch } from './runner-services.mjs';
-import { ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
+import { excludeConvoyWorktrees, ownWorkTreeArgs, repositoryCheckout } from './git-checkout.mjs';
 import { checkpoint } from './checkpoints.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
 import { languageServer } from './language-servers.mjs';
@@ -397,7 +397,7 @@ const runnerContracts = {
   probe: { required: ['repository'], optional: ['operationId', 'accessMode'] },
   provision: {
     required: ['repository', 'workspaceId'],
-    optional: ['operationId', 'loadWorkspaceAgentsMd', 'branch'],
+    optional: ['operationId', 'loadWorkspaceAgentsMd', 'branch', 'direct'],
   },
   bind_execution: { required: ['workspace', 'binding'], optional: ['operationId'] },
   verification: { required: ['workspace', 'operation', 'execution'], optional: ['operationId', 'files'] },
@@ -1273,6 +1273,15 @@ export async function executeRunner(
   }
   if (action === 'provision') {
     const root = await repositoryCheckout(git, request.repository, signal);
+    await excludeConvoyWorktrees(git, root, signal);
+    // A person's Code opens their checkout itself, as VS Code does; only agents get worktrees.
+    if (request.direct === true) {
+      const head = await git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], signal);
+      const commit = head.code === 0 ? undefined : await git(root, ['rev-parse', '--short', 'HEAD'], signal);
+      const branch =
+        head.code === 0 ? head.output.trim() : `${commit?.output.trim() || 'unknown'} (detached)`;
+      return { path: root, branch, direct: true };
+    }
     if (!/^[a-z0-9-]{1,80}$/.test(request.workspaceId))
       throw new Error('Invalid workspace identifier.');
     const folder = join(root, '.convoy-worktrees');

@@ -1066,8 +1066,9 @@ export async function createRuntime({
   });
   const steering = createSteering(event);
   /**
-   * A person's own worktree of a project's repository: a session with no agent, chat or
-   * workflow, so leases, execution grants and audit apply to it like any other session.
+   * A person's own checkout of a project's repository, opened directly as VS Code does: a
+   * session with no agent, chat or workflow, so leases, execution grants and audit apply
+   * to it like any other session. Agents keep their own worktrees of the same repository.
    * Opening it also gives the calling client its control lease.
    */
   async function openCode(projectId, client, actor) {
@@ -1085,7 +1086,7 @@ export async function createRuntime({
       state.codeSessions[key] = s.id;
       await store.save();
     }
-    // A person's worktree is long-lived, so a project that verifies in throwaway copies
+    // A person's checkout is long-lived, so a project that verifies in throwaway copies
     // still opens it under the default profile.
     const profile = catalog.project(projectId).executionProfile ?? 'inherit';
     const projectProfile = profile === 'verify' ? 'ask' : profile;
@@ -1095,8 +1096,19 @@ export async function createRuntime({
       const placed = await placement.prepare(s);
       if (placed.textOnly) throw new Error('This project has no runner with its repository.');
       if (placed.reason) throw new Error(placed.reason);
-      // The worktree stays; the runner slot is only held while it is being provisioned.
+      // The runner slot is only held while the workspace is being set up.
       await placement.release(s);
+    } else {
+      // Your checkout's branch can change in the terminal, and Code once edited a worktree
+      // copy instead (still listed with the repository's other worktrees): ask the runner again.
+      const runner = state.runners.find((value) => value.id === s.runnerId);
+      if (runner)
+        s.workspace = await runners.execute(runner, {
+          action: 'provision',
+          repository: runner.repository,
+          workspaceId: s.workspaceRequest,
+          direct: true,
+        });
     }
     // Code runs as you once you trust the folder; agents keep their own profiles.
     const trust = codeTrust.apply(s, projectProfile);

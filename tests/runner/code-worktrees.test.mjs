@@ -23,23 +23,38 @@ async function setup() {
   await writeFile(join(codex, '.env'), 'SECRET=1\n');
   const detached = join(base, 'detached');
   git(repository, 'worktree', 'add', '-q', '--detach', detached);
-  const { path: workspace } = await executeRunner({ action: 'provision', repository, workspaceId: 'code-wt1234' });
-  return { base, repository, codex, detached, workspace };
+  // The person's own checkout, opened directly, plus a copy Code made before and an agent's worktree.
+  const { path: workspace } = await executeRunner({ action: 'provision', repository, workspaceId: 'code-wt1234', direct: true });
+  const { path: oldCopy } = await executeRunner({ action: 'provision', repository, workspaceId: 'code-old123' });
+  const { path: agent } = await executeRunner({ action: 'provision', repository, workspaceId: 'task-agent1' });
+  return { base, repository, codex, detached, workspace, oldCopy, agent };
 }
 
-test('Code lists the repository’s other worktrees, leaving out Convoy’s own workspaces', async () => {
-  const { repository, codex, detached, workspace } = await setup();
+test('Code opens the checkout itself on its current branch', async () => {
+  const { repository, workspace } = await setup();
+  assert.equal(workspace, repository);
+  assert.deepEqual(
+    await executeRunner({ action: 'provision', repository, workspaceId: 'code-wt1234', direct: true }),
+    { path: repository, branch: 'main', direct: true },
+  );
+  // Agents' worktrees inside it stay out of its changes.
+  assert.equal(git(repository, 'status', '--short'), '');
+});
+
+test('Code lists the repository’s other worktrees, leaving out agents’ workspaces', async () => {
+  const { repository, codex, detached, workspace, oldCopy } = await setup();
   const { worktrees } = await executeRunner({ action: 'worktree', workspace, operation: 'list' });
   const head = git(repository, 'rev-parse', '--short=7', 'HEAD');
   assert.deepEqual(worktrees, [
     { path: repository, branch: 'main' },
     { path: codex, branch: 'codex/feature' },
     { path: detached, branch: `${head} (detached)` },
+    { path: oldCopy, branch: 'convoy/code-old123' },
   ]);
 });
 
 test('Code reads a listed worktree’s files read-only, and nothing outside the listed worktrees', async () => {
-  const { base, repository, codex, workspace } = await setup();
+  const { base, repository, codex, workspace, agent } = await setup();
   const main = await executeRunner({ action: 'worktree', workspace, operation: 'files', worktree: repository });
   assert.deepEqual(
     main.entries.map((entry) => entry.name),
@@ -59,7 +74,7 @@ test('Code reads a listed worktree’s files read-only, and nothing outside the 
     executeRunner({ action: 'worktree', workspace, operation: 'read', worktree: codex, path: '../../repo/a.txt' }),
     /credential paths are blocked/,
   );
-  for (const worktree of [base, workspace, join(codex, '..'), '/etc'])
+  for (const worktree of [base, agent, join(codex, '..'), '/etc'])
     await assert.rejects(
       executeRunner({ action: 'worktree', workspace, operation: 'files', worktree }),
       /no longer part of this repository/,

@@ -15,10 +15,12 @@ runs and the review page.
 - **Code is a project view.** A project whose runner holds its repository gets
   a **Code** item in the sidebar. Projects without one don't show it, so people
   who never write code never see it.
-- **Each person gets their own workspace.** Opening Code provisions a Git
-  worktree of the project's repository for that person, on the same runner and
-  under the same placement rules as agent work. It is reused on every later
-  visit.
+- **Code opens your checkout itself.** As VS Code does, Opening Code edits the
+  runner's repository folder directly, on whatever branch it has checked out,
+  under the same placement rules as agent work. Only agents get worktrees
+  (under `.convoy-worktrees`), so the two never touch each other's files. A
+  copy Code made before it opened the checkout directly stays on disk and is
+  listed with the repository's other worktrees, read-only.
 - **The workspace is a session of kind `code`.** It has no agent, no chat and no
   workflow, so it never appears in Chat, Runs or the Inbox. Being a session
   means the existing control lease, execution grant, channel grants, audit and
@@ -56,13 +58,13 @@ content hash it replaces and fails if the file changed since it was read.
 
 - `openCode { projectId, client }` returns the person's code session for the
   project, creating it and acquiring the control lease when needed. It
-  provisions the workspace and returns once the worktree exists.
+  finds the checkout's current branch and returns.
   Its `trust` says whether Code runs as you there: `trusted`, `ask` or
   `contained`.
 - `trustCode { projectId, trusted, client }` records the person's answer to
   "Trust this folder?" for their code workspace's folder and returns what
   `openCode` returns.
-- `listFiles { sessionId, path }` lists one directory of the worktree.
+- `listFiles { sessionId, path }` lists one directory of the checkout.
 - `readFile { sessionId, path }` returns the text and its content hash.
 - `writeFile { sessionId, path, content, baseHash }` saves a file. Only the
   workspace's owner, holding the lease, can write.

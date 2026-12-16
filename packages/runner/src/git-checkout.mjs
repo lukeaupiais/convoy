@@ -1,4 +1,4 @@
-import { lstat, realpath } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -39,3 +39,22 @@ export async function repositoryCheckout(git, folder, signal) {
   return root;
 }
 
+
+/**
+ * Keeps agents' worktrees (under `.convoy-worktrees`) out of `git status` in the checkout
+ * itself, which Code opens directly, through the repository's own local exclude file.
+ */
+export async function excludeConvoyWorktrees(git, root, signal) {
+  const found = await git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir'], signal);
+  if (found.code !== 0) return;
+  const file = join(found.output.trim(), 'info', 'exclude');
+  let text = '';
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (text.split('\n').includes('/.convoy-worktrees/')) return;
+  await mkdir(join(found.output.trim(), 'info'), { recursive: true });
+  await writeFile(file, `${text}${text && !text.endsWith('\n') ? '\n' : ''}/.convoy-worktrees/\n`);
+}
