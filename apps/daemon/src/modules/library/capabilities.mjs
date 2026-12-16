@@ -214,7 +214,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
   function pluginTools(session) {
     const widgetMeta = (tool) => ({ ...(tool._meta?.['ui/resourceUri'] ? { resourceUri: tool._meta['ui/resourceUri'] } : {}), ...(tool._meta?.ui ?? {}) });
     const organizationId = organizationForSession(session);
-    const usable = (state.plugins ?? []).filter((plugin) => plugin.enabled && plugin.organizationId === organizationId && !session.pluginsOff?.includes(plugin.id));
+    const usable = (state.plugins ?? []).filter((plugin) => plugin.enabled && plugin.places?.agents !== false && plugin.organizationId === organizationId && !session.pluginsOff?.includes(plugin.id));
     // The session's own runner wins when a plugin is installed on several.
     const local = new Set(usable.filter((plugin) => plugin.runnerId === session.runnerId).map((plugin) => plugin.name));
     const seen = new Set();
