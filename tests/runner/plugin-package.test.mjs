@@ -43,7 +43,8 @@ test('reads a Claude Code plugin with every component it supports and names what
   assert.deepEqual(record.mcpServers.api.args, ['${PLUGIN_ROOT}/server.js']);
   assert.equal(record.hooks[0].events.PostToolUse[0].hooks[0].command, '"${PLUGIN_ROOT}"/fmt.sh');
   assert.equal(record.userConfig.token.sensitive, true);
-  assert.deepEqual(record.skipped, ['LSP servers', 'Themes']);
+  assert.deepEqual(record.skipped, ['Themes']);
+  assert.deepEqual(record.lspServers, {});
   assert.equal(record.hasExecutables, true);
   assert.deepEqual(record.diagnostics, []);
   assert.match(record.digest, /^[0-9a-f]{64}$/);
@@ -98,4 +99,41 @@ test('refuses symlinks and folders that are not plugins', async (t) => {
   await symlink('/etc/passwd', join(root, 'skills/a/leak'));
   await assert.rejects(readPluginPackage(root), /can't contain symlinks/);
   await assert.rejects(readPluginPackage(await plugin(t, { 'README.md': 'hi' })), /No plugin manifest/);
+});
+
+test('reads what a plugin adds to Code: language servers, views and palette commands', async (t) => {
+  const record = await readPluginPackage(await plugin(t, {
+    '.claude-plugin/plugin.json': {
+      name: 'deepthought',
+      mcpServers: { graph: { command: 'deepthought-mcp' } },
+      extensions: {
+        'dev.convoy': {
+          code: {
+            views: [
+              { id: 'system', title: 'System', command: ['deepthought-graph', 'view', '--port', '${port}', '--root', '${CLAUDE_PLUGIN_ROOT}'], path: '/embedded/index.html' },
+              { id: 'no-port', title: 'Broken', command: ['serve'] },
+            ],
+            commands: [
+              { id: 'callers', title: 'Show callers', tool: 'callers', arguments: { symbol: '${symbol}' } },
+              { id: 'elsewhere', title: 'Elsewhere', tool: 'x', server: 'missing' },
+            ],
+          },
+        },
+      },
+    },
+    '.lsp.json': {
+      graph: { command: '${CLAUDE_PLUGIN_ROOT}/bin/lsp', args: ['--stdio'], extensionToLanguage: { '.py': 'python', bad: 'x' } },
+      socket: { command: 'x', transport: 'socket', extensionToLanguage: { '.go': 'go' } },
+      empty: { command: 'y' },
+    },
+  }, 'deepthought'));
+  assert.deepEqual(record.lspServers, { graph: { command: '${PLUGIN_ROOT}/bin/lsp', args: ['--stdio'], extensionToLanguage: { '.py': 'python' } } });
+  assert.deepEqual(record.code.views, [{ id: 'system', title: 'System', command: ['deepthought-graph', 'view', '--port', '${port}', '--root', '${PLUGIN_ROOT}'], path: '/embedded/index.html' }]);
+  assert.deepEqual(record.code.commands, [{ id: 'callers', title: 'Show callers', server: 'graph', tool: 'callers', arguments: { symbol: '${symbol}' } }]);
+  const messages = record.diagnostics.map((d) => `${d.level}: ${d.message}`).join('\n');
+  assert.match(messages, /warning: .*"socket" uses socket/);
+  assert.match(messages, /error: .*"empty" needs a command and extensionToLanguage/);
+  assert.match(messages, /error: .*each view needs an id, a title and a command that takes \$\{port\}/);
+  assert.match(messages, /error: Code command "elsewhere" names an MCP server/);
+  assert.deepEqual(record.skipped, []);
 });

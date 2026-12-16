@@ -34,6 +34,10 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
       }
       if (request.action === 'preview_fetch' || request.action === 'service_fetch')
         return { status: 200, headers: [], body: '' };
+      if (request.action === 'plugin_view')
+        return request.operation === 'start'
+          ? { port: 41234, path: '/embedded/index.html', title: 'System' }
+          : { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action === 'data') return { asked: request.request };
@@ -86,6 +90,23 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
         return { path: args.path, sha256: `hash:${args.content}` };
       }
       throw new Error(`Unexpected tool ${name}`);
+    },
+    // One plugin that adds a language server to Code.
+    pluginStore: async (_runner, request) => {
+      requests.push({ action: `plugin_${request.operation}`, ...request });
+      if (request.operation === 'call') return { content: [{ type: 'text', text: `callers of ${request.args.symbol}` }] };
+      if (request.operation !== 'install') return { servers: {} };
+      const digest = 'a'.repeat(64);
+      const record = {
+        name: 'graph', format: 'claude', skills: [], commands: [], agents: [], hooks: [], skipped: [],
+        hasExecutables: false, diagnostics: [], convoy: {}, digest,
+        mcpServers: { graph: { command: 'graph-mcp' } },
+        lspServers: { graph: { command: 'graph-lsp', args: [], extensionToLanguage: { '.py': 'python' } } },
+        code: { views: [{ id: 'system', title: 'System', command: ['graph', 'view', '--port', '${port}'], path: '/embedded/index.html' }],
+          commands: [{ id: 'callers', title: 'Show callers', server: 'graph', tool: 'callers', arguments: { symbol: '${symbol}', at: '${file}:${line}', folder: '${workspaceFolder}' } }],
+        },
+      };
+      return { status: 'installed', path: `/plugins/graph/${digest}`, record };
     },
     close: async () => {},
   };
@@ -309,6 +330,42 @@ test('Code relays language server messages for the person’s own workspace', as
   );
 });
 
+test('a plugin on the folder’s runner adds its language server to Code until its Code place is turned off', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(opened.plugins, [
+    {
+      pluginId: plugin.id,
+      name: 'graph',
+      views: [{ id: 'system', title: 'System' }],
+      commands: [{ id: 'callers', title: 'Show callers' }],
+      languageServers: [{ name: 'graph', extensionToLanguage: { '.py': 'python' } }],
+    },
+  ]);
+  const { sessionId } = opened;
+  await f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } });
+  const start = f.requests.findLast((r) => r.action === 'language_start');
+  assert.deepEqual(start.plugin, { name: 'graph', digest: 'a'.repeat(64), server: 'graph' });
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'other' } }),
+    /no such language server/,
+  );
+  await f.act('setPluginSandbox', { pluginId: plugin.id, sandbox: 'contained' });
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } }),
+    /Sandboxed plugins add nothing to Code/,
+  );
+  await f.act('setPluginSandbox', { pluginId: plugin.id, sandbox: 'host' });
+  await f.act('setPluginPlace', { pluginId: plugin.id, place: 'code', enabled: false });
+  assert.deepEqual((await f.act('openCode', { projectId: f.projectId })).plugins, []);
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } }),
+    /off in Code/,
+  );
+});
+
 test('Code lists the branches agents work on and opens them read-only', async (t) => {
   const f = await fixture();
   t.after(() => f.runtime.close());
@@ -507,6 +564,56 @@ test('a contained workspace opens a service the runner declares, for the person 
   assert.equal(fetched.service, 'system-view');
   assert.equal(fetched.accessMode, undefined);
   assert.equal(fetched.workspace, '/fixture');
+});
+
+test('a plugin’s view starts on the folder’s runner and is served to the person controlling Code', async (t) => {
+  const opened = [];
+  const previews = {
+    open: async (input) => (opened.push(input), { origin: 'http://127.0.0.1:3', url: 'http://127.0.0.1:3/x' }),
+  };
+  const f = await fixture({ previews });
+  t.after(() => f.runtime.close());
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
+  await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  // A view runs as you, so only once you trust the folder.
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' }), /Trust this folder/);
+  await f.act('trustCode', { projectId: f.projectId, trusted: true });
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'other' }), /no such view/);
+  const view = await f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' });
+  assert.deepEqual(view, { origin: 'http://127.0.0.1:3', url: 'http://127.0.0.1:3/x', title: 'System' });
+  const start = f.requests.find((r) => r.action === 'plugin_view');
+  assert.deepEqual({ operation: start.operation, plugin: start.plugin, accessMode: start.accessMode }, {
+    operation: 'start',
+    plugin: { name: 'graph', digest: 'a'.repeat(64), view: 'system' },
+    accessMode: 'trusted',
+  });
+  assert.equal(opened[0].key, `${session.sessionId}:plugin:${plugin.id}:system`);
+  assert.equal(opened[0].path, '/embedded/index.html');
+  await opened[0].forward({ method: 'GET', path: '/', headers: {} });
+  assert.equal(f.requests.findLast((r) => r.action === 'plugin_view').operation, 'fetch');
+  await f.act('setPluginPlace', { pluginId: plugin.id, place: 'code', enabled: false });
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' }), /off in Code/);
+});
+
+test('a plugin’s palette command calls its tool in the folder with the file, line and word filled in', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
+  const { sessionId } = await f.act('openCode', { projectId: f.projectId });
+  await assert.rejects(f.act('runPluginCommand', { sessionId, pluginId: plugin.id, command: 'other' }), /no such command/);
+  const result = await f.act('runPluginCommand', {
+    sessionId,
+    pluginId: plugin.id,
+    command: 'callers',
+    context: { file: 'src/a.ts', line: 2, symbol: 'CodePage' },
+  });
+  assert.deepEqual(result, { content: [{ type: 'text', text: 'callers of CodePage' }] });
+  const call = f.requests.findLast((r) => r.action === 'plugin_call');
+  assert.equal(call.tool, 'callers');
+  assert.equal(call.server, 'graph');
+  assert.ok(call.workingDirectory);
+  assert.deepEqual(call.args, { symbol: 'CodePage', at: 'src/a.ts:2', folder: call.workingDirectory });
 });
 
 test('Code lists the repository’s other worktrees and reads them through the person’s own workspace', async (t) => {

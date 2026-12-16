@@ -1,3 +1,5 @@
+import type { CodePlugin } from '../../../shared/api/runtime';
+
 /** The language server a file needs and the LSP language ID it is opened with, by extension. */
 const byExtension: Record<string, { server: string; languageId: string }> = {};
 const add = (server: string, languageId: string, extensions: string[]) =>
@@ -21,6 +23,49 @@ export function languageOf(path: string) {
   const name = path.split('/').at(-1) ?? '';
   if (/^(tsconfig|jsconfig)(\..+)?\.json$/.test(name)) return byExtension.jsonc;
   return byExtension[name.split('.').at(-1)?.toLowerCase() ?? ''];
+}
+
+/** A server a file uses: Convoy's own for its language, or one a plugin brings for its extension. */
+export type FileServer = {
+  key: string;
+  name: string;
+  languageId: string;
+  open: { language: string; plugin?: { pluginId: string; server: string } };
+};
+
+/** Every server for a file, Convoy's own first, then the plugins' in order. */
+export function serversOf(path: string, plugins: CodePlugin[] = []): FileServer[] {
+  const own = languageOf(path);
+  const name = path.split('/').at(-1) ?? '';
+  const extension = name.includes('.') ? `.${name.split('.').at(-1)!.toLowerCase()}` : '';
+  return [
+    ...(own
+      ? [
+          {
+            key: own.server,
+            name: serverNames[own.server],
+            languageId: own.languageId,
+            open: { language: own.server },
+          },
+        ]
+      : []),
+    ...plugins.flatMap((plugin) =>
+      plugin.languageServers
+        .filter((server) => extension && server.extensionToLanguage[extension])
+        .map((server) => {
+          const languageId = server.extensionToLanguage[extension];
+          return {
+            key: `plugin:${plugin.pluginId}:${server.name}`,
+            name: plugin.name,
+            languageId,
+            open: {
+              language: languageId,
+              plugin: { pluginId: plugin.pluginId, server: server.name },
+            },
+          };
+        }),
+    ),
+  ];
 }
 
 /** How the status bar names a server. */

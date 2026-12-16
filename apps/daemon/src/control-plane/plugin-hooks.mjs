@@ -27,7 +27,7 @@ export function createPluginHooks({ state, runners, organizationOf }) {
     if (!session.runnerId) return [];
     const organizationId = organizationOf(session);
     return (state.plugins ?? []).filter((plugin) =>
-      plugin.enabled && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId &&
+      plugin.enabled && plugin.places?.agents !== false && plugin.organizationId === organizationId && plugin.runnerId === session.runnerId &&
       !session.pluginsOff?.includes(plugin.id) && plugin.hooks?.includes(event));
   }
   async function run(session, event, input) {

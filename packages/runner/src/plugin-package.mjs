@@ -16,8 +16,8 @@ const MAX_FILES = 2000, MAX_BYTES = 20 * 1024 * 1024, MAX_JSON = 1024 * 1024;
 const CONVOY = 'dev.convoy';
 const IGNORED = new Set(['.git', 'node_modules']);
 // Components we read but do not run yet. Kept in the record so the UI can say so.
-const CLAUDE_ONLY = { lspServers: 'LSP servers', outputStyles: 'Output styles', themes: 'Themes', monitors: 'Monitors', channels: 'Channels', workflows: 'Claude workflows' };
-const DEFAULT_LOCATIONS = { lspServers: '.lsp.json', outputStyles: 'output-styles', themes: 'themes', monitors: 'monitors/monitors.json', workflows: 'workflows' };
+const CLAUDE_ONLY = { outputStyles: 'Output styles', themes: 'Themes', monitors: 'Monitors', channels: 'Channels', workflows: 'Claude workflows' };
+const DEFAULT_LOCATIONS = { outputStyles: 'output-styles', themes: 'themes', monitors: 'monitors/monitors.json', workflows: 'workflows' };
 // Every format's path tokens become the portable ones.
 const TOKENS = [[/\$\{CLAUDE_PLUGIN_ROOT\}/g, '${PLUGIN_ROOT}'], [/\$\{CLAUDE_PLUGIN_DATA\}/g, '${PLUGIN_DATA}']];
 
@@ -161,6 +161,58 @@ export async function readPluginPackage(directory) {
     } else if (isObject(source)) hooks.push({ path: null, events: portableTokens(source) });
   }
 
+  // Language servers, in Claude Code's format: name -> { command, args, extensionToLanguage, ... }.
+  const lspServers = {};
+  async function addLanguageServers(value, label) {
+    if (typeof value === 'string') {
+      const path = componentPath(value, label, diagnostics);
+      if (path === undefined) return;
+      if (!has(path)) return diagnostics.push({ level: 'error', message: `${label}: ${value} not found.` });
+      return addLanguageServers(await json(path), path);
+    }
+    if (!isObject(value)) return;
+    for (const [id, server] of Object.entries(value)) {
+      if (id === '$schema') continue;
+      const extensions = isObject(server?.extensionToLanguage) ? Object.entries(server.extensionToLanguage).filter(([key, language]) => /^\.[\w.+-]+$/.test(key) && typeof language === 'string') : [];
+      if (!isObject(server) || typeof server.command !== 'string' || !extensions.length) { diagnostics.push({ level: 'error', message: `${label}: language server "${id}" needs a command and extensionToLanguage.` }); continue; }
+      if (server.transport && server.transport !== 'stdio') { diagnostics.push({ level: 'warning', message: `${label}: language server "${id}" uses ${server.transport}; only stdio is supported.` }); continue; }
+      lspServers[id] = portableTokens({
+        command: server.command,
+        args: Array.isArray(server.args) ? server.args.filter((arg) => typeof arg === 'string') : [],
+        extensionToLanguage: Object.fromEntries(extensions),
+        ...(isObject(server.env) ? { env: server.env } : {}),
+        ...(server.initializationOptions !== undefined ? { initializationOptions: server.initializationOptions } : {}),
+        ...(server.settings !== undefined ? { settings: server.settings } : {}),
+      });
+    }
+  }
+  if (format !== 'portable' && has('.lsp.json') && manifest.lspServers === undefined) await addLanguageServers('.lsp.json', '.lsp.json');
+  if (format !== 'portable' && manifest.lspServers !== undefined) await addLanguageServers(manifest.lspServers, 'lspServers');
+  if (convoy.lspServers !== undefined) await addLanguageServers(convoy.lspServers, 'extensions.dev.convoy.lspServers');
+
+  // Convoy-only: what the plugin adds to Code (views it serves, palette commands calling its tools).
+  const code = { views: [], commands: [] };
+  const id = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(value);
+  const title = (value) => typeof value === 'string' && value.trim() && value.length <= 60;
+  for (const view of list(convoy.code?.views)) {
+    const command = Array.isArray(view?.command) ? view.command : [];
+    if (!id(view?.id) || !title(view.title) || !command.length || !command.every((part) => typeof part === 'string') || !command.some((part) => part.includes('${port}'))) {
+      diagnostics.push({ level: 'error', message: 'extensions.dev.convoy.code.views: each view needs an id, a title and a command that takes ${port}.' });
+      continue;
+    }
+    const path = typeof view.path === 'string' && view.path.startsWith('/') && view.path.length <= 500 ? view.path : '/';
+    code.views.push(portableTokens({ id: view.id, title: view.title.trim(), command, path, ...(isObject(view.env) ? { env: view.env } : {}) }));
+  }
+  for (const entry of list(convoy.code?.commands)) {
+    if (!id(entry?.id) || !title(entry.title) || typeof entry.tool !== 'string') {
+      diagnostics.push({ level: 'error', message: 'extensions.dev.convoy.code.commands: each command needs an id, a title and a tool.' });
+      continue;
+    }
+    const server = typeof entry.server === 'string' ? entry.server : Object.keys(mcpServers)[0];
+    if (!server || !Object.hasOwn(mcpServers, server)) { diagnostics.push({ level: 'error', message: `Code command "${entry.id}" names an MCP server the plugin doesn't have.` }); continue; }
+    code.commands.push({ id: entry.id, title: entry.title.trim(), server, tool: entry.tool, arguments: isObject(entry.arguments) ? entry.arguments : {} });
+  }
+
   // Claude-only parts and install settings are kept so the plugin page can say what's skipped.
   const skipped = format === 'claude'
     ? Object.entries(CLAUDE_ONLY).filter(([key]) => manifest[key] !== undefined || manifest.experimental?.[key] !== undefined || (DEFAULT_LOCATIONS[key] && (has(DEFAULT_LOCATIONS[key]) || under(DEFAULT_LOCATIONS[key]).length))).map(([, label]) => label)
@@ -183,6 +235,8 @@ export async function readPluginPackage(directory) {
     agents,
     mcpServers,
     hooks,
+    lspServers,
+    code,
     userConfig: isObject(manifest.userConfig) ? manifest.userConfig : undefined,
     convoy,
     skipped,

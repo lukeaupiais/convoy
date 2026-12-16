@@ -1,9 +1,9 @@
 import { LSPClient, languageServerExtensions } from '@codemirror/lsp-client';
 import type { Extension } from '@codemirror/state';
 import { useEffect, useRef, useState } from 'react';
-import { command } from '../../../shared/api/runtime';
+import { command, type CodePlugin } from '../../../shared/api/runtime';
 import { errorMessage } from '../../../shared/lib/error';
-import { languageOf, pathOf, uriOf } from './languages';
+import { pathOf, serversOf, uriOf, type FileServer } from './languages';
 import { applyTextEdits, renameEverywhere } from './rename';
 import { sanitizeHTML } from './sanitize';
 import { normalizeSymbols, type CodeSymbol } from './symbols';
@@ -30,26 +30,37 @@ type Running = { client: LSPClient; rootUri: string; close: () => void };
 type Control = <T>(run: (sessionId: string) => Promise<T>) => Promise<T>;
 
 /**
- * The workspace's language servers, one per language, started when a file of that language
- * first opens. `extensionFor` gives an open file's editor its connection to its server.
+ * The workspace's language servers, one per language and one for each plugin server, started
+ * when a file they serve first opens. `extensionFor` gives an open file's editor its
+ * connections to its servers.
  */
 export function useLanguageServers({
   sessionId,
   withControl,
   tabs,
   activePath,
+  plugins = [],
 }: {
   /** Undefined while no workspace of your own is open; servers then don't run. */
   sessionId: string | undefined;
   withControl: Control;
   tabs: Tabs;
   activePath: string | undefined;
+  /** What plugins add to Code here; their language servers run beside Convoy's own. */
+  plugins?: CodePlugin[];
 }) {
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
+  const serversFor = (path: string) => serversOf(path, pluginsRef.current);
+  // How each server was started, so a restart opens the same one.
+  const specs = useRef(new Map<string, FileServer>());
   const [states, setStates] = useState<Record<string, ServerState>>({});
   // Errors, warnings and notes by file URI, kept while their server runs.
   const [problems, setProblems] = useState<Record<string, FileProblems>>({});
   const running = useRef(new Map<string, Running>());
-  const plugins = useRef(new Map<string, Extension>());
+  const editorPlugins = useRef(new Map<string, Extension>());
+  // The same list for a file while its servers don't change, so its editor isn't reconfigured.
+  const fileExtensions = useRef(new Map<string, { keys: string; extensions: Extension[] }>());
   const control = useRef(withControl);
   control.current = withControl;
   const tabsRef = useRef(tabs);
@@ -61,20 +72,22 @@ export function useLanguageServers({
   function forget(server: string) {
     running.current.get(server)?.close();
     running.current.delete(server);
-    for (const key of plugins.current.keys())
-      if (key.startsWith(`${server}:`)) plugins.current.delete(key);
+    for (const key of editorPlugins.current.keys())
+      if (key.startsWith(`${server}:`)) editorPlugins.current.delete(key);
     setProblems((current) =>
       Object.fromEntries(Object.entries(current).filter(([, file]) => file.server !== server)),
     );
   }
-  async function start(server: string) {
+  async function start(spec: FileServer) {
+    const server = spec.key;
+    specs.current.set(server, spec);
     const started = generation.current;
     const stale = () => started !== generation.current;
     setStates((current) => ({ ...current, [server]: { status: 'starting' } }));
     try {
       const opened = (
         await control.current((id) =>
-          command('openLanguageServer', { sessionId: id, language: server }),
+          command('openLanguageServer', { sessionId: id, ...spec.open }),
         )
       ).result;
       if (stale()) return;
@@ -107,7 +120,8 @@ export function useLanguageServers({
             ...languageServerExtensions(),
             renameEverywhere(async (uri, edits) => {
               const path = pathOf(opened.rootUri, uri);
-              const languageId = path && languageOf(path)?.languageId;
+              const languageId =
+                path && serversFor(path).find((item) => item.key === server)?.languageId;
               if (!path || !languageId) return;
               const text = await tabsRef.current.edit(path, (old) => applyTextEdits(old, edits));
               const workspace = running.current.get(server)?.client.workspace;
@@ -153,30 +167,41 @@ export function useLanguageServers({
     }
   }
 
-  // A file of a new language starts its server; one that stopped waits to be restarted.
-  const server = activePath ? languageOf(activePath)?.server : undefined;
+  // A file of a new language starts its servers; one that stopped waits to be restarted.
+  const servers = activePath ? serversFor(activePath) : [];
+  const wanted = servers.map((item) => item.key).join(' ');
   useEffect(() => {
-    if (!sessionId || !server || requested.current.has(server)) return;
-    requested.current.add(server);
-    void start(server);
+    if (!sessionId) return;
+    for (const spec of servers) {
+      if (requested.current.has(spec.key)) continue;
+      requested.current.add(spec.key);
+      void start(spec);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, server]);
+  }, [sessionId, wanted]);
   // Another workspace, or leaving Code, stops them all.
   useEffect(
     () => () => {
       generation.current++;
       requested.current.clear();
       for (const key of [...running.current.keys()]) forget(key);
+      specs.current.clear();
       setStates({});
       setProblems({});
     },
     [sessionId],
   );
 
+  /** The running servers of a file, Convoy's own first. */
+  const runningFor = (path: string) =>
+    serversFor(path).flatMap((spec) => {
+      const found = running.current.get(spec.key);
+      return found ? [{ spec, found }] : [];
+    });
+
   /** Opens a file at a position a server reported, as clicking a problem or symbol does. */
   async function reveal(path: string, at: Position) {
-    const language = languageOf(path);
-    const found = language && running.current.get(language.server);
+    const found = runningFor(path)[0]?.found;
     if (!found) return tabsRef.current.open(path);
     const view = await found.client.workspace.displayFile(uriOf(found.rootUri, path));
     if (!view) return;
@@ -190,17 +215,17 @@ export function useLanguageServers({
     states,
     problems,
     reveal,
-    /** A tab closed: its server reads the file from the workspace again. */
+    /** A tab closed: its servers read the file from the workspace again. */
     closed(path: string) {
-      const language = languageOf(path);
-      const found = language && running.current.get(language.server);
-      if (found) (found.client.workspace as CodeWorkspace).forget(uriOf(found.rootUri, path));
+      for (const { found } of runningFor(path))
+        (found.client.workspace as CodeWorkspace).forget(uriOf(found.rootUri, path));
     },
-    /** The open file's symbols from its server; empty when it has none or no server. */
+    /** The open file's symbols from its first server that has them; empty when none does. */
     async symbolsOf(path: string): Promise<CodeSymbol[]> {
-      const language = languageOf(path);
-      const found = language && running.current.get(language.server);
-      if (!found || !found.client.serverCapabilities?.documentSymbolProvider) return [];
+      const found = runningFor(path).find(
+        ({ found }) => found.client.serverCapabilities?.documentSymbolProvider,
+      )?.found;
+      if (!found) return [];
       found.client.sync();
       return normalizeSymbols(
         await found.client.request('textDocument/documentSymbol', {
@@ -208,23 +233,33 @@ export function useLanguageServers({
         }),
       );
     },
-    /** The active file's server, for the status bar. */
-    server,
-    restart(name: string) {
-      forget(name);
-      void start(name);
+    /** The active file's servers, Convoy's own first, for the status bar. */
+    servers,
+    restart(key: string) {
+      const spec = specs.current.get(key);
+      forget(key);
+      if (spec) void start(spec);
     },
-    extensionFor(path: string): Extension | undefined {
-      const language = languageOf(path);
-      const found = language && running.current.get(language.server);
-      if (!language || !found || states[language.server]?.status !== 'ready') return undefined;
-      const key = `${language.server}:${path}`;
-      let plugin = plugins.current.get(key);
-      if (!plugin) {
-        plugin = found.client.plugin(uriOf(found.rootUri, path), language.languageId);
-        plugins.current.set(key, plugin);
-      }
-      return plugin;
+    extensionFor(path: string): Extension[] {
+      const ready = runningFor(path).filter(({ spec }) => states[spec.key]?.status === 'ready');
+      const keys = ready.map(({ spec }) => spec.key).join(' ');
+      const cached = fileExtensions.current.get(path);
+      if (
+        cached?.keys === keys &&
+        ready.every(({ spec }) => editorPlugins.current.has(`${spec.key}:${path}`))
+      )
+        return cached.extensions;
+      const extensions = ready.map(({ spec, found }) => {
+        const key = `${spec.key}:${path}`;
+        let plugin = editorPlugins.current.get(key);
+        if (!plugin) {
+          plugin = found.client.plugin(uriOf(found.rootUri, path), spec.languageId);
+          editorPlugins.current.set(key, plugin);
+        }
+        return plugin;
+      });
+      fileExtensions.current.set(path, { keys, extensions });
+      return extensions;
     },
   };
 }

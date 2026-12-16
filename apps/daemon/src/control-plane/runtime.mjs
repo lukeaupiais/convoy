@@ -82,7 +82,7 @@ import {
 import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
-import { createPluginCoordinator, pluginCommands, pluginSurfaceCommands } from './plugins.mjs';
+import { createPluginCoordinator, pluginCommands, pluginOn, pluginSurfaceCommands } from './plugins.mjs';
 import { createPluginCatalogs, pluginCatalogCommands } from './plugin-catalogs.mjs';
 import { createPluginAuth, pluginAuthCommands } from './plugin-auth.mjs';
 import { stepMessage } from './step-message.mjs';
@@ -1159,7 +1159,26 @@ export async function createRuntime({
       agentBranches,
       trust,
       folders,
+      plugins: codePlugins(s),
     };
+  }
+  /**
+   * A plugin can add to Code where its files are (the runner holding this folder) when the
+   * Code place is on and it runs with full access; why else it can't is said when it's used.
+   */
+  function codePluginRefusal(session, plugin) {
+    if (!pluginOn(plugin, 'code')) return 'This plugin is off in Code.';
+    if (plugin.runnerId !== session.runnerId) return `Add ${plugin.displayName ?? plugin.name} to this folder’s runner to use it here.`;
+    if (plugin.sandbox === 'contained') return 'Sandboxed plugins add nothing to Code. Give it full access in Settings › Plugins.';
+    return undefined;
+  }
+  /** What the plugins usable in this folder add to Code. */
+  function codePlugins(session) {
+    const organizationId = state.projects.find((value) => value.id === session.projectId)?.organizationId;
+    return (state.plugins ?? [])
+      .filter((plugin) => plugin.organizationId === organizationId && !codePluginRefusal(session, plugin))
+      .filter(({ code }) => code && (code.views.length || code.commands.length || code.languageServers.length))
+      .map((plugin) => ({ pluginId: plugin.id, name: plugin.displayName ?? plugin.name, ...plugin.code }));
   }
   /** "Trust this folder?": your answer for the folder your code workspace has open. */
   async function trustCode(projectId, trusted, client, actor) {
@@ -1390,6 +1409,14 @@ export async function createRuntime({
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
     project: (id) => state.projects.find((value) => value.id === id),
+    codePlugin: (session, pluginId) => {
+      const organizationId = state.projects.find((value) => value.id === session.projectId)?.organizationId;
+      const plugin = state.plugins?.find((item) => item.id === pluginId && item.organizationId === organizationId);
+      if (!plugin) throw new Error('Plugin not found.');
+      const refusal = codePluginRefusal(session, plugin);
+      if (refusal) throw new Error(refusal);
+      return plugin;
+    },
     secret: (session, name) =>
       work.secrets.forRun({ projectId: session.projectId, environmentId: runnerFor(session).environmentId })[name],
     secret: (session, name) =>
@@ -1421,6 +1448,34 @@ export async function createRuntime({
       };
       return previews.open({ key: `${id}:service:${service}`, forward, path });
     },
+    openPluginView: async (session, plugin, view, path) => {
+      if (!previews) throw new Error('Plugin views aren’t available on this Convoy server.');
+      const target = { name: plugin.name, digest: plugin.digest, view };
+      // The runner starts the view on a free port, or finds the one already running.
+      const started = await sessionExecution.pluginView(session, { operation: 'start', plugin: target });
+      const { id } = session;
+      const { actorKey } = session.lease;
+      const forward = (request) => {
+        const current = state.sessions[id];
+        if (!current?.lease || current.lease.expiresAt < Date.now() || current.lease.actorKey !== actorKey)
+          throw new Error('Open Code again to keep using this view.');
+        return sessionExecution.pluginView(current, { ...request, operation: 'fetch', plugin: target });
+      };
+      const opened = await previews.open({ key: `${id}:plugin:${plugin.id}:${view}`, forward, path: path ?? started.path ?? '/' });
+      return { ...opened, title: started.title };
+    },
+    // A palette command: one of the plugin's own tools, run in this folder on its runner.
+    callPluginTool: async (session, plugin, spec, args) =>
+      runners.pluginStore(runnerFor(session), {
+        operation: 'call',
+        name: plugin.name,
+        digest: plugin.digest,
+        server: spec.server,
+        tool: spec.tool,
+        args,
+        workingDirectory: session.workspace.path,
+        as: { pluginId: plugin.id, principal: session.executionPrincipal ?? session.principal },
+      }),
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({

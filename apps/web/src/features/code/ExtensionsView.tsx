@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { languages } from '@codemirror/language-data';
+import type { CodePlugin } from '../../shared/api/runtime';
 import { Menu } from '../../shared/ui/Menu';
 import { catalog, type CodeExtension, type Installed } from './extensions';
 
@@ -22,14 +23,33 @@ export type ExtensionActions = {
   selectTheme: () => void;
 };
 
-/** VS Code's Extensions view: search, then what you installed, what is available and what is built in. */
+/** What a Convoy plugin adds to Code, in a few words. */
+export function pluginAdds(plugin: CodePlugin) {
+  return [
+    ...plugin.views.map((view) => `${view.title} view`),
+    plugin.commands.length === 1
+      ? '1 command'
+      : plugin.commands.length && `${plugin.commands.length} commands`,
+    plugin.languageServers.length && 'language server',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * VS Code's Extensions view: search, then what you installed, what is available and what is
+ * built in. Editor add-ons are yours, in this browser. Convoy plugins that add to Code are
+ * listed too, but they belong to all of Convoy and are managed in Settings › Plugins.
+ */
 export function ExtensionsView({
   installed,
+  plugins = [],
   selected,
   select,
   actions,
 }: {
   installed: Installed;
+  plugins?: CodePlugin[];
   selected?: string;
   select: (id: string) => void;
   actions: ExtensionActions;
@@ -45,6 +65,7 @@ export function ExtensionsView({
   const mine = matches.filter((extension) => installed[extension.id]);
   const available = matches.filter((extension) => !installed[extension.id]);
   const builtIn = languages.filter((language) => language.name.toLowerCase().includes(words));
+  const fromPlugins = plugins.filter((plugin) => plugin.name.toLowerCase().includes(words));
   const row = (extension: CodeExtension) => {
     const state = installed[extension.id];
     return (
@@ -104,6 +125,31 @@ export function ExtensionsView({
             Installed <span>{mine.length}</span>
           </h3>
           <ul>{mine.map(row)}</ul>
+        </section>
+      )}
+      {fromPlugins.length > 0 && (
+        <section aria-label="From Convoy plugins">
+          <h3>
+            From Convoy plugins <span>{fromPlugins.length}</span>
+          </h3>
+          <ul>
+            {fromPlugins.map((plugin) => (
+              <li key={plugin.pluginId} className="code-ext">
+                <span className="code-ext-open">
+                  <span className="code-ext-tile" aria-hidden="true">
+                    {plugin.name[0]?.toUpperCase()}
+                  </span>
+                  <span className="code-ext-text">
+                    <strong>{plugin.name}</strong>
+                    <span>{pluginAdds(plugin)}</span>
+                    <a className="code-ext-publisher" href="#/settings/plugins">
+                      Manage in Settings › Plugins
+                    </a>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {available.length > 0 && (

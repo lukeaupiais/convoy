@@ -304,6 +304,29 @@
   font-size: var(--text-sm);
 }
 
+.code-plugin-output {
+  padding: var(--space-2) var(--space-3);
+}
+
+.code-plugin-output pre {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+.code-plugin-output pre.is-error {
+  color: var(--color-danger);
+}
+
+.code-plugin-output .code-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-teal);
+  font: inherit;
+  cursor: pointer;
+}
+
 .code-ports table {
   width: 100%;
   border-collapse: collapse;
@@ -614,6 +637,18 @@
   color: var(--color-text);
 }
 
+/* Views plugins add sit below Code's own, as VS Code lists extension views. */
+.code-activity-plugins {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+
+.code-activity button[aria-pressed='true'] {
+  color: var(--color-text);
+}
+
 .code-explorer.is-extensions {
   width: 300px;
 }
@@ -662,6 +697,15 @@
   gap: var(--space-3);
   padding: var(--space-2) 14px;
   white-space: normal;
+}
+
+/* A Convoy plugin's row isn't a button: it is managed in Settings › Plugins. */
+span.code-ext-open {
+  display: flex;
+}
+
+.code-ext-text a.code-ext-publisher {
+  color: var(--color-teal);
 }
 
 .code-ext[aria-current='true'] > .code-ext-open {

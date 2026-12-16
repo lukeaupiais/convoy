@@ -180,6 +180,7 @@ export const runtimeCommandContracts = {
   removePlugin: contract(['pluginId']),
   setPluginEnabled: contract(['pluginId', 'enabled']),
   setPluginSandbox: contract(['pluginId', 'sandbox']),
+  setPluginPlace: contract(['pluginId', 'place', 'enabled']),
   addPluginCatalog: contract(['runnerId', 'source']),
   refreshPluginCatalog: contract(['catalogId']),
   removePluginCatalog: contract(['catalogId']),
@@ -276,7 +277,7 @@ export const runtimeCommandContracts = {
   changeFiles: session(['operation', 'path'], ['to']),
   commitCode: session(['message']),
   pushCode: session(),
-  openLanguageServer: session(['language']),
+  openLanguageServer: session(['language'], ['plugin']),
   sendLanguageServer: session(['serverId', 'messages']),
   readLanguageServer: session(['serverId'], ['cursor', 'waitMs']),
   stopLanguageServer: session(['serverId']),
@@ -288,6 +289,8 @@ export const runtimeCommandContracts = {
   setProjectDatabase: contract(['projectId', 'revision'], ['database']),
   openPreview: session(['port'], ['path']),
   openService: session(['service'], ['path']),
+  openPluginView: session(['pluginId', 'view'], ['path']),
+  runPluginCommand: session(['pluginId', 'command'], ['context']),
   saveDataQuery: contract(['projectId', 'name', 'sql'], ['id']),
   deleteDataQuery: contract(['projectId', 'id']),
   pauseWorkflow: session(),
@@ -630,6 +633,8 @@ const primitiveShapes = {
   schema: 'object',
   site: 'string',
   sandbox: 'string',
+  place: 'string',
+  plugin: 'object',
 };
 
 function matches(value, expected) {

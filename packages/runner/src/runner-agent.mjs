@@ -31,6 +31,7 @@ import { excludeConvoyWorktrees, ownWorkTreeArgs, repositoryCheckout } from './g
 import { checkpoint } from './checkpoints.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
 import { languageServer } from './language-servers.mjs';
+import { pluginView } from './plugin-views.mjs';
 import { explorerChange } from './code-explorer.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
@@ -466,9 +467,13 @@ const runnerContracts = {
   },
   language_start: {
     required: ['workspace', 'language'],
-    optional: ['operationId', 'workingDirectory', 'accessMode'],
+    optional: ['operationId', 'workingDirectory', 'accessMode', 'plugin'],
   },
   language_send: { required: ['workspace', 'serverId', 'messages'], optional: ['operationId'] },
+  plugin_view: {
+    required: ['workspace', 'operation', 'plugin'],
+    optional: ['operationId', 'accessMode', 'method', 'path', 'headers', 'body'],
+  },
   language_read: { required: ['workspace', 'serverId'], optional: ['operationId', 'cursor', 'waitMs'] },
   language_stop: { required: ['workspace', 'serverId'], optional: ['operationId'] },
   terminal_status: { required: ['workspace', 'terminalId'], optional: ['operationId'] },
@@ -1338,6 +1343,9 @@ export async function executeRunner(
   if (request.execution?.grant.profileId === 'verify' && action === 'tool' && nameNotCommand(request.name)) return runtimeTool(root, request.execution, request.name, request.workingDirectory&&typeof request.args.path==='string'&&!request.args.path.startsWith('/') ? {...request.args,path:`${request.workingDirectory}/${request.args.path}`} : request.args);
   if (request.execution?.grant.profileId === 'verify' && action === 'diff') return {status:'',diff:'',digest:request.execution.grant.runtime.definition.digest,truncated:false};
   if (action === 'workspace_guidance') return readWorkspaceGuidance(root);
+  // A view a plugin serves beside the code, started as the person in a folder they trust.
+  if (action === 'plugin_view')
+    return pluginView(request, root, signal, { accessMode: executionAccess(request.accessMode), env: trustedEnvironment });
   if (action.startsWith('language_'))
     return languageServer(request, root, workingRoot, signal, {
       accessMode: executionAccess(request.accessMode),
@@ -1439,7 +1447,10 @@ export async function executeRunner(
       ['diff', '--no-ext-diff', '--no-textconv', 'HEAD', '--', '.'],
       signal,
     );
-    if (changes.code !== 0 || diff.code !== 0) throw new Error('Unable to inspect worktree.');
+    // Output past the runner's limit is cut off and reported as truncated, not as a failure:
+    // a real checkout with work in progress easily has a larger diff.
+    const failed = (result) => result.code !== 0 && !result.stopped;
+    if (failed(changes) || failed(diff)) throw new Error('Unable to inspect worktree.');
     const newFiles = await newFileDiffs(root, request.ignoreArtifact, signal);
     // HEAD identifies clean tracked content. Hash only paths whose working-tree
     // content can differ from HEAD, so large repositories do not exhaust the

@@ -1,6 +1,7 @@
 import { codeDataCommands, createCodeData } from './code-data.mjs';
 import { codeFileCommands, createCodeFiles } from './code-files.mjs';
 import { codeLanguageCommands, createCodeLanguage } from './code-language.mjs';
+import { codePluginCommands, createCodePlugins } from './code-plugins.mjs';
 
 const sessionCommands = [
   'resetVerificationRuntime',
@@ -18,6 +19,7 @@ const sessionCommands = [
   ...codeFileCommands,
   ...codeDataCommands,
   ...codeLanguageCommands,
+  ...codePluginCommands,
 ];
 
 /** Lease-authorized retained-command and native-terminal operations. */
@@ -26,9 +28,12 @@ export function createExecutionSessionModule({
   channelGrants,
   resetVerificationRuntime,
   project,
+  codePlugin,
   secret,
   openPreview,
   openService,
+  openPluginView,
+  callPluginTool,
 }) {
   const codeFiles = createCodeFiles({
     tool: sessionExecution.tool,
@@ -37,7 +42,8 @@ export function createExecutionSessionModule({
     openService,
   });
   const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project, secret });
-  const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer });
+  const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer, codePlugin });
+  const codePlugins = createCodePlugins({ codePlugin, openPluginView, callPluginTool });
   return {
     id: 'execution',
     sessionCommands,
@@ -46,6 +52,7 @@ export function createExecutionSessionModule({
       if (codeFiles.handles(command.action)) return codeFiles.command(session, command);
       if (codeData.handles(command.action)) return codeData.command(session, command);
       if (codeLanguage.handles(command.action)) return codeLanguage.command(session, command);
+      if (codePlugins.handles(command.action)) return codePlugins.command(session, command);
       if (command.action === 'renewChannelGrant')
         return channelGrants.renew({
           id: command.id,

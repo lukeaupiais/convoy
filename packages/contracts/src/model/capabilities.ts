@@ -27,6 +27,12 @@ export type SkillRevision = {
   warnings: string[];
 };
 
+/** The places in Convoy a plugin adds to: agents and chats, ticket and run panels, and Code. */
+export type PluginPlace = 'agents' | 'ticket' | 'run' | 'code';
+
+/** What one plugin adds to an open folder in Code. */
+export type CodePlugin = NonNullable<PluginContents['code']> & { pluginId: string; name: string };
+
 /** Where a plugin was installed from: a git repository or a folder on the runner. */
 export type PluginSource =
   | { kind: 'git'; url: string; ref?: string; subdirectory?: string }
@@ -45,7 +51,14 @@ export type PluginContents = {
   mcpServers: string[];
   /** Hook events it listens to, such as PreToolUse. */
   hooks: string[];
-  /** Parts Convoy doesn't run yet, such as LSP servers or themes. */
+  /** What it adds to Code: views it serves, palette commands, language servers. */
+  code?: {
+    views: { id: string; title: string }[];
+    commands: { id: string; title: string }[];
+    /** Each server's languages by file extension, as `{ '.py': 'python' }`. */
+    languageServers: { name: string; extensionToLanguage: Record<string, string> }[];
+  };
+  /** Parts Convoy doesn't run yet, such as themes. */
   skipped: string[];
   settings: string[];
   hasExecutables: boolean;
@@ -63,6 +76,8 @@ export type InstalledPlugin = PluginContents & {
   enabled: boolean;
   /** `contained` runs its commands in a sandbox; `host` (or unset) gives them the runner's access. */
   sandbox?: 'contained' | 'host';
+  /** Places a person turned off; every other place the plugin adds to is on. */
+  places?: Partial<Record<PluginPlace, false>>;
   installedAt: string;
   installedBy: string;
   skillRootIds?: string[];

@@ -16,7 +16,7 @@ const MAX_BATCH_CHARS = 4_000_000;
  * Relays Language Server Protocol messages between Code's editor and the language servers
  * running beside the person's own code workspace, as the terminal relays keystrokes.
  */
-export function createCodeLanguage({ languageServer }) {
+export function createCodeLanguage({ languageServer, codePlugin }) {
   const serverId = (value) => {
     if (typeof value !== 'string' || !/^[a-f0-9-]{36}$/.test(value)) throw new Error('Invalid language server ID.');
     return value;
@@ -29,6 +29,17 @@ export function createCodeLanguage({ languageServer }) {
       if (session.assignment?.state === 'uncertain')
         throw new Error('Confirm what happened on the original runner before using this workspace.');
       if (input.action === 'openLanguageServer') {
+        if (input.plugin !== undefined) {
+          const { pluginId, server } = input.plugin ?? {};
+          const plugin = codePlugin(session, requiredText(pluginId, 'Plugin', 80));
+          if (!plugin.code?.languageServers?.some((item) => item.name === server))
+            throw new Error('This plugin has no such language server.');
+          return languageServer(session, {
+            action: 'language_start',
+            language: requiredText(input.language, 'Language', 40),
+            plugin: { name: plugin.name, digest: plugin.digest, server },
+          });
+        }
         const language = requiredText(input.language, 'Language', 40);
         if (!LANGUAGES.has(language)) throw new Error(`Code has no language server for ${language}.`);
         return languageServer(session, { action: 'language_start', language });

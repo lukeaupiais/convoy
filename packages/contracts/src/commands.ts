@@ -1,6 +1,8 @@
 import type {
   CapabilityProfile,
+  CodePlugin,
   InstalledPlugin,
+  PluginPlace,
   PluginWidget,
   PluginCatalog,
   PluginContents,
@@ -487,6 +489,7 @@ export type RuntimeCommandInputMap = {
   removePlugin: { pluginId: string };
   setPluginEnabled: { pluginId: string; enabled: boolean };
   setPluginSandbox: { pluginId: string; sandbox: 'contained' | 'host' };
+  setPluginPlace: { pluginId: string; place: PluginPlace; enabled: boolean };
   addPluginCatalog: { runnerId: string; source: PluginSource };
   refreshPluginCatalog: { catalogId: string };
   removePluginCatalog: { catalogId: string };
@@ -818,8 +821,14 @@ export type RuntimeCommandInputMap = {
   commitCode: SessionTarget & { message: string };
   /** Pushes a code workspace's branch, publishing it to origin the first time. */
   pushCode: SessionTarget;
-  /** Starts the code workspace's language server for a language, replacing an earlier one. */
-  openLanguageServer: SessionTarget & { language: string };
+  /**
+   * Starts the code workspace's language server for a language, replacing an earlier one.
+   * `plugin` starts that plugin's own server (its lspServers) instead, for files of `language`.
+   */
+  openLanguageServer: SessionTarget & {
+    language: string;
+    plugin?: { pluginId: string; server: string };
+  };
   /** JSON-RPC messages for the server, in order. */
   sendLanguageServer: SessionTarget & { serverId: string; messages: string[] };
   /** What the server said after `cursor`, waiting up to `waitMs` (at most 25 s) for it. */
@@ -849,6 +858,14 @@ export type RuntimeCommandInputMap = {
    * contained workspace can open it too.
    */
   openService: SessionTarget & { service: string; path?: string };
+  /** Starts (or finds) a plugin's view for this folder on its runner and serves it as a preview is. */
+  openPluginView: SessionTarget & { pluginId: string; view: string; path?: string };
+  /** Runs a plugin's palette command: its tool, with the open file, line and word filled in. */
+  runPluginCommand: SessionTarget & {
+    pluginId: string;
+    command: string;
+    context?: { file?: string; line?: number; symbol?: string };
+  };
   /** Saves a new query, or renames and updates the one with `id`. */
   saveDataQuery: { projectId: string; id?: string; name: string; sql: string };
   deleteDataQuery: { projectId: string; id: string };
@@ -1278,6 +1295,7 @@ type RuntimeCommandKnownResults = {
   removePlugin: { removed: boolean };
   setPluginEnabled: InstalledPlugin;
   setPluginSandbox: InstalledPlugin;
+  setPluginPlace: InstalledPlugin;
   addPluginCatalog: PluginCatalog;
   refreshPluginCatalog: PluginCatalog;
   removePluginCatalog: { removed: boolean };
@@ -1382,6 +1400,8 @@ type RuntimeCommandKnownResults = {
     folders: { runnerId: string; path: string }[];
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
+    /** What plugins add to Code in this folder: views, palette commands, language servers. */
+    plugins: CodePlugin[];
     /**
      * Whether Code runs as you here: `trusted` with full access, `ask` until you trust the
      * folder (browse only), or `contained` on a runner that only runs code in a sandbox.
@@ -1421,6 +1441,13 @@ type RuntimeCommandKnownResults = {
   /** `url` enters the preview once; `origin` is where the app is then served. */
   openPreview: { origin: string; url: string };
   openService: { origin: string; url: string };
+  openPluginView: { origin: string; url: string; title: string };
+  /** The tool's MCP result. */
+  runPluginCommand: {
+    content?: { type: string; text?: string }[];
+    structuredContent?: unknown;
+    isError?: boolean;
+  };
   saveDataQuery: { queries: SavedDataQuery[] };
   deleteDataQuery: { queries: SavedDataQuery[] };
   publishProfile: CapabilityProfile;

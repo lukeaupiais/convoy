@@ -1,9 +1,10 @@
-import { Blocks, CircleX, Files, Globe, Search, TriangleAlert, X } from 'lucide-react';
+import { Blocks, CircleX, Files, Globe, Network, Search, TriangleAlert, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   command,
   type BranchSync,
+  type CodePlugin,
   type CodeTrust,
   type RuntimeState,
 } from '../../shared/api/runtime';
@@ -25,7 +26,8 @@ import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
 import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
-import { SystemPane } from './SystemPane';
+import { PluginOutput, type PluginRun } from './PluginOutput';
+import { SystemPane, type PluginViewSource } from './SystemPane';
 import { QuickInput } from './QuickInput';
 import { SearchView } from './SearchView';
 import { SettingsPage } from './SettingsPage';
@@ -37,7 +39,6 @@ import { ProblemsView, problemCounts } from './ProblemsView';
 import { flatten, kindNames } from './lsp/symbols';
 import { TerminalPanel, type PanelView } from './TerminalPanel';
 import { ThemePicker } from './ThemePicker';
-import { serverNames } from './lsp/languages';
 import { registerLanguageCommands } from './lsp/commands';
 import { useLanguageServers } from './lsp/useLanguageServers';
 import { changes as parseChanges, treeLetters, type Change } from './changes';
@@ -128,6 +129,8 @@ export function CodePage({
   // "Trust this folder?" shows once a visit; Browse only keeps it closed until asked again.
   const [asking, setAsking] = useState(true);
   const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
+  // What plugins add to Code in this folder (views, palette commands, language servers).
+  const [codePlugins, setCodePlugins] = useState<CodePlugin[]>([]);
   async function trustFolder() {
     const opened = (await command('trustCode', { projectId, trusted: true })).result;
     setWorkspace((current) => current && { ...current, trust: opened.trust });
@@ -291,6 +294,90 @@ export function CodePage({
   const [appPreview, setAppPreview] = useState<LocalAddress>();
   // The System view: the workspace's system viewer beside the code, following the cursor.
   const [systemView, setSystemView] = useState(false);
+  // A view a plugin serves, shown in the same place as the System view.
+  const [pluginView, setPluginView] = useState<PluginViewSource>();
+  const pluginViews = useMemo(
+    () =>
+      codePlugins.flatMap((plugin) =>
+        plugin.views.map((view) => ({
+          pluginId: plugin.pluginId,
+          view: view.id,
+          title: view.title,
+          name: plugin.name,
+          label: `${plugin.name}: ${view.title}`,
+        })),
+      ),
+    [codePlugins],
+  );
+  function togglePluginView(source: PluginViewSource) {
+    setSystemView(false);
+    setPluginView((shown) =>
+      shown?.pluginId === source.pluginId && shown.view === source.view ? undefined : source,
+    );
+  }
+  // A plugin's palette commands call its tools with the open file, line and word under the cursor.
+  const [pluginRun, setPluginRun] = useState<PluginRun>();
+  const here = useRef({ path: '', line: 0 });
+  async function runPluginCommand(plugin: CodePlugin, entry: { id: string; title: string }) {
+    const editor = activeEditor();
+    const word = editor && editor.state.wordAt(editor.state.selection.main.head);
+    const symbol = word ? editor.state.sliceDoc(word.from, word.to) : undefined;
+    const title = `${plugin.name}: ${entry.title}`;
+    setPluginRun({ title, running: true, text: '' });
+    setPanelView('output');
+    try {
+      const { result } = await withControl((sessionId) =>
+        command('runPluginCommand', {
+          sessionId,
+          pluginId: plugin.pluginId,
+          command: entry.id,
+          context: {
+            ...(here.current.path ? { file: here.current.path } : {}),
+            ...(here.current.line ? { line: here.current.line } : {}),
+            ...(symbol ? { symbol } : {}),
+          },
+        }),
+      );
+      const text =
+        result.content
+          ?.filter((item) => item.type === 'text')
+          .map((item) => item.text)
+          .join('\n') ||
+        (result.structuredContent !== undefined
+          ? JSON.stringify(result.structuredContent, null, 2)
+          : 'The command returned nothing.');
+      setPluginRun({ title, running: false, text, isError: result.isError === true });
+    } catch (caught) {
+      setPluginRun({ title, running: false, text: errorMessage(caught), isError: true });
+    }
+  }
+  useEffect(() => {
+    const removers = codePlugins.flatMap((plugin) =>
+      plugin.commands.map((entry) =>
+        registerCodeCommand({
+          id: `plugin.${plugin.pluginId}.command.${entry.id}`,
+          title: entry.title,
+          category: plugin.name,
+          run: () => void runPluginCommand(plugin, entry),
+        }),
+      ),
+    );
+    return () => removers.forEach((remove) => remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codePlugins]);
+  // Each plugin view is also a palette command, "DeepThought: Open System".
+  useEffect(() => {
+    const removers = pluginViews.map((source) =>
+      registerCodeCommand({
+        id: `plugin.${source.pluginId}.view.${source.view}`,
+        title: `Open ${source.title}`,
+        category: source.name,
+        run: () => togglePluginView(source),
+      }),
+    );
+    return () => removers.forEach((remove) => remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pluginViews]);
   const [notice, setNotice] = useState<number>();
   const [saves, setSaves] = useState(0);
   // Quick Open's text while it is open: '' for files, '>' commands, ':' a line.
@@ -319,6 +406,9 @@ export function CodePage({
           },
     );
     setAgentBranches(opened.agentBranches);
+    setCodePlugins((current) =>
+      JSON.stringify(current) === JSON.stringify(opened.plugins) ? current : opened.plugins,
+    );
     return opened.sessionId;
   }
   // The repository's other worktrees are listed through your own workspace, on its runner.
@@ -444,6 +534,7 @@ export function CodePage({
     }
   }
   const tab = tabs.find((value) => value.path === active);
+  here.current = { path: tab?.path ?? '', line: cursor?.line ?? 0 };
   // A rename's change to a file not in the editor: its tab gets the change, unsaved, opening
   // first when it isn't open.
   async function editElsewhere(path: string, change: (text: string) => string) {
@@ -486,8 +577,8 @@ export function CodePage({
     withControl,
     tabs: { open: (path) => showInTree(path), read: readOther, edit: editElsewhere },
     activePath: tab?.path,
+    plugins: codePlugins,
   });
-  const serverState = languageServers.server && languageServers.states[languageServers.server];
   const problemFiles = useMemo(
     () => Object.values(languageServers.problems),
     [languageServers.problems],
@@ -847,7 +938,10 @@ export function CodePage({
         id: 'workbench.systemView',
         title: 'Toggle System View',
         category: 'View',
-        run: () => setSystemView((shown) => !shown),
+        run: () => {
+          setPluginView(undefined);
+          setSystemView((shown) => !shown);
+        },
       }),
       registerCodeCommand({
         id: 'workbench.colorTheme',
@@ -947,6 +1041,25 @@ export function CodePage({
           >
             <Blocks size={20} />
           </button>
+          {!viewing && pluginViews.length > 0 && (
+            <div className="code-activity-plugins">
+              {pluginViews.map((source) => {
+                const shown =
+                  pluginView?.pluginId === source.pluginId && pluginView.view === source.view;
+                return (
+                  <button
+                    key={`${source.pluginId}:${source.view}`}
+                    aria-pressed={shown}
+                    aria-label={source.label}
+                    title={source.label}
+                    onClick={() => togglePluginView(source)}
+                  >
+                    <Network size={20} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
         <nav
           className={sidebar === 'files' ? 'code-explorer' : `code-explorer is-${sidebar}`}
@@ -967,6 +1080,7 @@ export function CodePage({
           ) : sidebar === 'extensions' ? (
             <ExtensionsView
               installed={installed}
+              plugins={codePlugins}
               selected={extensionTab}
               select={showExtension}
               actions={extensionActions}
@@ -993,7 +1107,7 @@ export function CodePage({
               {!viewing && (
                 <Outline
                   path={tab?.path}
-                  version={`${serverState ? serverState.status : ''}
+                  version={`${languageServers.servers.map(({ key }) => languageServers.states[key]?.status).join(' ')}
 ${tab?.draft ?? ''}`}
                   symbolsOf={languageServers.symbolsOf}
                   reveal={(path, symbol) => void languageServers.reveal(path, symbol.at)}
@@ -1181,6 +1295,16 @@ ${tab?.draft ?? ''}`}
                 close={() => setAppPreview(undefined)}
               />
             )}
+            {pluginView && !viewing && (
+              <SystemPane
+                source={pluginView}
+                workspace={workspace?.folder}
+                at={tab && cursor ? { path: tab.path, line: cursor.line } : undefined}
+                withControl={withControl}
+                openFile={showInTree}
+                close={() => setPluginView(undefined)}
+              />
+            )}
             {systemView && !viewing && (
               <SystemPane
                 workspace={workspace?.folder}
@@ -1223,6 +1347,7 @@ ${tab?.draft ?? ''}`}
               openInTab={openInTab}
               view={panelView}
               setView={setPanelView}
+              output={pluginRun && <PluginOutput run={pluginRun} openFile={showInTree} />}
               problems={{
                 count: counts.errors + counts.warnings,
                 content: (
@@ -1328,24 +1453,29 @@ ${tab?.draft ?? ''}`}
             <span>{language}</span>
           </div>
         )}
-        {languageServers.server && serverState && (
-          <button
-            className="code-language"
-            title={
-              serverState.status === 'ready'
-                ? `${serverNames[languageServers.server]} language server is running`
-                : 'message' in serverState
-                  ? `${serverState.message} Click to start it again.`
-                  : `Starting the ${serverNames[languageServers.server]} language server`
-            }
-            disabled={serverState.status === 'starting' || serverState.status === 'ready'}
-            onClick={() => languageServers.restart(languageServers.server!)}
-          >
-            {'{ }'} {serverNames[languageServers.server]}
-            {serverState.status === 'starting' && ' …'}
-            {(serverState.status === 'stopped' || serverState.status === 'unavailable') && ' ⚠'}
-          </button>
-        )}
+        {languageServers.servers.map(({ key, name }) => {
+          const serverState = languageServers.states[key];
+          if (!serverState) return null;
+          return (
+            <button
+              key={key}
+              className="code-language"
+              title={
+                serverState.status === 'ready'
+                  ? `${name} language server is running`
+                  : 'message' in serverState
+                    ? `${serverState.message} Click to start it again.`
+                    : `Starting the ${name} language server`
+              }
+              disabled={serverState.status === 'starting' || serverState.status === 'ready'}
+              onClick={() => languageServers.restart(key)}
+            >
+              {'{ }'} {name}
+              {serverState.status === 'starting' && ' …'}
+              {(serverState.status === 'stopped' || serverState.status === 'unavailable') && ' ⚠'}
+            </button>
+          );
+        })}
       </footer>
     </div>
   );

@@ -6,10 +6,12 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { access, readFile, realpath } from 'node:fs/promises';
+import { access, mkdir, readFile, realpath } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { delimiter, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { expand } from './plugin-mcp.mjs';
+import { pinnedPlugin } from './plugin-revision.mjs';
 
 /**
  * Each language's servers, best first. A server on the runner's PATH wins over the one
@@ -103,6 +105,24 @@ export async function resolveLanguageServer(language, path = process.env.PATH) {
     };
   }
   return undefined;
+}
+
+/**
+ * A language server a plugin brings (its lspServers), read from the pinned plugin on this
+ * runner, never from the request. ${PLUGIN_ROOT}, ${PLUGIN_DATA} and the runner's own
+ * variables are filled in.
+ */
+export async function resolvePluginLanguageServer({ name, digest, server }, env = process.env, store) {
+  const { path, data, record } = await pinnedPlugin({ name, digest }, store);
+  const spec = Object.hasOwn(record.lspServers ?? {}, server) ? record.lspServers[server] : undefined;
+  if (!spec) throw new Error('This plugin has no such language server.');
+  await mkdir(data, { recursive: true });
+  const vars = { ...env, PLUGIN_ROOT: path, PLUGIN_DATA: data, CLAUDE_PLUGIN_ROOT: path, CLAUDE_PLUGIN_DATA: data };
+  return {
+    command: expand(spec.command, vars),
+    args: expand(spec.args ?? [], vars),
+    env: { ...expand(spec.env ?? {}, vars), PLUGIN_ROOT: path, PLUGIN_DATA: data, CLAUDE_PLUGIN_ROOT: path, CLAUDE_PLUGIN_DATA: data },
+  };
 }
 
 /** Splits a server's stdout into JSON-RPC message bodies by their Content-Length headers. */
@@ -285,6 +305,20 @@ export async function languageServer(request, root, cwd, signal, { accessMode, s
   if (action === 'language_stop') return languageServers.stop(request.serverId, root);
   if (action !== 'language_start') throw new Error('Unsupported language server operation.');
   const host = accessMode === 'trusted' ? trustedEnv() : safeEnv;
+  if (request.plugin) {
+    // A plugin's server runs as the plugin does: with your access, so only in a folder you trust.
+    if (accessMode !== 'trusted') throw new Error('Trust this folder to use language servers from plugins.');
+    const found = await resolvePluginLanguageServer(request.plugin, host);
+    return languageServers.start({
+      owner: root,
+      language: `${request.plugin.name}/${request.plugin.server}`,
+      command: found.command,
+      args: found.args,
+      cwd,
+      env: { ...host, ...found.env },
+      rootUri: pathToFileURL(root).href,
+    });
+  }
   const found = await resolveLanguageServer(request.language, host.PATH);
   if (!found) return { state: 'unavailable', language: request.language };
   if (accessMode === 'trusted')

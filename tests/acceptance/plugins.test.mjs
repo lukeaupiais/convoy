@@ -53,7 +53,7 @@ test('a plugin is inspected, installed, pinned, turned off and removed', async (
   const source = { kind: 'path', path: f.plugin };
   const preview = await f.act('inspectPlugin', { runnerId: f.runner.id, source });
   assert.deepEqual({ name: preview.name, format: preview.format, skills: preview.skills, commands: preview.commands, hooks: preview.hooks, skipped: preview.skipped },
-    { name: 'hookify', format: 'claude', skills: ['writing-rules'], commands: ['hookify'], hooks: ['PreToolUse'], skipped: ['LSP servers'] });
+    { name: 'hookify', format: 'claude', skills: ['writing-rules'], commands: ['hookify'], hooks: ['PreToolUse'], skipped: [] });
   await assert.rejects(readdir(f.store), /ENOENT/);
   await assert.rejects(f.act('installPlugin', { runnerId: f.runner.id, source, trusted: false }), /trust this plugin/);
   const installed = await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true });
@@ -92,6 +92,18 @@ test('a plugin runs with full access until someone sandboxes it, and every comma
   assert.equal((await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true })).sandbox, 'contained');
   assert.equal(f.seen.find((request) => request.operation === 'tools').sandboxed, true);
   assert.equal(f.seen.find((request) => request.operation === 'install').sandboxed, undefined);
+});
+
+test('each place a plugin adds to can be turned off on its own, and an update keeps the choice', async (t) => {
+  const f = await fixture(t);
+  const source = { kind: 'path', path: f.plugin };
+  const installed = await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true });
+  assert.deepEqual(installed.places, {});
+  assert.deepEqual(installed.code, { views: [], commands: [], languageServers: [] });
+  await assert.rejects(f.act('setPluginPlace', { pluginId: installed.id, place: 'wiki', enabled: false }), /Choose agents, ticket, run or code/);
+  assert.deepEqual((await f.act('setPluginPlace', { pluginId: installed.id, place: 'code', enabled: false })).places, { code: false });
+  assert.deepEqual((await f.act('installPlugin', { runnerId: f.runner.id, source, trusted: true })).places, { code: false });
+  assert.deepEqual((await f.act('setPluginPlace', { pluginId: installed.id, place: 'code', enabled: true })).places, {});
 });
 
 test("an enabled plugin's skills reach agents; turning it off takes them away", async (t) => {
