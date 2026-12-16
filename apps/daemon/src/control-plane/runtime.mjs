@@ -1448,6 +1448,22 @@ export async function createRuntime({
       };
       return previews.open({ key: `${id}:service:${service}`, forward, path });
     },
+    openPluginView: async (session, plugin, view, path) => {
+      if (!previews) throw new Error('Plugin views aren’t available on this Convoy server.');
+      const target = { name: plugin.name, digest: plugin.digest, view };
+      // The runner starts the view on a free port, or finds the one already running.
+      const started = await sessionExecution.pluginView(session, { operation: 'start', plugin: target });
+      const { id } = session;
+      const { actorKey } = session.lease;
+      const forward = (request) => {
+        const current = state.sessions[id];
+        if (!current?.lease || current.lease.expiresAt < Date.now() || current.lease.actorKey !== actorKey)
+          throw new Error('Open Code again to keep using this view.');
+        return sessionExecution.pluginView(current, { ...request, operation: 'fetch', plugin: target });
+      };
+      const opened = await previews.open({ key: `${id}:plugin:${plugin.id}:${view}`, forward, path: path ?? started.path ?? '/' });
+      return { ...opened, title: started.title };
+    },
   });
   const { activeTerminal, concurrentWorkspaceExecution, tool } = sessionExecution;
   const agentTurns = createAgentTurns({

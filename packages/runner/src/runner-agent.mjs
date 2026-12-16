@@ -31,6 +31,7 @@ import { excludeConvoyWorktrees, ownWorkTreeArgs, repositoryCheckout } from './g
 import { checkpoint } from './checkpoints.mjs';
 import { listedWorktree, otherWorktrees } from './code-worktrees.mjs';
 import { languageServer } from './language-servers.mjs';
+import { pluginView } from './plugin-views.mjs';
 import { explorerChange } from './code-explorer.mjs';
 export const digest = (value) => createHash('sha256').update(value).digest('hex');
 const nameNotCommand = name => !['shell', 'start_command'].includes(name);
@@ -469,6 +470,10 @@ const runnerContracts = {
     optional: ['operationId', 'workingDirectory', 'accessMode', 'plugin'],
   },
   language_send: { required: ['workspace', 'serverId', 'messages'], optional: ['operationId'] },
+  plugin_view: {
+    required: ['workspace', 'operation', 'plugin'],
+    optional: ['operationId', 'accessMode', 'method', 'path', 'headers', 'body'],
+  },
   language_read: { required: ['workspace', 'serverId'], optional: ['operationId', 'cursor', 'waitMs'] },
   language_stop: { required: ['workspace', 'serverId'], optional: ['operationId'] },
   terminal_status: { required: ['workspace', 'terminalId'], optional: ['operationId'] },
@@ -1338,6 +1343,9 @@ export async function executeRunner(
   if (request.execution?.grant.profileId === 'verify' && action === 'tool' && nameNotCommand(request.name)) return runtimeTool(root, request.execution, request.name, request.workingDirectory&&typeof request.args.path==='string'&&!request.args.path.startsWith('/') ? {...request.args,path:`${request.workingDirectory}/${request.args.path}`} : request.args);
   if (request.execution?.grant.profileId === 'verify' && action === 'diff') return {status:'',diff:'',digest:request.execution.grant.runtime.definition.digest,truncated:false};
   if (action === 'workspace_guidance') return readWorkspaceGuidance(root);
+  // A view a plugin serves beside the code, started as the person in a folder they trust.
+  if (action === 'plugin_view')
+    return pluginView(request, root, signal, { accessMode: executionAccess(request.accessMode), env: trustedEnvironment });
   if (action.startsWith('language_'))
     return languageServer(request, root, workingRoot, signal, {
       accessMode: executionAccess(request.accessMode),

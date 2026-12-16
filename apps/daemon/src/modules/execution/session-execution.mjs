@@ -551,6 +551,13 @@ export function createSessionExecution({
         workspace: session.workspace.path,
       });
     },
+    /** A plugin's view beside the code: it runs as the person, so only in a folder they trust. */
+    pluginView(session, request) {
+      const runner = runnerFor(session);
+      const access = executionAccess(session, runner);
+      if (access.accessMode !== 'trusted') throw new Error('Trust this folder to open views from plugins.');
+      return runners.execute(runner, { ...request, action: 'plugin_view', workspace: session.workspace.path, accessMode: 'trusted' });
+    },
     /** Code's language servers, with the authority the workspace's terminal has. */
     languageServer(session, request) {
       const runner = runnerFor(session);

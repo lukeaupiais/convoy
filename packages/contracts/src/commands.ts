@@ -858,6 +858,8 @@ export type RuntimeCommandInputMap = {
    * contained workspace can open it too.
    */
   openService: SessionTarget & { service: string; path?: string };
+  /** Starts (or finds) a plugin's view for this folder on its runner and serves it as a preview is. */
+  openPluginView: SessionTarget & { pluginId: string; view: string; path?: string };
   /** Saves a new query, or renames and updates the one with `id`. */
   saveDataQuery: { projectId: string; id?: string; name: string; sql: string };
   deleteDataQuery: { projectId: string; id: string };
@@ -1433,6 +1435,7 @@ type RuntimeCommandKnownResults = {
   /** `url` enters the preview once; `origin` is where the app is then served. */
   openPreview: { origin: string; url: string };
   openService: { origin: string; url: string };
+  openPluginView: { origin: string; url: string; title: string };
   saveDataQuery: { queries: SavedDataQuery[] };
   deleteDataQuery: { queries: SavedDataQuery[] };
   publishProfile: CapabilityProfile;
