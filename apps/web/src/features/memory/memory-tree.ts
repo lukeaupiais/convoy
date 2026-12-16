@@ -53,6 +53,20 @@ export const documentsIn = (documents: MemoryDocument[], scope: MemoryScope) =>
     .filter((value) => scopeKey(value.scope) === scopeKey(scope))
     .sort((a, b) => a.title.localeCompare(b.title));
 
+/** Who made a change: agents are named by what they do, not by their chat's title. */
+export const authorLine = (by: MemoryDocument['versions'][number]['by']) =>
+  by.kind === 'agent' ? 'An agent' : by.label;
+
+/** "in the chat “Fix login”" or "in a run of CVY-9". */
+export const sourceLine = (source: NonNullable<MemoryDocument['versions'][number]['source']>) =>
+  source.kind === 'chat'
+    ? `in the chat “${source.label}”`
+    : source.kind === 'run'
+      ? `in a run${source.label ? ` of ${source.label}` : ''}`
+      : source.label
+        ? `from ${source.label}`
+        : '';
+
 /** "from Answer on CVY-9 · 14 Dec" for a version's line in the history. */
 export function versionLine(version: MemoryDocument['versions'][number]) {
   const when = new Date(version.at).toLocaleDateString(undefined, {
@@ -65,7 +79,7 @@ export function versionLine(version: MemoryDocument['versions'][number]) {
       : version.source?.kind === 'import'
         ? 'imported'
         : version.source?.label
-          ? `from ${version.source.label}`
+          ? sourceLine(version.source)
           : '';
   return [from, when].filter(Boolean).join(' · ');
 }

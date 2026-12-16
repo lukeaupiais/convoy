@@ -5,7 +5,14 @@ import type { MemoryDocument, MemoryScope, RuntimeState } from '../../shared/api
 import { errorMessage } from '../../shared/lib/error';
 import { lineDiff } from '../../shared/lib/proposed-change';
 import { Select } from '../../shared/ui/Select';
-import { documentsIn, memoryGroups, scopeKey, versionLine } from './memory-tree';
+import {
+  authorLine,
+  documentsIn,
+  memoryGroups,
+  scopeKey,
+  sourceLine,
+  versionLine,
+} from './memory-tree';
 import '../../shared/ui/proposed-change.css';
 import './memory.css';
 
@@ -152,11 +159,7 @@ export function MemoryPage({ state, documentId }: { state: RuntimeState; documen
           <ol className="memory-history">
             {current.versions.map((version, index) => (
               <li key={version.revision}>
-                <span>
-                  {version.by.kind === 'agent'
-                    ? `${version.by.label} changed it`
-                    : version.by.label}
-                </span>
+                <span>{authorLine(version.by)}</span>
                 <small>
                   {versionLine(version)}
                   {index > 0 && (
@@ -308,8 +311,8 @@ function Suggestion({
                 ? 'Delete this memory'
                 : 'Suggested change'}
           </strong>{' '}
-          by {suggestion.by.label}
-          {suggestion.source?.label ? ` · from ${suggestion.source.label}` : ''}
+          {suggestion.by.kind === 'agent' ? 'by an agent' : `by ${suggestion.by.label}`}
+          {suggestion.source ? ` ${sourceLine(suggestion.source)}` : ''}
         </span>
         <button
           type="button"
