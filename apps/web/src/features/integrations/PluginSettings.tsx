@@ -12,6 +12,7 @@ import { countLabel } from '../../shared/lib/number';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { Select } from '../../shared/ui/Select';
 import { PluginCatalogs } from './PluginCatalogs';
+import { PluginPlaces } from './PluginPlaces';
 import { PluginSignIns } from './PluginSignIns';
 import './plugin-settings.css';
 
@@ -184,14 +185,6 @@ function PluginDetail({
   onRun: (work: () => Promise<unknown>) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
-  const rows: [string, string][] = [
-    ['Skills', plugin.skills.join(', ')],
-    ['Commands', plugin.commands.map((name) => `/${name}`).join(', ')],
-    ['Agents', plugin.agents.join(', ')],
-    ['MCP servers', plugin.mcpServers.join(', ')],
-    ['Hooks', plugin.hooks.join(', ')],
-    ['Not supported yet', plugin.skipped.join(', ')],
-  ];
   const source = plugin.source;
   async function act(work: () => Promise<unknown>) {
     setBusy(true);
@@ -218,17 +211,10 @@ function PluginDetail({
         <PluginSwitch plugin={plugin} onToggle={onToggle} />
       </header>
       {plugin.description && <p>{plugin.description}</p>}
-      <h3>What it adds</h3>
-      <dl>
-        {rows
-          .filter(([, value]) => value)
-          .map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-      </dl>
+      <PluginPlaces plugin={plugin} onRun={onRun} />
+      {plugin.skipped.length > 0 && (
+        <p className="plugin-note">Not supported yet: {plugin.skipped.join(', ')}.</p>
+      )}
       <PluginAccess plugin={plugin} onRun={onRun} />
       <PluginSignIns plugin={plugin} signIns={signIns} onRun={onRun} />
       <h3>Installed from</h3>
