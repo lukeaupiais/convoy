@@ -21,6 +21,13 @@ test('the System view is told which page frames it', () => {
   );
 });
 
+test('the System view is told which workspace is open', () => {
+  assert.equal(
+    systemViewPath('http://127.0.0.1:5173', '/home/me/.convoy/worktrees/shop'),
+    '/embedded/index.html?host=http%3A%2F%2F127.0.0.1%3A5173&workspace=%2Fhome%2Fme%2F.convoy%2Fworktrees%2Fshop',
+  );
+});
+
 test('the System view opens files inside the workspace at a line', () => {
   assert.deepEqual(readSystemViewMessage({ type: 'deepthought.ready' }), { type: 'ready' });
   assert.deepEqual(

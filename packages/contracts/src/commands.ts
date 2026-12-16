@@ -1370,6 +1370,8 @@ type RuntimeCommandKnownResults = {
   openCode: {
     sessionId: string;
     branch: string;
+    /** The worktree's folder on its runner, for tools there that show a workspace (System view). */
+    workspace: string;
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
   };

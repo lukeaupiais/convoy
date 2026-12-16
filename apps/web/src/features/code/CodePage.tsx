@@ -86,7 +86,11 @@ export function CodePage({
   projectId: string;
   runtimeAvailable: boolean;
 }) {
-  const [workspace, setWorkspace] = useState<{ sessionId: string; branch: string }>();
+  const [workspace, setWorkspace] = useState<{
+    sessionId: string;
+    branch: string;
+    folder: string;
+  }>();
   const [agentBranches, setAgentBranches] = useState<AgentBranch[]>([]);
   const [worktrees, setWorktrees] = useState<Worktree[]>([]);
   // An agent's branch or another worktree opened from the branch picker, read-only; otherwise your own workspace.
@@ -254,9 +258,11 @@ export function CodePage({
   async function open() {
     const opened = (await command('openCode', { projectId })).result;
     setWorkspace((current) =>
-      current?.sessionId === opened.sessionId && current.branch === opened.branch
+      current?.sessionId === opened.sessionId &&
+      current.branch === opened.branch &&
+      current.folder === opened.workspace
         ? current
-        : { sessionId: opened.sessionId, branch: opened.branch },
+        : { sessionId: opened.sessionId, branch: opened.branch, folder: opened.workspace },
     );
     setAgentBranches(opened.agentBranches);
     return opened.sessionId;
@@ -1088,6 +1094,7 @@ ${tab?.draft ?? ''}`}
             {systemView && !viewing && (
               <SystemPane
                 port={settings.systemViewPort}
+                workspace={workspace?.folder}
                 at={tab && cursor ? { path: tab.path, line: cursor.line } : undefined}
                 withControl={withControl}
                 openFile={showInTree}

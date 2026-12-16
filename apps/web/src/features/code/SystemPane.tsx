@@ -11,12 +11,15 @@ import { cursorMessage, readSystemViewMessage, systemViewPath } from './system-v
  */
 export function SystemPane({
   port,
+  workspace,
   at,
   withControl,
   openFile,
   close,
 }: {
   port: number;
+  /** The workspace's folder on its runner: the viewer shows that repository's system. */
+  workspace?: string;
   /** The open file and the cursor's line, which the picture follows. */
   at?: { path: string; line: number };
   withControl: <T>(run: (sessionId: string) => Promise<T>) => Promise<T>;
@@ -48,7 +51,7 @@ export function SystemPane({
         command('openPreview', {
           sessionId,
           port,
-          path: systemViewPath(window.location.origin),
+          path: systemViewPath(window.location.origin, workspace),
         }),
       )
       .then(({ result }) => {
@@ -60,7 +63,7 @@ export function SystemPane({
     return () => {
       live = false;
     };
-  }, [port, load]);
+  }, [port, workspace, load]);
   // A viewer that never says it is ready isn't running on that port.
   useEffect(() => {
     if (!origin || ready) return;
@@ -117,7 +120,10 @@ export function SystemPane({
           {silent && (
             <p className="code-system-start" role="status">
               Start the system viewer in this workspace:{' '}
-              <code>deepthought-graph view --port {port}</code>
+              <code>
+                deepthought-graph view --port {port} --workspaces{' '}
+                {'<folder holding your workspaces>'}
+              </code>
             </p>
           )}
           {origin && (
