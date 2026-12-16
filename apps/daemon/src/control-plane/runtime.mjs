@@ -64,6 +64,7 @@ import { createTicketRun } from './ticket-run.mjs';
 import { createWorkflowEffects, migrateWorkflowEffectState } from './workflow-effects.mjs';
 import { createAgentTurns } from './agent-turns.mjs';
 import { createChatAccess } from './chat-access.mjs';
+import { createCodeTrust } from './code-trust.mjs';
 import { createChatArtifacts } from './chat-artifacts.mjs';
 import { createChatHelpers } from './chat-helpers.mjs';
 import { runtimeCommandContracts, validateRuntimeCommand } from './runtime-command-validation.mjs';
@@ -131,6 +132,7 @@ const orchestrationCommands = [
   'heartbeat',
   'openTicketConversation',
   'openCode',
+  'trustCode',
   'prepareWorkflowActivity',
   'submitWorkflowHumanResponse',
   'prepareWorkflowHumanReview',
@@ -1086,7 +1088,8 @@ export async function createRuntime({
     // A person's worktree is long-lived, so a project that verifies in throwaway copies
     // still opens it under the default profile.
     const profile = catalog.project(projectId).executionProfile ?? 'inherit';
-    s.executionProfile = profile === 'verify' ? 'ask' : profile;
+    const projectProfile = profile === 'verify' ? 'ask' : profile;
+    if (!s.workspace) s.executionProfile = projectProfile;
     if (!s.workspace) {
       s.executionPrincipal = structuredClone(actor);
       const placed = await placement.prepare(s);
@@ -1095,6 +1098,8 @@ export async function createRuntime({
       // The worktree stays; the runner slot is only held while it is being provisioned.
       await placement.release(s);
     }
+    // Code runs as you once you trust the folder; agents keep their own profiles.
+    const trust = codeTrust.apply(s, projectProfile);
     // Only its owner ever controls it, so opening Code in another tab simply moves control there.
     s.lease = {
       id: randomUUID(),
@@ -1115,7 +1120,24 @@ export async function createRuntime({
           title: ticket ? `CVY-${ticket.id} ${ticket.title}` : other.title,
         };
       });
-    return { sessionId: s.id, branch: s.workspace.branch, workspace: s.workspace.path, agentBranches };
+    const runner = state.runners.find((value) => value.id === s.runnerId);
+    return {
+      sessionId: s.id,
+      branch: s.workspace.branch,
+      workspace: s.workspace.path,
+      runnerName: runner?.name ?? '',
+      agentBranches,
+      trust,
+    };
+  }
+  /** "Trust this folder?": your answer for the folder your code workspace has open. */
+  async function trustCode(projectId, trusted, client, actor) {
+    clientId(client);
+    const s = state.sessions[state.codeSessions?.[`${projectId}\0${principalKey(actor)}`]];
+    if (!s?.workspace) throw new Error('Open Code first.');
+    codeTrust.set(s, trusted === true);
+    await store.save();
+    return openCode(projectId, client, actor);
   }
   function makeSession(id, title) {
     return {
@@ -1370,6 +1392,7 @@ export async function createRuntime({
     audit: securityAudit.record,
     continueAfterAnswer,
   });
+  const codeTrust = createCodeTrust({ state, policy: execution.policy });
   const chatAccess = createChatAccess({
     state,
     catalog,
@@ -3670,6 +3693,7 @@ export async function createRuntime({
       return moduleCommands.execute(command, { validateClient: clientId, principal: actor });
     if (action === 'runTicket') return runTicket(command, actor);
     if (action === 'openCode') return openCode(command.projectId, command.client, actor);
+    if (action === 'trustCode') return trustCode(command.projectId, command.trusted, command.client, actor);
     if (action === 'openTicketConversation') {
       const t = catalog.ticket(command.ticketId);
       if (!t) throw new Error('Ticket not found.');

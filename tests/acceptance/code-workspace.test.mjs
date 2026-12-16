@@ -457,13 +457,9 @@ test('a preview opens only on a runner with full access, for the person controll
   const f = await fixture({ previews });
   t.after(() => f.runtime.close());
   await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
-  const project = (await f.runtime.snapshot()).projects[0];
-  await f.act('setExecutionProfile', {
-    projectId: f.projectId,
-    revision: project.revision,
-    profile: 'full-access',
-  });
   const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  await assert.rejects(f.act('openPreview', { ...session, port: 5173 }), /full access/);
+  await f.act('trustCode', { projectId: f.projectId, trusted: true });
   await assert.rejects(f.act('openPreview', { ...session, port: 70000 }), /port from 1 to 65535/);
   assert.deepEqual(await f.act('openPreview', { ...session, port: 5173, path: '/login' }), {
     origin: 'http://127.0.0.1:1',
@@ -593,4 +589,32 @@ test('reading files doesn’t make open tabs rebuild their snapshots', async (t)
   await f.act('heartbeat', session);
   await new Promise((resolve) => setImmediate(resolve));
   assert.ok(changes > 0);
+});
+
+test('Code runs as you in a folder you trust, and only browses it until then', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  // A contained runner keeps the project's sandbox, and its folders can't be trusted.
+  const contained = await f.act('openCode', { projectId: f.projectId });
+  assert.equal(contained.trust, 'contained');
+  await assert.rejects(f.act('trustCode', { projectId: f.projectId, trusted: true }), /only runs code in a sandbox/);
+
+  await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  assert.equal(opened.trust, 'ask');
+  const session = { sessionId: opened.sessionId };
+  const file = await f.act('readFile', { ...session, path: 'src/a.ts' });
+  await assert.rejects(
+    f.act('writeFile', { ...session, path: 'src/a.ts', content: 'x\n', baseHash: file.hash }),
+    /denies workspace writes/,
+  );
+
+  assert.equal((await f.act('trustCode', { projectId: f.projectId, trusted: true })).trust, 'trusted');
+  assert.equal(
+    (await f.act('writeFile', { ...session, path: 'src/a.ts', content: 'x\n', baseHash: file.hash })).hash,
+    'hash:x\n',
+  );
+  // The answer is kept: opening Code again stays trusted, and it can be taken back.
+  assert.equal((await f.act('openCode', { projectId: f.projectId })).trust, 'trusted');
+  assert.equal((await f.act('trustCode', { projectId: f.projectId, trusted: false })).trust, 'ask');
 });

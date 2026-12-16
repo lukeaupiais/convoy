@@ -1605,3 +1605,34 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+.code-trust h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+.code-trust code {
+  display: block;
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.code-trust p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.code-trust p.code-trust-agents {
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
+}
+.code-status .code-browse-only {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.code-status .code-browse-only:hover {
+  color: var(--color-text);
+}

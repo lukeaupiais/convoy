@@ -543,7 +543,7 @@ export function createCommandAuthorization({
       await projectId(command.projectId, 'project.write', command, actor);
       return;
     }
-    if (command.action === 'openCode') {
+    if (command.action === 'openCode' || command.action === 'trustCode') {
       await projectId(command.projectId, 'project.execute', command, actor);
       return;
     }
