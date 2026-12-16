@@ -699,6 +699,15 @@
   white-space: normal;
 }
 
+/* A Convoy plugin's row isn't a button: it is managed in Settings › Plugins. */
+span.code-ext-open {
+  display: flex;
+}
+
+.code-ext-text a.code-ext-publisher {
+  color: var(--color-teal);
+}
+
 .code-ext[aria-current='true'] > .code-ext-open {
   background: var(--color-surface-selected);
 }

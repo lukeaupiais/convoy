@@ -1076,6 +1076,7 @@ export function CodePage({
           ) : sidebar === 'extensions' ? (
             <ExtensionsView
               installed={installed}
+              plugins={codePlugins}
               selected={extensionTab}
               select={showExtension}
               actions={extensionActions}
