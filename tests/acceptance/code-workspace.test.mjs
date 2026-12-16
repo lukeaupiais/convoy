@@ -646,3 +646,19 @@ test('Code runs as you in a folder you trust, and only browses it until then', a
   assert.equal((await f.act('openCode', { projectId: f.projectId })).trust, 'trusted');
   assert.equal((await f.act('trustCode', { projectId: f.projectId, trusted: false })).trust, 'ask');
 });
+
+test('a person opens any of the project’s folders, and Code remembers the ones they opened', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const first = await f.act('openCode', { projectId: f.projectId });
+  assert.equal(first.runnerId, f.runner.id);
+  const other = await f.act('registerRunner', { name: 'Other', kind: 'local', repository: '/other' });
+  await assert.rejects(f.act('openCode', { projectId: f.projectId, runnerId: 'missing' }), /isn’t part of this project/);
+  const second = await f.act('openCode', { projectId: f.projectId, runnerId: other.id });
+  assert.notEqual(second.sessionId, first.sessionId);
+  assert.equal(second.runnerId, other.id);
+  assert.deepEqual(second.folders.map((folder) => folder.runnerId), [other.id, f.runner.id]);
+  // Without a folder, Code opens the one you had open last; picking the first again reuses its session.
+  assert.equal((await f.act('openCode', { projectId: f.projectId })).sessionId, second.sessionId);
+  assert.equal((await f.act('openCode', { projectId: f.projectId, runnerId: f.runner.id })).sessionId, first.sessionId);
+});

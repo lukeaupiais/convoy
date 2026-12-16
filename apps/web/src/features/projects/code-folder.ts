@@ -10,15 +10,22 @@ export const folderRunners = (state: RuntimeState, organizationId?: string) =>
 
 /**
  * The runner that works in a folder for a project: the one already on that folder gains
- * the project; otherwise this computer starts one there, as the agent setup does.
+ * the project; otherwise this computer, or the computer `environmentId` names, starts one
+ * there, as the agent setup does.
  */
 export async function runnerFor(
   state: RuntimeState,
   runners: Runner[],
   projectId: string,
   repository: string,
+  environmentId?: string,
+  accessMode?: Runner['accessMode'],
 ) {
-  const existing = runners.find((runner) => runner.repository === repository);
+  const existing = runners.find(
+    (runner) =>
+      runner.repository === repository &&
+      (environmentId === undefined || runner.environmentId === environmentId),
+  );
   if (existing?.projectIds.includes(projectId)) return existing.id;
   if (existing) {
     await command('updateRunner', {
@@ -34,12 +41,15 @@ export async function runnerFor(
     });
     return existing.id;
   }
-  const local = state.environments.find((value) => value.kind === 'local' && value.enabled);
+  const local =
+    environmentId ??
+    state.environments.find((value) => value.kind === 'local' && value.enabled)?.id;
   const created = await command('registerRunner', {
-    ...(local ? { environmentId: local.id } : { kind: 'local' as const }),
+    ...(local ? { environmentId: local } : { kind: 'local' as const }),
     name: repository.split(/[\\/]/).filter(Boolean).at(-1) ?? 'This computer',
     repository,
     projectIds: [projectId],
+    ...(accessMode ? { accessMode } : {}),
   });
   return created.result.id;
 }

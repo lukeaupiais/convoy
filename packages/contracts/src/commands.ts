@@ -783,7 +783,8 @@ export type RuntimeCommandInputMap = {
   };
   openTicketConversation: RequestIdentity & { ticketId: number };
   /** The caller's own workspace of a project's repository, created on first use and controlled by the calling client. */
-  openCode: { projectId: string };
+  /** Opens `runnerId`'s folder when given; otherwise the folder you had open. */
+  openCode: { projectId: string; runnerId?: string };
   trustCode: { projectId: string; trusted: boolean };
   /**
    * One folder of a code workspace, its root when `path` is left out. With `worktree` (a path
@@ -1375,8 +1376,10 @@ type RuntimeCommandKnownResults = {
     branch: string;
     /** The worktree's folder on its runner, for tools there that show a workspace (System view). */
     workspace: string;
-    /** The runner the folder is on, named as in Settings › Environments. */
-    runnerName: string;
+    /** The runner the folder is on. */
+    runnerId: string;
+    /** Folders you opened in this project, latest first. */
+    folders: { runnerId: string; path: string }[];
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
     /**

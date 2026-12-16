@@ -1,10 +1,18 @@
 import { Blocks, CircleX, Files, Globe, Search, TriangleAlert, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { command, type BranchSync, type CodeTrust } from '../../shared/api/runtime';
+import {
+  command,
+  type BranchSync,
+  type CodeTrust,
+  type RuntimeState,
+} from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { confirmAction } from '../../shared/ui/ConfirmDialog';
 import { TrustDialog } from './TrustDialog';
+import { OpenCode, type RecentFolder } from './OpenCode';
+import { FolderPicker } from './FolderPicker';
+import { createPortal } from 'react-dom';
 import { BranchMenu, type AgentBranch, type Viewed, type Worktree } from './BranchMenu';
 import { Breadcrumbs } from './Breadcrumbs';
 import { CodeEditor, type Cursor } from './CodeEditor';
@@ -83,15 +91,38 @@ function tabOf(path: string, file: { text: string; hash: string }): Tab {
 export function CodePage({
   projectId,
   runtimeAvailable,
+  state,
 }: {
   projectId: string;
   runtimeAvailable: boolean;
+  state?: RuntimeState;
 }) {
+  // The folder you picked to open; until then, the one you had open last.
+  const [folderId, setFolderId] = useState<string>();
+  // Open code shows when the project has no folder yet, or when you ask for another one.
+  const [choosing, setChoosing] = useState(false);
+  const [recent, setRecent] = useState<RecentFolder[]>([]);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('code-context-slot')), []);
+  const computer = (runnerId: string) => {
+    const runner = state?.runners.find((value) => value.id === runnerId);
+    return (
+      state?.environments.find((value) => value.id === runner?.environmentId)?.name ??
+      runner?.name ??
+      ''
+    );
+  };
+  function openFolder(runnerId: string) {
+    setChoosing(false);
+    setFolderId(runnerId);
+    setWorkspace(undefined);
+    setViewing(undefined);
+  }
   const [workspace, setWorkspace] = useState<{
+    runnerId: string;
     sessionId: string;
     branch: string;
     folder: string;
-    runnerName: string;
     trust: CodeTrust;
   }>();
   // "Trust this folder?" shows once a visit; Browse only keeps it closed until asked again.
@@ -269,7 +300,10 @@ export function CodePage({
 
   // Opening Code provisions the person's worktree the first time, then takes its control lease.
   async function open() {
-    const opened = (await command('openCode', { projectId })).result;
+    const opened = (
+      await command('openCode', { projectId, ...(folderId ? { runnerId: folderId } : {}) })
+    ).result;
+    setRecent(opened.folders);
     setWorkspace((current) =>
       current?.sessionId === opened.sessionId &&
       current.branch === opened.branch &&
@@ -277,10 +311,10 @@ export function CodePage({
       current.trust === opened.trust
         ? current
         : {
+            runnerId: opened.runnerId,
             sessionId: opened.sessionId,
             branch: opened.branch,
             folder: opened.workspace,
-            runnerName: opened.runnerName,
             trust: opened.trust,
           },
     );
@@ -327,12 +361,17 @@ export function CodePage({
       if (!live) return;
       setChanges(parseChanges(review.status));
       setSync(review.sync);
-    })().catch((caught) => live && setError(errorMessage(caught)));
+    })().catch((caught) => {
+      if (!live) return;
+      // A project with no folder yet starts at Open code, as VS Code's welcome page.
+      if (/no runner with its repository/.test(errorMessage(caught))) setChoosing(true);
+      else setError(errorMessage(caught));
+    });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, runtimeAvailable, viewing]);
+  }, [projectId, runtimeAvailable, viewing, folderId]);
   async function switchBranch(next?: Viewed) {
     if (next?.key === viewing?.key) return;
     if (
@@ -846,8 +885,35 @@ export function CodePage({
       ? catalog.find((value) => value.id === extensionTab)
       : undefined;
   const extensionTabFor = catalog.find((value) => value.id === extensionTab);
+  const picker =
+    slot &&
+    workspace &&
+    createPortal(
+      <FolderPicker
+        current={{ runnerId: workspace.runnerId, path: workspace.folder }}
+        computer={computer}
+        folders={recent}
+        open={openFolder}
+        openOther={() => setChoosing(true)}
+      />,
+      slot,
+    );
+  if (choosing && state)
+    return (
+      <div className="code-page">
+        <OpenCode
+          state={state}
+          projectId={projectId}
+          recent={recent}
+          computer={computer}
+          open={openFolder}
+          cancel={workspace ? () => setChoosing(false) : undefined}
+        />
+      </div>
+    );
   return (
     <div className="code-page">
+      {picker}
       <div className="code-work">
         <div className="code-activity" role="tablist" aria-label="Views">
           <button
@@ -1191,12 +1257,17 @@ ${tab?.draft ?? ''}`}
       {workspace && browsing && asking && (
         <TrustDialog
           folder={workspace.folder}
-          runnerName={workspace.runnerName}
+          computer={computer(workspace.runnerId)}
           trust={() => void trustFolder().catch((caught) => setError(errorMessage(caught)))}
           browse={() => setAsking(false)}
         />
       )}
       <footer className="code-status">
+        {workspace?.trust === 'contained' && (
+          <span title="This runner only runs code in a sandbox, so the terminal has no network. Give it full computer access in Settings › Environments to run Code as you.">
+            Sandboxed
+          </span>
+        )}
         {browsing && (
           <button
             className="code-browse-only"
