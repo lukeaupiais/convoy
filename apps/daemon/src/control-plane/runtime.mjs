@@ -3025,7 +3025,6 @@ export async function createRuntime({
     if (
       [
         'exportSkill',
-        'publishExtension',
         'publishProfile',
         'publishSkill',
         'setToolEnabled',

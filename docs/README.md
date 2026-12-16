@@ -33,7 +33,7 @@ rules and ownership. Source READMEs describe the boundaries within each director
 - [Provider boundary](architecture/provider-boundary.md)
 - [Prompt caching](architecture/prompt-caching.md)
 - [Tool and approval contract](architecture/tool-harness.md)
-- [Declarative extensions](architecture/extensions.md)
+- [Plugins as agent tools](architecture/extensions.md)
 - [Wiki foundation](architecture/wiki-foundation.md)
 - [Wiki reading and authoring interface](architecture/wiki-interface.md)
 

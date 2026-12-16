@@ -4,7 +4,6 @@ import {mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createCapabilities,parseSkill} from '../../apps/daemon/src/modules/library/capabilities.mjs';
-import {parseExtensionManifest} from '../../apps/daemon/src/modules/library/extensions.mjs';
 import {createRuntime} from '../../apps/daemon/src/bootstrap/runtime-factory.mjs';
 import {validateToolCall} from '../../apps/daemon/src/modules/library/tool-registry.mjs';
 
@@ -63,30 +62,11 @@ test('project defaults affect only newly pinned sessions; stale default updates 
   assert.throws(()=>c.command({action:'setProjectProfile',projectId:'p',expected:ref,profile:null}),/changed/);
 });
 
-test('reviewed runner extensions are immutable, bounded, and profile-pinned',()=>{
-  const manifest={id:'review-mcp',kind:'mcp',revision:'sha256:1234',execution:{location:'runner',adapter:'mcp-stdio'},tools:[{id:'review.findings',name:'review_findings',description:'Read findings from the reviewed server.',approval:'ask',inputSchema:{type:'object',properties:{path:{type:'string'}},required:['path'],additionalProperties:false}}]};
-  const parsed=parseExtensionManifest(manifest);assert.equal(parsed.execution.location,'runner');
-  assert.throws(()=>parseExtensionManifest({...manifest,endpoint:'https://unsafe'}),/Unsupported/);
-  assert.throws(()=>parseExtensionManifest({...manifest,execution:{location:'daemon',adapter:'mcp-stdio'}}),/runner/);
-  const {c,state}=catalog();const published=c.command({action:'publishExtension',manifest,trusted:true});
-  assert.equal(c.command({action:'publishExtension',manifest,trusted:true}).hash,published.hash);
-  assert.throws(()=>c.command({action:'publishExtension',manifest:{...manifest,tools:[...manifest.tools,{...manifest.tools[0],id:'other'}]},trusted:true}),/already exists/);
-  const profile=c.command({action:'publishProfile',id:'with-extension',name:'With extension',tools:[],skills:[],extensions:[{id:published.id,revision:published.revision,hash:published.hash}]});
-  const session={};c.pin(session,profile);assert.deepEqual(session.capabilityProfile.extensions,[{id:published.id,revision:published.revision,hash:published.hash}]);
-  assert.equal(state.extensions.length,1);
-});
-
-test('a pinned extension is visible only on a workspace runner with its reviewed adapter',()=>{
-  const manifest={id:'review-mcp',kind:'mcp',revision:'sha256:5678',execution:{location:'runner',adapter:'mcp-stdio'},tools:[{id:'review.findings',name:'review_findings',description:'Read reviewed findings.',approval:'ask',inputSchema:{type:'object',properties:{path:{type:'string'}},required:['path'],additionalProperties:false}}]};
-  const {c,state}=catalog();const extension=c.command({action:'publishExtension',manifest,trusted:true});
-  const profile=c.command({action:'publishProfile',id:'extension-runner',name:'Extension runner',tools:[],skills:[],extensions:[{id:extension.id,revision:extension.revision,hash:extension.hash}]});
-  const session={workspace:{path:'/work'},runnerId:'runner'};c.pin(session,profile);
-  state.runners.push({id:'runner',capabilities:{tools:[],extensionAdapters:[]}});
-  assert.match(c.preview(session).tools.find(t=>t.name==='review_findings').reason,/not installed/);
-  state.runners[0].capabilities.extensionAdapters.push('mcp-stdio');
-  assert(c.preview(session).tools.find(t=>t.name==='review_findings').available);
-  assert.throws(()=>c.validate(session,null,'review_findings',{path:1}),/Invalid extension/);
-  assert.equal(c.extensionTool(session,null,'review_findings').extension.adapter,'mcp-stdio');
+test('runner extension manifests and their profile pins from before plugins are dropped',()=>{
+  const state={sessions:{},projects:[],runners:[],extensions:[{id:'review-mcp',revision:'v1'}],capabilityProfiles:[{id:'old',version:1,tools:[],skills:[],extensions:[{id:'review-mcp',revision:'v1',hash:'h'}]}]};
+  const c=createCapabilities({state});
+  assert.equal('extensions' in state,false);assert.equal('extensions' in state.capabilityProfiles[0],false);
+  assert.equal('extensions' in c.snapshot(),false);
 });
 
 test("an enabled plugin's MCP tools reach sessions on its runner; read-only tools run without asking",()=>{
@@ -95,7 +75,7 @@ test("an enabled plugin's MCP tools reach sessions on its runner; read-only tool
     linear:{tools:[{name:'list_issues',description:'List',annotations:{readOnlyHint:true},inputSchema:{$schema:'https://json-schema.org/draft/2020-12/schema',type:'object',properties:{q:{type:'string',format:'x-custom'}}}},{name:'create_issue',inputSchema:{type:'object'},_meta:{ui:{resourceUri:'ui://linear/issue'}}},{name:'refresh',_meta:{ui:{visibility:['app']}}}]},
     broken:{error:'ENOENT'}}}];
   const session={workspace:{path:'/work'},runnerId:'runner'};
-  state.runners.push({id:'runner',capabilities:{tools:[],extensionAdapters:[]}});
+  state.runners.push({id:'runner',capabilities:{tools:[]}});
   const tools=c.preview(session).tools.filter(t=>t.name.startsWith('linear__'));
   assert.deepEqual(tools.map(t=>[t.name,t.available,t.approval]),[['linear__list_issues',true,'none'],['linear__create_issue',true,'ask']]);
   c.validate(session,null,'linear__list_issues',{q:'bug'});
@@ -108,7 +88,7 @@ test("an enabled plugin's MCP tools reach sessions on its runner; read-only tool
 
 test("a plugin's remote sign-in server reaches sessions on every runner; its local servers stay on its own",()=>{
   const {c,state}=catalog();
-  state.runners.push({id:'host',capabilities:{tools:[],extensionAdapters:[]}},{id:'other',capabilities:{tools:[],extensionAdapters:[]}});
+  state.runners.push({id:'host',capabilities:{tools:[]}},{id:'other',capabilities:{tools:[]}});
   state.plugins=[{id:'pg',name:'gmail',organizationId:'personal',runnerId:'host',enabled:true,digest:'e'.repeat(64),
     remoteServers:{gmail:{url:'https://gmailmcp.googleapis.com/mcp/v1'}},
     mcpTools:{gmail:{tools:[{name:'search',inputSchema:{type:'object'}}]},local:{tools:[{name:'scan',inputSchema:{type:'object'}}]}}}];
@@ -122,7 +102,7 @@ test("a plugin's remote sign-in server reaches sessions on every runner; its loc
 
 test("a workflow agent with no folder reads a remote sign-in server; writing needs a read-write step",()=>{
   const {c,state}=catalog();
-  state.runners.push({id:'host',capabilities:{tools:[],extensionAdapters:[]}});
+  state.runners.push({id:'host',capabilities:{tools:[]}});
   state.plugins=[{id:'pg',name:'gmail',organizationId:'personal',runnerId:'host',enabled:true,digest:'e'.repeat(64),
     remoteServers:{gmail:{url:'https://gmailmcp.googleapis.com/mcp/v1'}},
     mcpTools:{gmail:{tools:[{name:'search_threads',inputSchema:{type:'object'},annotations:{readOnlyHint:true}},{name:'send_message',inputSchema:{type:'object'}}]}}}];

@@ -422,10 +422,6 @@ const runnerContracts = {
     required: ['workspace', 'name', 'args'],
     optional: ['operationId', 'accessMode', 'execution', 'executionProfile', 'workingDirectory', 'secretEnv'],
   },
-  extension: {
-    required: ['workspace', 'extension', 'adapter', 'tool', 'args'],
-    optional: ['operationId', 'workingDirectory', 'accessMode', 'execution', 'executionProfile'],
-  },
   command_start: {
     required: ['workspace', 'command', 'launchId'],
     optional: [
@@ -1107,23 +1103,6 @@ export function validateRunnerRequest(request) {
       Array.isArray(request.args))
   )
     throw new Error('Invalid runner tool request.');
-  if (request.action === 'extension') {
-    if (
-      !request.extension ||
-      typeof request.extension !== 'object' ||
-      Array.isArray(request.extension) ||
-      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.extension.id) ||
-      typeof request.extension.revision !== 'string' ||
-      typeof request.extension.hash !== 'string' ||
-      !/^[a-z0-9]+(?:-[a-z0-9-]*[a-z0-9])?$/.test(request.adapter) ||
-      typeof request.tool !== 'string' ||
-      !request.tool ||
-      !request.args ||
-      typeof request.args !== 'object' ||
-      Array.isArray(request.args)
-    )
-      throw new Error('Invalid extension request.');
-  }
   if(request.workingDirectory!==undefined && (typeof request.workingDirectory!=='string'||request.workingDirectory.length>500||isAbsolute(request.workingDirectory)||/[\\\x00-\x1f]/.test(request.workingDirectory)||(request.workingDirectory&&request.workingDirectory.split('/').some(part=>!part||['.','..'].includes(part)))))throw new Error('Invalid session working directory.');
   return request;
 }
@@ -1132,7 +1111,6 @@ export async function executeRunner(
   signal,
   supervisor,
   terminals,
-  extensionAdapters,
 ) {
   validateRunnerRequest(request);
   validateExecutionDescriptor(request);
@@ -1140,7 +1118,6 @@ export async function executeRunner(
     return bindInspection(request.workspace, request.binding);
   await assertInspectionBinding(request);
   const { action } = request;
-  extensionAdapters ??= {};
   if (action === 'probe') {
     const accessMode = executionAccess(request.accessMode);
     const root = await repositoryCheckout(git, request.repository, signal);
@@ -1263,7 +1240,6 @@ export async function executeRunner(
       accessMode,
       // Contained commands can have internet, or reach only approved sites.
       sandboxNetwork: shell ? ['host', 'allowlist'] : [],
-      extensionAdapters: Object.keys(extensionAdapters).sort(),
     };
   }
   if (action === 'provision') {
@@ -1486,21 +1462,6 @@ export async function executeRunner(
       truncated: changes.stopped || diff.stopped,
       sync: await branchSync(git, root, signal),
     };
-  }
-  if (action === 'extension') {
-    const adapter = extensionAdapters[request.adapter];
-    if (typeof adapter !== 'function')
-      throw new Error('The pinned extension adapter is not installed on this runner.');
-    // The adapter receives only the immutable revision, workspace, tool and
-    // validated arguments; it never receives daemon/provider credentials.
-    return adapter({
-      extension: structuredClone(request.extension),
-      tool: request.tool,
-      args: structuredClone(request.args),
-      workspace: root,
-      workingDirectory: workingRoot,
-      signal,
-    });
   }
   const { name, args } = request;
   if (name === 'read_file') return readPage(workingRoot, args);

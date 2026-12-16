@@ -113,7 +113,7 @@ test('a revoked captured source does not prevent previewing other healthy skills
 });
 test('an explicitly empty organization context never acts as an unscoped library catalogue',()=>{
  const state={sessions:{},projects:[],runners:[]};const capabilities=createCapabilities({state});capabilities.command({action:'publishSkill',organizationId:'north',files:{'SKILL.md':'---\nname: private-record\ndescription: Organization instructions\n---\nSecret'},trusted:true});capabilities.command({action:'publishProfile',organizationId:'north',id:'private-profile',name:'Private',tools:[],skills:[{name:'private-record',version:1}]});
- assert.equal(capabilities.snapshot().skills.length,1);const empty=capabilities.snapshot({organizationId:undefined,projectIds:[]});assert.deepEqual(empty.skills,[]);assert.deepEqual(empty.profiles,[]);assert.deepEqual(empty.extensions,[]);assert.deepEqual(empty.projectProfiles,{});assert.deepEqual(empty.disabledTools,[]);
+ assert.equal(capabilities.snapshot().skills.length,1);const empty=capabilities.snapshot({organizationId:undefined,projectIds:[]});assert.deepEqual(empty.skills,[]);assert.deepEqual(empty.profiles,[]);assert.deepEqual(empty.projectProfiles,{});assert.deepEqual(empty.disabledTools,[]);
 });
 test('provisioned copies retain snapshot provenance and cannot widen source visibility',()=>{
  const {domain,root}=setup();observe(domain,root);const original=domain.catalogue(scope).sources[0];const snapshot=domain.capture(original.id,original.instances[0].id,original.instances[0].digest,scope);

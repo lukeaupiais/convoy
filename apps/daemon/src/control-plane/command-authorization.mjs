@@ -464,7 +464,6 @@ export function createCommandAuthorization({
     if (
       [
         'exportSkill',
-        'publishExtension',
         'publishProfile',
         'publishSkill',
         'setToolEnabled',

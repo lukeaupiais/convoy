@@ -87,14 +87,6 @@ export type WorkerRequest =
           | 'start_command';
         args: Record<string, unknown>;
       })
-  | (WorkspaceRequest & {
-      action: 'extension';
-      workingDirectory?: string;
-      extension: { id: string; revision: string; hash: string };
-      adapter: string;
-      tool: string;
-      args: Record<string, unknown>;
-    })
   | (WorkspaceRequest &
       ExecutionAccess & {
         action: 'command_start';

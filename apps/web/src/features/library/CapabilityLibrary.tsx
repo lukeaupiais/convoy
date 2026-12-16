@@ -310,8 +310,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
   const [initialProfile, setInitialProfile] = useState('');
   const [customId, setCustomId] = useState(false);
   const [toolQuery, setToolQuery] = useState('');
-  const [browsing, setBrowsing] = useState({ tools: false, skills: false, extensions: false });
-  const [extensions, setExtensions] = useState<CapabilityProfile['extensions']>([]);
+  const [browsing, setBrowsing] = useState({ tools: false, skills: false });
   useEffect(() => {
     setProfileEditorOpen(false);
     setSkills([]);
@@ -327,7 +326,6 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     tools,
     skills,
     skillSelections,
-    extensions,
   });
   const profileDirty = profileDraft !== initialProfile;
   const unsavedDraft = profileEditorOpen && profileDirty;
@@ -393,7 +391,7 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     setError('');
     setCustomId(false);
     setToolQuery('');
-    setBrowsing({ tools: false, skills: false, extensions: false });
+    setBrowsing({ tools: false, skills: false });
     setInitialProfile(
       JSON.stringify({
         profileId: p?.id ?? '',
@@ -403,7 +401,6 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
         tools: p?.tools.map((t) => t.id) ?? [],
         skills: p?.skills.map((s) => `${s.name}@${s.version}`) ?? [],
         skillSelections: p?.skillSelections ?? [],
-        extensions: p?.extensions ?? [],
       }),
     );
     setProfileEditorOpen(true);
@@ -415,7 +412,6 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
     setTools(p?.tools.map((t) => t.id) ?? []);
     setSkills(p?.skills.map((s) => `${s.name}@${s.version}`) ?? []);
     setSkillSelections(p?.skillSelections ?? []);
-    setExtensions(p?.extensions ?? []);
   }
 
   return (
@@ -468,8 +464,6 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                     <span className="library-description">
                       {countLabel(p.tools.length, 'tool')} ·{' '}
                       {countLabel(p.skills.length + (p.skillSelections?.length ?? 0), 'skill')}
-                      {p.extensions.length > 0 &&
-                        ` · ${countLabel(p.extensions.length, 'extension')}`}
                     </span>
                   </button>
                   <Menu label={`Actions for ${p.name}`} className="profile-row-menu">
@@ -549,7 +543,6 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                   knowledge,
                   baseVersion,
                   tools,
-                  extensions,
                   skillSelections,
                   skills: skills.map((v) => {
                     const i = v.lastIndexOf('@');
@@ -672,127 +665,6 @@ export function AgentSettings({ state }: { state: RuntimeState }) {
                         </label>
                       ))}
                   </div>
-                </div>
-              </details>
-              <details className="disclosure profile-section">
-                <summary>
-                  Runner extensions <span>{extensions.length} selected</span>
-                </summary>
-                <div>
-                  {data.extensions.length > 0 && (
-                    <div className="capability-section-actions">
-                      <button
-                        type="button"
-                        className="secondary"
-                        aria-label={
-                          browsing.extensions
-                            ? 'Done adding runner extensions'
-                            : 'Add runner extensions'
-                        }
-                        aria-expanded={browsing.extensions}
-                        onClick={() =>
-                          setBrowsing((current) => ({
-                            ...current,
-                            extensions: !current.extensions,
-                          }))
-                        }
-                      >
-                        {browsing.extensions ? 'Done' : 'Add'}
-                      </button>
-                    </div>
-                  )}
-                  {!extensions.length && data.extensions.length > 0 && !browsing.extensions && (
-                    <p className="muted">None chosen.</p>
-                  )}
-                  {!data.extensions.length && (
-                    <p>None added yet. Add them in Integrations, under Plugins &amp; MCP.</p>
-                  )}
-                  {[...new Set(data.extensions.map((extension) => extension.id))]
-                    .filter((id) => browsing.extensions || extensions.some((pin) => pin.id === id))
-                    .sort(
-                      (a, b) =>
-                        Number(extensions.some((pin) => pin.id === b)) -
-                        Number(extensions.some((pin) => pin.id === a)),
-                    )
-                    .map((id) => {
-                      const revisions = data.extensions.filter((extension) => extension.id === id);
-                      const pin = extensions.find((value) => value.id === id);
-                      const chosen = revisions.find(
-                        (extension) =>
-                          extension.revision === pin?.revision && extension.hash === pin.hash,
-                      );
-                      const fallback = revisions.at(-1)!;
-                      return (
-                        <div className="profile-choice" key={id}>
-                          <label className="capability-check">
-                            <input
-                              type="checkbox"
-                              checked={!!pin}
-                              onChange={(event) =>
-                                setExtensions((current) =>
-                                  event.target.checked
-                                    ? [
-                                        ...current.filter((value) => value.id !== id),
-                                        { id, revision: fallback.revision, hash: fallback.hash },
-                                      ]
-                                    : current.filter((value) => value.id !== id),
-                                )
-                              }
-                            />
-                            {id}
-                          </label>
-                          <details>
-                            <summary>Version{pin ? ` · ${pin.revision}` : ''}</summary>
-                            <Select
-                              aria-label={`Version of ${id}`}
-                              disabled={!pin}
-                              value={chosen ? `${chosen.revision}@${chosen.hash}` : ''}
-                              onChange={(event) => {
-                                const revision = revisions.find(
-                                  (value) =>
-                                    `${value.revision}@${value.hash}` === event.target.value,
-                                );
-                                if (revision)
-                                  setExtensions((current) => [
-                                    ...current.filter((value) => value.id !== id),
-                                    { id, revision: revision.revision, hash: revision.hash },
-                                  ]);
-                              }}
-                            >
-                              {!chosen && (
-                                <option value="">
-                                  {pin
-                                    ? `Version ${pin.revision} isn’t available`
-                                    : 'Choose a version'}
-                                </option>
-                              )}
-                              {revisions.map((revision) => (
-                                <option
-                                  key={`${revision.revision}@${revision.hash}`}
-                                  value={`${revision.revision}@${revision.hash}`}
-                                >
-                                  {revision.revision}
-                                </option>
-                              ))}
-                            </Select>
-                          </details>
-                        </div>
-                      );
-                    })}
-                  {extensions
-                    .filter((pin) => !data.extensions.some((extension) => extension.id === pin.id))
-                    .map((pin) => (
-                      <label className="capability-check" key={`${pin.id}@${pin.revision}`}>
-                        <input
-                          type="checkbox"
-                          checked
-                          onChange={() =>
-                            setExtensions((current) => current.filter((value) => value !== pin))
-                          }
-                        />
-                        {pin.id} · Unavailable revision {pin.revision}
-                      </label>
-                    ))}
                 </div>
               </details>
               <details className="disclosure profile-section">
