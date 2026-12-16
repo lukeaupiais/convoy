@@ -1,4 +1,4 @@
-import { Blocks, CircleX, Files, Globe, Search, TriangleAlert, X } from 'lucide-react';
+import { Blocks, CircleX, Files, Globe, Network, Search, TriangleAlert, X } from 'lucide-react';
 import type { Extension as EditorExtension } from '@codemirror/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -26,7 +26,7 @@ import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
 import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
-import { SystemPane } from './SystemPane';
+import { SystemPane, type PluginViewSource } from './SystemPane';
 import { QuickInput } from './QuickInput';
 import { SearchView } from './SearchView';
 import { SettingsPage } from './SettingsPage';
@@ -293,6 +293,40 @@ export function CodePage({
   const [appPreview, setAppPreview] = useState<LocalAddress>();
   // The System view: the workspace's system viewer beside the code, following the cursor.
   const [systemView, setSystemView] = useState(false);
+  // A view a plugin serves, shown in the same place as the System view.
+  const [pluginView, setPluginView] = useState<PluginViewSource>();
+  const pluginViews = useMemo(
+    () =>
+      codePlugins.flatMap((plugin) =>
+        plugin.views.map((view) => ({
+          pluginId: plugin.pluginId,
+          view: view.id,
+          title: view.title,
+          name: plugin.name,
+          label: `${plugin.name}: ${view.title}`,
+        })),
+      ),
+    [codePlugins],
+  );
+  function togglePluginView(source: PluginViewSource) {
+    setSystemView(false);
+    setPluginView((shown) =>
+      shown?.pluginId === source.pluginId && shown.view === source.view ? undefined : source,
+    );
+  }
+  // Each plugin view is also a palette command, "DeepThought: Open System".
+  useEffect(() => {
+    const removers = pluginViews.map((source) =>
+      registerCodeCommand({
+        id: `plugin.${source.pluginId}.view.${source.view}`,
+        title: `Open ${source.title}`,
+        category: source.name,
+        run: () => togglePluginView(source),
+      }),
+    );
+    return () => removers.forEach((remove) => remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pluginViews]);
   const [notice, setNotice] = useState<number>();
   const [saves, setSaves] = useState(0);
   // Quick Open's text while it is open: '' for files, '>' commands, ':' a line.
@@ -852,7 +886,10 @@ export function CodePage({
         id: 'workbench.systemView',
         title: 'Toggle System View',
         category: 'View',
-        run: () => setSystemView((shown) => !shown),
+        run: () => {
+          setPluginView(undefined);
+          setSystemView((shown) => !shown);
+        },
       }),
       registerCodeCommand({
         id: 'workbench.colorTheme',
@@ -948,6 +985,25 @@ export function CodePage({
           >
             <Blocks size={20} />
           </button>
+          {!viewing && pluginViews.length > 0 && (
+            <div className="code-activity-plugins">
+              {pluginViews.map((source) => {
+                const shown =
+                  pluginView?.pluginId === source.pluginId && pluginView.view === source.view;
+                return (
+                  <button
+                    key={`${source.pluginId}:${source.view}`}
+                    aria-pressed={shown}
+                    aria-label={source.label}
+                    title={source.label}
+                    onClick={() => togglePluginView(source)}
+                  >
+                    <Network size={20} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
         <nav
           className={sidebar === 'files' ? 'code-explorer' : `code-explorer is-${sidebar}`}
@@ -1180,6 +1236,16 @@ ${tab?.draft ?? ''}`}
                 open={showPreview}
                 openInTab={openInTab}
                 close={() => setAppPreview(undefined)}
+              />
+            )}
+            {pluginView && !viewing && (
+              <SystemPane
+                source={pluginView}
+                workspace={workspace?.folder}
+                at={tab && cursor ? { path: tab.path, line: cursor.line } : undefined}
+                withControl={withControl}
+                openFile={showInTree}
+                close={() => setPluginView(undefined)}
               />
             )}
             {systemView && !viewing && (

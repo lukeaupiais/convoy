@@ -9,19 +9,25 @@ import {
   systemViewPath,
 } from './system-view';
 
+/** A view a plugin serves beside the code (extensions.dev.convoy.code.views). */
+export type PluginViewSource = { pluginId: string; view: string; title: string };
+
 /**
  * The System view beside the code: the system viewer the runner's owner runs beside the
- * runner, declared as its `system-view` service. It is served from an origin of its own as
- * an app preview is, but works for contained workspaces too. Clicking code in it opens the
- * file here, and it follows the editor's cursor.
+ * runner, declared as its `system-view` service, or a view a plugin serves, which Convoy
+ * starts itself. It is served from an origin of its own as an app preview is. A viewer that
+ * speaks the System view messages opens files here when clicked and follows the cursor.
  */
 export function SystemPane({
+  source,
   workspace,
   at,
   withControl,
   openFile,
   close,
 }: {
+  /** A plugin's view; without it, the runner's `system-view` service. */
+  source?: PluginViewSource;
   /** The workspace's folder on its runner: the viewer shows that repository's system. */
   workspace?: string;
   /** The open file and the cursor's line, which the picture follows. */
@@ -52,11 +58,17 @@ export function SystemPane({
     setSilent(false);
     control
       .current((sessionId) =>
-        command('openService', {
-          sessionId,
-          service: SYSTEM_VIEW_SERVICE,
-          path: systemViewPath(window.location.origin, workspace),
-        }),
+        source
+          ? command('openPluginView', {
+              sessionId,
+              pluginId: source.pluginId,
+              view: source.view,
+            })
+          : command('openService', {
+              sessionId,
+              service: SYSTEM_VIEW_SERVICE,
+              path: systemViewPath(window.location.origin, workspace),
+            }),
       )
       .then(({ result }) => {
         if (!live) return;
@@ -67,13 +79,13 @@ export function SystemPane({
     return () => {
       live = false;
     };
-  }, [workspace, load]);
-  // A viewer that never says it is ready isn't running on that port.
+  }, [workspace, load, source?.pluginId, source?.view]);
+  // A declared viewer that never says it is ready isn't running on that port.
   useEffect(() => {
-    if (!origin || ready) return;
+    if (!origin || ready || source) return;
     const timer = setTimeout(() => setSilent(true), 5000);
     return () => clearTimeout(timer);
-  }, [origin, ready]);
+  }, [origin, ready, source]);
   const tell = (path: string, line: number) =>
     frame.current?.contentWindow?.postMessage(cursorMessage(path, line), origin);
   useEffect(() => {
@@ -95,22 +107,23 @@ export function SystemPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, at?.path, at?.line]);
 
+  const title = source?.title ?? 'System';
   return (
-    <section className="code-preview" aria-label="System view">
+    <section className="code-preview" aria-label={`${title} view`}>
       <div className="code-tabs" role="tablist">
         <div className="code-tab" role="tab" aria-selected="true">
           <span className="code-preview-title">
             <Network size={13} />
-            System
+            {title}
           </span>
           <button
             className="code-tab-close"
-            aria-label="Reload System view"
+            aria-label={`Reload ${title} view`}
             onClick={() => setLoad((n) => n + 1)}
           >
             <RotateCw size={13} />
           </button>
-          <button className="code-tab-close" aria-label="Close System view" onClick={close}>
+          <button className="code-tab-close" aria-label={`Close ${title} view`} onClick={close}>
             <X size={13} />
           </button>
         </div>
@@ -134,7 +147,7 @@ export function SystemPane({
               key={entry}
               ref={frame}
               className="code-preview-frame"
-              title="System view"
+              title={`${title} view`}
               src={entry}
             />
           )}

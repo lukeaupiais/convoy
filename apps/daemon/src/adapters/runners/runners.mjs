@@ -143,10 +143,10 @@ export function createRunners({
   }
   const isCommandTool = (request) =>
     request.action === 'tool' && ['shell', 'start_command'].includes(request.name);
-  // Input, preview, service and language server requests come often, so SSH runners reuse
+  // Input, preview, service, plugin view and language server requests come often, so SSH runners reuse
   // the workspace's worker connection, which also keeps its language servers alive.
   const isCommandControl = (request) =>
-    ['command_input', 'preview_fetch', 'service_fetch'].includes(request.action) ||
+    ['command_input', 'preview_fetch', 'service_fetch', 'plugin_view'].includes(request.action) ||
     request.action.startsWith('language_');
   const isTerminal = (request) =>
     [
@@ -168,6 +168,7 @@ export function createRunners({
         'terminal_start',
         'preview_fetch',
         'language_start',
+        'plugin_view',
       ].includes(
         request.action,
       )

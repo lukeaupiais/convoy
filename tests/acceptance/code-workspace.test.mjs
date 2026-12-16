@@ -34,6 +34,10 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
       }
       if (request.action === 'preview_fetch' || request.action === 'service_fetch')
         return { status: 200, headers: [], body: '' };
+      if (request.action === 'plugin_view')
+        return request.operation === 'start'
+          ? { port: 41234, path: '/embedded/index.html', title: 'System' }
+          : { status: 200, headers: [], body: '' };
       if (request.action === 'push')
         return { sync: { upstream: 'origin/convoy/code-x', ahead: 0, behind: 0 } };
       if (request.action === 'data') return { asked: request.request };
@@ -95,7 +99,7 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
         name: 'graph', format: 'claude', skills: [], commands: [], agents: [], mcpServers: {}, hooks: [], skipped: [],
         hasExecutables: false, diagnostics: [], convoy: {}, digest,
         lspServers: { graph: { command: 'graph-lsp', args: [], extensionToLanguage: { '.py': 'python' } } },
-        code: { views: [], commands: [] },
+        code: { views: [{ id: 'system', title: 'System', command: ['graph', 'view', '--port', '${port}'], path: '/embedded/index.html' }], commands: [] },
       };
       return { status: 'installed', path: `/plugins/graph/${digest}`, record };
     },
@@ -327,7 +331,13 @@ test('a plugin on the folder’s runner adds its language server to Code until i
   const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
   const opened = await f.act('openCode', { projectId: f.projectId });
   assert.deepEqual(opened.plugins, [
-    { pluginId: plugin.id, name: 'graph', views: [], commands: [], languageServers: [{ name: 'graph', extensionToLanguage: { '.py': 'python' } }] },
+    {
+      pluginId: plugin.id,
+      name: 'graph',
+      views: [{ id: 'system', title: 'System' }],
+      commands: [],
+      languageServers: [{ name: 'graph', extensionToLanguage: { '.py': 'python' } }],
+    },
   ]);
   const { sessionId } = opened;
   await f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } });
@@ -549,6 +559,36 @@ test('a contained workspace opens a service the runner declares, for the person 
   assert.equal(fetched.service, 'system-view');
   assert.equal(fetched.accessMode, undefined);
   assert.equal(fetched.workspace, '/fixture');
+});
+
+test('a plugin’s view starts on the folder’s runner and is served to the person controlling Code', async (t) => {
+  const opened = [];
+  const previews = {
+    open: async (input) => (opened.push(input), { origin: 'http://127.0.0.1:3', url: 'http://127.0.0.1:3/x' }),
+  };
+  const f = await fixture({ previews });
+  t.after(() => f.runtime.close());
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
+  await f.act('updateRunner', { ...f.runner, runnerId: f.runner.id, accessMode: 'trusted' });
+  const session = { sessionId: (await f.act('openCode', { projectId: f.projectId })).sessionId };
+  // A view runs as you, so only once you trust the folder.
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' }), /Trust this folder/);
+  await f.act('trustCode', { projectId: f.projectId, trusted: true });
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'other' }), /no such view/);
+  const view = await f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' });
+  assert.deepEqual(view, { origin: 'http://127.0.0.1:3', url: 'http://127.0.0.1:3/x', title: 'System' });
+  const start = f.requests.find((r) => r.action === 'plugin_view');
+  assert.deepEqual({ operation: start.operation, plugin: start.plugin, accessMode: start.accessMode }, {
+    operation: 'start',
+    plugin: { name: 'graph', digest: 'a'.repeat(64), view: 'system' },
+    accessMode: 'trusted',
+  });
+  assert.equal(opened[0].key, `${session.sessionId}:plugin:${plugin.id}:system`);
+  assert.equal(opened[0].path, '/embedded/index.html');
+  await opened[0].forward({ method: 'GET', path: '/', headers: {} });
+  assert.equal(f.requests.findLast((r) => r.action === 'plugin_view').operation, 'fetch');
+  await f.act('setPluginPlace', { pluginId: plugin.id, place: 'code', enabled: false });
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' }), /off in Code/);
 });
 
 test('Code lists the repository’s other worktrees and reads them through the person’s own workspace', async (t) => {
