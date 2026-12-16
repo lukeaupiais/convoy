@@ -17,12 +17,6 @@ test('SQLite preserves Library identities across publications, tenants, and rest
     for (const version of [1, 2]) {
       library.command({ action: 'publishSkill', organizationId, trusted: true,
         baseVersion: version - 1, files: { 'SKILL.md': `---\nname: document-review\ndescription: Review documents.\n---\nProcedure ${version}` } });
-      library.command({ action: 'publishExtension', organizationId, trusted: true, client: 'persistence-test',
-        manifest: { id: 'review-mcp', kind: 'mcp', revision: `revision-${version}`,
-          execution: { location: 'runner', adapter: 'mcp-stdio' }, tools: [{
-            id: 'review.read', name: 'review_read', description: 'Read a document.',
-            approval: 'ask', inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-          }] } });
       library.command({ action: 'publishProfile', organizationId, id: 'review', name: 'Review',
         baseVersion: version - 1, tools: [], skills: [{ name: 'document-review', version }] });
     }

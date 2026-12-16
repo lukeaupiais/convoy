@@ -17,7 +17,6 @@ export function createRunners({
   deployment = createWorkerDeployment(),
   connect = connectWorker,
   idleMs = 60000,
-  extensionAdapters,
 } = {}) {
   const local = new Map();
   const remote = new Map();
@@ -165,7 +164,6 @@ export function createRunners({
       ![
         'probe',
         'tool',
-        'extension',
         'command_start',
         'terminal_start',
         'preview_fetch',
@@ -201,27 +199,27 @@ export function createRunners({
     request = withExecutionAccess(runner, request);
     if (runner.kind === 'local') {
       if (!isCommandTool(request) && !isCommandControl(request) && !isTerminal(request))
-        return executeRunner(request, signal, undefined, undefined, extensionAdapters);
+        return executeRunner(request, signal);
       const entry = localEntry(runner, request.workspace);
       entry.active++;
       try {
         if (isTerminal(request)) {
           const result = terminalResult(
             runner,
-            await executeRunner(request, signal, entry.supervisor, entry.terminals, extensionAdapters),
+            await executeRunner(request, signal, entry.supervisor, entry.terminals),
           );
           trackTerminal(entry.key, request, result);
           return result;
         }
         if (isCommandControl(request))
-          return executeRunner(request, signal, entry.supervisor, entry.terminals, extensionAdapters);
+          return executeRunner(request, signal, entry.supervisor, entry.terminals);
         return await driveCommand(
           (r) =>
             executeRunner(
               r,
               request.name === 'start_command' ? undefined : signal,
               entry.supervisor,
-              entry.terminals, extensionAdapters,
+              entry.terminals,
             ),
           request,
           progress,

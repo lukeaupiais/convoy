@@ -433,7 +433,7 @@ The page has no sidebar entry. It opens from its link (`#/sessions`).
 - Profiles and Skills tabs.
 - Profiles: find, New profile, open; per profile (⋯) Export and revision
   history; remove saved approval rules.
-- Profile editor: name; tools, extensions, skills and skill sources (each
+- Profile editor: name; tools, skills and skill sources (each
   collapsed); Advanced: ID, load the workspace AGENTS.md, knowledge
   collections; Save profile or Cancel.
 - Skills: find, filter by scope and runner, New skill, more actions (⋯) to

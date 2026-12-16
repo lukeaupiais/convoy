@@ -1,6 +1,5 @@
 import type {
   CapabilityProfile,
-  ExtensionManifest,
   InstalledPlugin,
   PluginWidget,
   PluginCatalog,
@@ -873,14 +872,7 @@ export type RuntimeCommandInputMap = {
     name: string;
     tools: string[];
     skills: Array<{ name: string; version: number }>;
-    extensions?: Array<{ id: string; revision: string; hash?: string }>;
     baseVersion?: number;
-  };
-  publishExtension: {
-    organizationId?: string;
-    projectId?: string;
-    manifest: Omit<ExtensionManifest, 'hash' | 'audit'>;
-    trusted: boolean;
   };
   publishSkill: {
     organizationId?: string;

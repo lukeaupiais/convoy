@@ -5,7 +5,6 @@ import { createInstructionLibrary } from './instructions.mjs';
 const commands = [
   'validateSkill',
   'publishSkill',
-  'publishExtension',
   'exportSkill',
   'publishProfile',
   'setProjectProfile',

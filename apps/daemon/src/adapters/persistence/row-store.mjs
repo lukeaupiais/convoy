@@ -15,11 +15,10 @@ function itemKey(name, item) {
       throw new Error('Runtime definitions need valid project and revision identities.');
     return JSON.stringify([item.organizationId ?? 'personal', item.projectId, item.id, item.version]);
   }
-  if (['skills', 'capabilityProfiles', 'extensions'].includes(name)) {
+  if (['skills', 'capabilityProfiles'].includes(name)) {
     const id = name === 'skills' ? item?.name : item?.id;
-    const revision = name === 'extensions' ? item?.revision : item?.version;
-    if (typeof id !== 'string' || !id ||
-        (name === 'extensions' ? typeof revision !== 'string' || !revision : !Number.isInteger(revision) || revision < 1))
+    const revision = item?.version;
+    if (typeof id !== 'string' || !id || !Number.isInteger(revision) || revision < 1)
       throw new Error(`Persisted collection ${name} needs valid revision identities.`);
     return JSON.stringify([item.organizationId ?? 'personal', id, revision]);
   }

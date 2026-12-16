@@ -9,7 +9,6 @@ import {
   validateToolCall,
   submissionInputSchema,
 } from './tool-registry.mjs';
-import { migrateExtensionState, parseExtensionManifest } from './extensions.mjs';
 
 const bounded = (v, max, label) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max) throw new Error(`Invalid ${label}.`);
@@ -143,7 +142,8 @@ export function parseSkill(files) {
 }
 
 export function migrateLibraryState(state) {
-  migrateExtensionState(state);
+  // Runner extension adapters were replaced by plugins; their manifests and profile pins go.
+  delete state.extensions;
   state.skills ??= [];
   state.capabilityProfiles ??= [];
   state.projectProfiles ??= {};
@@ -152,8 +152,10 @@ export function migrateLibraryState(state) {
   state.instructions ??= [];
   state.instructionOwners ??= { organizationId: 'default', userId: 'local' };
   for (const skill of state.skills) skill.organizationId ??= 'personal';
-  for (const extension of state.extensions) extension.organizationId ??= 'personal';
-  for (const profile of state.capabilityProfiles) profile.organizationId ??= 'personal';
+  for (const profile of state.capabilityProfiles) {
+    profile.organizationId ??= 'personal';
+    delete profile.extensions;
+  }
   for (const instruction of state.instructions) {
     instruction.organizationId ??=
       (instruction.scope === 'project'
@@ -203,17 +205,6 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
     session.pluginsOff = on ? off : [...off, pluginId];
     return { pluginsOff: session.pluginsOff };
   }
-  function extension(ref, organizationId = 'personal') {
-    const value = state.extensions.find(
-      (candidate) =>
-        candidate.id === ref?.id &&
-        candidate.revision === ref?.revision &&
-        (candidate.organizationId ?? 'personal') === organizationId,
-    );
-    if (!value || (ref.hash && value.hash !== ref.hash))
-      throw new Error('Extension revision not found.');
-    return value;
-  }
   /**
    * Tools of the MCP servers in enabled plugins. A server that runs from the plugin's files
    * serves sessions on the plugin's own runner; a remote server people sign in to (Gmail)
@@ -255,26 +246,6 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         ),
       );
   }
-  /** Runner adapters pinned in the chat's profile, then the tools of its plugins. */
-  function extensionTools(session) {
-    const organizationId = organizationForSession(session);
-    return (selection(session)?.extensions ?? []).flatMap((ref) => {
-      const value = extension(ref, organizationId);
-      return value.tools.map((tool) => ({
-        ...tool,
-        id: `extension.${value.id}.${tool.id}`,
-        name: tool.name,
-        group: 'workspace',
-        executor: 'extension',
-        extension: {
-          id: value.id,
-          revision: value.revision,
-          hash: value.hash,
-          adapter: value.execution.adapter,
-        },
-      }));
-    }).concat(pluginTools(session));
-  }
   function selection(s) {
     return s.capabilityProfile ?? null;
   }
@@ -312,20 +283,12 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
           : step.permissions === 'read'
             ? [...reads, ...(pinned && executionPolicy?.readOnlyShell(s) ? ['shell', 'read_command_output'] : [])]
             : [];
-    return [...toolRegistry, ...extensionTools(s)].map((t) => {
+    return [...toolRegistry, ...pluginTools(s)].map((t) => {
       let reason = '';
       const selected =
         pinned?.tools.find((r) => r.id === t.id) ??
-        (t.extension?.adapter === 'plugin-mcp' ? { hash: toolHash(t) } : undefined) ??
-        (t.executor === 'extension' &&
-        (pinned?.extensions ?? []).some(
-          (ref) =>
-            ref.id === t.extension.id &&
-            ref.revision === t.extension.revision &&
-            ref.hash === t.extension.hash,
-        )
-          ? { hash: toolHash(t) }
-          : undefined);
+        // A plugin's tools come with the plugin, not the profile.
+        (t.executor === 'extension' ? { hash: toolHash(t) } : undefined);
       if (!step && s.flow && !['completed', 'cancelled'].includes(s.flow.status))
         reason = 'No active agent step';
       else if (
@@ -358,8 +321,8 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       // Memory belongs to every agent, like the harness, whatever its profile selects.
       else if (!['harness', 'memory'].includes(t.group) && pinned && !selected) reason = 'Not selected in profile';
       // Convoy's own tools change with Convoy, and a profile keeps them until a tool's version
-      // changes. An extension tool must match its reviewed definition exactly.
-      else if (selected && selected.hash !== toolHash(t) && (t.executor === 'extension' || selected.version !== t.version))
+      // changes.
+      else if (selected && selected.hash !== toolHash(t) && selected.version !== t.version)
         reason = 'Tool definition changed; publish and apply a fresh profile';
       // A remote sign-in server (Gmail) touches no files: a read-write step may use it, and a
       // read step its read-only tools, without a folder or full permissions.
@@ -369,14 +332,6 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       else if (t.executor !== 'extension' && t.group === 'workspace' && !policy.includes(t.name))
         reason = 'Blocked by workflow permissions';
       else if (t.group === 'workspace' && !s.workspace && !t.extension?.remote) reason = 'No workspace assigned';
-      else if (
-        t.executor === 'extension' &&
-        t.extension.adapter !== 'plugin-mcp' &&
-        !state.runners
-          .find((r) => r.id === s.runnerId)
-          ?.capabilities?.extensionAdapters?.includes(t.extension.adapter)
-      )
-        reason = 'Pinned extension adapter is not installed on this runner';
       else if (
         t.executor !== 'extension' &&
         t.group === 'workspace' &&
@@ -440,9 +395,6 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
           })),
         profiles: state.capabilityProfiles.filter(
           (value) => organizationVisible(value) && (scope === undefined || !value.skillSelections?.length || skillSources?.canInspectSelections(value.skillSelections,scope)),
-        ),
-        extensions: state.extensions.filter(
-          organizationVisible,
         ),
         // The app identity a plugin ships stays on the daemon.
         plugins: (state.plugins ?? []).filter(organizationVisible).map(({ remoteOAuth, ...plugin }) => plugin),
@@ -535,7 +487,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
       if (!t?.available) throw new Error('Tool unavailable: ' + (t?.reason ?? name));
       if (t.executor === 'extension') {
         // A plugin's MCP server writes its own schemas, so unknown keywords are allowed there.
-        const check = new Ajv({ allErrors: true, strict: t.extension.adapter !== 'plugin-mcp' }).compile(t.inputSchema);
+        const check = new Ajv({ allErrors: true, strict: false }).compile(t.inputSchema);
         if (JSON.stringify(args ?? null).length > 40000 || !check(args))
           throw new Error('Invalid extension tool arguments.');
       } else {
@@ -647,29 +599,6 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         return record;
       }
       if (c.action === 'exportSkill') return structuredClone(skill(c, commandOrganization(c)));
-      if (c.action === 'publishExtension') {
-        const organizationId = commandOrganization(c);
-        const manifest = parseExtensionManifest(c.manifest);
-        if (c.trusted !== true)
-          throw new Error('Review and trust this extension before publishing.');
-        const previous = state.extensions
-          .filter((value) => value.id === manifest.id && value.revision === manifest.revision)
-          .filter((value) => (value.organizationId ?? 'personal') === organizationId)
-          .at(-1);
-        if (previous?.hash === manifest.hash) return structuredClone(previous);
-        if (previous) throw new Error('Extension revision already exists with different content.');
-        const record = {
-          ...manifest,
-          organizationId,
-          at: new Date().toISOString(),
-          audit: {
-            publishedBy: c.client,
-            correlationId: `${manifest.id}@${manifest.revision}:${manifest.hash}`,
-          },
-        };
-        state.extensions.push(record);
-        return record;
-      }
       if (c.action === 'publishProfile') {
         const organizationId = commandOrganization(c);
         const id = bounded(c.id, 80, 'profile ID');
@@ -688,8 +617,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
           !Array.isArray(c.tools) ||
           c.tools.length > 50 ||
           !Array.isArray(c.skills) ||
-          c.skills.length > 30 ||
-          (c.extensions !== undefined && (!Array.isArray(c.extensions) || c.extensions.length > 30))
+          c.skills.length > 30
         )
           throw new Error('Select a bounded list of tools and skills.');
         const tools = [...new Set(c.tools)].map((id) => {
@@ -700,10 +628,6 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         const skills = c.skills.map((ref) => {
           const k = skill(ref, organizationId);
           return { name: k.name, version: k.version, hash: k.hash };
-        });
-        const extensions = (c.extensions ?? []).map((ref) => {
-          const value = extension(ref, organizationId);
-          return { id: value.id, revision: value.revision, hash: value.hash };
         });
         if (new Set(skills.map((k) => k.name)).size !== skills.length)
           throw new Error('Choose one revision per skill.');
@@ -721,11 +645,10 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
           tools,
           skills,
           ...(skillSelections ? {skillSelections} : {}),
-          extensions,
           at: new Date().toISOString(),
         };
         p.hash = digest(
-          JSON.stringify({ id, name, tools, skills, ...(skillSelections ? {skillSelections} : {}), extensions, loadWorkspaceAgentsMd, ...(knowledge ? { knowledge } : {}) }),
+          JSON.stringify({ id, name, tools, skills, ...(skillSelections ? {skillSelections} : {}), loadWorkspaceAgentsMd, ...(knowledge ? { knowledge } : {}) }),
         );
         state.capabilityProfiles.push(p);
         return p;

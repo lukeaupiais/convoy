@@ -319,30 +319,17 @@ export function createSessionExecution({
           })
         : await execute(
         runnerFor(session),
-        extension
-          ? {
-              action: 'extension',
-              workspace: session.workspace.path,
-              workingDirectory: session.workingDirectory,
-              extension: extension.extension,
-              adapter: extension.extension.adapter,
-              tool: extension.id,
-              args,
-              accessMode: access.accessMode,
-              execution: access.execution,
-              executionProfile: access.grant.profileId,
-            }
-          : {
-              action: 'tool',
-              workspace: session.workspace.path,
-              workingDirectory: session.workingDirectory,
-              name,
-              args,
-              accessMode: access.accessMode,
-              execution: access.execution,
-              executionProfile: access.grant.profileId,
-              ...secretEnv,
-            },
+        {
+          action: 'tool',
+          workspace: session.workspace.path,
+          workingDirectory: session.workingDirectory,
+          name,
+          args,
+          accessMode: access.accessMode,
+          execution: access.execution,
+          executionProfile: access.grant.profileId,
+          ...secretEnv,
+        },
         signal,
         async (update, stop) => {
           activeId = update.commandId;

@@ -94,29 +94,6 @@ test('portable adapter transports JSON without interpolating request values', as
   await assert.rejects(sshArgs('host;touch /tmp/bad'), /Invalid SSH/);
   assert.ok((await sshArgs('fixture')).includes('StrictHostKeyChecking=yes'));
 });
-test('runner extensions dispatch only to explicitly installed adapters', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'convoy-extension-runner-'));
-  const request = {
-    action: 'extension',
-    workspace: root,
-    extension: { id: 'review-mcp', revision: 'sha256:1', hash: 'a'.repeat(64) },
-    adapter: 'mcp-stdio',
-    tool: 'review.findings',
-    args: { path: 'README.md' },
-  };
-  await assert.rejects(executeRunner(request), /not installed/);
-  const result = await executeRunner(request, undefined, undefined, undefined, {
-    'mcp-stdio': async ({ extension, tool, args, workspace }) => ({
-      extension,
-      tool,
-      args,
-      workspace,
-    }),
-  });
-  assert.equal(result.extension.id, 'review-mcp');
-  assert.equal(result.tool, 'review.findings');
-  assert.equal(result.args.path, 'README.md');
-});
 test('runner worktree isolation, path/link guards, stale writes, search and fingerprint', async () => {
   const repository = await mkdtemp(join(tmpdir(), 'convoy-runner-test-'));
   await processRun('git', ['init', repository]);

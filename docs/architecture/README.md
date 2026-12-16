@@ -49,7 +49,7 @@ The model-facing execution and approval contract is documented in
 [`tool-harness.md`](tool-harness.md).
 The module command ownership seam is documented in
 [`module-command-registry.md`](module-command-registry.md).
-The extension contract is documented in [`extensions.md`](extensions.md).
+How plugins become agent tools is documented in [`extensions.md`](extensions.md).
 Execution profiles, resolved grants, runner authority, and the static capacity-provider seam are
 documented in [`execution-access.md`](execution-access.md).
 Deployment storage, migration, and offline backup are documented in

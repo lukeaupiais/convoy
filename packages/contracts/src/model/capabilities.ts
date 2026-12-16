@@ -27,25 +27,6 @@ export type SkillRevision = {
   warnings: string[];
 };
 
-export type ExtensionTool = {
-  id: string;
-  name: string;
-  description: string;
-  inputSchema: unknown;
-  approval: 'none' | 'ask';
-};
-
-/** A reviewed, declarative runner-side integration; never daemon-loaded code. */
-export type ExtensionManifest = {
-  id: string;
-  kind: 'mcp' | 'executor';
-  revision: string;
-  hash: string;
-  execution: { location: 'runner'; adapter: string };
-  tools: ExtensionTool[];
-  audit?: { publishedBy: string; correlationId: string };
-};
-
 /** Where a plugin was installed from: a git repository or a folder on the runner. */
 export type PluginSource =
   | { kind: 'git'; url: string; ref?: string; subdirectory?: string }
@@ -117,7 +98,6 @@ export type CapabilityProfile = ProfileRef & {
   hash: string;
   tools: { id: string; hash: string }[];
   skills: { name: string; version: number; hash: string }[];
-  extensions: { id: string; revision: string; hash: string }[];
 };
 
 export type CapabilityState = {
@@ -125,7 +105,6 @@ export type CapabilityState = {
   skillSnapshots?: Omit<SkillSnapshot, 'files' | 'body'>[];
   tools: CapabilityTool[];
   skills: SkillRevision[];
-  extensions: ExtensionManifest[];
   plugins?: InstalledPlugin[];
   pluginCatalogs?: PluginCatalog[];
   pluginPolicy?: { onlyCatalogs: boolean };

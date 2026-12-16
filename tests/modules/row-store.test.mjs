@@ -29,7 +29,7 @@ test('versioned library items persist under distinct organization and revision k
     },
     close: async () => {},
   };
-  const fallback = { skills: [], capabilityProfiles: [], extensions: [] };
+  const fallback = { skills: [], capabilityProfiles: [] };
   const store = await createRowStore(driver, fallback);
   store.data.skills.push(
     { organizationId: 'personal', name: 'support', version: 1 },
@@ -39,10 +39,6 @@ test('versioned library items persist under distinct organization and revision k
   store.data.capabilityProfiles.push(
     { organizationId: 'personal', id: 'support', version: 1 },
     { organizationId: 'personal', id: 'support', version: 2 },
-  );
-  store.data.extensions.push(
-    { organizationId: 'personal', id: 'support', revision: 'v1' },
-    { organizationId: 'personal', id: 'support', revision: 'v2' },
   );
   await store.save();
   const reopened = await createRowStore(driver, fallback);

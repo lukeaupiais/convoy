@@ -297,10 +297,9 @@ export const runtimeCommandContracts = {
     ['scope', 'name', 'content'],
     ['organizationId', 'target', 'projectId'],
   ),
-  publishExtension: contract(['manifest', 'trusted'], ['organizationId', 'projectId']),
   publishProfile: contract(
     ['name', 'tools', 'skills'],
-    ['organizationId', 'projectId', 'id', 'baseVersion', 'extensions', 'loadWorkspaceAgentsMd', 'knowledge', 'skillSelections'],
+    ['organizationId', 'projectId', 'id', 'baseVersion', 'loadWorkspaceAgentsMd', 'knowledge', 'skillSelections'],
   ),
   publishSkill: contract(
     ['files', 'trusted'],
