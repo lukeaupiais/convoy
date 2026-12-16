@@ -1908,7 +1908,7 @@ export async function createRuntime({
     now,
   });
   // Whether the organization's slots are all taken by running jobs or by assignments whose
-  // outcome is unresolved.
+  // outcome is unresolved. A job waiting on a person's answer uses no agent, so it takes none.
   function capacityOccupied(s) {
     const organizationOf = (projectId) =>
       state.projects.find((candidate) => candidate.id === projectId)?.organizationId ?? 'personal';
@@ -1920,6 +1920,7 @@ export async function createRuntime({
       if (run.independentRun && run.organizationId === organizationId && run.attempt?.status === 'uncertain')
         uncertainIds.add(run.sessionId ?? run.id);
     const active = [...jobs.keys()].filter((id) =>
+      !state.sessions[id]?.pendingQuestion &&
       organizationOf(state.sessions[id]?.projectId ?? state.workflowRuns?.[id]?.projectId) === organizationId).length;
     const scheduler = state.schedulers?.[organizationId] ?? state.scheduler;
     return active + uncertainIds.size >= scheduler.maxConcurrent;

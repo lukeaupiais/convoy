@@ -121,3 +121,45 @@ test('requests are checked before anyone is asked', () => {
   assert.deepEqual(checkInputAnswer(request, { values: { n: 3 } }), { outcome: 'ok', values: { n: 3 } });
   assert.throws(() => checkInputAnswer(request, { values: { n: 'three' } }));
 });
+
+test('a run waiting on a person takes no agent slot, so other work still starts', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'convoy-request-input-slot-'));
+  const runtime = await createRuntime({
+    directory, models: [{ id: 'fixture' }],
+    auth: { token: async () => 'fixture', status: async () => ({ connected: true }) },
+    async *generate(input) {
+      const asked = input.prompt.messages.some(m => m.role === 'toolResult');
+      const last = input.prompt.messages.findLast(m => m.role === 'user');
+      const text = typeof last.content === 'string' ? last.content : last.content.map(c => c.text).join('');
+      const content = text.includes('ask me') && !asked
+        ? [{ type: 'toolCall', id: 'ask-1', name: 'request_input', arguments: { message: 'Which city?' } }]
+        : [{ type: 'text', text: 'Done.' }];
+      yield { type: 'result', message: { role: 'assistant', content, timestamp: Date.now(), stopReason: 'stop' } };
+    },
+  });
+  t.after(async () => {
+    await runtime.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const act = (action, input = {}) => runtime.command({ action, client: 'request-input-slot', ...input });
+  await act('setScheduler', { maxConcurrent: 1 });
+  const start = async (requestId, text) => {
+    const { sessionId } = await act('createConversation', { requestId, projectId: 'agent-platform', placement: { mode: 'none' } });
+    await act('claim', { sessionId });
+    await act('sendMessage', { sessionId, requestId: `${requestId}-msg`, text, model: 'fixture', mode: 'queue' });
+    return sessionId;
+  };
+  const until = async (sessionId, check) => {
+    for (let i = 0; i < 300; i++) {
+      const s = (await runtime.snapshot(sessionId)).sessions[0];
+      if (check(s)) return s;
+      await setTimeout(10);
+    }
+    const s = (await runtime.snapshot(sessionId)).sessions[0];
+    assert.fail(JSON.stringify({ status: s.status, queueReason: s.queueReason, events: s.events.slice(-5) }));
+  };
+  const waiting = await start('waiting', 'Please ask me something.');
+  await until(waiting, s => s.pendingQuestion);
+  const other = await start('other', 'Say hello.');
+  await until(other, s => s.events.some(e => e.type === 'assistant'));
+});
