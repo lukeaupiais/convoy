@@ -989,6 +989,10 @@ export function CodePage({
         folders={recent}
         open={openFolder}
         openOther={() => setChoosing(true)}
+        agents={agentBranches}
+        viewing={viewing}
+        view={(next) => void switchBranch(next)}
+        refresh={() => void open().catch(() => {})}
       />,
       slot,
     );
@@ -1405,7 +1409,6 @@ ${tab?.draft ?? ''}`}
         {workspace && (
           <BranchMenu
             branch={workspace.branch}
-            agentBranches={agentBranches}
             // Your own checkout is the one open, not another worktree.
             worktrees={worktrees.filter((worktree) => worktree.path !== workspace.folder)}
             viewing={viewing}
