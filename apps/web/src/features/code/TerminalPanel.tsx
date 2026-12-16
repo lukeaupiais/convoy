@@ -7,7 +7,7 @@ import { command } from '../../shared/api/runtime';
 import { errorMessage } from '../../shared/lib/error';
 import { localAddresses, portScanner, type LocalAddress } from './ports';
 
-export type PanelView = 'terminal' | 'ports' | 'problems';
+export type PanelView = 'terminal' | 'ports' | 'problems' | 'output';
 
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -27,6 +27,7 @@ export function TerminalPanel({
   view,
   setView,
   problems,
+  output,
 }: {
   sessionId: string;
   /** Runs a command, taking control of the workspace back once if this tab lost it. */
@@ -40,6 +41,8 @@ export function TerminalPanel({
   view: PanelView;
   setView: (view: PanelView) => void;
   problems: { count: number; content: ReactNode };
+  /** What a plugin's command printed, under Output, once one has run. */
+  output?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
@@ -187,6 +190,19 @@ export function TerminalPanel({
           Problems
           {problems.count > 0 && <span className="code-panel-count">{problems.count}</span>}
         </button>
+        {output && (
+          <button
+            className="code-panel-tab"
+            role="tab"
+            aria-selected={view === 'output'}
+            onClick={() => {
+              setView('output');
+              setOpen(true);
+            }}
+          >
+            Output
+          </button>
+        )}
         <button
           className="code-panel-toggle"
           aria-label={open ? 'Hide panel' : 'Show panel'}
@@ -205,6 +221,7 @@ export function TerminalPanel({
       {/* The shell keeps running while Ports is shown. */}
       {open && <div className="code-terminal" ref={host} hidden={view !== 'terminal'} />}
       {open && view === 'problems' && <div className="code-ports">{problems.content}</div>}
+      {open && view === 'output' && output && <div className="code-ports">{output}</div>}
       {open && view === 'ports' && (
         <div className="code-ports">
           {ports.length === 0 ? (

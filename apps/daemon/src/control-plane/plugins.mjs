@@ -232,6 +232,8 @@ export function createPluginCoordinator({ state, runners, authorize, audit, save
         // Like a VS Code extension, a plugin runs with the runner's access unless someone sandboxes it.
         sandbox: existing?.sandbox ?? 'host',
         places: existing?.places ?? {},
+        // Which tool each Code palette command calls, as surfaces keep theirs.
+        codeCommands: result.record.code?.commands ?? [],
         ...summary(result.record),
         installedAt: new Date().toISOString(),
         installedBy: actor.kind === 'user' ? actor.userId : actor.kind,

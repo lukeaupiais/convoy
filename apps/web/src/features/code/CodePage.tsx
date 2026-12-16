@@ -26,6 +26,7 @@ import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
 import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
+import { PluginOutput, type PluginRun } from './PluginOutput';
 import { SystemPane, type PluginViewSource } from './SystemPane';
 import { QuickInput } from './QuickInput';
 import { SearchView } from './SearchView';
@@ -314,6 +315,56 @@ export function CodePage({
       shown?.pluginId === source.pluginId && shown.view === source.view ? undefined : source,
     );
   }
+  // A plugin's palette commands call its tools with the open file, line and word under the cursor.
+  const [pluginRun, setPluginRun] = useState<PluginRun>();
+  const here = useRef({ path: '', line: 0 });
+  async function runPluginCommand(plugin: CodePlugin, entry: { id: string; title: string }) {
+    const editor = activeEditor();
+    const word = editor && editor.state.wordAt(editor.state.selection.main.head);
+    const symbol = word ? editor.state.sliceDoc(word.from, word.to) : undefined;
+    const title = `${plugin.name}: ${entry.title}`;
+    setPluginRun({ title, running: true, text: '' });
+    setPanelView('output');
+    try {
+      const { result } = await withControl((sessionId) =>
+        command('runPluginCommand', {
+          sessionId,
+          pluginId: plugin.pluginId,
+          command: entry.id,
+          context: {
+            ...(here.current.path ? { file: here.current.path } : {}),
+            ...(here.current.line ? { line: here.current.line } : {}),
+            ...(symbol ? { symbol } : {}),
+          },
+        }),
+      );
+      const text =
+        result.content
+          ?.filter((item) => item.type === 'text')
+          .map((item) => item.text)
+          .join('\n') ||
+        (result.structuredContent !== undefined
+          ? JSON.stringify(result.structuredContent, null, 2)
+          : 'The command returned nothing.');
+      setPluginRun({ title, running: false, text, isError: result.isError === true });
+    } catch (caught) {
+      setPluginRun({ title, running: false, text: errorMessage(caught), isError: true });
+    }
+  }
+  useEffect(() => {
+    const removers = codePlugins.flatMap((plugin) =>
+      plugin.commands.map((entry) =>
+        registerCodeCommand({
+          id: `plugin.${plugin.pluginId}.command.${entry.id}`,
+          title: entry.title,
+          category: plugin.name,
+          run: () => void runPluginCommand(plugin, entry),
+        }),
+      ),
+    );
+    return () => removers.forEach((remove) => remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codePlugins]);
   // Each plugin view is also a palette command, "DeepThought: Open System".
   useEffect(() => {
     const removers = pluginViews.map((source) =>
@@ -483,6 +534,7 @@ export function CodePage({
     }
   }
   const tab = tabs.find((value) => value.path === active);
+  here.current = { path: tab?.path ?? '', line: cursor?.line ?? 0 };
   // A rename's change to a file not in the editor: its tab gets the change, unsaved, opening
   // first when it isn't open.
   async function editElsewhere(path: string, change: (text: string) => string) {
@@ -1290,6 +1342,7 @@ ${tab?.draft ?? ''}`}
               openInTab={openInTab}
               view={panelView}
               setView={setPanelView}
+              output={pluginRun && <PluginOutput run={pluginRun} openFile={showInTree} />}
               problems={{
                 count: counts.errors + counts.warnings,
                 content: (

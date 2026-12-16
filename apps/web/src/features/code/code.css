@@ -304,6 +304,29 @@
   font-size: var(--text-sm);
 }
 
+.code-plugin-output {
+  padding: var(--space-2) var(--space-3);
+}
+
+.code-plugin-output pre {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+.code-plugin-output pre.is-error {
+  color: var(--color-danger);
+}
+
+.code-plugin-output .code-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-teal);
+  font: inherit;
+  cursor: pointer;
+}
+
 .code-ports table {
   width: 100%;
   border-collapse: collapse;
