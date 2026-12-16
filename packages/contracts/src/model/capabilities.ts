@@ -80,6 +80,8 @@ export type InstalledPlugin = PluginContents & {
   digest: string;
   path: string;
   enabled: boolean;
+  /** `contained` runs its commands in a sandbox; `host` (or unset) gives them the runner's access. */
+  sandbox?: 'contained' | 'host';
   installedAt: string;
   installedBy: string;
   skillRootIds?: string[];

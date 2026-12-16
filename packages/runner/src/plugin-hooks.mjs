@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import { sandboxCommand } from './plugin-sandbox.mjs';
 
 /**
  * Runs a pinned plugin's command hooks for one event, in the Claude Code
@@ -19,9 +20,14 @@ export function matches(matcher, toolName) {
   try { return new RegExp(`^(?:${matcher})$`).test(toolName); } catch { return false; }
 }
 
-function run(command, input, { cwd, env, timeout, signal }) {
+async function run(command, input, { cwd, env, timeout, signal, sandbox }) {
+  let launch = { command: '/bin/sh', args: ['-c', command], env };
+  if (sandbox) {
+    try { launch = await sandboxCommand({ ...launch, cwd, ...sandbox }); }
+    catch (error) { return { code: -1, stdout: '', stderr: error.message }; }
+  }
   return new Promise((resolve) => {
-    const child = spawn('/bin/sh', ['-c', command], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], signal, timeout });
+    const child = spawn(launch.command, launch.args, { cwd, env: launch.env, stdio: ['pipe', 'pipe', 'pipe'], signal, timeout });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { if (stdout.length < MAX_OUTPUT) stdout += chunk; });
@@ -36,7 +42,7 @@ function run(command, input, { cwd, env, timeout, signal }) {
 const rank = { allow: 1, ask: 2, deny: 3 };
 
 /** Runs every hook for `event` and folds their answers into one: deny beats ask beats allow. */
-export async function runHooks({ path, data, hooks, event, input, cwd }, signal) {
+export async function runHooks({ path, data, hooks, event, input, cwd, sandboxed = false }, signal) {
   await mkdir(data, { recursive: true });
   const env = {};
   for (const name of PASS_THROUGH) if (process.env[name]) env[name] = process.env[name];
@@ -56,7 +62,7 @@ export async function runHooks({ path, data, hooks, event, input, cwd }, signal)
           continue;
         }
         const timeout = Math.min(Math.max(Number(hook.timeout) || 60, 1), 120) * 1000;
-        const output = await run(hook.command, { ...input, hook_event_name: event, cwd: cwd ?? path }, { cwd: cwd ?? path, env, timeout, signal });
+        const output = await run(hook.command, { ...input, hook_event_name: event, cwd: cwd ?? path }, { cwd: cwd ?? path, env, timeout, signal, sandbox: sandboxed ? { root: path, data } : undefined });
         result.ran += 1;
         if (output.code === 2) {
           decide('deny', output.stderr.trim() || 'Blocked by a plugin hook.');

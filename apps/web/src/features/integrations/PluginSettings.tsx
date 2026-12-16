@@ -229,6 +229,7 @@ function PluginDetail({
             </div>
           ))}
       </dl>
+      <PluginAccess plugin={plugin} onRun={onRun} />
       <PluginSignIns plugin={plugin} signIns={signIns} onRun={onRun} />
       <h3>Installed from</h3>
       <dl>
@@ -282,6 +283,50 @@ function PluginDetail({
         </button>
       </div>
     </article>
+  );
+}
+
+/** Whether the commands a plugin runs on its runner (local MCP servers, hooks) get the runner's access. */
+function PluginAccess({
+  plugin,
+  onRun,
+}: {
+  plugin: InstalledPlugin;
+  onRun: (work: () => Promise<unknown>) => Promise<void>;
+}) {
+  const local = plugin.mcpServers.some((name) => !plugin.remoteServers?.[name]);
+  if (!local && !plugin.hooks.length) return null;
+  return (
+    <>
+      <h3>Access</h3>
+      <label className="plugin-access">
+        <span>Commands it runs</span>
+        <Select
+          value={plugin.sandbox ?? 'host'}
+          onChange={(event) =>
+            void onRun(() =>
+              command('setPluginSandbox', {
+                pluginId: plugin.id,
+                sandbox: event.target.value as 'contained' | 'host',
+              }),
+            )
+          }
+        >
+          <option
+            value="host"
+            data-description="Same access as you on the runner, like a VS Code extension"
+          >
+            Full access
+          </option>
+          <option
+            value="contained"
+            data-description="No network, read-only project files, no credentials"
+          >
+            Sandboxed
+          </option>
+        </Select>
+      </label>
+    </>
   );
 }
 

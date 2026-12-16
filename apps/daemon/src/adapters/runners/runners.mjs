@@ -368,6 +368,8 @@ export function createRunners({
     if (runner.kind !== 'ssh') throw new Error('Unsupported runner.');
     const entry = await remoteEntry(runner, 'plugin-store', signal);
     if (!entry.hello.capabilities?.includes('plugin-store-v1')) throw new Error('Worker must be rebuilt for plugin support.');
+    // An older worker would ignore the setting and run the plugin with full access.
+    if (request.sandboxed && !entry.hello.capabilities.includes('plugin-sandbox-v1')) throw new Error('Worker must be rebuilt to run sandboxed plugins.');
     const operationId = randomUUID(); entry.active++;
     const abort = () => { void entry.worker.call('cancel_operation', { operationId }).catch(() => {}); };
     signal?.addEventListener('abort', abort, { once: true });

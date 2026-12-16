@@ -60,6 +60,7 @@ const rpc = createRpc(
         'atomic-patch-v1',
         'skill-files-v1',
         'plugin-store-v1',
+        'plugin-sandbox-v1',
         ...((await terminals.available()) ? ['native-terminal-v1'] : []),
       ],
       executionIdentity: { uid: userInfo().uid, username: userInfo().username },

@@ -485,6 +485,7 @@ export type RuntimeCommandInputMap = {
   installPlugin: { runnerId: string; source: PluginSource; trusted: boolean };
   removePlugin: { pluginId: string };
   setPluginEnabled: { pluginId: string; enabled: boolean };
+  setPluginSandbox: { pluginId: string; sandbox: 'contained' | 'host' };
   addPluginCatalog: { runnerId: string; source: PluginSource };
   refreshPluginCatalog: { catalogId: string };
   removePluginCatalog: { catalogId: string };
@@ -1274,6 +1275,7 @@ type RuntimeCommandKnownResults = {
   installPlugin: InstalledPlugin;
   removePlugin: { removed: boolean };
   setPluginEnabled: InstalledPlugin;
+  setPluginSandbox: InstalledPlugin;
   addPluginCatalog: PluginCatalog;
   refreshPluginCatalog: PluginCatalog;
   removePluginCatalog: { removed: boolean };

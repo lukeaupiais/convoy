@@ -28,3 +28,16 @@ and execution location. Their results remain correlated to the provider call and
 are retained in the normal audit stream. A lost transport after a possible
 mutation is uncertain and requires explicit reconciliation; Convoy never
 auto-replays it.
+
+## Plugin access
+
+Plugins work like VS Code extensions: the commands a plugin runs on its runner
+(stdio MCP servers and command hooks) run as the runner's user unless the plugin
+is set to Sandboxed in Settings > Plugins. A sandboxed plugin's commands start
+through Bubblewrap with no network, the system's `/usr` and the command's own
+install folder read-only, the plugin's files read-only, its data folder writable,
+the working folder read-only with `.env`, `.convoy`, `.codex` and `.ssh` hidden,
+and only the environment the plugin declares. Remote MCP servers run elsewhere
+and are unaffected. The daemon adds the setting to every plugin request, and an
+SSH worker that predates it (`plugin-sandbox-v1`) refuses sandboxed requests
+rather than ignoring them.
