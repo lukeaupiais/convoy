@@ -16,6 +16,7 @@ import { ExtensionsView, type ExtensionActions } from './ExtensionsView';
 import { FileIcon } from './FileIcon';
 import { Explorer, type FileChange } from './Explorer';
 import { PreviewPane } from './PreviewPane';
+import { SystemPane } from './SystemPane';
 import { QuickInput } from './QuickInput';
 import { SearchView } from './SearchView';
 import { SettingsPage } from './SettingsPage';
@@ -240,6 +241,8 @@ export function CodePage({
   // Ports servers printed in the terminal, the one being previewed, and the one just noticed.
   const [ports, setPorts] = useState<number[]>([]);
   const [appPreview, setAppPreview] = useState<LocalAddress>();
+  // The System view: the workspace's system viewer beside the code, following the cursor.
+  const [systemView, setSystemView] = useState(false);
   const [notice, setNotice] = useState<number>();
   const [saves, setSaves] = useState(0);
   // Quick Open's text while it is open: '' for files, '>' commands, ':' a line.
@@ -776,6 +779,12 @@ export function CodePage({
         run: () => openChangesRef.current(),
       }),
       registerCodeCommand({
+        id: 'workbench.systemView',
+        title: 'Toggle System View',
+        category: 'View',
+        run: () => setSystemView((shown) => !shown),
+      }),
+      registerCodeCommand({
         id: 'workbench.colorTheme',
         title: 'Color Theme',
         category: 'Preferences',
@@ -1074,6 +1083,15 @@ ${tab?.draft ?? ''}`}
                 open={showPreview}
                 openInTab={openInTab}
                 close={() => setAppPreview(undefined)}
+              />
+            )}
+            {systemView && !viewing && (
+              <SystemPane
+                port={settings.systemViewPort}
+                at={tab && cursor ? { path: tab.path, line: cursor.line } : undefined}
+                withControl={withControl}
+                openFile={showInTree}
+                close={() => setSystemView(false)}
               />
             )}
           </div>
