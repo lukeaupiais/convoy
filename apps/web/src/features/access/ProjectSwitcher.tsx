@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Plus } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { ContextRef, RuntimeState } from '../../shared/api/runtime';
 import { projectContexts } from './project-contexts';
 import './project-switcher.css';
@@ -8,18 +8,13 @@ export function ProjectSwitcher({
   state,
   projectId,
   selectContext,
-  createProject,
-  manageProject,
   runtimeAvailable = true,
 }: {
   state: RuntimeState;
   projectId?: string;
   selectContext: (context: ContextRef) => void;
-  createProject: () => void;
-  manageProject: () => void;
   runtimeAvailable?: boolean;
 }) {
-  const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -42,13 +37,10 @@ export function ProjectSwitcher({
     };
   }, [open]);
   const project = state.projects.find((value) => value.id === projectId);
-  const choices = projectContexts(state).filter((choice) =>
-    choice.project.name.toLowerCase().includes(query.toLowerCase()),
-  );
+  const choices = projectContexts(state);
   function choose(context: ContextRef) {
     selectContext(context);
     setOpen(false);
-    setQuery('');
   }
 
   return (
@@ -63,19 +55,6 @@ export function ProjectSwitcher({
       </summary>
       {open && (
         <div className="project-switcher-menu">
-          <input
-            autoFocus
-            aria-label="Search projects"
-            placeholder="Search projects…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              // Enter picks the first match, so typing a name and pressing Enter switches.
-              if (event.key !== 'Enter' || !choices[0] || !runtimeAvailable) return;
-              event.preventDefault();
-              choose(choices[0].context);
-            }}
-          />
           <div className="project-switcher-options">
             {choices.map(({ context, project: choice }) => (
               <button
@@ -91,29 +70,9 @@ export function ProjectSwitcher({
             ))}
             {!choices.length && (
               <span className="project-switcher-empty" role="status">
-                No projects found.
+                No projects yet.
               </span>
             )}
-          </div>
-          <div className="project-switcher-actions">
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                createProject();
-              }}
-            >
-              <Plus size={14} /> New project
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                manageProject();
-              }}
-            >
-              Project settings
-            </button>
           </div>
         </div>
       )}
