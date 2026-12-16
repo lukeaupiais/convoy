@@ -277,7 +277,7 @@ export const runtimeCommandContracts = {
   changeFiles: session(['operation', 'path'], ['to']),
   commitCode: session(['message']),
   pushCode: session(),
-  openLanguageServer: session(['language']),
+  openLanguageServer: session(['language'], ['plugin']),
   sendLanguageServer: session(['serverId', 'messages']),
   readLanguageServer: session(['serverId'], ['cursor', 'waitMs']),
   stopLanguageServer: session(['serverId']),
@@ -632,6 +632,7 @@ const primitiveShapes = {
   site: 'string',
   sandbox: 'string',
   place: 'string',
+  plugin: 'object',
 };
 
 function matches(value, expected) {

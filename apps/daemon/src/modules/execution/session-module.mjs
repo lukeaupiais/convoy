@@ -26,6 +26,7 @@ export function createExecutionSessionModule({
   channelGrants,
   resetVerificationRuntime,
   project,
+  codePlugin,
   secret,
   openPreview,
   openService,
@@ -37,7 +38,7 @@ export function createExecutionSessionModule({
     openService,
   });
   const codeData = createCodeData({ asPerson: sessionExecution.asPerson, project, secret });
-  const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer });
+  const codeLanguage = createCodeLanguage({ languageServer: sessionExecution.languageServer, codePlugin });
   return {
     id: 'execution',
     sessionCommands,

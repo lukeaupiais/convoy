@@ -8,6 +8,8 @@ import { executeRunner } from '../../packages/runner/src/runner-agent.mjs';
 import {
   LanguageServerSupervisor,
   frame,
+  languageServer,
+  languageServers,
   messageReader,
   resolveLanguageServer,
 } from '../../packages/runner/src/language-servers.mjs';
@@ -93,4 +95,45 @@ test('The TypeScript server Convoy ships answers in the workspace', { timeout: 6
   assert.ok(initialized.capabilities.completionProvider);
   assert.equal(diagnostics.uri, uri);
   assert.match(diagnostics.diagnostics[0].message, /not assignable to type 'number'/);
+});
+
+test('A plugin brings its own language server; it runs from the pinned plugin, only in a trusted folder', async (t) => {
+  const { pluginStore } = await import('../../packages/runner/src/plugin-store.mjs');
+  const base = await mkdtemp(join(tmpdir(), 'convoy-plugin-lsp-'));
+  const source = join(base, 'graph');
+  const store = join(base, 'store');
+  const { mkdir } = await import('node:fs/promises');
+  await mkdir(join(source, '.claude-plugin'), { recursive: true });
+  await writeFile(join(source, '.claude-plugin/plugin.json'), JSON.stringify({ name: 'graph' }));
+  // A server that says hello with its own folder and data folder, then waits.
+  await writeFile(
+    join(source, 'server.mjs'),
+    "const body = JSON.stringify({ jsonrpc: '2.0', method: 'hello', params: { root: process.argv[2], data: process.env.PLUGIN_DATA } });\n" +
+      'process.stdout.write(`Content-Length: ${Buffer.byteLength(body)}\\r\\n\\r\\n${body}`);\nsetInterval(() => {}, 1000);\n',
+  );
+  await writeFile(
+    join(source, '.lsp.json'),
+    JSON.stringify({ graph: { command: process.execPath, args: ['${CLAUDE_PLUGIN_ROOT}/server.mjs', '${CLAUDE_PLUGIN_ROOT}'], extensionToLanguage: { '.py': 'python' } } }),
+  );
+  const previous = process.env.CONVOY_PLUGIN_DIR;
+  process.env.CONVOY_PLUGIN_DIR = store;
+  t.after(() => (previous === undefined ? delete process.env.CONVOY_PLUGIN_DIR : (process.env.CONVOY_PLUGIN_DIR = previous)));
+  const installed = await pluginStore({ operation: 'install', source: { kind: 'path', path: source } }, undefined, store);
+  const plugin = { name: 'graph', digest: installed.record.digest, server: 'graph' };
+  const workspace = await mkdtemp(join(tmpdir(), 'convoy-plugin-lsp-ws-'));
+  const options = (accessMode) => ({ accessMode, safeEnv: { PATH: process.env.PATH }, trustedEnv: () => ({ PATH: process.env.PATH }), sandboxArgs: async () => [] });
+  await assert.rejects(
+    languageServer({ action: 'language_start', language: 'python', plugin }, workspace, workspace, undefined, options('contained')),
+    /Trust this folder to use language servers from plugins/,
+  );
+  await assert.rejects(
+    languageServer({ action: 'language_start', language: 'python', plugin: { ...plugin, server: 'other' } }, workspace, workspace, undefined, options('trusted')),
+    /no such language server/,
+  );
+  const started = await languageServer({ action: 'language_start', language: 'python', plugin }, workspace, workspace, undefined, options('trusted'));
+  t.after(() => languageServers.stop(started.serverId, workspace));
+  const read = await languageServers.read(started.serverId, workspace, 0, 5000);
+  const hello = JSON.parse(read.messages[0]);
+  assert.equal(hello.params.root, installed.path);
+  assert.equal(hello.params.data, join(store, 'graph', '.data'));
 });

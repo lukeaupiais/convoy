@@ -87,6 +87,18 @@ async function fixture({ placed = true, previews, commitGate } = {}) {
       }
       throw new Error(`Unexpected tool ${name}`);
     },
+    // One plugin that adds a language server to Code.
+    pluginStore: async (_runner, request) => {
+      if (request.operation !== 'install') return { servers: {} };
+      const digest = 'a'.repeat(64);
+      const record = {
+        name: 'graph', format: 'claude', skills: [], commands: [], agents: [], mcpServers: {}, hooks: [], skipped: [],
+        hasExecutables: false, diagnostics: [], convoy: {}, digest,
+        lspServers: { graph: { command: 'graph-lsp', args: [], extensionToLanguage: { '.py': 'python' } } },
+        code: { views: [], commands: [] },
+      };
+      return { status: 'installed', path: `/plugins/graph/${digest}`, record };
+    },
     close: async () => {},
   };
   const directory = await mkdtemp(join(tmpdir(), 'convoy-code-test-'));
@@ -306,6 +318,36 @@ test('Code relays language server messages for the person’s own workspace', as
   await assert.rejects(
     f.act('openLanguageServer', { sessionId: chat.sessionId, language: 'typescript' }),
     /your own code workspace/,
+  );
+});
+
+test('a plugin on the folder’s runner adds its language server to Code until its Code place is turned off', async (t) => {
+  const f = await fixture();
+  t.after(() => f.runtime.close());
+  const plugin = await f.act('installPlugin', { runnerId: f.runner.id, source: { kind: 'path', path: '/src/graph' }, trusted: true });
+  const opened = await f.act('openCode', { projectId: f.projectId });
+  assert.deepEqual(opened.plugins, [
+    { pluginId: plugin.id, name: 'graph', views: [], commands: [], languageServers: [{ name: 'graph', extensionToLanguage: { '.py': 'python' } }] },
+  ]);
+  const { sessionId } = opened;
+  await f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } });
+  const start = f.requests.findLast((r) => r.action === 'language_start');
+  assert.deepEqual(start.plugin, { name: 'graph', digest: 'a'.repeat(64), server: 'graph' });
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'other' } }),
+    /no such language server/,
+  );
+  await f.act('setPluginSandbox', { pluginId: plugin.id, sandbox: 'contained' });
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } }),
+    /Sandboxed plugins add nothing to Code/,
+  );
+  await f.act('setPluginSandbox', { pluginId: plugin.id, sandbox: 'host' });
+  await f.act('setPluginPlace', { pluginId: plugin.id, place: 'code', enabled: false });
+  assert.deepEqual((await f.act('openCode', { projectId: f.projectId })).plugins, []);
+  await assert.rejects(
+    f.act('openLanguageServer', { sessionId, language: 'python', plugin: { pluginId: plugin.id, server: 'graph' } }),
+    /off in Code/,
   );
 });
 

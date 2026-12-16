@@ -82,7 +82,7 @@ import {
 import { createSessionConfiguration } from './session-configuration.mjs';
 import { createCommandAuthorization } from './command-authorization.mjs';
 import { createSkillSourceCoordinator, skillSourceCommands } from './skill-sources.mjs';
-import { createPluginCoordinator, pluginCommands, pluginSurfaceCommands } from './plugins.mjs';
+import { createPluginCoordinator, pluginCommands, pluginOn, pluginSurfaceCommands } from './plugins.mjs';
 import { createPluginCatalogs, pluginCatalogCommands } from './plugin-catalogs.mjs';
 import { createPluginAuth, pluginAuthCommands } from './plugin-auth.mjs';
 import { stepMessage } from './step-message.mjs';
@@ -1159,7 +1159,26 @@ export async function createRuntime({
       agentBranches,
       trust,
       folders,
+      plugins: codePlugins(s),
     };
+  }
+  /**
+   * A plugin can add to Code where its files are (the runner holding this folder) when the
+   * Code place is on and it runs with full access; why else it can't is said when it's used.
+   */
+  function codePluginRefusal(session, plugin) {
+    if (!pluginOn(plugin, 'code')) return 'This plugin is off in Code.';
+    if (plugin.runnerId !== session.runnerId) return `Add ${plugin.displayName ?? plugin.name} to this folder’s runner to use it here.`;
+    if (plugin.sandbox === 'contained') return 'Sandboxed plugins add nothing to Code. Give it full access in Settings › Plugins.';
+    return undefined;
+  }
+  /** What the plugins usable in this folder add to Code. */
+  function codePlugins(session) {
+    const organizationId = state.projects.find((value) => value.id === session.projectId)?.organizationId;
+    return (state.plugins ?? [])
+      .filter((plugin) => plugin.organizationId === organizationId && !codePluginRefusal(session, plugin))
+      .filter(({ code }) => code && (code.views.length || code.commands.length || code.languageServers.length))
+      .map((plugin) => ({ pluginId: plugin.id, name: plugin.displayName ?? plugin.name, ...plugin.code }));
   }
   /** "Trust this folder?": your answer for the folder your code workspace has open. */
   async function trustCode(projectId, trusted, client, actor) {
@@ -1390,6 +1409,14 @@ export async function createRuntime({
     channelGrants: execution.channelGrants,
     resetVerificationRuntime: (session,command) => { idle(session); return verification.reset(session,command); },
     project: (id) => state.projects.find((value) => value.id === id),
+    codePlugin: (session, pluginId) => {
+      const organizationId = state.projects.find((value) => value.id === session.projectId)?.organizationId;
+      const plugin = state.plugins?.find((item) => item.id === pluginId && item.organizationId === organizationId);
+      if (!plugin) throw new Error('Plugin not found.');
+      const refusal = codePluginRefusal(session, plugin);
+      if (refusal) throw new Error(refusal);
+      return plugin;
+    },
     secret: (session, name) =>
       work.secrets.forRun({ projectId: session.projectId, environmentId: runnerFor(session).environmentId })[name],
     secret: (session, name) =>

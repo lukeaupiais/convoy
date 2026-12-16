@@ -1,5 +1,6 @@
 import type {
   CapabilityProfile,
+  CodePlugin,
   InstalledPlugin,
   PluginPlace,
   PluginWidget,
@@ -820,8 +821,14 @@ export type RuntimeCommandInputMap = {
   commitCode: SessionTarget & { message: string };
   /** Pushes a code workspace's branch, publishing it to origin the first time. */
   pushCode: SessionTarget;
-  /** Starts the code workspace's language server for a language, replacing an earlier one. */
-  openLanguageServer: SessionTarget & { language: string };
+  /**
+   * Starts the code workspace's language server for a language, replacing an earlier one.
+   * `plugin` starts that plugin's own server (its lspServers) instead, for files of `language`.
+   */
+  openLanguageServer: SessionTarget & {
+    language: string;
+    plugin?: { pluginId: string; server: string };
+  };
   /** JSON-RPC messages for the server, in order. */
   sendLanguageServer: SessionTarget & { serverId: string; messages: string[] };
   /** What the server said after `cursor`, waiting up to `waitMs` (at most 25 s) for it. */
@@ -1385,6 +1392,8 @@ type RuntimeCommandKnownResults = {
     folders: { runnerId: string; path: string }[];
     /** Branches agents work on in the project, which Code opens read-only. */
     agentBranches: { sessionId: string; branch: string; title: string }[];
+    /** What plugins add to Code in this folder: views, palette commands, language servers. */
+    plugins: CodePlugin[];
     /**
      * Whether Code runs as you here: `trusted` with full access, `ask` until you trust the
      * folder (browse only), or `contained` on a runner that only runs code in a sandbox.
