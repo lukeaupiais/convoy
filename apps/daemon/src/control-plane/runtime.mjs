@@ -29,6 +29,7 @@ import {
   createExecutionSessionModule,
   createSessionExecution,
   codeReadCommands,
+  viewPage,
 } from '../modules/execution/index.mjs';
 import {
   createConversations,
@@ -1448,7 +1449,7 @@ export async function createRuntime({
       };
       return previews.open({ key: `${id}:service:${service}`, forward, path });
     },
-    openPluginView: async (session, plugin, view, path) => {
+    openPluginView: async (session, plugin, view, page) => {
       if (!previews) throw new Error('Plugin views aren’t available on this Convoy server.');
       const target = { name: plugin.name, digest: plugin.digest, view };
       // The runner starts the view on a free port, or finds the one already running.
@@ -1461,7 +1462,7 @@ export async function createRuntime({
           throw new Error('Open Code again to keep using this view.');
         return sessionExecution.pluginView(current, { ...request, operation: 'fetch', plugin: target });
       };
-      const opened = await previews.open({ key: `${id}:plugin:${plugin.id}:${view}`, forward, path: path ?? started.path ?? '/' });
+      const opened = await previews.open({ key: `${id}:plugin:${plugin.id}:${view}`, forward, path: viewPage(page.path ?? started.path, page) });
       return { ...opened, title: started.title };
     },
     // A palette command: one of the plugin's own tools, run in this folder on its runner.

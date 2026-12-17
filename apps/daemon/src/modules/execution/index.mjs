@@ -15,3 +15,4 @@ export {
 } from './capacity.mjs';
 export { createVerificationRuntimes, normalizeRuntimeSelection, normalizeRuntimeDefinition } from './verification-runtimes.mjs';
 export { codeReadCommands } from './code-files.mjs';
+export { viewPage } from './code-plugins.mjs';

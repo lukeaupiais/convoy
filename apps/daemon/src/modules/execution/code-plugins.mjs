@@ -12,6 +12,30 @@ export function commandArguments(value, context) {
   return value;
 }
 
+/** The origin of the page that frames a view, which the view may post messages to. */
+function pageOrigin(value) {
+  const text = requiredText(value, 'Page origin', 200);
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    throw new Error('The page origin isn’t a web address.');
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.origin !== text) throw new Error('The page origin isn’t a web address.');
+  return url.origin;
+}
+
+/**
+ * Where a view opens: its declared page, told which page frames it (`host`) and which
+ * folder is open (`workspace`), as the System view messages expect (plugins-spec.md).
+ */
+export function viewPage(path, { host, workspace }) {
+  const url = new URL(path || '/', 'http://view');
+  if (host) url.searchParams.set('host', host);
+  if (workspace) url.searchParams.set('workspace', workspace);
+  return `${url.pathname}${url.search}`;
+}
+
 /**
  * What plugins add to Code (plugins-spec.md): views a plugin serves beside the code, and
  * palette commands that call one of its tools. The plugin must be usable in this folder
@@ -39,9 +63,10 @@ export function createCodePlugins({ codePlugin, openPluginView, callPluginTool }
       }
       const view = requiredText(input.view, 'View', 40);
       if (!plugin.code?.views?.some((item) => item.id === view)) throw new Error('This plugin has no such view.');
-      const page = input.path === undefined ? undefined : requiredText(input.path, 'View path', 2000);
-      if (page !== undefined && !page.startsWith('/')) throw new Error('A view path starts with /.');
-      return openPluginView(session, plugin, view, page);
+      const given = input.path === undefined ? undefined : requiredText(input.path, 'View path', 2000);
+      if (given !== undefined && !given.startsWith('/')) throw new Error('A view path starts with /.');
+      const host = input.host === undefined ? undefined : pageOrigin(input.host);
+      return openPluginView(session, plugin, view, { path: given, host, workspace: session.workspace.path });
     },
   };
 }

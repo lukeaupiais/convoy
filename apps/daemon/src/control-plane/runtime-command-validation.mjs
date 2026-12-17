@@ -289,7 +289,7 @@ export const runtimeCommandContracts = {
   setProjectDatabase: contract(['projectId', 'revision'], ['database']),
   openPreview: session(['port'], ['path']),
   openService: session(['service'], ['path']),
-  openPluginView: session(['pluginId', 'view'], ['path']),
+  openPluginView: session(['pluginId', 'view'], ['path', 'host']),
   runPluginCommand: session(['pluginId', 'command'], ['context']),
   saveDataQuery: contract(['projectId', 'name', 'sql'], ['id']),
   deleteDataQuery: contract(['projectId', 'id']),
