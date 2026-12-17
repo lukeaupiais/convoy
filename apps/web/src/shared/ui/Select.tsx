@@ -269,7 +269,9 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
               </div>
             </div>
           </>,
-          trigger.current?.closest('[role="dialog"]') ?? document.body,
+          // A modal <dialog> sits in the browser's top layer, above anything in <body>,
+          // so the list has to live inside it to show.
+          trigger.current?.closest('dialog[open], [role="dialog"]') ?? document.body,
         )}
     </span>
   );
