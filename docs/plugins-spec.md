@@ -53,7 +53,9 @@ plugin's tools for agents.
   starts. Convoy picks a free loopback port, replaces `${port}` and
   `${workspaceFolder}`, starts the command with the plugin's folder and
   environment, waits for the port, and frames `path` beside the code the way an
-  app preview is framed. The view gets an icon in Code's activity bar. One
+  app preview is framed. The page is opened with `?host=` (the origin of the
+  Convoy page that frames it, the only origin to post messages to) and
+  `?workspace=` (the folder open in Code). The view gets an icon in Code's activity bar. One
   process runs per view and folder; it is stopped when the folder closes or the
   runner stops. A view that speaks the System view messages (`ready`,
   `openFile`, `cursor`, see `apps/web/src/features/code/system-view.ts`) can

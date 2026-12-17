@@ -859,7 +859,7 @@ export type RuntimeCommandInputMap = {
    */
   openService: SessionTarget & { service: string; path?: string };
   /** Starts (or finds) a plugin's view for this folder on its runner and serves it as a preview is. */
-  openPluginView: SessionTarget & { pluginId: string; view: string; path?: string };
+  openPluginView: SessionTarget & { pluginId: string; view: string; path?: string; host?: string };
   /** Runs a plugin's palette command: its tool, with the open file, line and word filled in. */
   runPluginCommand: SessionTarget & {
     pluginId: string;

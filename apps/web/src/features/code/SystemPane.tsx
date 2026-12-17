@@ -63,6 +63,7 @@ export function SystemPane({
               sessionId,
               pluginId: source.pluginId,
               view: source.view,
+              host: window.location.origin,
             })
           : command('openService', {
               sessionId,

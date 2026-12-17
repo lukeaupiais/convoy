@@ -580,7 +580,8 @@ test('a plugin’s view starts on the folder’s runner and is served to the per
   await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' }), /Trust this folder/);
   await f.act('trustCode', { projectId: f.projectId, trusted: true });
   await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'other' }), /no such view/);
-  const view = await f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system' });
+  await assert.rejects(f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system', host: 'javascript:alert(1)' }), /web address/);
+  const view = await f.act('openPluginView', { ...session, pluginId: plugin.id, view: 'system', host: 'http://127.0.0.1:5173' });
   assert.deepEqual(view, { origin: 'http://127.0.0.1:3', url: 'http://127.0.0.1:3/x', title: 'System' });
   const start = f.requests.find((r) => r.action === 'plugin_view');
   assert.deepEqual({ operation: start.operation, plugin: start.plugin, accessMode: start.accessMode }, {
@@ -589,7 +590,8 @@ test('a plugin’s view starts on the folder’s runner and is served to the per
     accessMode: 'trusted',
   });
   assert.equal(opened[0].key, `${session.sessionId}:plugin:${plugin.id}:system`);
-  assert.equal(opened[0].path, '/embedded/index.html');
+  // The view is told which page frames it and which folder is open.
+  assert.equal(opened[0].path, '/embedded/index.html?host=http%3A%2F%2F127.0.0.1%3A5173&workspace=%2Ffixture');
   await opened[0].forward({ method: 'GET', path: '/', headers: {} });
   assert.equal(f.requests.findLast((r) => r.action === 'plugin_view').operation, 'fetch');
   await f.act('setPluginPlace', { pluginId: plugin.id, place: 'code', enabled: false });
