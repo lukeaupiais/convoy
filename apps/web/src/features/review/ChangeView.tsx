@@ -106,12 +106,15 @@ export function FeedbackForm({
   busy,
   send,
   cancel,
+  initial = '',
 }: {
   busy: boolean;
   send: (feedback: string) => void;
   cancel: () => void;
+  /** Text to start from, such as the test to ask for. */
+  initial?: string;
 }) {
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState(initial);
   return (
     <form
       className="review-feedback"
