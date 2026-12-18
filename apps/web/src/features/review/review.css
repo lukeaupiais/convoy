@@ -699,3 +699,24 @@ a.review-check-row:hover code {
 .review-proof-note p {
   margin: var(--space-1) 0 0;
 }
+
+/* What the clean-copy rerun showed, under a command's evidence. */
+.proof-rerun {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+details.proof-rerun {
+  display: block;
+}
+
+details.proof-rerun summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+}

@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname, isAbsolute } from 'node:path';
 import { runAgentLoop } from '../../../../packages/runner/src/index.mjs';
-import { ensureAgentSessions, startProof, planProof, applyProof } from '../modules/workflows/index.mjs';
+import { ensureAgentSessions, startProof, planProof, applyProof, rerunCommands, rerunScript, readRerun } from '../modules/workflows/index.mjs';
 import { CONTINUE_INPUT, recordModelUsage } from '../modules/conversations/index.mjs';
 import { LEARN_NOTE } from '../modules/agents/index.mjs';
 import { conversationTools } from '../modules/library/index.mjs';
@@ -137,6 +137,26 @@ export function createAgentExecution({
       asks: s.proof.asks.map((ask, i) => `${i + 1}. [${ask.status}] ${ask.text}`),
       ...(s.proof.source === 'agent' && !s.proof.asks.length ? { note: 'The ticket lists no asks. Add each one in the ticket’s words with askText, starting at ask 1.' } : {}),
     };
+  }
+  /**
+   * Before a step that proved asks moves on, Convoy reruns the proof's commands in a clean copy
+   * of the change. One shell call, so it goes through the same approval, policy and sandbox as
+   * the agent's own commands. It informs the review and never blocks the run.
+   */
+  async function cleanRerun(s, execute, signal) {
+    const commands = rerunCommands(s.proof);
+    if (!s.workspace || !commands.length) return;
+    const review = await execute(runnerFor(s), { action: 'diff', ...(s.executionGrant?.profileId === 'verify' ? { execution: sessionExecution.descriptor(s) } : {}), workspace: s.workspace.path }, signal).catch(() => undefined);
+    if (review?.digest && s.proof.rerun?.digest === review.digest) return;
+    const call = { name: 'shell', arguments: { command: rerunScript(commands) } };
+    if (!(await agentTurns.authorize(s, call, { approval: 'ask' }, signal))) {
+      s.proof.rerun = { at: now(), error: 'the clean-copy rerun was denied', commands: [] };
+      return;
+    }
+    const output = await tool(s, 'shell', call.arguments, signal).catch((error) => ({ output: `@@convoy-rerun error ${error.message}` }));
+    s.proof.rerun = readRerun(output?.output, commands, { digest: review?.digest, at: now() });
+    event(s, 'proof_rerun', { commands: s.proof.rerun.commands.map(({ command, code }) => ({ command, code })), ...(s.proof.rerun.error ? { error: s.proof.rerun.error } : {}) });
+    await store.save();
   }
   /** Memory tools: reads show as "Used memory", changes as "Remembered" with Undo, or as suggestions. */
   async function memoryTool(s, call) {
@@ -614,6 +634,7 @@ export function createAgentExecution({
                 callId: call.id,
                 ...(extension ? { extension } : {}),
               });
+              if (s.proof && (call.arguments.outcome ?? 'success') === 'success') await cleanRerun(s, execute, signal);
               output = await getEngine().submit(s, instance, call.arguments);
               submitted = true;
             } else if (call.name === 'finish_incomplete') {
