@@ -419,7 +419,7 @@ export type ProofAsk = {
 };
 
 export type Proof = {
-  /** Where the asks came from: the ticket, the plan's brief, or the agent when neither lists any. */
+  /** Where the asks came from: the ticket, the plan's brief, or the agent when neither lists asks. */
   source: 'ticket' | 'brief' | 'agent';
   asks: ProofAsk[];
   files: { path: string; attention: 'read_closely' | 'skim' | 'glance'; reason: string }[];
