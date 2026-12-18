@@ -123,6 +123,65 @@ The review page follows a GitHub pull request page.
 Pages without proof (a run with no `record_proof` call, or a GitHub pull request)
 show the same layout without the proof section.
 
+## Clean-copy rerun
+
+An agent's workspace collects leftovers: build output, caches, files it made
+and forgot. A test that passes there can fail anywhere else. So when a step
+that recorded proof submits success, Convoy itself reruns the proof's commands
+in a clean copy of the change before the run moves on.
+
+- The clean copy is a fresh checkout of the workspace's commit plus the
+  change: tracked files with the agent's edits and the new files a review
+  would show. Ignored files (dependencies, build output, caches) are left out.
+- Convoy installs dependencies first with the command the lockfile implies:
+  `npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`,
+  `uv sync --frozen` or `bundle install`. With no known lockfile it installs
+  nothing.
+- It reruns each distinct command named by `command` or `table` evidence on a
+  proven ask, at most 6, in the order they appear. Each runs through the same
+  shell tool, policy and sandbox as the agent's own commands, with the same
+  approval rules.
+- Results are kept on the proof as `rerun`: when it ran, the change digest it
+  ran against, the install command and its exit code, and each command's exit
+  code and last 3,000 characters of output. The clean copy is deleted after.
+- A rerun never changes an ask's status and never blocks the run. The review
+  page shows the result next to each command: "Passed again in a clean copy",
+  or "Failed in a clean copy" with its output, and the merge box lists "Clean
+  copy" as a check. When the change is edited later the rerun is shown as
+  stale, like the proof.
+
+## Second model
+
+An agent checking its own work shares its own blind spots. The Team delivery
+workflow gets a **Try to break it** step between Verify and Human review. Its
+agent starts fresh, reads the ticket, the diff and the proof, and tries to
+make each proven ask fail: odd inputs, edge cases, the paths the proof didn't
+cover.
+
+- The step uses the project's second model when the project has more than one
+  model set up; otherwise its own model with a fresh context. Like any step,
+  its model can be changed in the workflow editor. The page always names the
+  model that did the trying.
+- It reports with a third form of `record_proof`:
+
+  ```json
+  {
+    "ask": 2,
+    "challenge": { "held": true, "tried": "six off-site and odd links" },
+    "evidence": [{ "kind": "table", "command": "node scripts/try-links.mjs", "columns": ["Link", "Went to"], "rows": [] }]
+  }
+  ```
+
+  `held` says whether the ask survived. `tried` (up to 300 characters) says
+  what it tried. Evidence follows the same rules as above: only things Convoy
+  recorded, and at least one `command` or `screen`.
+- Each attempt is kept on the ask under `challenges`, with the model and time.
+  When an attempt didn't hold, the ask becomes `failed` with the challenge as
+  its note, and the step submits `failed`, which sends the run back to
+  Implement with the failure, like a failed Verify.
+- On the review page each ask shows "Second model tried: <tried>" with its
+  evidence under the agent's proof, marked held or broke.
+
 ## Default workflow
 
 The Team delivery workflow's Verify step asks its agent to prove each ask with
@@ -136,4 +195,6 @@ checking itself.
 - Screens come from the agent's own browser. Images a command writes inside a
   sealed verification runtime are not captured yet.
 - Screens are still frames, not video.
+- The clean-copy rerun covers commands, not screens. Screens are only taken in
+  the agent's workspace.
 - Proof does not stop anyone from approving. It informs the decision.
