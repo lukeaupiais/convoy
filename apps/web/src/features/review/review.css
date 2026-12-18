@@ -633,3 +633,69 @@ a.review-check-row:hover code {
     grid-template-columns: 1fr;
   }
 }
+
+/* Files changed: what Convoy's proof says about each file. */
+.review-split h2 small {
+  margin-left: var(--space-2);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.review-attention {
+  color: var(--color-warning);
+}
+
+.review-read-closely {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--text-xs);
+}
+
+.review-attention-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.review-attention-hint.is-read_closely {
+  background: var(--color-warning-bg);
+}
+
+.review-attention-hint strong {
+  color: var(--color-text);
+}
+
+.review-proof-note {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-3) var(--space-2) 88px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.review-proof-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.review-proof-note small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.review-proof-note p {
+  margin: var(--space-1) 0 0;
+}

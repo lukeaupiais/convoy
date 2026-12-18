@@ -191,7 +191,7 @@ export function ReviewPage({
             This chat has no workspace, so there are no changes to review.
           </p>
         ) : (
-          <ChangeSplit change={change} />
+          <ChangeSplit change={change} proof={session?.proof} />
         )
       ) : (
         <div className="review-conversation">
