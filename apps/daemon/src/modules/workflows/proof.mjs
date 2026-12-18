@@ -58,35 +58,10 @@ export function recordedCommand(checks = [], command) {
   return run;
 }
 
-/**
- * Checks a record_proof call and returns what to capture. Screens are taken by the caller,
- * since only it holds the browser; everything else is resolved from Convoy's own records.
- */
-export function planProof(proof, args, { checks = [] } = {}) {
-  if (!args || typeof args !== 'object') throw new Error('record_proof needs an ask or files.');
-  if (args.ask === undefined && args.files === undefined) return { list: true };
-  if (args.files !== undefined) {
-    if (args.ask !== undefined) throw new Error('Record files and an ask in separate calls.');
-    if (!Array.isArray(args.files) || args.files.length > 30) throw new Error('files takes up to 30 files.');
-    return {
-      files: args.files.map((file) => {
-        if (!ATTENTION.includes(file?.attention)) throw new Error(`attention is one of ${ATTENTION.join(', ')}.`);
-        return { path: text(file.path, 'path', 300), attention: file.attention, reason: text(file.reason, 'reason', 200) };
-      }),
-    };
-  }
-  const index = args.ask - 1;
-  if (!Number.isInteger(index) || index < 0) throw new Error('ask is the ask’s number, from 1.');
-  if (index > proof.asks.length || (index === proof.asks.length && (proof.source !== 'agent' || !args.askText)))
-    throw new Error(`There are ${proof.asks.length} asks. ${proof.source === 'agent' ? 'Add the next one with askText.' : 'Use one of their numbers.'}`);
-  if (args.askText !== undefined && proof.source !== 'agent') throw new Error('These asks come from the ticket. Don’t reword them.');
-  if (index >= PROOF_LIMITS.asks) throw new Error(`A change keeps up to ${PROOF_LIMITS.asks} asks.`);
-  if (!STATUSES.includes(args.status)) throw new Error(`status is one of ${STATUSES.join(', ')}.`);
-  const note = args.note === undefined ? undefined : text(args.note, 'note', PROOF_LIMITS.note);
-  if (args.status !== 'proven' && !note) throw new Error('Say why in note when an ask isn’t proven.');
-  const evidence = args.evidence ?? [];
+/** Checks evidence items and resolves commands and tables from Convoy's own command records. */
+function evidenceItems(evidence = [], checks) {
   if (!Array.isArray(evidence) || evidence.length > PROOF_LIMITS.evidence) throw new Error(`evidence takes up to ${PROOF_LIMITS.evidence} items.`);
-  const items = evidence.map((item) => {
+  return evidence.map((item) => {
     if (item?.kind === 'screen') return { kind: 'screen', caption: text(item.caption, 'caption', 200) };
     if (item?.kind === 'command') {
       const run = recordedCommand(checks, text(item.command, 'command', 2000));
@@ -110,6 +85,36 @@ export function planProof(proof, args, { checks = [] } = {}) {
     }
     throw new Error('Evidence kind is screen, command or table.');
   });
+}
+
+/**
+ * Checks a record_proof call and returns what to capture. Screens are taken by the caller,
+ * since only it holds the browser; everything else is resolved from Convoy's own records.
+ */
+export function planProof(proof, args, { checks = [] } = {}) {
+  if (!args || typeof args !== 'object') throw new Error('record_proof needs an ask or files.');
+  if (args.ask === undefined && args.files === undefined) return { list: true };
+  if (args.files !== undefined) {
+    if (args.ask !== undefined) throw new Error('Record files and an ask in separate calls.');
+    if (!Array.isArray(args.files) || args.files.length > 30) throw new Error('files takes up to 30 files.');
+    return {
+      files: args.files.map((file) => {
+        if (!ATTENTION.includes(file?.attention)) throw new Error(`attention is one of ${ATTENTION.join(', ')}.`);
+        return { path: text(file.path, 'path', 300), attention: file.attention, reason: text(file.reason, 'reason', 200) };
+      }),
+    };
+  }
+  const index = args.ask - 1;
+  if (!Number.isInteger(index) || index < 0) throw new Error('ask is the ask’s number, from 1.');
+  if (args.challenge !== undefined) return planChallenge(proof, index, args, checks);
+  if (index > proof.asks.length || (index === proof.asks.length && (proof.source !== 'agent' || !args.askText)))
+    throw new Error(`There are ${proof.asks.length} asks. ${proof.source === 'agent' ? 'Add the next one with askText.' : 'Use one of their numbers.'}`);
+  if (args.askText !== undefined && proof.source !== 'agent') throw new Error('These asks come from the ticket. Don’t reword them.');
+  if (index >= PROOF_LIMITS.asks) throw new Error(`A change keeps up to ${PROOF_LIMITS.asks} asks.`);
+  if (!STATUSES.includes(args.status)) throw new Error(`status is one of ${STATUSES.join(', ')}.`);
+  const note = args.note === undefined ? undefined : text(args.note, 'note', PROOF_LIMITS.note);
+  if (args.status !== 'proven' && !note) throw new Error('Say why in note when an ask isn’t proven.');
+  const items = evidenceItems(args.evidence, checks);
   if (args.status === 'proven' && !items.some((item) => item.kind !== 'table'))
     throw new Error('A proven ask needs a screen or a command Convoy ran. Convoy doesn’t tick an ask on your word.');
   let lines;
@@ -133,12 +138,36 @@ export function planProof(proof, args, { checks = [] } = {}) {
   };
 }
 
+/** A try at breaking an ask that was proven: what was tried, whether the ask held, and the evidence. */
+function planChallenge(proof, index, args, checks) {
+  const ask = proof.asks[index];
+  if (!ask) throw new Error(`There are ${proof.asks.length} asks. Use one of their numbers.`);
+  if (ask.status !== 'proven') throw new Error('Only a proven ask can be challenged.');
+  const { held, tried } = args.challenge ?? {};
+  if (typeof held !== 'boolean') throw new Error('challenge.held is true when the ask survived, false when you broke it.');
+  const items = evidenceItems(args.evidence, checks);
+  if (!items.some((item) => item.kind !== 'table'))
+    throw new Error('A challenge needs a screen or a command Convoy ran, so the reviewer can see what you tried.');
+  const screens = proof.asks.reduce((sum, value) => sum + [...value.evidence, ...(value.challenges ?? []).flatMap((c) => c.evidence)].filter((item) => item.kind === 'screen').length, 0);
+  if (screens + items.filter((item) => item.kind === 'screen').length > PROOF_LIMITS.screens) throw new Error(`A change keeps up to ${PROOF_LIMITS.screens} screens.`);
+  return { index, challenge: { held, tried: text(tried, 'challenge.tried', PROOF_LIMITS.askChars), evidence: items } };
+}
+
 /** Stores a planned ask, with the change's digest so an edit afterwards marks it stale. */
-export function applyProof(proof, plan, { digest, at }) {
+export function applyProof(proof, plan, { digest, at, model }) {
   if (plan.list) return { source: proof.source, of: proof.asks.length };
   if (plan.files) {
     proof.files = plan.files;
     return { files: proof.files.length };
+  }
+  if (plan.challenge) {
+    const ask = proof.asks[plan.index];
+    ask.challenges = [...(ask.challenges ?? []), { ...plan.challenge, ...(model ? { model } : {}), ...(digest ? { digest } : {}), at }].slice(-3);
+    if (!plan.challenge.held) {
+      ask.status = 'failed';
+      ask.note = `The second model broke this: ${plan.challenge.tried}`;
+    }
+    return { ask: plan.index + 1, held: plan.challenge.held, status: ask.status };
   }
   proof.asks[plan.index] = { ...plan.ask, ...(digest ? { digest } : {}), at };
   const proven = proof.asks.filter((ask) => ask.status === 'proven').length;

@@ -416,6 +416,19 @@ export type ProofAsk = {
   digest?: string;
   at?: string;
   checkedBy?: { userId: string; at: string };
+  /** A later step's tries at breaking this ask, newest last. */
+  challenges?: ProofChallenge[];
+};
+
+/** One try at breaking a proven ask: what was tried, whether the ask held, and what Convoy saw. */
+export type ProofChallenge = {
+  held: boolean;
+  tried: string;
+  evidence: ProofEvidence[];
+  /** The model that did the trying. */
+  model?: string;
+  digest?: string;
+  at: string;
 };
 
 export type Proof = {

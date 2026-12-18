@@ -720,3 +720,34 @@ details.proof-rerun summary {
   gap: var(--space-1);
   cursor: pointer;
 }
+
+/* A second model's tries at breaking an ask. */
+.proof-challenges {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.proof-challenge {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-success);
+  background: var(--color-surface-raised);
+}
+
+.proof-challenge.is-broken {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.proof-challenge > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.proof-challenge-result {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}

@@ -28,6 +28,12 @@ export const defaultWorkflowDefinition = {
       // teams should replace it with their project-specific test command.
       checkCommand: `node -e "const fs=require('fs'); for (const name of fs.readdirSync('.')) if (fs.statSync(name).isFile() && /[\\t ]+$/m.test(fs.readFileSync(name, 'utf8'))) process.exit(1)"`,
     },
+    {
+      id: 'challenge',
+      name: 'Try to break it',
+      kind: 'agent',
+      prompt: 'You did not write this change. Your job is to break it. Call record_proof with no arguments to see the asks and their proof. For each proven ask, try to make it fail: odd inputs, edge cases, the paths the proof did not cover. Run commands or use your browser so Convoy records what you tried, then report each ask with record_proof, its challenge (held, tried) and that evidence. Do not edit the change; keep any scratch scripts outside the workspace, such as in /tmp. Submit failed when any ask broke, otherwise the canonical success outcome.',
+    },
     { id: 'review', name: 'Human review', kind: 'human', prompt: 'Review the diff, plan and verification evidence. Approve for handoff, or request changes. Approval does not push, merge or deploy.' },
   ],
   edges: [
@@ -36,7 +42,9 @@ export const defaultWorkflowDefinition = {
     { from: 'approve-plan', to: 'plan', outcome: 'changes_requested' },
     { from: 'implement', to: 'verify', outcome: 'success' },
     { from: 'verify', to: 'implement', outcome: 'failed' },
-    { from: 'verify', to: 'review', outcome: 'success' },
+    { from: 'verify', to: 'challenge', outcome: 'success' },
+    { from: 'challenge', to: 'implement', outcome: 'failed' },
+    { from: 'challenge', to: 'review', outcome: 'success' },
     { from: 'review', to: 'implement', outcome: 'changes_requested' },
   ],
   entryNode: 'plan',

@@ -154,14 +154,15 @@ in a clean copy of the change before the run moves on.
 
 An agent checking its own work shares its own blind spots. The Team delivery
 workflow gets a **Try to break it** step between Verify and Human review. Its
-agent starts fresh, reads the ticket, the diff and the proof, and tries to
-make each proven ask fail: odd inputs, edge cases, the paths the proof didn't
+agent reads the ticket, the diff and the proof, and tries to make each proven
+ask fail: odd inputs, edge cases, the paths the proof didn't
 cover.
 
-- The step uses the project's second model when the project has more than one
-  model set up; otherwise its own model with a fresh context. Like any step,
-  its model can be changed in the workflow editor. The page always names the
-  model that did the trying.
+- The step runs with the model set on it in the workflow editor, or the run's
+  model when none is set. Setting a different model there makes it a true
+  second opinion. The page always names the model that did the trying.
+- Scratch scripts it writes go outside the workspace, so trying doesn't change
+  the change.
 - It reports with a third form of `record_proof`:
 
   ```json

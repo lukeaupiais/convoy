@@ -120,7 +120,7 @@ export function createAgentExecution({
       s.proof = startProof({ description: s.activeTicketId ? catalog.ticket(s.activeTicketId)?.description : undefined, brief });
     }
     const plan = planProof(s.proof, args, { checks: s.checks });
-    for (const item of plan.ask?.evidence ?? []) {
+    for (const item of plan.ask?.evidence ?? plan.challenge?.evidence ?? []) {
       if (item.kind !== 'screen') continue;
       const bytes = s.browser ? await browser?.capture(s.id) : undefined;
       if (!bytes) throw new Error('A screen needs your browser open on the page to show. Open it first.');
@@ -130,7 +130,7 @@ export function createAgentExecution({
     const review = s.workspace
       ? await execute(runnerFor(s), { action: 'diff', ...(s.executionGrant?.profileId === 'verify' ? { execution: sessionExecution.descriptor(s) } : {}), workspace: s.workspace.path }, signal).catch(() => undefined)
       : undefined;
-    const result = applyProof(s.proof, plan, { digest: review?.digest, at: now() });
+    const result = applyProof(s.proof, plan, { digest: review?.digest, at: now(), model: s.model });
     if (!plan.list) event(s, 'proof_recorded', result);
     return {
       ...result,

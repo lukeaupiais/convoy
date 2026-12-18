@@ -73,3 +73,22 @@ test('no arguments lists the asks', () => {
   const proof = startProof({ description: ticket });
   assert.deepEqual(applyProof(proof, planProof(proof, {}), { at: 'now' }), { source: 'ticket', of: 3 });
 });
+
+test('a second model challenges a proven ask with its own evidence, and a broken ask fails', () => {
+  const proof = startProof({ description: ticket });
+  applyProof(proof, planProof(proof, { ask: 2, status: 'proven', evidence: [{ kind: 'command', command: 'npm test' }] }, { checks }), { digest: 'd1', at: 't' });
+  assert.throws(() => planProof(proof, { ask: 1, challenge: { held: true, tried: 'x' }, evidence: [{ kind: 'command', command: 'npm test' }] }, { checks }), /Only a proven ask/);
+  assert.throws(() => planProof(proof, { ask: 2, challenge: { held: true, tried: 'odd links' } }, { checks }), /needs a screen or a command/);
+  assert.throws(() => planProof(proof, { ask: 2, challenge: { tried: 'odd links' }, evidence: [{ kind: 'command', command: 'npm test' }] }, { checks }), /challenge.held/);
+
+  const held = planProof(proof, { ask: 2, challenge: { held: true, tried: 'six odd links' }, evidence: [{ kind: 'command', command: 'node try-links.mjs' }] }, { checks });
+  assert.deepEqual(applyProof(proof, held, { digest: 'd1', at: 't2', model: 'second-model' }), { ask: 2, held: true, status: 'proven' });
+  assert.equal(proof.asks[1].challenges[0].model, 'second-model');
+  assert.equal(proof.asks[1].challenges[0].evidence[0].output, '//evil.com -> /');
+
+  const broke = planProof(proof, { ask: 2, challenge: { held: false, tried: 'an encoded //evil.com' }, evidence: [{ kind: 'command', command: 'node try-links.mjs' }] }, { checks });
+  applyProof(proof, broke, { at: 't3' });
+  assert.equal(proof.asks[1].status, 'failed');
+  assert.equal(proof.asks[1].note, 'The second model broke this: an encoded //evil.com');
+  assert.equal(proof.asks[1].challenges.length, 2);
+});
