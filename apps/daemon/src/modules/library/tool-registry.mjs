@@ -449,12 +449,19 @@ export const harnessTools = [
   {
     name: 'record_proof',
     description:
-      'Prove one thing the ticket asked for (an ask), shown to the reviewer as evidence. Evidence is only what Convoy recorded: "screen" takes a screenshot of your browser as it is now; "command" shows a command you ran with the shell tool, with its output; "table" shows rows you read off such a command’s output. A proven ask needs a screen or a command. Or pass files alone to tell the reviewer which files to read closely, skim or glance at. Call it with no arguments first to get the numbered asks.',
+      'Prove one thing the ticket asked for (an ask), shown to the reviewer as evidence. Evidence is only what Convoy recorded: "screen" takes a screenshot of your browser as it is now; "command" shows a command you ran with the shell tool, with its output; "table" shows rows you read off such a command’s output. A proven ask needs a screen or a command. Or pass files alone to tell the reviewer which files to read closely, skim or glance at. To try to break a proven ask, pass ask, challenge and the evidence of what you tried. Call it with no arguments first to get the numbered asks.',
     parameters: object(
       {
         ask: { type: 'integer', minimum: 1, maximum: 12, description: 'The ask’s number, from 1.' },
         askText: { type: 'string', minLength: 1, maxLength: 300, description: 'Only when the ticket has no listed asks: the ask in the ticket’s words.' },
         status: { type: 'string', enum: ['proven', 'not_proven', 'failed'] },
+        challenge: object(
+          {
+            held: { type: 'boolean', description: 'true when the ask survived your attempts, false when you broke it.' },
+            tried: { type: 'string', minLength: 1, maxLength: 300, description: 'What you tried, in a few words.' },
+          },
+          ['held', 'tried'],
+        ),
         evidence: {
           type: 'array',
           maxItems: 8,

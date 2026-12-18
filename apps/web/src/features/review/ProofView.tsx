@@ -163,6 +163,35 @@ function Evidence({
   );
 }
 
+/** Each try a second model made at breaking the ask, with what Convoy saw it do. */
+function Challenges({ sessionId, ask }: { sessionId: string; ask: ProofAsk }) {
+  if (!ask.challenges?.length) return null;
+  return (
+    <div className="proof-challenges">
+      {ask.challenges.map((challenge, index) => (
+        <div key={index} className={`proof-challenge ${challenge.held ? 'is-held' : 'is-broken'}`}>
+          <p>
+            {challenge.held ? (
+              <Check size={14} className="review-passed" aria-hidden="true" />
+            ) : (
+              <X size={14} className="review-failed" aria-hidden="true" />
+            )}
+            <strong>Second model tried:</strong> {challenge.tried}
+            <span className="proof-challenge-result">
+              {challenge.held ? 'Held' : 'Broke'}
+              {challenge.model && ` · ${challenge.model}`}
+            </span>
+          </p>
+          <Evidence
+            sessionId={sessionId}
+            ask={{ text: ask.text, status: ask.status, evidence: challenge.evidence }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Where an ask stands now: proven evidence no longer counts once the change was edited. */
 export function askState(ask: ProofAsk, reviewDigest?: string) {
   if (ask.status === 'proven' && ask.digest && reviewDigest && ask.digest !== reviewDigest)
@@ -225,6 +254,7 @@ export function ProofView({
               />
             )}
             {proof && ask.note && <p className="proof-note">{ask.note}</p>}
+            {state !== 'stale' && <Challenges sessionId={sessionId} ask={ask} />}
             {!proof && (
               <div className="proof-needs">
                 <p>

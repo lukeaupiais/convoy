@@ -18,7 +18,7 @@ test('the delivery template models plan, implementation, verification, review, a
   const workflow = normalizeWorkflow(defaultWorkflowDefinition);
   assert.deepEqual(
     workflow.nodes.map((node) => node.id),
-    ['plan', 'approve-plan', 'implement', 'verify', 'review'],
+    ['plan', 'approve-plan', 'implement', 'verify', 'challenge', 'review'],
   );
   assert.deepEqual(
     workflow.edges.map(({ from, to, outcome }) => ({ from, to, outcome })),
@@ -28,7 +28,9 @@ test('the delivery template models plan, implementation, verification, review, a
       { from: 'approve-plan', to: 'plan', outcome: 'changes_requested' },
       { from: 'implement', to: 'verify', outcome: 'success' },
       { from: 'verify', to: 'implement', outcome: 'failed' },
-      { from: 'verify', to: 'review', outcome: 'success' },
+      { from: 'verify', to: 'challenge', outcome: 'success' },
+      { from: 'challenge', to: 'implement', outcome: 'failed' },
+      { from: 'challenge', to: 'review', outcome: 'success' },
       { from: 'review', to: 'implement', outcome: 'changes_requested' },
     ],
   );
@@ -37,6 +39,7 @@ test('the delivery template models plan, implementation, verification, review, a
   assert.match(workflow.nodes.find((node) => node.id === 'verify').checkCommand, /fs\.readdirSync/);
   assert.match(workflow.nodes.find((node) => node.id === 'plan').prompt, /canonical success outcome/i);
   assert.match(workflow.nodes.find((node) => node.id === 'implement').prompt, /Do not push, merge or deploy/i);
+  assert.match(workflow.nodes.find((node) => node.id === 'challenge').prompt, /break it/i);
 });
 
 test('legacy workflow selection and revision publication interpret missing owner/version without rewriting the pin', async () => {
@@ -102,6 +105,8 @@ test('the delivery template completes a plan, check failure repair, and human re
   await engine.pump(); await submit(); await engine.pump();
   session.checks.push({ instance: session.flow.instance, command: defaultWorkflowDefinition.nodes.find((node) => node.id === 'verify').checkCommand, code: 0, stopped: false, concurrent: false, digest: 'revision-2' });
   await submit();
+  assert.equal(session.flow.nodeId, 'challenge');
+  await engine.pump(); await submit();
   assert.equal(session.flow.nodeId, 'review');
   await engine.decide(session, { action: 'requestChanges', instance: session.flow.instance, feedback: 'Cover the edge case.' });
   assert.equal(session.flow.nodeId, 'implement');
@@ -109,6 +114,12 @@ test('the delivery template completes a plan, check failure repair, and human re
   await engine.pump(); await submit(); await engine.pump();
   session.checks.push({ instance: session.flow.instance, command: defaultWorkflowDefinition.nodes.find((node) => node.id === 'verify').checkCommand, code: 0, stopped: false, concurrent: false, digest: 'revision-2' });
   await submit();
+  await engine.pump(); await submit('failed');
+  assert.equal(session.flow.nodeId, 'implement', 'a broken ask sends the change back');
+  await engine.pump(); await submit(); await engine.pump();
+  session.checks.push({ instance: session.flow.instance, command: defaultWorkflowDefinition.nodes.find((node) => node.id === 'verify').checkCommand, code: 0, stopped: false, concurrent: false, digest: 'revision-2' });
+  await submit();
+  await engine.pump(); await submit();
   await engine.decide(session, { action: 'approveGate', instance: session.flow.instance });
   assert.equal(session.flow.status, 'completed');
   assert.equal(session.status, 'accepted');
