@@ -667,6 +667,14 @@ export function createAgentBrowser({
         else throw new Error('Unknown browser input.');
         await page.waitForTimeout(300);
       }),
+    /** A fresh screenshot of a chat's page, kept as its latest frame too. */
+    async capture(key) {
+      const entry = pages.get(key);
+      if (!entry) return undefined;
+      entry.frame = await entry.page.screenshot({ type: 'jpeg', quality: 75, timeout: 5000 });
+      entry.frames++;
+      return entry.frame;
+    },
     /** The latest screenshot of a chat's page, and how many there have been. */
     frame: (key) => {
       const entry = pages.get(key);

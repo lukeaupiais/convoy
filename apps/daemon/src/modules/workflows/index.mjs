@@ -10,3 +10,4 @@ export { createActivityCatalog, builtinActivityDescriptors, legacyActivityRef } 
 export { createWorkflowEventJournal, workflowEventPath } from './event-journal.mjs';
 
 export { submissionContract, submissionToolSchema, validateSubmissionContract } from './submission-contract.mjs';
+export { startProof, planProof, applyProof, confirmAsk, ticketAsks, acceptanceCriteria, PROOF_LIMITS } from './proof.mjs';

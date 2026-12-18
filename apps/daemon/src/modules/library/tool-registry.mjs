@@ -447,6 +447,44 @@ export const harnessTools = [
     parameters: object({ helperIds: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 80 } } }, []),
   },
   {
+    name: 'record_proof',
+    description:
+      'Prove one thing the ticket asked for (an ask), shown to the reviewer as evidence. Evidence is only what Convoy recorded: "screen" takes a screenshot of your browser as it is now; "command" shows a command you ran with the shell tool, with its output; "table" shows rows you read off such a command’s output. A proven ask needs a screen or a command. Or pass files alone to tell the reviewer which files to read closely, skim or glance at. Call it with no arguments first to get the numbered asks.',
+    parameters: object(
+      {
+        ask: { type: 'integer', minimum: 1, maximum: 12, description: 'The ask’s number, from 1.' },
+        askText: { type: 'string', minLength: 1, maxLength: 300, description: 'Only when the ticket has no listed asks: the ask in the ticket’s words.' },
+        status: { type: 'string', enum: ['proven', 'not_proven', 'failed'] },
+        evidence: {
+          type: 'array',
+          maxItems: 8,
+          items: object(
+            {
+              kind: { type: 'string', enum: ['screen', 'command', 'table'] },
+              caption: { type: 'string', maxLength: 200, description: 'screen: what the screen shows.' },
+              command: { type: 'string', maxLength: 2000, description: 'command or table: the exact command you ran.' },
+              columns: { type: 'array', maxItems: 4, items: { type: 'string', maxLength: 60 } },
+              rows: {
+                type: 'array',
+                maxItems: 20,
+                items: object({ cells: { type: 'array', maxItems: 4, items: { type: 'string', maxLength: 200 } }, ok: { type: 'boolean' } }),
+              },
+            },
+            ['kind'],
+          ),
+        },
+        lines: object({ path: strValue, from: { type: 'integer', minimum: 1 }, to: { type: 'integer', minimum: 1 } }),
+        note: { type: 'string', maxLength: 600, description: 'A gap or limit the reviewer should know. Required unless proven.' },
+        files: {
+          type: 'array',
+          maxItems: 30,
+          items: object({ path: strValue, attention: { type: 'string', enum: ['read_closely', 'skim', 'glance'] }, reason: { type: 'string', maxLength: 200 } }),
+        },
+      },
+      [],
+    ),
+  },
+  {
     name: 'finish_incomplete',
     description: 'End this execution with unfinished work, without submitting a business outcome or advancing the workflow. Use when the investigation allowance is ending or an observed blocker prevents further progress. Record findings and the next internal action. This does not schedule a continuation.',
     parameters: object({

@@ -936,6 +936,7 @@ export type RuntimeCommandInputMap = {
   releaseTicket: SessionTarget;
   rememberContext: SessionTarget & { summary: string };
   requestChanges: SessionTarget & { instance: string; feedback: string };
+  confirmProofAsk: SessionTarget & { ask: number };
   requestExecution: SessionTarget & {
     ticketId: number;
     mode: 'continue' | 'delegate' | 'queue';
