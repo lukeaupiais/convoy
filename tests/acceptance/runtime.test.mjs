@@ -742,7 +742,7 @@ test('brief, approval, implementation, independent review and revision preserve 
   assert.ok(prompts.every((p) => JSON.stringify(p.tools) === JSON.stringify(prompts[0].tools)));
   assert.match(
     prompts[0].systemPrompt,
-    /"available":\["request_input","finish_incomplete","submit_step","memory_read","memory_create","memory_edit","memory_delete"\]/,
+    /"available":\["request_input","record_proof","finish_incomplete","submit_step","memory_read","memory_create","memory_edit","memory_delete"\]/,
   );
   await assert.rejects(act('approveGate', { instance: firstGate }), /changed/);
   await act('requestChanges', { instance: s.flow.instance, feedback: 'Handle empty input' });

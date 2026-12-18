@@ -20,7 +20,7 @@ export const defaultWorkflowDefinition = {
       id: 'verify',
       name: 'Verify change',
       kind: 'agent',
-      prompt: 'Independently verify the implemented change. Run the configured check command and write verification-report.md with headings Checks, Results, Limitations, Revision. Report failures honestly; do not repair in this step. Submit the canonical success or failed outcome only.',
+      prompt: 'Independently verify the implemented change. Run the configured check command and write verification-report.md with headings Checks, Results, Limitations, Revision. Prove each thing the ticket asked for with record_proof (call it with no arguments to list the asks): run a command or open the app in your browser so Convoy records the evidence, then tie it to the ask. Mark an ask not_proven, with the reason, when you could not show it. Then use record_proof files to say which changed files the reviewer should read closely. Report failures honestly; do not repair in this step. Submit the canonical success or failed outcome only.',
       artifact: { path: 'verification-report.md', headings: ['Checks', 'Results', 'Limitations', 'Revision'] },
       requiresCheck: true,
       // Shell sandboxes expose a worktree without a usable Git metadata mount.

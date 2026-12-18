@@ -5,6 +5,7 @@ import { checkFormValues } from './human-form.mjs';
 import { legacyActivityRef } from './activity-catalog.mjs';
 import { createWorkflowEventJournal, workflowEventPath } from './event-journal.mjs';
 import { randomUUID } from 'node:crypto';
+import { confirmAsk } from './proof.mjs';
 
 const commands = ['saveWorkflow', 'saveWorkflowDraft', 'saveAutomation', 'deleteAutomation'];
 const sessionCommands = [
@@ -17,6 +18,7 @@ const sessionCommands = [
   'approveGate',
   'requestChanges',
   'reviseSubmission',
+  'confirmProofAsk',
 ];
 const activityIntentSchema = { type: 'object', properties: {}, additionalProperties: true };
 function schemaFromJson(value, depth = 0) {
@@ -1649,10 +1651,16 @@ export function createWorkflows({
         ? registry.publish(command).then(readDefinition)
         : registry.saveDraft(command);
     },
-    async sessionCommand(session, command) {
+    async sessionCommand(session, command, context) {
       if (command.action === 'retryAutomationDecision') return effects.retryTrigger(session, command);
       if (command.action === 'reconcileWorkflowEffect') return effects.reconcile(session, command);
       if (command.action === 'startWorkflow') return engine.start(session);
+      // A reviewer checked an unproven ask themselves; the ask stays unproven, with their check beside it.
+      if (command.action === 'confirmProofAsk') {
+        const ask = confirmAsk(session.proof, command.ask, { actor: context?.principal?.userId ?? context?.principal?.kind, at: new Date().toISOString() });
+        await save();
+        return ask;
+      }
       if (command.action === 'pauseWorkflow' || command.action === 'cancelWorkflow') {
         await requestStop(session);
         if (command.action === 'cancelWorkflow') await engine.pause(session, true);

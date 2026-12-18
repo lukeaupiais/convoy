@@ -309,7 +309,7 @@ export function createCapabilities({ state, executionPolicy, validateKnowledge, 
         reason = 'Helpers can’t start helpers';
       else if (HELPER_BLOCKED.includes(t.name) && s.helperOf)
         reason = 'Helpers read and report; the chat that started them changes tickets';
-      else if (['submit_step', 'finish_incomplete'].includes(t.name) && !workflow)
+      else if (['submit_step', 'finish_incomplete', 'record_proof'].includes(t.name) && !workflow)
         reason = 'Only available in an agent workflow step';
       else if (
         ['load_skill', 'read_skill_resource'].includes(t.name) &&

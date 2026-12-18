@@ -25,6 +25,7 @@ const briefs: Record<string, string> = {
   request_access: 'Ask you for more access, such as internet for one site.',
   submit_step: 'Report a step’s result for validation.',
   finish_incomplete: 'End a step early and record what’s still left to do.',
+  record_proof: 'Show the reviewer what proves each thing the ticket asked for.',
   move_ticket: 'Move a ticket to another column, once you approve it.',
   search_knowledge: 'Search the project’s published wiki pages.',
   read_knowledge: 'Read a published wiki page.',

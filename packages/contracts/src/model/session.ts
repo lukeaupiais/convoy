@@ -385,7 +385,9 @@ export type Session = {
     contextEpoch?: Pick<ContextEpoch, 'id' | 'baselineHash' | 'createdAt'>;
     contextUpdates?: { kind: string; hash: string }[];
   };
-  review?: { status: string; diff: string; truncated: boolean };
+  review?: { status: string; diff: string; truncated: boolean; digest?: string };
+  /** Proof of work: each ask of the ticket and the evidence Convoy recorded for it. */
+  proof?: Proof;
   checks: { command: string; code: number; output: string; at: string; concurrent?: boolean }[];
 };
 
@@ -397,4 +399,28 @@ export type ApprovalRule = {
   resource: { kind: 'path' | 'command' | 'tool'; value: string };
   createdAt: string;
   createdBy: string;
+};
+
+export type ProofEvidence =
+  | { kind: 'screen'; caption: string; fileId: string; url?: string }
+  | { kind: 'command'; command: string; code: number; output: string; at: string }
+  | { kind: 'table'; command: string; columns: string[]; rows: { cells: string[]; ok: boolean }[] };
+
+export type ProofAsk = {
+  text: string;
+  status: 'proven' | 'not_proven' | 'failed';
+  evidence: ProofEvidence[];
+  lines?: { path: string; from: number; to: number };
+  note?: string;
+  /** The change's diff digest when this was recorded; a different one means it was edited since. */
+  digest?: string;
+  at?: string;
+  checkedBy?: { userId: string; at: string };
+};
+
+export type Proof = {
+  /** Where the asks came from: the ticket, the plan's brief, or the agent when neither lists asks. */
+  source: 'ticket' | 'brief' | 'agent';
+  asks: ProofAsk[];
+  files: { path: string; attention: 'read_closely' | 'skim' | 'glance'; reason: string }[];
 };
