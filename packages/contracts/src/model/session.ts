@@ -423,4 +423,19 @@ export type Proof = {
   source: 'ticket' | 'brief' | 'agent';
   asks: ProofAsk[];
   files: { path: string; attention: 'read_closely' | 'skim' | 'glance'; reason: string }[];
+  /** Convoy's rerun of the proof's commands in a clean copy of the change. */
+  rerun?: ProofRerun;
+};
+
+/** One command run in the clean copy: its exit code and the end of its output. */
+export type ProofRerunResult = { command: string; code: number; output: string };
+
+export type ProofRerun = {
+  at: string;
+  /** The change it ran against; a different review digest means the change moved on since. */
+  digest?: string;
+  /** Why the clean copy couldn't be made, when it couldn't. */
+  error?: string;
+  install?: ProofRerunResult;
+  commands: ProofRerunResult[];
 };

@@ -14,7 +14,7 @@ import { errorMessage } from '../../shared/lib/error';
 import { countLabel } from '../../shared/lib/number';
 import { workflowDecisionCapabilities, workflowDecisionLabel } from '../workflows';
 import { agentChange, changeSize } from './review-change';
-import { askState, ProofView } from './ProofView';
+import { askState, ProofView, rerunCurrent, rerunLine } from './ProofView';
 import { ChangeSplit, FeedbackForm } from './ChangeView';
 import './review.css';
 
@@ -118,13 +118,21 @@ export function ReviewPage({
   const passed = change.checks.filter((check) => check.state === 'passed').length;
   const checksLine = [
     asks.length ? `Proof ${proven} of ${asks.length}` : '',
+    rerunLine(session.proof?.rerun, session.review?.digest),
     failed
       ? `${countLabel(failed, 'check')} failed`
       : passed
         ? `${countLabel(passed, 'check')} passed`
         : '',
   ].filter(Boolean);
-  const allGood = !failed && (!asks.length || proven === asks.length);
+  const rerun = session.proof?.rerun;
+  const rerunFailed =
+    rerunCurrent(rerun, session.review?.digest) &&
+    !!rerun &&
+    (!!rerun.error ||
+      (!!rerun.install && rerun.install.code !== 0) ||
+      rerun.commands.some((value) => value.code !== 0));
+  const allGood = !failed && !rerunFailed && (!asks.length || proven === asks.length);
 
   return (
     <div className="review-page review-pr">
@@ -207,6 +215,7 @@ export function ReviewPage({
                   <ProofView
                     sessionId={session.id}
                     asks={asks}
+                    rerun={rerun}
                     agentWrote={session.proof?.source === 'agent'}
                     reviewDigest={session.review?.digest}
                     busy={deciding || !runtimeAvailable}
@@ -227,14 +236,14 @@ export function ReviewPage({
               <div className="review-merge-row">
                 {allGood ? (
                   <CheckCircle2 size={18} className="review-passed" aria-hidden="true" />
-                ) : failed ? (
+                ) : failed || rerunFailed ? (
                   <XCircle size={18} className="review-failed" aria-hidden="true" />
                 ) : (
                   <Circle size={18} className="proof-open" aria-hidden="true" />
                 )}
                 <div>
                   <strong>
-                    {failed
+                    {failed || rerunFailed
                       ? 'Some checks failed'
                       : asks.length && proven < asks.length
                         ? `${asks.length - proven} of ${asks.length} asks need a person`

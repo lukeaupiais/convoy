@@ -1,6 +1,6 @@
 import { Check, CheckCircle2, Circle, Play, X, XCircle } from 'lucide-react';
-import { useState } from 'react';
-import type { ProofAsk, ProofEvidence } from '../../shared/api/runtime';
+import { Fragment, useState } from 'react';
+import type { ProofAsk, ProofEvidence, ProofRerun } from '../../shared/api/runtime';
 import { countLabel } from '../../shared/lib/number';
 
 const screenUrl = (sessionId: string, fileId: string) => `/api/context/${sessionId}/${fileId}`;
@@ -62,7 +62,57 @@ function Screens({
   );
 }
 
-function Evidence({ sessionId, ask }: { sessionId: string; ask: ProofAsk }) {
+/** What the clean-copy rerun of one command showed, under the command's own evidence. */
+function Rerun({ command, rerun }: { command: string; rerun?: ProofRerun }) {
+  const result = rerun?.commands.find((value) => value.command === command);
+  if (!result) return null;
+  if (result.code === 0)
+    return (
+      <p className="proof-rerun">
+        <Check size={14} className="review-passed" aria-hidden="true" />
+        Passed again in a clean copy
+      </p>
+    );
+  return (
+    <details className="proof-rerun disclosure">
+      <summary>
+        <X size={14} className="review-failed" aria-hidden="true" />
+        Failed in a clean copy · exited {result.code}
+      </summary>
+      <pre className="proof-terminal">{result.output.trim() || '(no output)'}</pre>
+    </details>
+  );
+}
+
+/** Whether the clean copy ran against the change as it is now. */
+export const rerunCurrent = (rerun?: ProofRerun, reviewDigest?: string) =>
+  !!rerun && (!rerun.digest || !reviewDigest || rerun.digest === reviewDigest);
+
+/** One line on the clean copy as a whole: whether it ran, and what failed. */
+export function rerunLine(rerun?: ProofRerun, reviewDigest?: string) {
+  if (!rerun) return '';
+  if (!rerunCurrent(rerun, reviewDigest)) return 'Clean copy ran on an earlier version';
+  if (rerun.error) return `Clean copy couldn’t run: ${rerun.error}`;
+  if (rerun.install && rerun.install.code !== 0) return 'Clean copy failed to install';
+  const failed = rerun.commands.filter((value) => value.code !== 0).length;
+  return failed ? `Clean copy: ${countLabel(failed, 'command')} failed` : 'Clean copy passed';
+}
+
+function Evidence({
+  sessionId,
+  ask,
+  rerun,
+}: {
+  sessionId: string;
+  ask: ProofAsk;
+  rerun?: ProofRerun;
+}) {
+  const shown = new Set<string>();
+  const rerunFor = (command: string) => {
+    if (shown.has(command)) return null;
+    shown.add(command);
+    return <Rerun command={command} rerun={rerun} />;
+  };
   const screens = ask.evidence.filter(
     (item): item is Extract<ProofEvidence, { kind: 'screen' }> => item.kind === 'screen',
   );
@@ -71,41 +121,42 @@ function Evidence({ sessionId, ask }: { sessionId: string; ask: ProofAsk }) {
       {screens.length > 0 && <Screens sessionId={sessionId} screens={screens} />}
       {ask.evidence.map((item, index) =>
         item.kind === 'table' ? (
-          <div
-            key={index}
-            className="proof-table"
-            role="table"
-            aria-label={`Rows read from ${item.command}`}
-          >
-            {item.rows.map((row, rowIndex) => (
-              <div key={rowIndex} role="row">
-                {row.cells.map((cell, cellIndex) => (
-                  <span key={cellIndex} role="cell">
-                    {cellIndex > 0 && '→ '}
-                    <code>{cell}</code>
-                  </span>
-                ))}
-                {row.ok ? (
-                  <Check size={14} className="review-passed" aria-label="As expected" />
-                ) : (
-                  <X size={14} className="review-failed" aria-label="Not as expected" />
-                )}
-              </div>
-            ))}
-            <small>
-              From <code>{item.command}</code>
-            </small>
-          </div>
+          <Fragment key={index}>
+            <div className="proof-table" role="table" aria-label={`Rows read from ${item.command}`}>
+              {item.rows.map((row, rowIndex) => (
+                <div key={rowIndex} role="row">
+                  {row.cells.map((cell, cellIndex) => (
+                    <span key={cellIndex} role="cell">
+                      {cellIndex > 0 && '→ '}
+                      <code>{cell}</code>
+                    </span>
+                  ))}
+                  {row.ok ? (
+                    <Check size={14} className="review-passed" aria-label="As expected" />
+                  ) : (
+                    <X size={14} className="review-failed" aria-label="Not as expected" />
+                  )}
+                </div>
+              ))}
+              <small>
+                From <code>{item.command}</code>
+              </small>
+            </div>
+            {rerunFor(item.command)}
+          </Fragment>
         ) : item.kind === 'command' ? (
-          <pre key={index} className="proof-terminal">
-            <span className="proof-terminal-dim">$ {item.command}</span>
-            {'\n'}
-            {item.output.trim() || '(no output)'}
-            {'\n'}
-            <span className={item.code === 0 ? 'proof-terminal-ok' : 'proof-terminal-bad'}>
-              {item.code === 0 ? 'Exited 0' : `Exited ${item.code}`}
-            </span>
-          </pre>
+          <Fragment key={index}>
+            <pre className="proof-terminal">
+              <span className="proof-terminal-dim">$ {item.command}</span>
+              {'\n'}
+              {item.output.trim() || '(no output)'}
+              {'\n'}
+              <span className={item.code === 0 ? 'proof-terminal-ok' : 'proof-terminal-bad'}>
+                {item.code === 0 ? 'Exited 0' : `Exited ${item.code}`}
+              </span>
+            </pre>
+            {rerunFor(item.command)}
+          </Fragment>
         ) : null,
       )}
     </>
@@ -126,6 +177,7 @@ export function askState(ask: ProofAsk, reviewDigest?: string) {
 export function ProofView({
   sessionId,
   asks,
+  rerun,
   agentWrote,
   reviewDigest,
   busy,
@@ -134,6 +186,7 @@ export function ProofView({
 }: {
   sessionId: string;
   asks: ProofAsk[];
+  rerun?: ProofRerun;
   agentWrote: boolean;
   reviewDigest?: string;
   busy: boolean;
@@ -147,6 +200,7 @@ export function ProofView({
         <strong>Proof</strong> collected by Convoy, not by the agent · {proven} of{' '}
         {countLabel(asks.length, 'ask')} proven
         {agentWrote && ' · the ticket listed no asks, so the agent wrote these'}
+        {rerun && ` · ${rerunLine(rerun, reviewDigest)}`}
       </p>
       {asks.map((ask, index) => {
         const state = askState(ask, reviewDigest);
@@ -163,7 +217,13 @@ export function ProofView({
               )}
               <span>{ask.text}</span>
             </h3>
-            {proof && <Evidence sessionId={sessionId} ask={ask} />}
+            {proof && (
+              <Evidence
+                sessionId={sessionId}
+                ask={ask}
+                rerun={rerunCurrent(rerun, reviewDigest) ? rerun : undefined}
+              />
+            )}
             {proof && ask.note && <p className="proof-note">{ask.note}</p>}
             {!proof && (
               <div className="proof-needs">

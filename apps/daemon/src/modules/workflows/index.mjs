@@ -11,3 +11,4 @@ export { createWorkflowEventJournal, workflowEventPath } from './event-journal.m
 
 export { submissionContract, submissionToolSchema, validateSubmissionContract } from './submission-contract.mjs';
 export { startProof, planProof, applyProof, confirmAsk, ticketAsks, acceptanceCriteria, PROOF_LIMITS } from './proof.mjs';
+export { rerunCommands, rerunScript, readRerun } from './clean-rerun.mjs';
