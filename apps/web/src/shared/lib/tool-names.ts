@@ -25,6 +25,7 @@ const toolNames: Record<string, string> = {
   request_access: 'Ask for access',
   submit_step: 'Submit workflow step',
   finish_incomplete: 'Stop with work left',
+  record_proof: 'Record proof',
   move_ticket: 'Move ticket',
   search_knowledge: 'Search wiki',
   read_knowledge: 'Read wiki page',
